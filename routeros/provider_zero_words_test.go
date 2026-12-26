@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"slices"
@@ -17,9 +18,10 @@ import (
 // on 7.24.8, 7.25.3 and 7.26rc4). other is another value, as RouterOS shows it.
 type zeroWord struct {
 	resource, attribute, word, other string
-	time                             bool // there are more zeros than 0
-	removed                          bool // left out, it goes back to its Default; else the router keeps the value
-	notShown                         bool // RouterOS leaves it out of the reply after a 0, so the state keeps the 0: word is 0
+	time                             bool   // there are more zeros than 0
+	removed                          bool   // left out, it goes back to its Default; else the router keeps the value
+	notShown                         bool   // RouterOS leaves it out of the reply after a 0, so the state keeps the 0: word is 0
+	found                            string // the value of a new router, where the 0 is another one: the last step writes it
 }
 
 // zeroWordGroup has resources that one router can have together, with what each needs next to its zeroWord.
@@ -56,7 +58,7 @@ var zeroWordGroups = []zeroWordGroup{
 		"routeros_ipv6_dhcp_relay":         `name = "zero"` + "\n" + `dhcp_server = ["2001:db8::1"]` + "\n" + zeroWordBridge,
 	}},
 	{name: "e-mail", words: []zeroWord{
-		{resource: "routeros_tool_email", attribute: "port", word: "0", other: "2525", notShown: true},
+		{resource: "routeros_tool_email", attribute: "port", word: "0", other: "2525", notShown: true, found: "25"},
 	}},
 	{name: "wireless", pkg: "wireless", words: []zeroWord{
 		{resource: "routeros_capsman_aaa", attribute: "interim_update", word: "disabled", other: "10s", time: true},
@@ -156,8 +158,8 @@ func (g zeroWordGroup) config(value func(zeroWord) string) string {
 }
 
 // steps write 0, another value, nothing, and 0 again. The plan after each apply has to be
-// empty, which resource.Test looks at itself. The last step leaves the settings of the
-// router as they were.
+// empty, which resource.Test looks at itself. The last 0 is what a new router has in the
+// settings of CAPsMAN; where it is not (found), one more step writes that value.
 func (g zeroWordGroup) steps() []resource.TestStep {
 	step := func(value, shown func(zeroWord) string) resource.TestStep {
 		var checks []resource.TestCheckFunc
@@ -169,7 +171,7 @@ func (g zeroWordGroup) steps() []resource.TestStep {
 	zero := func(zeroWord) string { return "0" }
 	word := func(z zeroWord) string { return z.word }
 	other := func(z zeroWord) string { return z.other }
-	return []resource.TestStep{
+	steps := []resource.TestStep{
 		step(zero, word),
 		step(other, other),
 		step(func(zeroWord) string { return "" }, func(z zeroWord) string {
@@ -181,6 +183,11 @@ func (g zeroWordGroup) steps() []resource.TestStep {
 		step(other, other),
 		step(zero, word),
 	}
+	if slices.ContainsFunc(g.words, func(z zeroWord) bool { return z.found != "" }) {
+		found := func(z zeroWord) string { return cmp.Or(z.found, "0") }
+		steps = append(steps, step(found, func(z zeroWord) string { return cmp.Or(z.found, z.word) }))
+	}
+	return steps
 }
 
 func (g zeroWordGroup) destroyed(s *terraform.State) error {

@@ -3,6 +3,44 @@
 # leaves it out, (another) for a secret that is not the one written. removed@menu= is what it shows
 # after the item of that menu that it names was removed: (number) that names nothing, the name
 # (kept), the item itself (removed), the removal refused (not removed), or a value.
+/app/settings app-store-urls by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/app/settings auto-update no=false yes=true by@*=(kept)
+/app/settings disk by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
+/app/settings download-path by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/app/settings lan-bridge by@?=lifecycle-b%20next%20to%20the%20others:%20input%20does%20not%20match%20any%20value%20of%20lan-bridge # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/app/settings media-path by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/app/settings registry-mirrors by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/app/settings router-ip by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/app/settings show-in-webfig no=false yes=true by@*=(kept)
+/caps-man/aaa called-format mac=mac mac:ssid=mac:ssid by@*=(kept)
+/caps-man/aaa interim-update 0=disabled 10s=10s 20s=20s by@*=(kept)
+/caps-man/aaa mac-caching 0=disabled 10s=10s 20s=20s by@*=(kept)
+/caps-man/aaa mac-format t012a=t012a t012b=t012b by@*=(kept)
+/caps-man/aaa mac-mode as-username=as-username by@*=(kept)
+/caps-man/manager ca-certificate auto=auto no=none none=none by@*=(kept)
+/caps-man/manager certificate by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
+/caps-man/manager enabled no=false yes=true by@*=(kept)
+/caps-man/manager package-path t012a=t012a t012b=t012b by@*=(kept)
+/caps-man/manager require-peer-certificate by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"false"
+/caps-man/manager upgrade-policy no=none none=none require-same-version=require-same-version by@*=(kept)
+/certificate/settings builtin-trust-store dns=dns fetch=fetch by@*=(kept)
+/certificate/settings crl-download no=false yes=true by@*=(kept)
+/certificate/settings crl-store ram=ram system=system by@*=(kept)
+/certificate/settings crl-use no=false yes=true by@*=(kept)
+/certificate/settings current-defaults api=fetch%2Cmqtt%2Cemail%2Cnetwatch%2Ccontainer%2Clora%2Cwiliot%2Cdns%2Cwww%2Creverse-proxy capsman=fetch%2Cmqtt%2Cemail%2Cnetwatch%2Ccontainer%2Clora%2Cwiliot%2Cdns%2Cwww%2Creverse-proxy by@?=the%20probe%20has%20no%20value%20for%20it%20that%20it%20does%20not%20have%20already
+/container/config layer-dir by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config memory-high by@?=unlimited%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"unlimited"
+/container/config memory-max by@?=unlimited%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"unlimited"
+/container/config password by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/container/config registry-url by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config swap-max by@?=unlimited%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"unlimited"
+/container/config tmpdir by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config username by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/disk/settings auto-media-interface ether2=ether2 ether3=ether3 no=none by@*=(kept)
+/disk/settings auto-media-sharing by@*=(kept)
+/disk/settings auto-smb-sharing no=false yes=true by@*=(kept)
+/disk/settings auto-smb-user by@?=guest%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"guest"
+/disk/settings default-mount-point-template t012a=t012a t012b=t012b by@*=(kept)
 /interface/bridge/nat 802.3-sap 0x5=0x5 0x6=0x6
 /interface/bridge/nat 802.3-type 0x809b=0x809B 0x809c=0x809C
 /interface/bridge/nat action accept=accept
@@ -62,10 +100,232 @@
 /interface/bridge/nat vlan-encap arp=arp ip=ip
 /interface/bridge/nat vlan-id 10=10 20=20
 /interface/bridge/nat vlan-priority 1=1 2=2
+/interface/bridge/settings allow-fast-path no=false yes=true by@*=(kept)
+/interface/bridge/settings use-ip-firewall no=false yes=true by@*=(kept)
+/interface/bridge/settings use-ip-firewall-for-pppoe no=false yes=true by@*=(kept)
+/interface/bridge/settings use-ip-firewall-for-vlan no=false yes=true by@*=(kept)
+/interface/detect-internet detect-interface-list all=all dynamic=dynamic no=none by@*=(kept)
+/interface/detect-internet internet-interface-list all=all dynamic=dynamic no=none by@*=(kept)
+/interface/detect-internet lan-interface-list all=all dynamic=dynamic no=none by@*=(kept)
+/interface/detect-internet request-interval 2m=2m 3m=3m by@*=(kept)
+/interface/detect-internet wan-interface-list all=all dynamic=dynamic no=none by@*=(kept)
+/interface/l2tp-server/server accept-proto-version all=all l2tpv2=l2tpv2 by@*=(kept)
+/interface/l2tp-server/server accept-pseudowire-type all=all ether=ether by@*=(kept)
+/interface/l2tp-server/server allow-fast-path no=false yes=true by@*=(kept)
+/interface/l2tp-server/server authentication chap=chap mschap1=mschap1 by@*=(kept)
+/interface/l2tp-server/server caller-id-type ip-address=ip-address number=number by@*=(kept)
+/interface/l2tp-server/server default-profile default=default default-encryption=default-encryption by@*=(kept)
+/interface/l2tp-server/server enabled no=false yes=true by@*=(kept)
+/interface/l2tp-server/server ipsec-secret by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/interface/l2tp-server/server keepalive-timeout 0=disabled disabled=disabled by@?=the%20probe%20has%20no%20other%20value%20to%20write%20it%20alone
+/interface/l2tp-server/server l2tpv3-circuit-id t012a=t012a t012b=t012b by@*=(kept)
+/interface/l2tp-server/server l2tpv3-cookie-length 4-bytes=4-bytes 8-bytes=8-bytes by@*=(kept)
+/interface/l2tp-server/server l2tpv3-digest-hash md5=md5 no=none none=none by@*=(kept)
+/interface/l2tp-server/server l2tpv3-ether-interface-list all=all dynamic=dynamic no=none by@*=(kept)
+/interface/l2tp-server/server max-mru 512=512 513=513 by@*=(kept)
+/interface/l2tp-server/server max-mtu 512=512 513=513 by@*=(kept)
+/interface/l2tp-server/server max-sessions 0=unlimited 10=10 20=20 by@*=(kept)
+/interface/l2tp-server/server mrru 1500=1500 1600=1600 by@*=(kept)
+/interface/l2tp-server/server one-session-per-host no=false yes=true by@*=(kept)
+/interface/l2tp-server/server use-ipsec no=no required=required by@*=(kept)
+/interface/lte/settings esim-channel at=at auto=auto by@*=(kept)
+/interface/lte/settings firmware-path t012a=t012a t012b=t012b by@*=(kept)
+/interface/lte/settings info-polling-interval by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/interface/lte/settings link-recovery-timer 43200=43200 86400=86400 by@*=(kept)
+/interface/lte/settings mode auto=auto mbim=mbim by@*=(kept)
+/interface/sstp-server/server authentication chap=chap mschap1=mschap1 by@*=(kept)
+/interface/sstp-server/server certificate by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
+/interface/sstp-server/server ciphers aes256-gcm-sha384=aes256-gcm-sha384 aes256-sha=aes256-sha by@*=(kept)
+/interface/sstp-server/server default-profile default=default default-encryption=default-encryption by@*=(kept)
+/interface/sstp-server/server enabled by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"false"
+/interface/sstp-server/server keepalive-timeout 0=disabled disabled=disabled by@?=the%20probe%20has%20no%20other%20value%20to%20write%20it%20alone
+/interface/sstp-server/server max-mru 512=512 513=513 by@*=(kept)
+/interface/sstp-server/server max-mtu 512=512 513=513 by@*=(kept)
+/interface/sstp-server/server mrru 1500=1500 1600=1600 by@*=(kept)
+/interface/sstp-server/server pfs no=no required=required by@*=(kept)
+/interface/sstp-server/server port 1=1 2=2 by@*=(kept)
+/interface/sstp-server/server tls-version any=any min-1.2=min-1.2 by@*=(kept)
+/interface/sstp-server/server verify-client-certificate no=false yes=true by@*=(kept)
+/interface/wifi/cap caps-man-addresses bridge=bridge ether2=ether2 by@*=(kept)
+/interface/wifi/cap caps-man-certificate-common-names t012a=t012a t012b=t012b by@*=(kept)
+/interface/wifi/cap caps-man-names t012a=t012a t012b=t012b by@*=(kept)
+/interface/wifi/cap certificate by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/interface/wifi/cap discovery-interfaces all=all dynamic=dynamic no=none by@*=(kept)
+/interface/wifi/cap enabled no=no yes=yes by@*=(kept)
+/interface/wifi/cap lock-to-caps-man no=false by@*=(kept)
+/interface/wifi/cap mld-datapath by@?=the%20probe%20has%20no%20value%20for%20it%20that%20it%20does%20not%20have%20already # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/interface/wifi/cap mld-static no=false yes=true by@*=(kept)
+/interface/wifi/cap slaves-datapath by@?=the%20probe%20has%20no%20value%20for%20it%20that%20it%20does%20not%20have%20already # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/interface/wifi/cap slaves-static no=false yes=true by@*=(kept)
+/interface/wifi/capsman ca-certificate auto=auto no=none none=none by@*=(kept)
+/interface/wifi/capsman certificate auto=auto by@?=the%20probe%20has%20no%20other%20value%20to%20write%20it%20alone
+/interface/wifi/capsman enabled no=no yes=yes by@*=(kept)
+/interface/wifi/capsman interfaces all=all dynamic=dynamic no=none by@*=(kept)
+/interface/wifi/capsman package-path t012a=t012a t012b=t012b by@*=(kept)
+/interface/wifi/capsman require-peer-certificate no=false yes=true by@*=(kept)
+/interface/wifi/capsman upgrade-policy no=none none=none require-same-version=require-same-version by@*=(kept)
+/interface/wireless/cap bridge by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
+/interface/wireless/cap caps-man-addresses 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
+/interface/wireless/cap caps-man-certificate-common-names t012a=t012a t012b=t012b by@*=(kept)
+/interface/wireless/cap caps-man-names t012a=t012a t012b=t012b by@*=(kept)
+/interface/wireless/cap certificate no=none request=request by@?=none%20alone:%20failure:%20can%20not%20lock%20to%20CAPsMAN%20without%20certificate
+/interface/wireless/cap discovery-interfaces bridge=bridge ether2=ether2 by@*=(kept)
+/interface/wireless/cap enabled by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"false"
+/interface/wireless/cap interfaces by@?=wlan2%20next%20to%20the%20others:%20input%20does%20not%20match%20any%20value%20of%20interface # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/interface/wireless/cap lock-to-caps-man by@*=(kept)
+/interface/wireless/cap static-virtual no=false yes=true by@*=(kept)
+/ip/cloud ddns-enabled by@?=yes%20next%20to%20the%20others:%20the%20probe%20does%20not%20write%20/ip/cloud%20ddns-enabled=yes:%20it%20gives%20the%20address%20of%20the%20router%20a%20public%20name
+/ip/cloud ddns-update-interval 2m=2m 3m=3m no=none by@*=(kept)
+/ip/cloud update-time no=false yes=true by@*=(kept)
 /ip/dhcp-server/alert alert-timeout 0=none 10s=10s 20s=20s no=none
 /ip/dhcp-server/alert interface lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
 /ip/dhcp-server/alert on-alert t012a=t012a t012b=t012b
 /ip/dhcp-server/alert valid-server 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02
+/ip/dhcp-server/config accounting no=false yes=true by@*=(kept)
+/ip/dhcp-server/config interim-update 0=0s 10s=10s 20s=20s by@*=(kept)
+/ip/dhcp-server/config radius-password by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/ip/dhcp-server/config store-leases-disk 0=immediately 10s=10s 20s=20s by@*=(kept)
+/ip/dns address-list-extra-time 0=0s 10s=10s 20s=20s by@*=(kept)
+/ip/dns allow-remote-requests no=false yes=true by@*=(kept)
+/ip/dns cache-max-ttl 0=0s 10s=10s 20s=20s by@*=(kept)
+/ip/dns cache-size 64=64 65=65 by@*=(kept)
+/ip/dns doh-max-concurrent-queries 1=1 2=2 by@*=(kept)
+/ip/dns doh-max-server-connections 1=1 2=2 by@*=(kept)
+/ip/dns doh-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/dns max-concurrent-queries 1=1 2=2 by@*=(kept)
+/ip/dns max-concurrent-tcp-sessions 1=1 2=2 by@*=(kept)
+/ip/dns max-udp-packet-size 1024=1024 2048=2048 by@*=(kept)
+/ip/dns mdns-repeat-ifaces bridge=bridge ether2=ether2 by@*=(kept)
+/ip/dns query-server-timeout 10s=10s 20s=20s by@*=(kept)
+/ip/dns query-total-timeout 10s=10s 20s=20s by@*=(kept)
+/ip/dns servers 2001:db8::1=2001:db8::1 2001:db8::2=2001:db8::2 by@*=(kept)
+/ip/dns use-doh-server t012a=t012a t012b=t012b by@*=(kept)
+/ip/dns verify-doh-cert no=false yes=true by@*=(kept)
+/ip/dns vrf by@?=main%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"main"
+/ip/firewall/connection/tracking enabled auto=auto no=no by@*=(kept)
+/ip/firewall/connection/tracking generic-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking icmp-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking liberal-tcp-tracking no=false yes=true by@*=(kept)
+/ip/firewall/connection/tracking loose-tcp-tracking no=false yes=true by@*=(kept)
+/ip/firewall/connection/tracking tcp-close-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking tcp-close-wait-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking tcp-established-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking tcp-fin-wait-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking tcp-last-ack-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking tcp-max-retrans-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking tcp-syn-received-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking tcp-syn-sent-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking tcp-time-wait-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking tcp-unacked-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking udp-stream-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/firewall/connection/tracking udp-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/ipsec/settings accounting no=false yes=true by@*=(kept)
+/ip/ipsec/settings ddos-cookie-threshold 1=1 2=2 by@*=(kept)
+/ip/ipsec/settings interim-update 0=0s 10s=10s 20s=20s by@*=(kept)
+/ip/ipsec/settings xauth-use-radius no=false yes=true by@*=(kept)
+/ip/neighbor/discovery-settings add-dns-entries no=false yes=true by@*=(kept)
+/ip/neighbor/discovery-settings add-dns-entries-suffix t012a=t012a t012b=t012b by@*=(kept)
+/ip/neighbor/discovery-settings cdp-version by@?=auto%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"auto"
+/ip/neighbor/discovery-settings discover-interface-list all=all dynamic=dynamic no=none by@*=(kept)
+/ip/neighbor/discovery-settings discover-interval 10s=10s 20s=20s by@*=(kept)
+/ip/neighbor/discovery-settings dying-gasp no=false yes=true by@*=(kept)
+/ip/neighbor/discovery-settings lldp-mac-phy-config no=false yes=true by@*=(kept)
+/ip/neighbor/discovery-settings lldp-max-frame-size no=false yes=true by@*=(kept)
+/ip/neighbor/discovery-settings lldp-med no=false yes=true by@*=(kept)
+/ip/neighbor/discovery-settings lldp-med-net-policy-vlan 1=1 2=2 by@*=(kept)
+/ip/neighbor/discovery-settings lldp-vlan-info no=false yes=true by@*=(kept)
+/ip/neighbor/discovery-settings mode rx-only=rx-only tx-and-rx=tx-and-rx by@*=(kept)
+/ip/neighbor/discovery-settings protocol cdp=cdp lldp=lldp by@*=(kept)
+/ip/service/webserver acme-plain no=false yes=true by@*=(kept)
+/ip/service/webserver crl-plain no=false yes=true by@*=(kept)
+/ip/service/webserver graphs-plain no=false yes=true by@*=(kept)
+/ip/service/webserver graphs-secure no=false yes=true by@*=(kept)
+/ip/service/webserver index-plain no=false yes=true by@graphs-plain=true by@webfig-plain=true
+/ip/service/webserver index-secure no=false yes=true by@graphs-secure=true by@webfig-secure=true
+/ip/service/webserver rest-plain by@?=no%20next%20to%20the%20others:%20the%20probe%20does%20not%20write%20/ip/service/webserver%20rest-plain=no:%20the%20tests%20connect%20over%20REST
+/ip/service/webserver rest-secure by@?=no%20next%20to%20the%20others:%20the%20probe%20does%20not%20write%20/ip/service/webserver%20rest-secure=no:%20the%20tests%20connect%20over%20REST
+/ip/service/webserver scep-plain no=false yes=true by@*=(kept)
+/ip/service/webserver webfig-plain no=false yes=true by@*=(kept)
+/ip/service/webserver webfig-secure no=false yes=true by@*=(kept)
+/ip/settings accept-redirects no=false yes=true by@*=(kept)
+/ip/settings accept-source-route no=false yes=true by@*=(kept)
+/ip/settings allow-fast-path no=false yes=true by@*=(kept)
+/ip/settings arp-timeout 40s=40s 50s=50s by@*=(kept)
+/ip/settings icmp-errors-use-inbound-interface-address no=false yes=true by@*=(kept)
+/ip/settings icmp-rate-limit 1=1 2=2 by@*=(kept)
+/ip/settings icmp-rate-mask 1=0x1 2=0x2 by@*=(kept)
+/ip/settings ip-forward no=false yes=true by@*=(kept)
+/ip/settings ipv4-fragment-time 1=1 2=2 by@*=(kept)
+/ip/settings ipv4-high-fragment-thresh 5000000=5000000 6000000=6000000 by@*=(kept)
+/ip/settings ipv4-multipath-hash-policy l3=l3 l3-inner=l3-inner by@*=(kept)
+/ip/settings max-neighbor-entries 8000=8000 9000=9000 by@*=(kept)
+/ip/settings rp-filter loose=loose no=no by@*=(kept)
+/ip/settings secure-redirects no=false yes=true by@*=(kept)
+/ip/settings send-redirects no=false yes=true by@*=(kept)
+/ip/settings tcp-syncookies no=false yes=true by@*=(kept)
+/ip/settings tcp-timestamps disabled=disabled enabled=enabled by@*=(kept)
+/ip/smb comment by@?=the%20probe%20does%20not%20write%20it
+/ip/smb domain t012a=t012a t012b=t012b by@*=(kept)
+/ip/smb enabled auto=auto no=no by@*=(kept)
+/ip/smb interfaces ether2=ether2 ether3=ether3 by@*=(kept)
+/ip/socks auth-method no=none none=none by@*=(kept)
+/ip/socks connection-idle-timeout 0=0s 10s=10s 20s=20s by@*=(kept)
+/ip/socks enabled by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"false"
+/ip/socks max-connections 1=1 2=2 by@*=(kept)
+/ip/socks port 1=1 2=2 by@*=(kept)
+/ip/socks version 4=4 5=5 by@*=(kept)
+/ip/socks vrf by@?=t012-extra2%20next%20to%20the%20others:%20input%20does%20not%20match%20any%20value%20of%20vrf
+/ip/tftp/settings max-block-size 1454=1454 512=512 by@?=the%20probe%20could%20write%20no%20other%20argument%20alone
+/ip/tftp/settings vrf by@?=main%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"main"
+/ip/traffic-flow active-flow-timeout 10s=10s 20s=20s by@*=(kept)
+/ip/traffic-flow cache-entries by@?=16M%20alone:%20failure:%20cache%20too%20big%20to%20fit%20in%20memory
+/ip/traffic-flow enabled no=false yes=true by@*=(kept)
+/ip/traffic-flow inactive-flow-timeout 10s=10s 20s=20s by@*=(kept)
+/ip/traffic-flow interfaces all=all dynamic=dynamic no=none by@*=(kept)
+/ip/traffic-flow packet-sampling no=false yes=true by@*=(kept)
+/ip/traffic-flow sampling-interval 1=1 2=2 by@*=(kept)
+/ip/traffic-flow sampling-space 1=1 2=2 by@*=(kept)
+/ip/traffic-flow/ipfix bytes no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix dst-address no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix dst-address-mask no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix dst-mac-address no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix dst-port no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix first-forwarded no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix gateway no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix icmp-code no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix icmp-type no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix igmp-type no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix in-interface no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix ip-header-length no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix ip-total-length no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix ipv6-flow-label no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix is-multicast no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix last-forwarded no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix nat-dst-address no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix nat-dst-address6 no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix nat-dst-port no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix nat-events no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix nat-src-address no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix nat-src-address6 no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix nat-src-port no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix out-interface no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix packets no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix protocol no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix src-address no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix src-address-mask no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix src-mac-address no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix src-port no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix sys-init-time no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix tcp-ack-num no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix tcp-flags no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix tcp-seq-num no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix tcp-window-size no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix tos no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix ttl no=false yes=true by@*=(kept)
+/ip/traffic-flow/ipfix udp-length no=false yes=true by@*=(kept)
+/ip/upnp allow-disable-external-interface no=false yes=true by@*=(kept)
+/ip/upnp enabled no=false yes=true by@*=(kept)
+/ip/upnp show-dummy-rule no=false yes=true by@*=(kept)
 /ipv6/dhcp-relay delay-threshold 0=none 10s=10s 20s=20s no=none
 /ipv6/dhcp-relay dhcp-options t012-extra1=t012-extra1 t012-extra2=t012-extra2 removed@/ipv6/dhcp-relay/option=(number)
 /ipv6/dhcp-relay dhcp-server 2001:db8::1=2001:db8::1 2001:db8::2=2001:db8::2
@@ -121,17 +381,60 @@
 /ipv6/firewall/raw time 8h-16h%2Cmon=8h-16h%2Cmon 9h-17h%2Ctue=9h-17h%2Ctue
 /ipv6/firewall/raw tls-host a.example.com=a.example.com b.example.com=b.example.com
 /ipv6/firewall/raw tos 0x10=0x10 0x20=0x20
-/ipv6/nd/prefix/default autonomous no=false yes=true
-/ipv6/nd/prefix/default dhcp6-pd-preferred no=false yes=true
-/ipv6/nd/prefix/default preferred-lifetime 0=0s 10s=10s 20s=20s
-/ipv6/nd/prefix/default valid-lifetime 5w=5w 6w=6w
-/ipv6/nd/settings router-advertisement-ignored-options dns=dns mtu=mtu
-/ipv6/nd/settings router-advertisement-route-distance 1=1 2=2
+/ipv6/nd/prefix/default autonomous no=false yes=true by@*=(kept)
+/ipv6/nd/prefix/default dhcp6-pd-preferred no=false yes=true by@*=(kept)
+/ipv6/nd/prefix/default preferred-lifetime 0=0s 10s=10s 20s=20s by@*=(kept)
+/ipv6/nd/prefix/default valid-lifetime 5w=5w 6w=6w by@*=(kept)
+/ipv6/nd/settings router-advertisement-ignored-options dns=dns mtu=mtu by@*=(kept)
+/ipv6/nd/settings router-advertisement-route-distance 1=1 2=2 by@*=(kept)
+/ipv6/settings accept-redirects no=no yes-if-forwarding-disabled=yes-if-forwarding-disabled by@*=(kept)
+/ipv6/settings accept-router-advertisements no=no yes=yes by@*=(kept)
+/ipv6/settings accept-router-advertisements-on all=all dynamic=dynamic no=none by@*=(kept)
+/ipv6/settings allow-fast-path no=false yes=true by@*=(kept)
+/ipv6/settings disable-ipv6 no=false yes=true by@*=(kept)
+/ipv6/settings disable-link-local-address no=false yes=true by@*=(kept)
+/ipv6/settings forward no=false yes=true by@*=(kept)
+/ipv6/settings max-neighbor-entries 8000=8000 9000=9000 by@*=(kept)
+/ipv6/settings min-neighbor-entries by@?=2%20alone:%20failure:%20min-neighbor-entries%20must%20be%20less%20than%20soft-max-neighbor-entries
+/ipv6/settings multipath-hash-policy l3=l3 l3-inner=l3-inner by@*=(kept)
+/ipv6/settings soft-max-neighbor-entries by@*=(kept)
+/ipv6/settings stale-neighbor-detect-interval 1=1 2=2 by@*=(kept)
+/ipv6/settings stale-neighbor-timeout 1=1 2=2 by@*=(kept)
+/ppp/aaa accounting no=false yes=true by@*=(kept)
+/ppp/aaa enable-ipv6-accounting no=false yes=true by@*=(kept)
+/ppp/aaa interim-update 0=0s 10s=10s 20s=20s by@*=(kept)
+/ppp/aaa use-circuit-id-in-nas-port-id no=false yes=true by@*=(kept)
+/ppp/aaa use-radius no=false yes=true by@*=(kept)
 /queue/interface queue default-small=default-small ethernet-default=ethernet-default removed@/queue/type=(number)
+/radius/incoming accept no=false yes=true by@*=(kept)
+/radius/incoming port 1=1 2=2 by@*=(kept)
+/radius/incoming vrf by@?=main%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"main"
 /routing/ospf/static-neighbor address 192.0.2.1%25bridge=192.0.2.1%25bridge 192.0.2.2%25bridge=192.0.2.2%25bridge
 /routing/ospf/static-neighbor area lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/routing/ospf/area=(number)
 /routing/ospf/static-neighbor instance-id 1=1 2=2
 /routing/ospf/static-neighbor poll-interval 0=0s 10s=10s 20s=20s
+/snmp contact t012a=t012a t012b=t012b by@*=(kept)
+/snmp enabled no=false yes=true by@*=(kept)
+/snmp engine-id-suffix t012a=t012a t012b=t012b by@*=(kept)
+/snmp location t012a=t012a t012b=t012b by@*=(kept)
+/snmp src-address 192.0.2.1=192.0.2.1 by@?=192.0.2.2%20next%20to%20the%20others:%20failure:%20cannot%20bind%20to%20requested%20src-address
+/snmp trap-community by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/snmp trap-generators interfaces=interfaces start-trap=start-trap by@*=(kept)
+/snmp trap-interfaces ether2=ether2 ether3=ether3 by@*=(kept)
+/snmp trap-target 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
+/snmp trap-version 2=2 3=3 by@*=(kept)
+/snmp vrf by@?=main%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"main"
+/system/clock date by@?=the%20probe%20does%20not%20write%20it
+/system/clock time by@?=the%20probe%20does%20not%20write%20it
+/system/clock time-zone-autodetect no=false yes=true by@*=(kept)
+/system/clock time-zone-name Africa/Abidjan=Africa/Abidjan Africa/Accra=Africa/Accra by@*=(kept)
+/system/note note t012a=t012a t012b=t012b by@*=(kept)
+/system/note show-at-cli-login no=false yes=true by@*=(kept)
+/system/note show-at-login no=false yes=true by@*=(kept)
+/system/ntp/client enabled no=false yes=true by@*=(kept)
+/system/ntp/client mode broadcast=broadcast manycast=manycast by@*=(kept)
+/system/ntp/client servers by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/system/ntp/client vrf by@?=main%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"main"
 /system/ntp/client/servers address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
 /system/ntp/client/servers auth-key 101=101 102=102 no=none removed@/system/ntp/key=(number)
 /system/ntp/client/servers iburst no=false yes=true
@@ -139,10 +442,92 @@
 /system/ntp/client/servers min-poll 4=4 5=5
 /system/ntp/key key-id 1=1 2=2
 /system/ntp/key key-val t012a=t012a t012b=t012b
-/tool/e-mail certificate-verification no=no yes=yes
-/tool/e-mail from t012a=t012a t012b=t012b
-/tool/e-mail port 0=(absent) 1=1 2=2
-/tool/e-mail server 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
-/tool/e-mail tls no=no starttls=starttls
-/tool/e-mail tls-version any=any min-1.2=min-1.2
-/tool/e-mail user t012a=t012a t012b=t012b
+/system/ntp/server auth-key by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
+/system/ntp/server broadcast no=false yes=true by@*=(kept)
+/system/ntp/server broadcast-addresses 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
+/system/ntp/server enabled no=false yes=true by@*=(kept)
+/system/ntp/server local-clock-stratum 1=1 2=2 by@*=(kept)
+/system/ntp/server manycast no=false yes=true by@*=(kept)
+/system/ntp/server multicast no=false yes=true by@*=(kept)
+/system/ntp/server use-local-clock no=false yes=true by@*=(kept)
+/system/ntp/server vrf by@?=main%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"main"
+/tool/bandwidth-server allocate-udp-ports-from 1000=1000 1001=1001 by@*=(kept)
+/tool/bandwidth-server allowed-addresses4 192.0.2.0/24=192.0.2.0/24 198.51.100.0/24=198.51.100.0/24 by@*=(kept)
+/tool/bandwidth-server allowed-addresses6 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64 by@*=(kept)
+/tool/bandwidth-server authenticate no=false yes=true by@*=(kept)
+/tool/bandwidth-server enabled no=false yes=true by@*=(kept)
+/tool/bandwidth-server max-sessions 1=1 2=2 by@*=(kept)
+/tool/e-mail certificate-verification no=no yes=yes by@*=(kept)
+/tool/e-mail from t012a=t012a t012b=t012b by@*=(kept)
+/tool/e-mail password by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/tool/e-mail port 0=(absent) 1=1 2=2 by@*=(kept)
+/tool/e-mail server 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
+/tool/e-mail tls no=no starttls=starttls by@*=(kept)
+/tool/e-mail tls-version any=any min-1.2=min-1.2 by@*=(kept)
+/tool/e-mail user t012a=t012a t012b=t012b by@*=(kept)
+/tool/e-mail vrf by@?=main%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"main"
+/tool/graphing page-refresh 0=never 600=600 never=never by@*=(kept)
+/tool/graphing store-every 24hours=24hours 5min=5min by@*=(kept)
+/tool/romon enabled no=false yes=true by@*=(kept)
+/tool/romon id 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02 by@*=(kept)
+/tool/romon secrets by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/tool/sms allowed-number by@channel= by@polling= by@port= by@receive-enabled= by@remove-sent-sms-after-send= by@sms-storage= # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/tool/sms channel 1=1 2=2 by@*=(kept)
+/tool/sms polling no=false yes=true by@*=(kept)
+/tool/sms port no=none none=none serial0=serial0 by@*=(kept)
+/tool/sms receive-enabled no=false yes=true by@*=(kept)
+/tool/sms remove-sent-sms-after-send no=false yes=true by@*=(kept)
+/tool/sms secret by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/tool/sms sim-pin by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/tool/sms sms-storage modem=modem sim=sim by@*=(kept)
+/tool/sniffer file-limit 10=10 11=11 by@*=(kept)
+/tool/sniffer file-name t012a=t012a t012b=t012b by@*=(kept)
+/tool/sniffer filter-cpu 1=1 2=2 by@*=(kept)
+/tool/sniffer filter-direction any=any rx=rx by@*=(kept)
+/tool/sniffer filter-dst-ip-address 192.0.2.1=192.0.2.1/32 192.0.2.2=192.0.2.2/32 by@*=(kept)
+/tool/sniffer filter-dst-ipv6-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64 by@*=(kept)
+/tool/sniffer filter-dst-mac-address 02:00:00:00:01:01=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02=02:00:00:00:01:02/FF:FF:FF:FF:FF:FF by@*=(kept)
+/tool/sniffer filter-dst-port acap=acap activision=activision by@*=(kept)
+/tool/sniffer filter-interface ether2=ether2 ether3=ether3 by@*=(kept)
+/tool/sniffer filter-ip-address 192.0.2.1=192.0.2.1/32 192.0.2.2=192.0.2.2/32 by@*=(kept)
+/tool/sniffer filter-ip-protocol dccp=dccp ddp=ddp by@*=(kept)
+/tool/sniffer filter-ipv6-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64 by@*=(kept)
+/tool/sniffer filter-mac-address 02:00:00:00:01:01=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02=02:00:00:00:01:02/FF:FF:FF:FF:FF:FF by@*=(kept)
+/tool/sniffer filter-mac-protocol 802.2=802.2 arp=arp by@*=(kept)
+/tool/sniffer filter-operator-between-entries and=and or=or by@*=(kept)
+/tool/sniffer filter-port acap=acap activision=activision by@*=(kept)
+/tool/sniffer filter-size 100-200=100-200 300-400=300-400 by@*=(kept)
+/tool/sniffer filter-src-ip-address 192.0.2.1=192.0.2.1/32 192.0.2.2=192.0.2.2/32 by@*=(kept)
+/tool/sniffer filter-src-ipv6-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64 by@*=(kept)
+/tool/sniffer filter-src-mac-address 02:00:00:00:01:01=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02=02:00:00:00:01:02/FF:FF:FF:FF:FF:FF by@*=(kept)
+/tool/sniffer filter-src-port acap=acap activision=activision by@*=(kept)
+/tool/sniffer filter-stream no=false yes=true by@*=(kept)
+/tool/sniffer filter-vlan 1=1 2=2 by@*=(kept)
+/tool/sniffer max-packet-size 2048=2048 2049=2049 by@*=(kept)
+/tool/sniffer memory-limit 10=10 11=11 by@*=(kept)
+/tool/sniffer memory-scroll no=false yes=true by@*=(kept)
+/tool/sniffer only-headers no=false yes=true by@*=(kept)
+/tool/sniffer quick-rows 1=1 2=2 by@*=(kept)
+/tool/sniffer quick-show-frame no=false yes=true by@*=(kept)
+/tool/sniffer streaming-enabled no=false yes=true by@*=(kept)
+/tool/sniffer streaming-server 192.0.2.1=192.0.2.1:37008 192.0.2.2=192.0.2.2:37008 by@*=(kept)
+/user-manager accounting-port 1=1 2=2 by@*=(kept)
+/user-manager authentication-port 1=1 2=2 by@*=(kept)
+/user-manager certificate by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
+/user-manager enabled no=false yes=true by@*=(kept)
+/user-manager radsec-certificate by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
+/user-manager require-message-auth no=no yes-access-request=yes-access-request by@*=(kept)
+/user-manager use-profiles no=false yes=true by@*=(kept)
+/user-manager/advanced paypal-allow no=false yes=true by@*=(kept)
+/user-manager/advanced paypal-currency t012a=t012a t012b=t012b by@*=(kept)
+/user-manager/advanced paypal-password by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/user-manager/advanced paypal-signature by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/user-manager/advanced paypal-use-sandbox no=false yes=true by@*=(kept)
+/user-manager/advanced paypal-user by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/user-manager/advanced web-private-password by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
+/user-manager/advanced web-private-username by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/user/aaa accounting no=false yes=true by@*=(kept)
+/user/aaa default-group full=full read=read by@*=(kept)
+/user/aaa exclude-groups full=full read=read by@*=(kept)
+/user/aaa interim-update 0=0s 10s=10s 20s=20s by@*=(kept)
+/user/aaa use-radius no=false yes=true by@*=(kept)

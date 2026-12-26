@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"net/netip"
@@ -187,7 +188,7 @@ func (f *facts) changedBy(menu, arg string) (out []string) {
 	for _, v := range slices.Sorted(maps.Keys(f.reads)) {
 		by := f.reads[v][menu+" "+arg].by
 		for _, other := range slices.Sorted(maps.Keys(by)) {
-			if text := fmt.Sprintf("%s (then %s)", other, by[other]); other != byAny && other != byNot && !slices.Contains(out, text) {
+			if text := fmt.Sprintf("%s (then %s)", other, cmp.Or(by[other], readAbsent)); other != byAny && other != byNot && !slices.Contains(out, text) {
 				out = append(out, text)
 			}
 		}
@@ -197,10 +198,7 @@ func (f *facts) changedBy(menu, arg string) (out []string) {
 
 // askOthersLater are the menus with settings that were measured before the probe asked for
 // that. The next run answers, and then the entry goes (TestAskOthersLater).
-var askOthersLater = map[string]string{
-	"/ipv6/nd/prefix/default": "measured before the question was there",
-	"/ipv6/nd/settings":       "measured before the question was there",
-}
+var askOthersLater = map[string]string{}
 
 // notChangedBy tells why nobody knows whether a write of another setting changes an argument,
 // or a write of this one another, and "" where a release has the answer. An argument without

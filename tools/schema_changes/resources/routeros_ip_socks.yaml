@@ -76,6 +76,10 @@ attributes:
     description: >-
       Run the SOCKS server. A line that is removed from the configuration turns the server off. One that was never there
       leaves it as it is on the router, except that the first apply after an import turns off what is on, with a warning.
+    reads:
+      by@?: >-
+        Not measured with a server that is on, see careful. What other writes can do to it is to turn it off, which lets
+        nobody in. With the line in the configuration, each write sends it.
   max_connections:
     description: How many connections can be open at a time.
   port:
@@ -90,6 +94,10 @@ attributes:
     description: >-
       Name of the VRF that clients come from. RouterOS lets a VRF in use be removed and then shows its number here, such as
       `*1`, so set another one first.
+    reads:
+      by@?: >-
+        Not measured: the probe ran without the VRFs of setup, and the next run has them. With the line in the
+        configuration, each write sends it. TestAccIpSocksTest_basic sets it by hand, and it stays when enabled is written.
 test:
   values:
     auth_method: [none, password]

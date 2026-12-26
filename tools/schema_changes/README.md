@@ -398,7 +398,7 @@ measurements before it leave such a setting alone, and have `unknown` with the r
 The generator asks under `reads` of the attribute, for `by@*`, what the resource does about a value
 that is lost, and for `by@?` how you know, where nobody has asked, above all for an attribute that
 protects the router. A setting without any `by@` in a menu that was measured counts as not asked;
-`askOthersLater` has the few menus from before the question was there.
+`askOthersLater` is for menus from before the question was there.
 
 `removed@menu` is what the argument had after the probe removed the item of that menu that it
 named: `(number)` (`*8`, which names nothing), `(kept)` the name of the item, `(removed)` its

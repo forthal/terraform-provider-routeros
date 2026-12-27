@@ -236,9 +236,10 @@ resource "routeros_ip_firewall_filter" "test" {
 
 // testKeepingProxy lets the client reach the router through a proxy that keeps a connection to the router when the
 // client has dropped its own, with what is stuck in it, as a tunnel, or the network of a virtual router, can do. It
-// holds the first write with the word back until stick has blocked the API, so that this write gets stuck, and no
-// other. It has to read the words, so the way from the client to the proxy is without TLS.
-func testKeepingProxy(t *testing.T, c *safeModeClient, word string, stick func()) {
+// holds the first write with the word last after one with the word rule back until stick has blocked the API, so that
+// this write gets stuck, and no other. The word last alone is not enough: the .id of an item can be that of an item in
+// another menu, too. It has to read the words, so the way from the client to the proxy is without TLS.
+func testKeepingProxy(t *testing.T, c *safeModeClient, rule, last string, stick func()) {
 	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -254,7 +255,7 @@ func testKeepingProxy(t *testing.T, c *safeModeClient, word string, stick func()
 		return net.Dial("tcp", router)
 	}
 	var once sync.Once
-	mark := append([]byte{byte(len(word))}, word...) // as the API sends a word
+	mark := func(word string) []byte { return append([]byte{byte(len(word))}, word...) } // as the API sends a word
 	go func() {
 		for {
 			client, err := l.Accept()
@@ -270,11 +271,16 @@ func testKeepingProxy(t *testing.T, c *safeModeClient, word string, stick func()
 				}
 				t.Cleanup(func() { _ = conn.Close() })
 				go func() { _, _ = io.Copy(client, conn); _ = client.Close() }()
-				var sent []byte
+				var sent []byte // from the rule on, if that has come
+				seen := false
 				buf := make([]byte, 4096)
 				for {
 					n, err := client.Read(buf)
-					if sent = append(sent, buf[:n]...); bytes.Contains(sent, mark) {
+					sent = append(sent, buf[:n]...)
+					if i := bytes.Index(sent, mark(rule)); !seen && i >= 0 {
+						sent, seen = sent[i:], true
+					}
+					if seen && bytes.Contains(sent, mark(last)) {
 						once.Do(stick)
 					}
 					if _, werr := conn.Write(buf[:n]); err != nil || werr != nil {
@@ -284,6 +290,44 @@ func testKeepingProxy(t *testing.T, c *safeModeClient, word string, stick func()
 			}()
 		}
 	}()
+}
+
+// The rule and an entry of a list can have the same .id. The proxy then holds back the write of the entry after the rule
+// that blocks, and not one before that rule.
+func TestSafeModeKeepingProxy(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	r.items = []MikrotikItem{{".id": "*3", "path": safeModeFilter}, {".id": "*3", "path": safeModeList}}
+	c := r.patientClient()
+	stuck := make(chan int, 10)
+	testKeepingProxy(t, c, "=src-address-list="+safeModeBlocked, "=.id=*3", func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		stuck <- len(slices.DeleteFunc(slices.Clone(r.log), func(command string) bool {
+			return !strings.HasPrefix(command, safeModeFilter) && !strings.HasPrefix(command, safeModeList)
+		}))
+	})
+	s, err := c.connect(c.timeout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	for _, words := range [][]string{
+		{safeModeFilter + "/set", "=.id=*3", "=src-address=192.0.2.1"},
+		{safeModeFilter + "/add", "=src-address-list=" + safeModeBlocked},
+		{safeModeList + "/set", "=.id=*3", "=disabled=yes"},
+		{safeModeList + "/set", "=.id=*3", "=disabled=no"},
+	} {
+		if _, err := s.run(words); err != nil {
+			t.Fatal(words, err)
+		}
+	}
+	if len(stuck) != 1 {
+		t.Fatalf("the proxy held back %d writes, want 1", len(stuck))
+	}
+	if n := <-stuck; n != 2 {
+		t.Errorf("the proxy held a write back after %d others, want 2", n)
+	}
 }
 
 // safeModeLastChange returns the number of the last change in the history of the router, 0 if it has none, and how many
@@ -472,7 +516,7 @@ func TestAccSafeModeUndoIsComplete(t *testing.T) {
 			if method == crudCreate {
 				word = "=address=" + safeModeEntry(5)["address"]
 			}
-			testKeepingProxy(t, c, word, block)
+			testKeepingProxy(t, c, "=src-address-list="+safeModeBlocked, word, block)
 
 			write := func(method crudMethod, path, id string, item MikrotikItem) func() error {
 				url := &URL{Path: path}

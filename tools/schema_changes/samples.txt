@@ -180,6 +180,7 @@
 # Routing.
 /routing/bgp/* route-distinguisher 65000:1 65000:2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpn/
 /routing/bgp/* rd 65000:1 65000:2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/evpn/
+/routing/bgp/evpn vni 1010 1011 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/evpn/
 /routing/bgp/* import.route-targets 65000:1 65000:2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpn/
 /routing/bgp/* export.route-targets 65000:1 65000:2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpn/
 /routing/ospf/instance domain-id 65000:1 65000:2 # https://manual.mikrotik.com/docs/cli-reference/routing/ospf/instance/

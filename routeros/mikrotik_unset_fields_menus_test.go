@@ -1029,20 +1029,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vrf=main
 		`,
 	},
-	"/routing/bgp/evpn": {
-		needs: []unsettableNeed{
-			{"/routing/bgp/instance", MikrotikItem{"name": "t047", "as": "65000", "disabled": "yes"}},
-		},
-		item: MikrotikItem{"name": "t047", "instance": "t047", "disabled": "yes"},
-		fields: `
-			export.route-targets=65000:1
-			import.route-targets=65000:1
-			name=none
-			rd=65000:1
-			vni=1
-			vrf=main
-		`,
-	},
 	"/routing/bgp/instance": {
 		item: MikrotikItem{"name": "t047", "as": "65000", "disabled": "yes"},
 		fields: `

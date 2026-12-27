@@ -165,7 +165,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"afi", "as", "cisco-vpls-nlri-len-fmt", "input", "local", "multihop", "nexthop-choice", "output",
 		"remote", "routing-table", "save-to", "tcp-md5-key", "templates", "use-bfd", "vrf",
 	},
-	"/routing/bgp/evpn": {"export", "import", "name", "rd", "vni", "vrf"},
 	"/routing/bgp/instance": {
 		"always-compare-med", "as", "cluster-id", "ignore-as-path-len", "multipath", "router-id",
 		"routing-table", "vrf",

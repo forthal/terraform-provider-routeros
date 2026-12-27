@@ -202,6 +202,20 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 	},
+	"/routing/bgp/evpn": {
+		needs: []unsettableNeed{
+			{"/routing/bgp/instance", MikrotikItem{"as": "65001", "name": "lifecycle-a"}},
+			{"/routing/bgp/instance", MikrotikItem{"as": "65002", "name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "instance": "lifecycle-a"},
+		fields: `
+		export.route-targets=65000:1
+		import.route-targets=65000:1
+		name=t012a
+		rd=65000:1
+		vni=1010
+		vrf=main`,
+	},
 	"/routing/bgp/vpn": {
 		needs: []unsettableNeed{
 			{"/routing/bgp/instance", MikrotikItem{"as": "65001", "name": "lifecycle-a"}},

@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -203,6 +204,12 @@ func TestAccAppContainerNewText(t *testing.T) {
 			if first != "t055" || second != "t055-2" {
 				t.Errorf("two apps with the name t055 are %q and %q, and were t055 and t055-2", first, second)
 			}
+			// The provider compares the name as it is written (appNameTaken).
+			for _, want := range []string{"1.10", "0123", "True", "null"} {
+				if got := name(strings.Replace(text("1"), "t055\n", want+"\n", 1)); got != want {
+					t.Errorf("name: %s makes an app with the name %q", want, got)
+				}
+			}
 		})
 	})
 	for _, name := range testNames {
@@ -227,6 +234,104 @@ func TestAccAppContainerNewText(t *testing.T) {
 				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy:             testCheckResourceDestroy("/app", "routeros_app"),
 				Steps:                    []resource.TestStep{step("1"), second},
+			})
+		})
+	}
+}
+
+// The apps of the MikroTik catalog: whether the router has them in the list, and what an app with such a name is called.
+func TestAccAppContainerCatalog(t *testing.T) {
+	testRequireDeviceMode(t, "container")
+	testWithClients(t, func(t *testing.T, c Client) {
+		apps, err := ReadItems(nil, "/app", c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		catalog := slices.DeleteFunc(slices.Clone(*apps), func(app MikrotikItem) bool { return BoolFromMikrotikJSON(app["custom"]) })
+		if len(catalog) == 0 {
+			testAnswer(t, "the router has no app of a catalog in %d apps", len(*apps))
+			return
+		}
+		name := catalog[0]["name"]
+		id := testAddItem(t, c, "/app", MikrotikItem{"disabled": "yes", "yaml": strings.Replace(testAppYAML, "t068\n", name+"\n", 1)})
+		items, err := ReadItems(&ItemId{Id, id}, "/app", c)
+		if err != nil || len(*items) != 1 {
+			t.Fatalf("%v, %v", items, err)
+		}
+		testAnswer(t, "the router has %d apps of a catalog, such as %q with custom=%q; one of one's own with this name is %q",
+			len(catalog), name, catalog[0]["custom"], (*items)[0]["name"])
+		if err := appNameTaken("name: "+name+"\n", id, *apps); err == nil || !strings.Contains(err.Error(), "from a catalog") {
+			t.Errorf("the provider takes the name %q: %v", name, err)
+		}
+	})
+}
+
+// What a login without the policy sensitive sees of an app. When it does not see the YAML text, an import with it has no
+// text, and the plan must not replace the app for the one in the configuration.
+func TestAccAppContainerHidden(t *testing.T) {
+	testRequireDeviceMode(t, "container")
+	testRequireCHR(t, "it adds a user")
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			testSetTransportEnv(t, name)
+			c, closeClient, err := testRouterClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(closeClient)
+			added, err := CreateItem(t.Context(), MikrotikItem{"disabled": "yes", "yaml": testAppYAML}, "/app", c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			id := &ItemId{Id, added.GetID(Id)}
+			t.Cleanup(func() { // Terraform has removed it, when it had the app.
+				if items, err := ReadItems(id, "/app", c); err != nil && !errors.Is(err, errorNoLongerExists) {
+					t.Error(err)
+				} else if err == nil && len(*items) > 0 {
+					if err := DeleteItem(id, "/app", c); err != nil {
+						t.Errorf("removing the app: %v", err)
+					}
+				}
+			})
+			if _, err := UpdateItem(id, "/app", MikrotikItem{"environment": "web:ONE=1"}, c); err != nil {
+				t.Fatal(err)
+			}
+			low := testUserWithoutSensitive(t, c, testPolicyWithoutSensitive)
+			items, err := ReadItems(id, "/app", low)
+			if err != nil || len(*items) != 1 {
+				t.Fatalf("%v, %v", items, err)
+			}
+			shows := func(field, value string) string {
+				switch got := (*items)[0][field]; got {
+				case hiddenSecret:
+					return "hidden"
+				case value:
+					return "shown"
+				case "":
+					return "left out"
+				default:
+					return "changed"
+				}
+			}
+			text := shows("yaml", testAppYAML)
+			testAnswer(t, "without the policy sensitive yaml is %s and environment is %s", text, shows("environment", "web:ONE=1"))
+			config := providerConfig + fmt.Sprintf("resource \"routeros_app\" \"test\" {\n  disabled    = true\n  environment = [\"web:ONE=1\"]\n  yaml        = %q\n}\n", testAppYAML)
+			applied := resource.TestStep{Config: config}
+			switch text {
+			case "hidden":
+				applied.ExpectError = regexp.MustCompile(`RouterOS\s+hides\s+the\s+YAML\s+text`)
+			case "shown":
+				applied.Check = resource.TestCheckResourceAttr("routeros_app.test", "id", id.Value) // not replaced
+			default:
+				t.Fatalf("yaml is %s: the provider does not know this", text)
+			}
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				Steps: []resource.TestStep{
+					{Config: config, ResourceName: "routeros_app.test", ImportState: true, ImportStateId: id.Value, ImportStatePersist: true},
+					applied,
+				},
 			})
 		})
 	}

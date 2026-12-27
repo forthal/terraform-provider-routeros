@@ -76,52 +76,82 @@ func validateAppYAML(v interface{}, key string) ([]string, []error) {
 	return nil, nil
 }
 
-// appNameFree refuses a second app with the name in the YAML text. RouterOS adds it without an error under another name,
-// one-2 for one, with data of its own. With create_before_destroy the old app still has the name.
+// appNameFree refuses a second app with the name in the YAML text before it is added. RouterOS adds it without an error
+// under another name, one-2 for one, with data of its own. With create_before_destroy the old app still has the name.
 func appNameFree(text, path string, c Client) error {
-	var app struct{ Name any }
-	if yaml.Unmarshal([]byte(text), &app) != nil || app.Name == nil {
-		return nil // RouterOS makes a name.
-	}
-	name := fmt.Sprint(app.Name)
 	apps, err := ReadItems(nil, path, c)
 	if err != nil {
 		return fmt.Errorf("nothing was added, as reading the names of the apps failed: %w", err)
 	}
-	for _, app := range *apps {
-		if app[KeyName] == name {
-			return fmt.Errorf("the router has an app with the name %q already, and nothing was added: RouterOS would call the new one %[1]s-2. "+
-				"Choose another name in yaml, or remove or import the other app. A new app cannot come before the old one is gone, so "+
-				"create_before_destroy does not work with the same name", name)
-		}
+	if err := appNameTaken(text, "", *apps); err != nil {
+		return fmt.Errorf("nothing was added: %w. A new app cannot come before the old one is gone, so create_before_destroy does "+
+			"not work with the same name", err)
 	}
 	return nil
 }
 
-// appDiff refuses a plan that replaces an app and would lose an environment that only the router has: the new app would
-// start without it, and the plan does not show it. One that the state has is in the plan, as a removal.
-func appDiff(_ context.Context, d *schema.ResourceDiff, m interface{}) error {
-	config := d.GetRawConfig()
-	if d.Id() == "" || !config.IsKnown() || config.IsNull() || !config.GetAttr("environment").IsNull() ||
-		!d.HasChange("yaml") { // A text that is not known yet is a change.
-		return nil
+// appNameTaken returns an error when an app other than the one with this ID has the name in the YAML text.
+func appNameTaken(text, id string, apps []MikrotikItem) error {
+	var app struct{ Name yaml.Node }
+	if yaml.Unmarshal([]byte(text), &app) != nil || app.Name.Kind != yaml.ScalarNode || app.Name.Value == "" {
+		return nil // RouterOS makes a name.
 	}
-	if old, _ := d.GetChange("environment"); old.(*schema.Set).Len() > 0 && !isHidden(old) {
+	name := app.Name.Value // As it is written: RouterOS keeps 1.10, 0123, True and null (7.25.3).
+	for _, other := range apps {
+		if other[KeyName] != name || other.GetID(Id) == id {
+			continue
+		}
+		if custom, ok := other["custom"]; ok && !BoolFromMikrotikJSON(custom) {
+			return fmt.Errorf("the name %q in yaml is the one of an app from a catalog, which nobody can remove. Choose another name", name)
+		}
+		return fmt.Errorf("the router has another app with the name %q, and RouterOS would call the new one %[1]s-2. Choose another "+
+			"name in yaml, or remove or import the other app. A name can go from one resource to another only with two applies: "+
+			"the first one takes it from the other app", name)
+	}
+	return nil
+}
+
+// appDiff refuses a plan that replaces an app where that would lose something that the plan does not show, or where the
+// new app could not be added when the old one is gone, with its data.
+func appDiff(_ context.Context, d *schema.ResourceDiff, m interface{}) error {
+	// A text that is not known yet is a change. To the SDK it is none when the state has no text.
+	if d.Id() == "" || d.NewValueKnown("yaml") && !d.HasChange("yaml") {
 		return nil
 	}
 	c, ok := m.(Client)
 	if !ok { // The provider is not configured yet, so there is no router to ask.
 		return nil
 	}
-	apps, err := ReadItems(&ItemId{Id, d.Id()}, "/app", c)
-	if err != nil && !errors.Is(err, errorNoLongerExists) {
-		return fmt.Errorf("a new YAML text replaces the app, and reading the environment that this one has failed: %w", err)
+	apps, err := ReadItems(nil, "/app", c)
+	if err != nil {
+		return fmt.Errorf("another YAML text replaces the app, and reading the apps of the router failed: %w", err)
 	}
-	if err != nil || len(*apps) == 0 || (*apps)[0]["environment"] == "" {
+	before, planned := d.GetChange("yaml")
+	for _, app := range *apps {
+		if app.GetID(Id) != d.Id() {
+			continue
+		}
+		if before == "" && isHidden(app["yaml"]) { // After an import. This comes first: with an environment the plan would pass.
+			return fmt.Errorf("RouterOS hides the YAML text of this app from a login without the policy sensitive, so it is not known "+
+				"whether yaml has another one. The plan would replace the app and delete its data, also for the same text. Use a login "+
+				"with that policy, or keep the app as it is with lifecycle { ignore_changes = [yaml] }. %s", destroyRefused)
+		}
+		config := d.GetRawConfig()
+		configured := !config.IsKnown() || config.IsNull() || !config.GetAttr("environment").IsNull()
+		// One that the state has is in the plan, as a removal.
+		if old, _ := d.GetChange("environment"); !configured && old.(*schema.Set).Len() == 0 && app["environment"] != "" {
+			return fmt.Errorf("another YAML text replaces the app and deletes its data, and the new one would not have the environment "+
+				"that this one has on the router. It is not in the configuration, and is not shown here, as it can have passwords. To "+
+				"replace the app, write it into environment, or [] to go without it. %s", destroyRefused)
+		}
+	}
+	if !d.NewValueKnown("yaml") {
 		return nil
 	}
-	return fmt.Errorf("a new YAML text replaces the app, and the new one would not have the environment that this one has on the router. "+
-		"It is not in the configuration, and is not shown here, as it can have passwords. Write it into environment, or [] to go without it. %s", destroyRefused)
+	if err := appNameTaken(planned.(string), d.Id(), *apps); err != nil {
+		return fmt.Errorf("another YAML text replaces the app, and the new one could not be added when this one is gone: %w. %s", err, destroyRefused)
+	}
+	return nil
 }
 
 // deleteApp turns an app off before it removes it, which stops its containers.

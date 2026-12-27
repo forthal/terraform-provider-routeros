@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
@@ -130,6 +131,13 @@ func (a testApp) has(id, descr, environment string) {
 	}
 }
 
+// breaks has the router answer each request about this menu with an error, or none for "".
+func (a testApp) breaks(menu string) {
+	a.f.mu.Lock()
+	defer a.f.mu.Unlock()
+	a.f.down = menu != ""
+}
+
 func (a testApp) id() string {
 	a.f.mu.Lock()
 	defer a.f.mu.Unlock()
@@ -167,6 +175,16 @@ func TestAppReplaced(t *testing.T) {
 	a.want(strings.Replace(a.config("Three", one), "image:", "picture:", 1), "!apply -auto-approve", "yaml has no image for one of its services", "!1 added")
 	a.has(second, "Two", "web:ONE=1")
 	a.set("name", "t055")
+	// Only Terraform wants these, so the provider cannot warn. prevent_destroy refuses them, too.
+	guarded := a.config("Two", one+"  lifecycle {\n    prevent_destroy = true\n  }\n")
+	a.want(a.config("Two", one), "plan -replace=routeros_app.test", "will be replaced, as requested", "!"+appReplaced, "!"+appDestroyed)
+	a.want(guarded, "!plan -replace=routeros_app.test", "Instance cannot be destroyed")
+	a.want(a.config("Two", one), "taint routeros_app.test")
+	a.want(a.config("Two", one), "plan", "is tainted, so must be replaced", "!"+appReplaced, "!"+appDestroyed)
+	a.want(guarded, "!plan", "Instance cannot be destroyed")
+	a.want(guarded, "untaint routeros_app.test")
+	// Nor does it help when the block is gone or has another name.
+	a.want(strings.Replace(guarded, "\"test\"", "\"other\"", 1), "plan", "1 to add, 0 to change, 1 to destroy", appDestroyed)
 	a.want(a.config("Two", one), "plan -destroy", "1 to destroy", appDestroyed, "the directory apps/t055 on", "!"+appReplaced)
 	a.want("", "plan", "1 to destroy", appDestroyed)
 	a.want(a.config("Two", one), "destroy -auto-approve -refresh=false", "1 destroyed", appDestroyed)
@@ -198,13 +216,16 @@ func TestAppReplacedEnvironment(t *testing.T) {
 	for _, hand := range []string{"web:ONE=by-hand", hiddenSecret} {
 		a.set("environment", hand)
 		a.want(a.config("One", ""), "plan", "No changes")
-		a.want(a.config("Two", ""), "!plan", refused, "Write it into environment")
+		a.want(a.config("Two", ""), "!plan", refused, "deletes its data", "write it into environment")
 		a.want(a.config("Two", ""), "!apply -auto-approve", refused)
 		a.want(fmt.Sprintf(unknown, ""), "!plan", refused)
 		a.want(fmt.Sprintf(unknown, "  environment = [\"web:ONE=1\"]\n"), "plan", "must be replaced")
 		a.want(a.config("Two", "  environment = []\n"), "plan", "must be replaced")
 		a.has(first, "One", hand)
 	}
+	a.breaks("/app")
+	a.want(a.config("Two", ""), "!plan -refresh=false", "reading the apps of the router failed")
+	a.breaks("")
 	a.set("environment", "")
 	a.want(fmt.Sprintf(unknown, ""), "plan", "must be replaced")
 	a.set("environment", "web:ONE=by-hand")
@@ -214,6 +235,93 @@ func TestAppReplacedEnvironment(t *testing.T) {
 	a.has("", "Three", "")
 	a.want(a.config("Four", "  environment = []\n"), "apply -auto-approve", "1 added, 0 changed, 1 destroyed")
 	a.want(a.config("Four", "  environment = []\n"), "plan", "No changes")
+}
+
+// Another app has the new name: the plan is refused, as the old app would be gone when RouterOS says so.
+func TestAppReplacedNameTaken(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	a := newTestApp(t)
+	named := func(name string) string {
+		return strings.Replace(a.config("Two", ""), "name: t055", "name: "+name, 1)
+	}
+	a.want(a.config("One", ""), "apply -auto-approve", "1 added")
+	a.set("name", "t055-2") // The other app had the name t055 before, and this is what RouterOS made of it.
+	first := a.id()
+	other := func(name, custom string) {
+		a.f.mu.Lock()
+		defer a.f.mu.Unlock()
+		a.f.menus["/app"] = append(a.f.menus["/app"][:1:1], MikrotikItem{".id": "*99", "name": name, "custom": custom, "disabled": "true"})
+	}
+	other("t055", "true")
+	a.want(a.config("One", ""), "plan", "No changes")
+	for _, command := range []string{"!plan", "!apply -auto-approve"} {
+		a.want(a.config("Two", ""), command, "the router has another app with the name \"t055\"", "only with two applies", "destroy -refresh=false", "!Destroying")
+	}
+	a.want(named("free"), "plan", "must be replaced")
+	a.want(named("t055-2"), "plan", "must be replaced") // Its own name.
+	a.want(named("\\\"t055\\\""), "!plan", "the router has another app")
+	other("code-server", "false")
+	a.want(named("code-server"), "!plan", "the name \"code-server\" in yaml is the one of an app from a catalog, which nobody can remove", "!import")
+	a.want(a.config("Two", ""), "plan", "must be replaced")
+	if a.id() != first {
+		t.Error("the app was replaced")
+	}
+	a.want(a.config("Two", ""), "apply -auto-approve", "1 added, 0 changed, 1 destroyed")
+}
+
+// An app that was imported with a login that does not see the YAML text: the plan cannot tell whether it is the one in the
+// configuration, and does not replace the app for that. No advice of an error leads to a plan that does.
+func TestAppHiddenText(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	a := newTestApp(t)
+	const hidden = "RouterOS hides the YAML text of this app"
+	seen := strings.NewReplacer("\\n", "\n").Replace(fmt.Sprintf(testAppText, "One"))
+	a.f.mu.Lock()
+	a.f.menus["/app"] = []MikrotikItem{{".id": "*1", "name": "t055", "yaml": hiddenSecret, "environment": hiddenSecret, "custom": "true", "disabled": "true"}}
+	a.f.mu.Unlock()
+	a.want(a.config("One", ""), "import routeros_app.test *1", "Import successful")
+	for _, environment := range []string{"", "  environment = []\n", "  environment = [\"web:ONE=1\"]\n"} {
+		for _, descr := range []string{"One", "Two"} {
+			a.want(a.config(descr, environment), "!plan", hidden, "ignore_changes = [yaml]", "policy sensitive", "!into environment")
+		}
+	}
+	unknown := "resource \"terraform_data\" \"new\" {\n  input = \"Two\"\n}\n" + a.config("${terraform_data.new.output}", "")
+	a.want(unknown, "!plan", hidden)
+	kept := "  lifecycle {\n    ignore_changes = [yaml]\n  }\n"
+	a.want(a.config("Two", kept), "plan", "No changes")
+	a.want(a.config("Two", "  auto_update = true\n"+kept), "apply -auto-approve", "0 added, 1 changed, 0 destroyed")
+	a.f.mu.Lock()
+	if app := a.f.menus["/app"][0]; app[".id"] != "*1" || app["yaml"] != hiddenSecret || app["environment"] != hiddenSecret || app["auto-update"] != "yes" {
+		t.Errorf("the router has %v", app)
+	}
+	a.f.mu.Unlock()
+	a.set("environment", "") // A login that sees both.
+	a.set("yaml", seen)
+	a.want(a.config("One", "  auto_update = true\n"), "plan", "No changes")
+	a.want(a.config("Two", "  auto_update = true\n"), "plan", "must be replaced", appReplaced)
+}
+
+// No update writes the YAML text: a login that does not see it cannot tell that somebody has changed it on the router, and
+// the text of the state would delete the data of that app.
+func TestAppUpdateWithoutText(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	a := newTestApp(t)
+	a.want(a.config("One", ""), "apply -auto-approve", "1 added")
+	first := a.id()
+	a.set("yaml", hiddenSecret)
+	a.want(a.config("One", "  auto_update = true\n  environment = [\"web:ONE=1\"]\n"), "apply -auto-approve", "0 added, 1 changed, 0 destroyed")
+	a.want(a.config("Two", "  environment = [\"web:ONE=1\"]\n"), "plan", "must be replaced", appReplaced) // The state has the text, and it is another one.
+	a.f.mu.Lock()
+	defer a.f.mu.Unlock()
+	if app := a.f.menus["/app"][0]; app[".id"] != first || app["yaml"] != hiddenSecret || app["environment"] != "web:ONE=1" || app["auto-update"] != "yes" {
+		t.Errorf("the router has %v", app)
+	}
 }
 
 // The new app cannot come before the old one is gone: RouterOS would call it t055-2.
@@ -226,8 +334,35 @@ func TestAppCreatedBeforeDestroy(t *testing.T) {
 	a.set("name", "t055")
 	first := a.id()
 	a.want(a.config("Two", "  lifecycle {\n    create_before_destroy = true\n  }\n"), "!apply -auto-approve",
-		"the router has an app with the name \"t055\" already", "nothing was added", "create_before_destroy does not work")
+		"the router has another app with the name \"t055\"", "nothing was added", "create_before_destroy does not work")
 	a.has(first, "One", "")
+}
+
+// A new app without the names of the others, and one without a text.
+func TestAppCreateRefused(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	a := newTestApp(t)
+	a.want("resource \"routeros_app\" \"test\" {}\n", "!plan", "The argument \"yaml\" is required")
+	a.breaks("/app")
+	a.want(a.config("One", ""), "!apply -auto-approve", "nothing was added, as reading the names of the apps failed")
+	if len(a.f.menus["/app"]) != 0 {
+		t.Errorf("the router has %v", a.f.menus["/app"])
+	}
+}
+
+// Terraform asks for the plan of a destroy only with this capability, and it can read it from either answer.
+func TestPlanDestroyCapability(t *testing.T) {
+	s := NewProviderServer()
+	metadata, err := s.GetMetadata(t.Context(), &tfprotov5.GetMetadataRequest{})
+	if err != nil || metadata.ServerCapabilities == nil || !metadata.ServerCapabilities.PlanDestroy {
+		t.Errorf("GetMetadata: %v, %v", metadata, err)
+	}
+	provider, err := s.GetProviderSchema(t.Context(), &tfprotov5.GetProviderSchemaRequest{})
+	if err != nil || provider.ServerCapabilities == nil || !provider.ServerCapabilities.PlanDestroy {
+		t.Errorf("GetProviderSchema: %v", err)
+	}
 }
 
 // A text from which RouterOS makes an app without containers never replaces one, and the error does not quote it.
@@ -258,7 +393,8 @@ func TestValidateAppYAML(t *testing.T) {
 	}
 }
 
-// The names that the router has are asked before the add, and a name that RouterOS makes is no question.
+// The names that the router has are asked before the add, and a name that RouterOS makes is no question. RouterOS takes a
+// name as it is written, also one that YAML would read as another value (7.25.3).
 func TestAppNameFree(t *testing.T) {
 	staticTestSetVersion(t)
 	for name, tt := range map[string]struct {
@@ -266,18 +402,29 @@ func TestAppNameFree(t *testing.T) {
 		fail  error
 		taken bool
 	}{
-		"free":         {text: "name: two\n"},
-		"another case": {text: "name: One\n"}, // RouterOS has both.
-		"taken":        {text: "name: one\n", taken: true},
-		"no name":      {text: "services: {}\n"},
-		"a number":     {text: "name: 12\n", taken: true},
+		"free":          {text: "name: two\n"},
+		"another case":  {text: "name: One\n"}, // RouterOS has both.
+		"taken":         {text: "name: one\n", taken: true},
+		"no name":       {text: "services: {}\n"},
+		"an empty name": {text: "name:\n"},
+		"a list":        {text: "name: [one]\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			c := &staticTestClient{items: []MikrotikItem{{".id": "*1", "name": "one"}, {".id": "*2", "name": "12"}}}
+			c := &staticTestClient{items: []MikrotikItem{{".id": "*1", "name": "one"}, {".id": "*2", "name": ""}}}
 			if err := appNameFree(tt.text, "/app", c); (err != nil) != tt.taken || len(c.writes) != 0 {
 				t.Errorf("error %v, writes %v", err, c.writes)
 			}
 		})
+	}
+}
+
+func TestAppNameAsWritten(t *testing.T) {
+	for _, name := range []string{"12", "1.10", "0123", "1e3", "0x10", "1_000", "True", "null", "~", "2026-12-26", "a b"} {
+		for _, text := range []string{name, "'" + name + "'", name + " # a comment"} {
+			if err := appNameTaken("name: "+text+"\n", "*1", []MikrotikItem{{".id": "*2", "name": name}}); err == nil {
+				t.Errorf("name: %s is not the one of the app %s", text, name)
+			}
+		}
 	}
 }
 

@@ -35,7 +35,8 @@ func (c ownCareful) allows(v string, disabled bool) bool {
 // (risky.go), with a guardRefusal. Everything that the probe writes goes through
 // here, wherever the value is from: the syntax, samples.txt, a setup, or what puts a
 // field back. Only an unset (the default) and the value of the router before the
-// probe always pass.
+// probe always pass, and an item that another one needs may name others of the same
+// setup (ofSetup): the own part of its menu does not know what the probe calls them.
 type carefulRouter struct {
 	probeRouter
 	careful map[string]map[string]ownCareful // by menu and attribute
@@ -43,26 +44,61 @@ type carefulRouter struct {
 	// probe may do without.
 	switched map[string]bool
 	found    map[string]string // the first value read, by menu, id and argument
+	made     map[string]string // the names of the items of a setup, by menu and id
 }
 
 func (c *carefulRouter) run(ctx context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
 	i := strings.LastIndex(sentence[0], "/")
 	path, cmd := sentence[0][:i], sentence[0][i+1:]
 	rules := c.careful[path]
-	if len(rules) == 0 && !c.switched[path] {
-		return c.probeRouter.run(ctx, sentence...)
-	}
+	guarded := len(rules) > 0 || c.switched[path]
 	switch cmd {
 	case "add", "set", "unset":
+		if !guarded {
+			break
+		}
 		if err := c.refuse(ctx, path, cmd, sentence[1:], rules); err != nil {
 			return nil, nil, err
 		}
 	}
 	rows, done, err := c.probeRouter.run(ctx, sentence...)
-	if cmd == "print" && err == nil {
-		c.remember(path, rows)
+	if err != nil {
+		return rows, done, err
 	}
-	return rows, done, err
+	switch {
+	case cmd == "print" && guarded:
+		c.remember(path, rows)
+	case cmd == "add" && ctx.Value(ofSetup{}) != nil && done["ret"] != "":
+		if c.made == nil {
+			c.made = map[string]string{}
+		}
+		c.made[path+" "+done["ret"]] = wordOf(sentence, "name")
+	case cmd == "remove":
+		delete(c.made, path+" "+wordOf(sentence, ".id"))
+	}
+	return rows, done, nil
+}
+
+// wordOf is the value of an argument in a sentence.
+func wordOf(sentence []string, arg string) string {
+	for _, w := range sentence[1:] {
+		if v, ok := strings.CutPrefix(w, "="+arg+"="); ok {
+			return v
+		}
+	}
+	return ""
+}
+
+// ownName is how the setups call their items. No router has such a name of its own, so
+// an item of another menu that happens to be called the same is not meant by it.
+var ownName = regexp.MustCompile(`^(t012|lifecycle)-`)
+
+// namesMade tells whether a value names items of the setup, and nothing else.
+func (c *carefulRouter) namesMade(v string) bool {
+	made := slices.Collect(maps.Values(c.made))
+	return !slices.ContainsFunc(strings.Split(v, ","), func(name string) bool {
+		return !ownName.MatchString(name) || !slices.Contains(made, name)
+	})
 }
 
 // guardRefusal is the error of a command that the probe did not send. RouterOS has not
@@ -176,7 +212,7 @@ func (c *carefulRouter) refuse(ctx context.Context, path, cmd string, words []st
 		if before, known := c.found[path+" "+id+" "+arg]; !ok || known && cmd != "add" && args[arg] == before {
 			continue
 		}
-		if !rule.allows(args[arg], disabled) {
+		if !rule.allows(args[arg], disabled) && !(cmd == "add" && ctx.Value(ofSetup{}) != nil && c.namesMade(args[arg])) {
 			return refused(arg, args[arg])
 		}
 	}

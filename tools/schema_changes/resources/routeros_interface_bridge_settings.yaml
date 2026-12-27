@@ -4,7 +4,7 @@ docs: https://manual.mikrotik.com/docs/cli-reference/interface/bridge/settings/
 existing: true
 secrets: {}
 meta:
-  - {kind: old, set: MetaId, to: PropId(Name), why: 'The ID in the state is the name, not the number that RouterOS gives the item.'}
+  - {kind: old, set: MetaId, to: PropId(Name), why: Kept as the default in the schema. The ID in the state comes from the path of the menu.}
 example: |
   resource "routeros_interface_bridge_settings" "settings" {
     use_ip_firewall = true

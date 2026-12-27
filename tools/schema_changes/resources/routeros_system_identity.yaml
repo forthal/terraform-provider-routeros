@@ -5,7 +5,7 @@ docs: https://manual.mikrotik.com/docs/cli-reference/system/identity/
 existing: true
 secrets: {}
 meta:
-  - {kind: old, set: MetaId, to: PropId(Name), why: 'The ID in the state is the name, not the number that RouterOS gives the item.'}
+  - {kind: old, set: MetaId, to: PropId(Name), why: Kept as the default in the schema. The ID in the state comes from the path of the menu.}
 example: |-
   resource "routeros_system_identity" "identity" {
     name = "My Router"

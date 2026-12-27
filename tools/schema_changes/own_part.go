@@ -336,7 +336,11 @@ func (f *facts) newMoved(src *sources, name string, provider *schema.Provider, k
 				continue
 			}
 		}
-		o.Meta = append(o.Meta, ownChange{Kind: "old", Set: meta.name, To: oneLine(meta.value), Why: whyOfOld(meta.name, meta.value)})
+		why := whyOfOld(meta.name, meta.value)
+		if meta.name == "MetaId" && !item && !info.has("find") {
+			why = whySettingsID
+		}
+		o.Meta = append(o.Meta, ownChange{Kind: "old", Set: meta.name, To: oneLine(meta.value), Why: why})
 	}
 	return m, nil
 }
@@ -677,6 +681,10 @@ func (m *moved) habit(entry *ownAttribute, d difference, fields map[string]strin
 	entry.Habits = uniqueSorted(append(entry.Habits, name))
 	return true
 }
+
+// whySettingsID is the reason of a MetaId in a menu of settings, where it does nothing
+// (SystemResourceRead).
+const whySettingsID = "Kept as the default in the schema. The ID in the state comes from the path of the menu."
 
 // whyOfOld is the reason of an entry whose meaning is always the same.
 func whyOfOld(set, to string) string {

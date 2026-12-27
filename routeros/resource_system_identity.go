@@ -14,7 +14,7 @@ func ResourceSystemIdentity() *schema.Resource {
 
 		KeyName: PropName("Device name."),
 	}
-	// MetaId (old): The ID in the state is the name, not the number that RouterOS gives the item.
+	// MetaId (old): Kept as the default in the schema. The ID in the state comes from the path of the menu.
 	resSchema[MetaId] = PropId(Name)
 
 	return &schema.Resource{

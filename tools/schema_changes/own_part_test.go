@@ -42,6 +42,10 @@ func TestOwnPartOfExisting(t *testing.T) {
 		// Validations that take more, or less, than the dump has.
 		"routeros_ppp_secret": {`"any", "async", "isdn", "l2tp"`},
 		"routeros_ip_route":   {"set: ValidateFunc, to: validation.IsCIDR"},
+		// The ID of settings comes from the path, whatever MetaId says.
+		"routeros_ip_tftp_settings": {"set: MetaId, to: PropId(Name), why: Kept as the default in the schema. The ID in the state comes from the path of the menu."},
+		// That of an item does not.
+		"routeros_ip_firewall_service_port": {"set: MetaId, to: PropId(Name), why: 'The ID in the state is the name, not the number that RouterOS gives the item.'"},
 		// The router makes the items.
 		"routeros_ip_hotspot_service_port": {"adopted:\n  by: name\n", "habits: [no_description, read_only]"},
 	}

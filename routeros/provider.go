@@ -441,7 +441,6 @@ func Provider() *schema.Provider {
 
 			// WiFi
 			"routeros_wifi":                           ResourceWifi(),
-			"routeros_wifi_aaa":                       ResourceWifiAaa(),
 			"routeros_wifi_access_list":               ResourceWifiAccessList(),
 			"routeros_wifi_cap":                       ResourceWifiCap(),
 			"routeros_wifi_capsman":                   ResourceWifiCapsman(),

@@ -85,10 +85,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"aaa", "arp", "channel", "configuration", "datapath", "disable-running-check", "interworking",
 		"l2mtu", "mtu", "security", "steering",
 	},
-	"/interface/wifi/aaa": {
-		"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier",
-		"password-format", "username-format",
-	},
 	"/interface/wifi/access-list": {
 		"action", "allow-signal-out-of-range", "client-isolation", "interface", "mac-address",
 		"mac-address-mask", "passphrase", "radius-accounting", "signal-range", "ssid-regexp", "time",

@@ -259,6 +259,17 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/system/ntp/key": {
 		item: MikrotikItem{"key-id": "1", "key-val": "t012a"},
 	},
+	"/interface/wifi/aaa": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		called-format=t012a
+		calling-format=t012a
+		interim-update=10s
+		mac-caching=10s
+		nas-identifier=t012a
+		password-format=t012a
+		username-format=t012a`,
+	},
 	"/interface/wifi/steering": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 		fields: `

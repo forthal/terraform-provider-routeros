@@ -511,18 +511,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			steering=t047
 		`,
 	},
-	"/interface/wifi/aaa": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-		fields: `
-			called-format=none
-			calling-format=none
-			interim-update=disabled
-			mac-caching=disabled
-			nas-identifier=none
-			password-format=none
-			username-format=none
-		`,
-	},
 	"/interface/wifi/access-list": {
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `

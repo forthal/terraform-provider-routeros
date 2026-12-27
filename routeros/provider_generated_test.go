@@ -31,6 +31,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "master-configuration": "lifecycle-a"},
 	},
+	"/container/envs": {
+		item: MikrotikItem{"disabled": "yes", "key": "A", "list": "lifecycle-1", "value": "a"},
+	},
 	"/interface/bridge/nat": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `

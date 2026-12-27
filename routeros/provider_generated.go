@@ -13,6 +13,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_capsman_channel":              ResourceCapsManChannel,
 	"routeros_capsman_manager_interface":    ResourceCapsManManagerInterface,
 	"routeros_capsman_provisioning":         ResourceCapsManProvisioning,
+	"routeros_container_envs":               ResourceContainerEnvs,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,

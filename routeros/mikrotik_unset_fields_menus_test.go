@@ -251,9 +251,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			workdir=/tmp
 		`,
 	},
-	"/container/envs": {
-		item: MikrotikItem{"list": "t047", "key": "A", "value": "b"},
-	},
 	"/container/mounts": {
 		item: MikrotikItem{"list": "t047", "dst": "/d"},
 	},

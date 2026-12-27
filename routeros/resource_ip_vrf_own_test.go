@@ -146,7 +146,11 @@ func TestVrfAfterRefusedWrite(t *testing.T) {
 	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleIpVrf})
 	tf := testTerraform{t, t.TempDir()}
 	vrf := func(label, name string, off bool) string {
-		return fmt.Sprintf("resource \"routeros_ip_vrf\" %q {\n  name = %q\n  disabled = %v\n  interfaces = [\"a\"]\n}\n", label, name, off)
+		interfaces := `["a"]`
+		if off {
+			interfaces = `["a", "b"]`
+		}
+		return fmt.Sprintf("resource \"routeros_ip_vrf\" %q {\n  name = %q\n  disabled = %v\n  interfaces = %s\n}\n", label, name, off, interfaces)
 	}
 	run := func(config, command string, want ...string) {
 		t.Helper()
@@ -157,8 +161,9 @@ func TestVrfAfterRefusedWrite(t *testing.T) {
 	f.refuses["name="+vrfAfter] = "failure: refused"
 	f.mu.Unlock()
 	run(vrf("test", vrfAfter, true), "!apply -auto-approve", "the VRF was turned off, and then", "failure: refused")
-	for _, command := range []string{"plan -refresh=false", "plan"} {
-		run(vrf("test", vrfAfter, true), command, "1 to change", "~ name", "!~ disabled")
+	// The SDK puts the planned interfaces into the state, and the read takes them out.
+	for command, interfaces := range map[string]string{"plan -refresh=false": "!~ interfaces", "plan": "~ interfaces"} {
+		run(vrf("test", vrfAfter, true), command, "1 to change", "~ name", "!~ disabled", interfaces)
 	}
 	f.mu.Lock()
 	delete(f.refuses, "name="+vrfAfter)

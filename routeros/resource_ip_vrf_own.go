@@ -14,8 +14,9 @@ import (
 //
 // This order also gives a VRF a name that RouterOS keeps already, which it refuses only for one that is on. After an
 // error in the second write the VRF is off, as the configuration says, and the state has that and the old value of
-// the others: the next plan shows what is left. With safe_mode the state stays as it was (keepUndoneState) until the
-// read before the next plan, and without that read the next apply does both writes again.
+// the others. Only interfaces has its new value there until the read before the next plan: for a set the SDK returns
+// what was planned. That plan then shows all that is left. With safe_mode the state stays as it was (keepUndoneState)
+// until the same read, and without it the next apply does both writes again.
 func updateVrf(s map[string]*schema.Schema) schema.UpdateContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		wasOff, off := d.GetChange(KeyDisabled)

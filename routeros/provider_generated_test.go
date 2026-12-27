@@ -61,6 +61,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},
+	"/interface/pppoe-server": {
+		item: MikrotikItem{"disabled": "yes", "service": "lifecycle-1", "user": "lifecycle-1"},
+	},
 	"/interface/vxlan/vteps": {
 		needs: []unsettableNeed{
 			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},

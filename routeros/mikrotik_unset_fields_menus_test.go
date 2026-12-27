@@ -459,9 +459,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			host-uniq=00FF
 		`,
 	},
-	"/interface/pppoe-server": {
-		item: MikrotikItem{"name": "t047", "user": "u", "service": "", "disabled": "yes"},
-	},
 	"/interface/pppoe-server/server": {
 		item: MikrotikItem{"interface": "ether4", "service-name": "t047", "disabled": "yes"},
 	},

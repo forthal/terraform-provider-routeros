@@ -1,0 +1,58 @@
+# An interface with a name for the session of one user (and service). The server itself is
+# routeros_pppoe_server.
+resource: routeros_interface_pppoe_server
+menu: /interface/pppoe-server
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/pppoe-server/
+existing: true
+replaced: {}
+secrets: {}
+left_out:
+  dynamic: Read only, and the resource has never had it.
+  encoding: Read only, and the resource has never had it.
+  mru: Read only, and the resource has never had it.
+  mtu: Read only, and the resource has never had it.
+  remote_address: Read only, and the resource has never had it.
+  uptime: Read only, and the resource has never had it.
+  vid: Read only, and the resource has never had it.
+example: |
+  resource "routeros_interface_pppoe_server" "test" {
+    comment  = "comment"
+    disabled = true
+    name     = "pppoe-in1"
+    user     = ""
+    service  = ""
+  }
+setup:
+  set:
+    service: lifecycle-1
+    user: lifecycle-1
+  other:
+    service: lifecycle-2
+    user: lifecycle-2
+test:
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    name:
+      - lifecycle
+      - lifecycle-changed
+    service: # Both are required, and can be empty.
+      - ""
+      - lifecycle
+    user:
+      - lifecycle
+      - ""
+attributes:
+  interface:
+    description: Interface the client is connected through, while the session is up.
+    read_only: String
+  name:
+    use: PropName("")
+  service:
+    description: This attribute is required in the ROS 7 version.
+  user:
+    description: This attribute is required in the ROS 7 version.

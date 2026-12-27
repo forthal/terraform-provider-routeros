@@ -1075,18 +1075,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vrf=main
 		`,
 	},
-	"/routing/bgp/vpn": {
-		needs: []unsettableNeed{
-			{"/routing/bgp/instance", MikrotikItem{"name": "t047", "as": "65000", "disabled": "yes"}},
-			{"/ip/vrf", MikrotikItem{"name": "t047", "interfaces": "ether4", "disabled": "yes"}},
-		},
-		item: MikrotikItem{"name": "t047", "instance": "t047", "route-distinguisher": "65000:1", "label-allocation-policy": "per-vrf", "vrf": "t047", "disabled": "yes"},
-		fields: `
-			export.filter-chain=none
-			import.filter-chain=none
-			name=none
-		`,
-	},
 	"/routing/id": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
 		fields: `

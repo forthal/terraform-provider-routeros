@@ -202,6 +202,25 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 	},
+	"/routing/bgp/vpn": {
+		needs: []unsettableNeed{
+			{"/routing/bgp/instance", MikrotikItem{"as": "65001", "name": "lifecycle-a"}},
+			{"/routing/bgp/instance", MikrotikItem{"as": "65002", "name": "lifecycle-b"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "instance": "lifecycle-a", "label-allocation-policy": "per-vrf", "route-distinguisher": "192.0.2.1:1", "vrf": "main"},
+		fields: `
+		export.filter-chain=t012a
+		export.filter-select=t012a
+		export.redistribute=bgp
+		export.route-targets=65000:1
+		import.filter-chain=t012a
+		import.route-targets=65000:1
+		name=t012a`,
+	},
 	"/routing/filter/rule": {
 		item: MikrotikItem{"chain": "lifecycle-1", "disabled": "yes", "rule": "accept"},
 	},

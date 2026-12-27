@@ -39,8 +39,8 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   are rejected. Sign commits where you can; it is not enforced, and the
   release commits of the release job are unsigned.
 - Commits, branch names and pull requests do not mention AI assistants and
-  carry no co-author trailer or "Generated with" line for them; the README
-  says once that AI assistants are used (ADR-0002).
+  carry no co-author trailer or "Generated with" line for them;
+  CONTRIBUTING.md says once that AI assistants are used (ADR-0002).
 - Never rebase or force-push a branch that is already pushed; to catch up
   with its base branch, merge the base branch into it.
 - Every push to `main` (release) and `devel` (prerelease) starts the release

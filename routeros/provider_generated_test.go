@@ -21,6 +21,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		skip-dfs-channels=yes
 		tx-power=1`,
 	},
+	"/caps-man/manager/interface": {
+		item: MikrotikItem{"disabled": "yes", "interface": "ether2"},
+	},
 	"/interface/bridge/nat": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
@@ -315,6 +318,11 @@ var generatedClearedMenus = []clearedMenu{
 		registry-mirrors=*:192.0.2.1 | empty
 		router-ip=192.0.2.1 | unset
 		show-in-webfig=no | yes`,
+	},
+	{path: "/caps-man/manager/interface",
+		item: MikrotikItem{"disabled": "yes", "interface": "ether2"},
+		fields: `
+		forbid=yes | no`,
 	},
 	{path: "/interface/bridge/nat",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},

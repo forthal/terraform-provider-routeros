@@ -9,7 +9,6 @@ import (
 
 const testCapsManAaaAddress = "routeros_capsman_aaa.test_3a"
 const testCapsManManagerAddress = "routeros_capsman_manager.test_manager"
-const testCapsManManagerInterfaceAddress = "routeros_capsman_manager_interface.test_manager_interface"
 
 func TestAccCapsManManagerTest_basic(t *testing.T) {
 
@@ -34,13 +33,6 @@ func TestAccCapsManManagerTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testCapsManAaaAddress),
 							resource.TestCheckResourceAttr(testCapsManAaaAddress, "id", "caps-man.aaa"),
-						),
-					},
-					{
-						Config: testAccCapsManManagerUnitConfig(name, "routeros_capsman_manager_interface"),
-						Check: resource.ComposeTestCheckFunc(
-							testResourcePrimaryInstanceId(testCapsManManagerInterfaceAddress),
-							resource.TestCheckResourceAttr(testCapsManManagerInterfaceAddress, "interface", "ether1"),
 						),
 					},
 				},
@@ -91,14 +83,6 @@ func testAccCapsManManagerUnitConfig(testName, resourceName string) string {
 			}		
 			`
 		}
-	// CAPsMAN interfaces
-	case "routeros_capsman_manager_interface":
-		conf += `
-		resource "routeros_capsman_manager_interface" "test_manager_interface" {
-			interface = "ether1"
-			forbid    = true
-		}
-		`
 	}
 
 	return conf

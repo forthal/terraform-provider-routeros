@@ -529,7 +529,6 @@ var clearedMenus = append([]clearedMenu{
 		name-prefix=t070 | empty`},
 	{path: "/caps-man/provisioning", note: "with a configuration", needs: []unsettableNeed{{"/caps-man/configuration", MikrotikItem{"name": "t070"}}},
 		item: MikrotikItem{"disabled": "yes"}, fields: `slave-configurations=t070 | empty`},
-	{path: "/caps-man/manager/interface", item: MikrotikItem{"interface": "ether4", "disabled": "yes"}, fields: `forbid=yes | no`},
 	{path: "/caps-man/security", item: MikrotikItem{"name": "t070"}, fields: `
 		tls-certificate=ssl | never
 		tls-mode=verify-certificate | never`},

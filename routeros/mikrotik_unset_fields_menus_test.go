@@ -207,9 +207,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			security=t047
 		`,
 	},
-	"/caps-man/manager/interface": {
-		item: MikrotikItem{"interface": "ether4", "disabled": "yes"},
-	},
 	"/caps-man/provisioning": {
 		item: MikrotikItem{"disabled": "yes"},
 	},

@@ -25,8 +25,7 @@ import (
 // value that means none or is the default. The default of the settings that are
 // not in clearedMenus is from an export, which leaves out the defaults.
 var clearingWays = withGenerated(map[string]map[string][]string{
-	"/caps-man/manager":           {"empty": {"package-path"}, "no": {"require-peer-certificate"}},
-	"/caps-man/manager/interface": {"no": {"forbid"}},
+	"/caps-man/manager": {"empty": {"package-path"}, "no": {"require-peer-certificate"}},
 	"/caps-man/provisioning": {
 		"empty": {
 			"common-name-regexp", "hw-supported-modes", "identity-regexp", "ip-address-ranges", "name-prefix",

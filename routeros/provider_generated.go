@@ -11,6 +11,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_app":                          ResourceApp,
 	"routeros_app_settings":                 ResourceAppSettings,
 	"routeros_capsman_channel":              ResourceCapsManChannel,
+	"routeros_capsman_manager_interface":    ResourceCapsManManagerInterface,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
@@ -103,6 +104,9 @@ var generatedClearingWays = map[string]map[string][]string{
 		"no":    {"auto-update"},
 		"unset": {"download-path", "lan-bridge", "media-path", "router-ip"},
 		"yes":   {"show-in-webfig"},
+	},
+	"/caps-man/manager/interface": {
+		"no": {"forbid"},
 	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},

@@ -40,10 +40,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"client-tx-limit", "interface", "mac-address", "mac-address-mask", "private-passphrase",
 		"radius-accounting", "signal-range", "ssid-regexp", "time", "vlan-id", "vlan-mode",
 	},
-	"/caps-man/channel": {
-		"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval",
-		"save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power",
-	},
 	"/caps-man/configuration": {
 		"channel", "country", "datapath", "disconnect-timeout", "distance", "frame-lifetime",
 		"guard-interval", "hide-ssid", "hw-protection-mode", "hw-retries", "installation",

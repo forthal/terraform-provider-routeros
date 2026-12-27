@@ -346,7 +346,6 @@ func Provider() *schema.Provider {
 			// CAPsMAN Objects
 			"routeros_capsman_aaa":               ResourceCapsManAaa(),
 			"routeros_capsman_access_list":       ResourceCapsManAccessList(),
-			"routeros_capsman_channel":           ResourceCapsManChannel(),
 			"routeros_capsman_configuration":     ResourceCapsManConfiguration(),
 			"routeros_capsman_datapath":          ResourceCapsManDatapath(),
 			"routeros_capsman_interface":         ResourceCapsManInterface(),

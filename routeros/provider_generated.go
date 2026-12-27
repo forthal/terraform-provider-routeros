@@ -10,6 +10,7 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 var generatedResources = map[string]func() *schema.Resource{
 	"routeros_app":                          ResourceApp,
 	"routeros_app_settings":                 ResourceAppSettings,
+	"routeros_capsman_channel":              ResourceCapsManChannel,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
@@ -60,6 +61,7 @@ var generatedResources = map[string]func() *schema.Resource{
 
 var generatedUnsettableFields = map[string][]string{
 	"/app":                     {"auto-update"},
+	"/caps-man/channel":        {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
 	"/interface/bridge/nat":    {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
 	"/interface/wifi/aaa":      {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
 	"/interface/wifi/steering": {"neighbor-group", "rrm", "wnm"},

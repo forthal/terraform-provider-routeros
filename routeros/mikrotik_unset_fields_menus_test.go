@@ -142,20 +142,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vlan-mode=use-tag
 		`,
 	},
-	"/caps-man/channel": {
-		item: MikrotikItem{"name": "t047"},
-		fields: `
-			band=2ghz-b
-			control-channel-width=20mhz
-			extension-channel=Ce
-			frequency=2412
-			reselect-interval=1h
-			save-selected=yes
-			secondary-frequency=disabled
-			skip-dfs-channels=yes
-			tx-power=1
-		`,
-	},
 	"/caps-man/configuration": {
 		needs: []unsettableNeed{
 			{"/caps-man/channel", MikrotikItem{"name": "t047"}},

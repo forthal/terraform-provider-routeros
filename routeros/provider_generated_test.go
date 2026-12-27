@@ -8,6 +8,19 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		fields: `
 		auto-update=yes`,
 	},
+	"/caps-man/channel": {
+		item: MikrotikItem{"name": "t012a"},
+		fields: `
+		band=2ghz-b
+		control-channel-width=10mhz
+		extension-channel=Ce
+		frequency=2412
+		reselect-interval=10s
+		save-selected=yes
+		secondary-frequency=disabled
+		skip-dfs-channels=yes
+		tx-power=1`,
+	},
 	"/interface/bridge/nat": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `

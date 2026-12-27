@@ -104,14 +104,13 @@ test:
       - '1.2.3.4:2'
     vrf:
       - main
-      - main
+      - {object: /ip/vrf, item: a}
   untested:
     export.filter_chain: Needs a routing filter; TestAccUnsettableFields sets it.
     export.filter_select: Needs a routing filter; TestAccUnsettableFields sets it.
     import.filter_chain: Needs a routing filter; TestAccUnsettableFields sets it.
   fixed:
     instance: One instance is enough.
-    vrf: Another VRF would have to exist first.
 attributes:
   export.filter_chain:
     description: The name of the routing filter chain that is used to filter prefixes before exporting.

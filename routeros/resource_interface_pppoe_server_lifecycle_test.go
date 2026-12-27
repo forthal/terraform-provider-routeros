@@ -17,5 +17,15 @@ var lifecycleInterfacePppoeServer = lifecycle{
 }
 
 func TestAccInterfacePppoeServerTest_basic(t *testing.T) {
-	testLifecycle(t, lifecycleInterfacePppoeServer)
+	testLifecycle(t, lifecycleInterfacePppoeServer, lifecycleOwn{
+		beforeImport: []ownStep{
+			{
+				why: "Both empty, as in the example.",
+				values: map[string]any{
+					"service": "",
+					"user":    "",
+				},
+			},
+		},
+	})
 }

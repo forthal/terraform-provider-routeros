@@ -10,7 +10,7 @@ var lifecycleIpFirewallLayer7Protocol = lifecycle{
 	values: map[string]pair{
 		"comment": {"lifecycle", "lifecycle changed"},
 		"name":    {"lifecycle", "lifecycle-changed"},
-		"regexp":  {"lifecycle", "lifecycle-changed"},
+		"regexp":  {"lifecycle", "rdpdr.*cliprdr.*rdpsnd"},
 	},
 }
 

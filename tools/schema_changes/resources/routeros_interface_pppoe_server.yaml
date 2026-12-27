@@ -30,6 +30,11 @@ setup:
     service: lifecycle-2
     user: lifecycle-2
 test:
+  before_import:
+    - why: Both empty, as in the example.
+      values:
+        service: ""
+        user: ""
   values:
     comment:
       - lifecycle

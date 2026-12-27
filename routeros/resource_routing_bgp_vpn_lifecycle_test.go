@@ -16,24 +16,37 @@ var lifecycleRoutingBgpVpn = lifecycle{
 		"label_allocation_policy": {"per-vrf", "per-prefix"},
 		"name":                    {"lifecycle", "lifecycle-changed"},
 		"route_distinguisher":     {"1.2.3.4:1", "1.2.3.4:2"},
-		"vrf":                     {"main", "main"},
+		"vrf":                     {"main", ref{"routeros_ip_vrf.a.name", "lifecycle-vrf-a"}},
 	},
 }
 
 func TestAccRoutingBgpVpnTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleRoutingBgpVpn, lifecycleOwn{
-		config: ownConfig{why: "A VPN belongs to an instance.", hcl: `
+		config: ownConfig{why: "A VPN belongs to an instance, VRFs, which the values refer to.", hcl: `
 resource "routeros_routing_bgp_instance" "a" {
   name = "lifecycle-a"
   as   = "65001"
+}
+resource "routeros_interface_bridge" "vrf_a" {
+  name = "lifecycle-vrf-port-a"
+}
+resource "routeros_ip_vrf" "a" {
+  name       = "lifecycle-vrf-a"
+  interfaces = [routeros_interface_bridge.vrf_a.name]
+}
+resource "routeros_interface_bridge" "vrf_b" {
+  name = "lifecycle-vrf-port-b"
+}
+resource "routeros_ip_vrf" "b" {
+  name       = "lifecycle-vrf-b"
+  interfaces = [routeros_interface_bridge.vrf_b.name]
 }
 `},
 		untested: why{
 			"Needs a routing filter; TestAccUnsettableFields sets it.": {"export.filter_chain", "export.filter_select", "import.filter_chain"},
 		},
 		fixed: why{
-			"Another VRF would have to exist first.": {"vrf"},
-			"One instance is enough.":                {"instance"},
+			"One instance is enough.": {"instance"},
 		},
 	})
 }

@@ -5,6 +5,9 @@ existing: true
 replaced: {}
 secrets: {}
 removal:
+  # The probe does not try name, and it tried regexp on one item, but it takes two.
+  # TestAccIpFirewallLayer7ProtocolTest_basic measured both: after the removal RouterOS shows neither of them (7.24.8,
+  # 7.25.3 and 7.26rc4, over REST and the API).
   empty: [name, regexp]
 example: |
   resource "routeros_ip_firewall_layer7_protocol" "test" {
@@ -26,7 +29,7 @@ test:
       - lifecycle-changed
     regexp:
       - lifecycle
-      - lifecycle-changed
+      - rdpdr.*cliprdr.*rdpsnd
 attributes:
   name:
     description: Descriptive name of l7 pattern used by configuration in firewall rules.

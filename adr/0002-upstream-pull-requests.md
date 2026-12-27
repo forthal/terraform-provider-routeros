@@ -61,6 +61,8 @@ arriving.
    the README says so once. Commits, branches and pull requests do not
    mention them and carry no trailer or footer for them; every change passes
    the same tests and review whoever wrote it.
+   *Amended 2026-12-27: `CONTRIBUTING.md` says so instead of the README,
+   which starts with what the provider does.*
 
 ## Options considered
 

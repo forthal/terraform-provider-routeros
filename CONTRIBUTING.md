@@ -72,6 +72,35 @@ request changes the provider, the examples or what these tests use
 [need real hardware](TESTING.md#tests-that-cannot-run-on-chr). For an outside
 contributor it starts after the maintainer approves the run.
 
+### Try your build
+
+Build the provider, and let Terraform take it from your clone, in `~/.terraformrc`:
+
+```sh
+go build -o terraform-provider-routeros .
+```
+
+```hcl
+provider_installation {
+  dev_overrides {
+    "forthal/routeros" = "/path/to/your/clone"
+  }
+  direct {}
+}
+```
+
+Terraform then warns that it uses the override, and needs no `terraform init` for this provider. Remove the
+block when you are done.
+
+### A setting that RouterOS renamed
+
+Add the resource with the old and the new name to `routeros/mikrotik_resource_drift.yaml`, and write
+`routeros/mikrotik_resource_drift.go` from it:
+
+```sh
+cd routeros && go run ../tools/drift/main.go
+```
+
 ### Commit titles
 
 Titles follow [Conventional Commits](https://www.conventionalcommits.org), and
@@ -86,6 +115,11 @@ the next version and the release notes come from them:
 A change that users have to change their configuration for also needs a
 `BREAKING CHANGE:` footer that says what to change
 ([Commits and branches](AGENTS.md#commits-and-branches)).
+
+## AI assistants
+
+AI coding assistants help to develop this fork: with code, tests, documentation and reviews. Every change passes the
+same tests and the same review, whoever wrote it, and the maintainer decides what is merged.
 
 ## License
 

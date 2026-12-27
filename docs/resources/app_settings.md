@@ -17,7 +17,7 @@ resource "routeros_app_settings" "settings" {
 
 - `app_store_urls` (Set of String) URLs of more lists of apps, each a YAML file.
 - `auto_update` (Boolean) Look for a new image when an app starts after a restart of the router. An app can have its own `auto_update`.
-- `disk` (String) Name of the disk for images and data, or `none`: the slot in `/disk`, such as `usb1` for a whole disk and `usb1-part1` for a partition. It needs a file system that apps can use, such as ext4.
+- `disk` (String) Name of the disk for images and data, or `none`: the slot in `/disk`, such as `usb1` for a whole disk and `usb1-part1` for a partition. It needs a file system that apps can use, such as ext4. When the line is removed from the configuration, the provider writes `none`, and the apps have no disk.
 - `download_path` (String) Directory for what the apps download.
 - `lan_bridge` (String) The bridge of the local network, for apps with the network `lan`; or `none`. RouterOS removes a bridge that is still in use here, and then shows its number, such as `*58`: name another one first, also before a `terraform destroy` of both.
 - `media_path` (String) Directory for the media files of the apps.

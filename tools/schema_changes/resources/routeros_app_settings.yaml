@@ -86,7 +86,8 @@ attributes:
     words: open
     description: >-
       Name of the disk for images and data, or `none`: the slot in `/disk`, such as `usb1` for a whole disk and
-      `usb1-part1` for a partition. It needs a file system that apps can use, such as ext4.
+      `usb1-part1` for a partition. It needs a file system that apps can use, such as ext4. When the line is removed from
+      the configuration, the provider writes `none`, and the apps have no disk.
   download_path:
     list: false
     description: Directory for what the apps download.

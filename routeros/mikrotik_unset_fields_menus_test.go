@@ -207,9 +207,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			security=t047
 		`,
 	},
-	"/caps-man/provisioning": {
-		item: MikrotikItem{"disabled": "yes"},
-	},
 	"/caps-man/rates": {
 		item: MikrotikItem{"name": "t047"},
 		fields: `

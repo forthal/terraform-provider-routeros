@@ -521,14 +521,6 @@ var clearedMenus = append([]clearedMenu{
 	{path: "/caps-man/manager", needs: []unsettableNeed{{"/certificate", MikrotikItem{"name": "t070", "common-name": "t070", "key-size": "prime256v1"}}}, fields: `
 		package-path=/t070 | empty
 		require-peer-certificate=yes certificate=t070 | no`},
-	{path: "/caps-man/provisioning", item: MikrotikItem{"disabled": "yes"}, fields: `
-		common-name-regexp=t070 | empty
-		hw-supported-modes=ac | empty
-		identity-regexp=t070 | empty
-		ip-address-ranges=192.0.2.1-192.0.2.2 | empty
-		name-prefix=t070 | empty`},
-	{path: "/caps-man/provisioning", note: "with a configuration", needs: []unsettableNeed{{"/caps-man/configuration", MikrotikItem{"name": "t070"}}},
-		item: MikrotikItem{"disabled": "yes"}, fields: `slave-configurations=t070 | empty`},
 	{path: "/caps-man/security", item: MikrotikItem{"name": "t070"}, fields: `
 		tls-certificate=ssl | never
 		tls-mode=verify-certificate | never`},

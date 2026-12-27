@@ -25,13 +25,7 @@ import (
 // value that means none or is the default. The default of the settings that are
 // not in clearedMenus is from an export, which leaves out the defaults.
 var clearingWays = withGenerated(map[string]map[string][]string{
-	"/caps-man/manager": {"empty": {"package-path"}, "no": {"require-peer-certificate"}},
-	"/caps-man/provisioning": {
-		"empty": {
-			"common-name-regexp", "hw-supported-modes", "identity-regexp", "ip-address-ranges", "name-prefix",
-			"slave-configurations",
-		},
-	},
+	"/caps-man/manager":  {"empty": {"package-path"}, "no": {"require-peer-certificate"}},
 	"/container/config":  {"unset": {"registry-url"}, "empty": {"layer-dir", "password", "tmpdir", "username"}},
 	"/interface/bonding": {"empty": {"arp-ip-targets"}, "0": {"lacp-user-key", "min-links", "mlag-id"}},
 	"/interface/bridge": {

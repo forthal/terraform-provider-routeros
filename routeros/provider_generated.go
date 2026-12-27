@@ -12,6 +12,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_app_settings":                 ResourceAppSettings,
 	"routeros_capsman_channel":              ResourceCapsManChannel,
 	"routeros_capsman_manager_interface":    ResourceCapsManManagerInterface,
+	"routeros_capsman_provisioning":         ResourceCapsManProvisioning,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
@@ -107,6 +108,12 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/caps-man/manager/interface": {
 		"no": {"forbid"},
+	},
+	"/caps-man/provisioning": {
+		"00:00:00:00:00:00": {"radio-mac"},
+		"cap":               {"name-format"},
+		"empty":             {"common-name-regexp", "hw-supported-modes", "identity-regexp", "ip-address-ranges", "name-prefix"},
+		"none":              {"action"},
 	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
@@ -212,6 +219,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/app/settings": {
 		"none": {"disk"},
+	},
+	"/caps-man/provisioning": {
+		"empty": {"slave-configurations"},
 	},
 	"/interface/bridge/nat": {
 		"no":  {"log"},

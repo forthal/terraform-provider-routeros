@@ -24,6 +24,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/caps-man/manager/interface": {
 		item: MikrotikItem{"disabled": "yes", "interface": "ether2"},
 	},
+	"/caps-man/provisioning": {
+		needs: []unsettableNeed{
+			{"/caps-man/configuration", MikrotikItem{"name": "lifecycle-a"}},
+			{"/caps-man/configuration", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "master-configuration": "lifecycle-a"},
+	},
 	"/interface/bridge/nat": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
@@ -323,6 +330,22 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"disabled": "yes", "interface": "ether2"},
 		fields: `
 		forbid=yes | no`,
+	},
+	{path: "/caps-man/provisioning",
+		needs: []unsettableNeed{
+			{"/caps-man/configuration", MikrotikItem{"name": "lifecycle-a"}},
+			{"/caps-man/configuration", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "master-configuration": "lifecycle-a"},
+		fields: `
+		action=create-disabled | none
+		common-name-regexp=t012a | empty
+		hw-supported-modes=a | empty
+		identity-regexp=t012a | empty
+		ip-address-ranges=192.0.2.1 | empty
+		name-format=identity | cap
+		name-prefix=192.0.2.0/24 | empty
+		radio-mac=02:00:00:00:01:01 | 00:00:00:00:00:00`,
 	},
 	{path: "/interface/bridge/nat",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},

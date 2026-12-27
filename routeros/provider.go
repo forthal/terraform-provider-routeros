@@ -350,7 +350,6 @@ func Provider() *schema.Provider {
 			"routeros_capsman_datapath":      ResourceCapsManDatapath(),
 			"routeros_capsman_interface":     ResourceCapsManInterface(),
 			"routeros_capsman_manager":       ResourceCapsManManager(),
-			"routeros_capsman_provisioning":  ResourceCapsManProvisioning(),
 			"routeros_capsman_rates":         ResourceCapsManRates(),
 			"routeros_capsman_security":      ResourceCapsManSecurity(),
 

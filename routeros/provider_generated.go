@@ -50,6 +50,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
 	"routeros_tool_graphing":                ResourceToolGraphing,
 	"routeros_tool_sms":                     ResourceToolSms,
+	"routeros_user_manager_database":        ResourceUserManagerDatabase,
 	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
 }
 

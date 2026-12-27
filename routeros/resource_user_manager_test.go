@@ -24,14 +24,9 @@ func TestAccUserManagerAttributeTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleUserManagerAttribute)
 }
 
-func TestAccUserManagerDatabaseTest_basic(t *testing.T) {
-	testLifecycle(t, lifecycleUserManagerDatabase, lifecycleOwn{
-		before: []ownFunc{{
-			why: "the database leaves its files in every directory it was in",
-			run: func(t *testing.T) { testRemoveFiles(t, "lifecycle-um-") },
-		}},
-	})
-}
+// testRemoveUserManagerFiles removes what the database leaves in the directories of
+// lifecycleUserManagerDatabase.
+func testRemoveUserManagerFiles(t *testing.T) { testRemoveFiles(t, "lifecycle-um-") }
 
 // testRemoveFiles removes the files and directories whose names start with
 // prefix when the test ends, the content of a directory first.

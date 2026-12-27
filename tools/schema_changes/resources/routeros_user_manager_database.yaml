@@ -1,0 +1,28 @@
+resource: routeros_user_manager_database
+menu: /user-manager/database
+docs: https://manual.mikrotik.com/docs/cli-reference/user-manager/database/
+existing: true
+secrets: {}
+skipped:
+  db_size: It changes by itself.
+  free_disk_space: It changes by itself.
+left_out:
+  found_legacy_db_path: Read only, and the resource has never had it.
+example: |
+  resource "routeros_user_manager_database" "settings" {
+    db_path = "/flash/user-manager5"
+  }
+needs:
+  package: user-manager
+test:
+  values:
+    db_path:
+      - /lifecycle-um-a
+      - /lifecycle-um-b
+  before:
+    - why: The database leaves its files in every directory it was in.
+      func: testRemoveUserManagerFiles
+attributes:
+  db_path:
+    description: Path to the location where database files will be stored.
+    habits: [required]

@@ -241,4 +241,27 @@ attributes:
 			t.Errorf("no value of %s in\n%s", want, tests)
 		}
 	}
+
+	// Offered since 7.25 only.
+	since := func(arg string) (string, error) {
+		f := testFacts(t)
+		m := f.menus["7.24.8"][own.Menu]
+		m.Unset = slices.DeleteFunc(slices.Clone(m.Unset), func(a string) bool { return a == arg })
+		f.menus["7.24.8"][own.Menu] = m
+		g, err := f.generate(own)
+		if err != nil {
+			t.Fatal(err)
+		}
+		table, err := tables([]*generated{g})
+		return string(table), err
+	}
+	if table, err := since("name"); err != nil || !strings.Contains(table, "\t\t\"name\": \"7.25\",\n") {
+		t.Errorf("no release for the name: %v\n%s", err, table)
+	}
+	for _, arg := range []string{"export.filter-chain", "import.route-targets"} {
+		want := "routeros_test: " + strings.ReplaceAll(arg, "-", "_") + ": RouterOS can unset it since 7.25"
+		if _, err := since(arg); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("want %q, got %v", want, err)
+		}
+	}
 }

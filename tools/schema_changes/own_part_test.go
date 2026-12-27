@@ -28,8 +28,8 @@ func TestOwnPartOfExisting(t *testing.T) {
 		// The rule of a firewall: a function around the resource, and an order.
 		"routeros_ip_firewall_raw": {"ordered: true", "to: firewallRule(_)", "set: MetaSetUnsetFields", "habits: [required]"},
 		// Blocks.
-		"routeros_routing_bgp_evpn":  {"  export:\n    type: list", "  export.route_targets:\n"},
-		"routeros_capsman_interface": {"    type: map\n"},
+		"routeros_routing_bgp_template": {"  output:\n    type: list", "  output.redistribute:\n"},
+		"routeros_capsman_interface":    {"    type: map\n"},
 		// Secrets, a default, states of older versions.
 		"routeros_snmp_community": {"to: upgradeStringsToLists(_, \"denied_oids\")", "    default: MD5\n", "resourceSNMPCommunityStateUpgraders()",
 			"func resourceSNMPCommunityStateUpgraders() []schema.StateUpgrader {"},

@@ -23,13 +23,16 @@ func ResourceIPVrf() *schema.Resource {
 			Elem:        &schema.Schema{Type: schema.TypeString},
 			MinItems:    1,
 		},
-		KeyName: PropName("Unique name of the VRF."),
+		KeyName: PropName("Unique name of the VRF. RouterOS refuses a name that no VRF has any more (\"vrf name already " +
+			"exists\") if somebody renamed a VRF that was on and turned it off in one command, as older " +
+			"versions of this provider did. Take another name then."),
 	}
 
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		// UpdateContext (own): RouterOS keeps the old name of a VRF that one write renames and turns off.
+		UpdateContext: updateVrf(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

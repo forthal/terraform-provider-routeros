@@ -26,7 +26,7 @@ resource "routeros_ip_vrf" "test_vrf_a" {
 ### Required
 
 - `interfaces` (Set of String) At least one interface must be added to the VRF.
-- `name` (String) Unique name of the VRF.
+- `name` (String) Unique name of the VRF. RouterOS refuses a name that no VRF has any more ("vrf name already exists") if somebody renamed a VRF that was on and turned it off in one command, as older versions of this provider did. Take another name then.
 
 ### Optional
 

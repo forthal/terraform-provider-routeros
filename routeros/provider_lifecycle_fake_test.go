@@ -46,6 +46,28 @@ type fakeRouter struct {
 	down bool
 	// keeps, when set, returns the error for the removal of an item that RouterOS does not remove.
 	keeps func(menu string, item MikrotikItem) string
+	// heldVrfs are the names that no VRF can have any more.
+	heldVrfs map[string]bool
+}
+
+// refusesVrf does with a write in /ip/vrf what RouterOS does (TestAccIpVrfOldName). It keeps the name of a VRF that one
+// write renames and turns off, and refuses it for one that is on. before is nil for a new VRF.
+func (f *fakeRouter) refusesVrf(before, sent MikrotikItem) (message string) {
+	after := MikrotikItem{}
+	maps.Copy(after, before)
+	maps.Copy(after, sent)
+	wasOn, on := before != nil && !BoolFromMikrotikJSON(before[KeyDisabled]), !BoolFromMikrotikJSON(after[KeyDisabled])
+	renamed := before == nil || before[KeyName] != after[KeyName]
+	if on && (renamed || !wasOn) && f.heldVrfs[after[KeyName]] {
+		return "failure: vrf name already exists"
+	}
+	if wasOn && !on && renamed {
+		if f.heldVrfs == nil {
+			f.heldVrfs = map[string]bool{}
+		}
+		f.heldVrfs[before[KeyName]] = true
+	}
+	return ""
 }
 
 // fakeVersion is the release that the fake router has.
@@ -203,6 +225,17 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}) {
 		reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "failure: must use unique name"})
 		return
+	}
+
+	if menu == "/ip/vrf" && (r.Method == http.MethodPut || r.Method == http.MethodPatch) {
+		var before MikrotikItem
+		if i := slices.IndexFunc(f.menus[menu], func(i MikrotikItem) bool { return i[".id"] == id }); i >= 0 {
+			before = f.menus[menu][i]
+		}
+		if message := f.refusesVrf(before, sent); message != "" {
+			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": message})
+			return
+		}
 	}
 
 	switch r.Method {
@@ -605,6 +638,22 @@ var brokenLifecycles = map[string]struct {
 			return false
 		},
 		want: `routeros_wifi_access_list.test is at 1 on the router, not before routeros_wifi_access_list.other at 0`,
+	},
+	"a VRF is renamed and turned off in one write": {
+		lifecycle: lifecycleIpVrf,
+		own: lifecycleOwn{config: ownConfig{why: "Bridges that the values name.", hcl: `
+resource "routeros_interface_bridge" "a" {
+  name = "lifecycle-a"
+}
+resource "routeros_interface_bridge" "b" {
+  name = "lifecycle-b"
+}
+`}},
+		provider: func(p *schema.Provider) {
+			vrf := p.ResourcesMap["routeros_ip_vrf"]
+			vrf.UpdateContext = DefaultUpdate(vrf.Schema)
+		},
+		want: `Step 3/6 error.*vrf name already exists`,
 	},
 	"imported another item": {
 		lifecycle: lifecycleWifiSteering,

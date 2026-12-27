@@ -11,6 +11,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_app":                          ResourceApp,
 	"routeros_app_settings":                 ResourceAppSettings,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
+	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
 	"routeros_interface_ovpn_server":        ResourceInterfaceOpenVPNServer,
 	"routeros_interface_vxlan_vteps":        ResourceInterfaceVxlanVteps,
@@ -98,6 +99,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
+	},
+	"/interface/bridge/settings": {
+		"no":  {"use-ip-firewall", "use-ip-firewall-for-pppoe", "use-ip-firewall-for-vlan"},
+		"yes": {"allow-fast-path"},
 	},
 	"/interface/lte/settings": {
 		"120":  {"link-recovery-timer"},

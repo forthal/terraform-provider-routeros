@@ -50,7 +50,7 @@ const (
 	// list only gets shorter: a new resource does not belong here.
 	olderTest = "has an older test: move it to testLifecycle when you change the resource"
 	// olderTests is how many they are. It only gets smaller.
-	olderTests = 200
+	olderTests = 199
 	// noHardware is for the menus that no test router has.
 	noHardware = "no CHR and no test router has the hardware"
 )
@@ -94,7 +94,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_interface_bridge_msti",
 		"routeros_interface_bridge_port",
 		"routeros_interface_bridge_port_mst_override",
-		"routeros_interface_bridge_settings",
 		"routeros_interface_bridge_vlan",
 		"routeros_interface_detect_internet",
 		"routeros_interface_dot1x_client",

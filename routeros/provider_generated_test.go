@@ -289,6 +289,13 @@ var generatedClearedMenus = []clearedMenu{
 		log-prefix=192.0.2.0/24 | empty
 		new-packet-mark=t012a action=mark-packet | empty`,
 	},
+	{path: "/interface/bridge/settings",
+		fields: `
+		allow-fast-path=no | yes
+		use-ip-firewall=yes | no
+		use-ip-firewall-for-pppoe=yes | no
+		use-ip-firewall-for-vlan=yes | no`,
+	},
 	{path: "/interface/lte/settings",
 		fields: `
 		esim-channel=at | auto

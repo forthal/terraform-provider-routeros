@@ -294,7 +294,7 @@
 /ip/smb/shares valid-users t012-extra1=t012-extra1 t012-extra2=t012-extra2 removed@/ip/smb/users=(number)
 /ip/smb/users password t012a=t012a t012b=t012b
 /ip/smb/users read-only no=false yes=true
-/ip/socks auth-method no=none none=none by@*=(kept)
+/ip/socks auth-method no=none none=none password=password by@*=(kept)
 /ip/socks connection-idle-timeout 0=0s 10s=10s 20s=20s by@*=(kept)
 /ip/socks enabled by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"false"
 /ip/socks max-connections 1=1 2=2 by@*=(kept)

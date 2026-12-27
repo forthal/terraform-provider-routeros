@@ -1135,6 +1135,8 @@
 /ip/smb/shares directory both order=other dup=other values=t012-share1,t012-share2 read=/t012-share1,/t012-share2
 /ip/smb/shares invalid-users list order=kept dup=kept values=t012-extra1,t012-extra2
 /ip/smb/shares valid-users list order=kept dup=kept values=t012-extra1,t012-extra2
+/ip/socks auth-method single values=none,password
+/ip/socks version single values=4,5
 /ip/socks vrf single values=t012-extra1,t012-extra2
 /ip/socks/access dst-address both order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/socks/access dst-port single values=80,443

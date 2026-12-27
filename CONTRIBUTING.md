@@ -74,11 +74,13 @@ contributor it starts after the maintainer approves the run.
 
 ### Try your build
 
-Build the provider, and let Terraform take it from your clone, in `~/.terraformrc`:
+Build the provider:
 
 ```sh
 go build -o terraform-provider-routeros .
 ```
+
+Let Terraform take it from your clone, in `~/.terraformrc`:
 
 ```hcl
 provider_installation {
@@ -94,7 +96,8 @@ block when you are done.
 
 ### A setting that RouterOS renamed
 
-Add the resource with the old and the new name to `routeros/mikrotik_resource_drift.yaml`, and write
+In `routeros/mikrotik_resource_drift.yaml`, under the RouterOS release that renamed it and the path of its menu, add
+the name of the attribute (`tf`) and the new name in RouterOS (`mt`). Then write
 `routeros/mikrotik_resource_drift.go` from it:
 
 ```sh

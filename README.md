@@ -4,16 +4,16 @@
 
 Terraform provider for MikroTik RouterOS 7, over its [REST API](https://manual.mikrotik.com/docs/developer-guides/rest-api/) or its [API](https://manual.mikrotik.com/docs/developer-guides/api/). It is a maintained fork of [terraform-routeros/terraform-provider-routeros](https://github.com/terraform-routeros/terraform-provider-routeros), whose last release is from March 2026, and is in the Terraform Registry as [`forthal/routeros`](https://registry.terraform.io/providers/forthal/routeros/latest).
 
-- **Tested on RouterOS itself.** Every change to the provider runs on the current long-term, stable, testing and development release, on virtual routers ([TESTING.md](TESTING.md)).
-- **Types that match RouterOS.** What RouterOS takes as a list is a list, and yes/no is `true` or `false`. Settings that RouterOS renamed are translated.
-- **Safe Mode.** With [`safe_mode = true`](https://registry.terraform.io/providers/forthal/routeros/latest/docs#safe-mode) the router undoes most changes that cut the provider off from it.
+- **Tested on RouterOS itself.** Every change to the provider runs on the current long-term, stable, testing and development release, on virtual routers. What needs real hardware is tested apart from that, or not at all ([TESTING.md](TESTING.md)).
+- **Types that match RouterOS.** What RouterOS takes as a list is a list, and yes/no is `true` or `false`. Settings that RouterOS renamed between the supported releases are translated.
+- **Safe Mode.** With [`safe_mode = true`](https://registry.terraform.io/providers/forthal/routeros/latest/docs#safe-mode), over the API (`apis://`), the router undoes most changes that cut the provider off from it.
 - **Coming from upstream?** Resource names stay, but most configurations need edits, almost always in the firewall rules: see [Switching from terraform-routeros/routeros](#switching-from-terraform-routerosrouteros).
 
 _This project is not affiliated with MikroTik._
 
 ## Using the provider
 
-The provider connects with the REST API (`https://` or `http://`) or the API (`apis://` or `api://`). For the REST API over TLS, create a certificate on the router (`/system/certificate`), and turn on the service `www-ssl` with it (`/ip/service`); [MikroTik describes how](https://manual.mikrotik.com/docs/developer-guides/rest-api/). Then:
+The provider connects with the REST API (`https://` or `http://`) or the API (`apis://` or `api://`). For the REST API over TLS, create a certificate on the router (`/certificate`), and turn on the service `www-ssl` with it (`/ip/service`); [MikroTik describes how](https://manual.mikrotik.com/docs/developer-guides/rest-api/). Then:
 
 ```terraform
 terraform {
@@ -29,6 +29,9 @@ provider "routeros" {
   hosturl  = "https://router.example.com"
   username = "terraform"
   password = var.routeros_password
+
+  # For a certificate that the router made itself; or ca_certificate = "ca.pem"
+  tls_fingerprint = "9f86d081..."
 }
 
 variable "routeros_password" {
@@ -37,7 +40,7 @@ variable "routeros_password" {
 }
 ```
 
-Every resource, data source and option of the provider is in the [documentation](https://registry.terraform.io/providers/forthal/routeros/latest/docs).
+The provider checks the certificate of the router: see [The certificate of the router](https://registry.terraform.io/providers/forthal/routeros/latest/docs#the-certificate-of-the-router). Every resource, data source and option is in the [documentation](https://registry.terraform.io/providers/forthal/routeros/latest/docs).
 
 ### Supported versions
 
@@ -55,7 +58,9 @@ follows the behaviour of the current long-term release and newer.
 
 Terraform: the provider uses plugin protocol 5 (terraform-plugin-sdk/v2), so
 any Terraform since 0.12 and OpenTofu can load it; tests run on the newest
-Terraform 1.x only. See [TESTING.md](TESTING.md).
+Terraform 1.x only. See [TESTING.md](TESTING.md). This fork is not in the
+OpenTofu Registry, so with OpenTofu write the whole address:
+`source = "registry.terraform.io/forthal/routeros"`.
 
 ## Switching from terraform-routeros/routeros
 
@@ -159,7 +164,7 @@ Compared on 2026-12-25 from the code, documentation, workflows and Registry page
 | Version compared | 2.22.0 | 1.99.1 | 1.100.0 | 2.11.0 | 2.0.4 | 5.0.1 |
 | Origin | fork of upstream | | fork of upstream | fork of upstream | fork of upstream | written from scratch |
 | License | MPL-2.0 | MPL-2.0 | MPL-2.0 | MPL-2.0 | MPL-2.0 | MIT |
-| Registry | Terraform | Terraform | Terraform | Terraform | OpenTofu | Terraform and OpenTofu |
+| Registry | Terraform | Terraform and OpenTofu | Terraform | Terraform | OpenTofu | Terraform and OpenTofu |
 | RouterOS, as the project states | current long-term and stable | 7.12, 7.15 and 7.16 tested | long-term | 7.25 and later | 7.23 | 7.1 and later |
 | Menus with a resource, of about 440 with settings in RouterOS 7.25.3 | about 260 | about 220 | about 225 | about 245 | about 365 | about 295 |
 | Data sources | 17 | 16 | 16 | 32 | 308 | 286 |
@@ -168,7 +173,7 @@ Compared on 2026-12-25 from the code, documentation, workflows and Registry page
 | Moving from upstream | names stay; many attributes change type, and almost every firewall rule needs an edit | | names stay | 25 old resource names are gone; secrets need an edit | names stay; a few attributes change | new configuration |
 | Secrets kept out of the state | no | no | no | most of those you set (Terraform 1.11 and later) | no | the password of `routeros_user` (Terraform 1.11 and later) |
 | Order of firewall rules | `routeros_move_items` | `routeros_move_items` | `routeros_move_items` | `routeros_move_items`, and an optional check of the order for the IPv4 filter | `routeros_move_items` | `routeros_rule_order` |
-| Against locking yourself out | `safe_mode`: most changes that cut off the provider are undone (API only) | no | no | refuses some changes of IP services and MAC WinBox | refuses some changes of the firewall filter, IP services and MAC server | refuses some changes of the firewall, users, IP services, MAC server and more |
+| Against locking yourself out | `safe_mode`: most changes that cut off the provider are undone (API only) | no | no | refuses some changes of IP services and MAC WinBox | refuses some changes of the firewall filter, IP services and MAC server | refuses some changes of the firewall, users, IP services, MAC server and more; resources that run the Safe Mode commands |
 | Router certificate pinned by its fingerprint | yes | no | no | yes | no | no |
 | Several routers in one provider block | no | no | no | no | no | yes |
 

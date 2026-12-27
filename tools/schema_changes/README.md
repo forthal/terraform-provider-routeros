@@ -193,7 +193,8 @@ To move the resource:
    of its examples in a list;
 3. delete its line in `provider_lifecycle_coverage_test.go`, one less in `olderTests`,
    and `test_values/own/<resource>.yaml`;
-4. delete the entries of its menu in `mikrotik_clearing_rules.go`, and in the tables of
+4. delete the entries of its menu in `mikrotik_clearing_rules.go` and
+   `mikrotik_unset_fields.go`, and in the tables of
    `mikrotik_clear_fields_menus_test.go` and `mikrotik_unset_fields_menus_test.go`. A
    resource by hand of the same menu needs them: then both move together;
 5. run `make generate`, `make docs` and `go test ./routeros ./tools/...`. In the

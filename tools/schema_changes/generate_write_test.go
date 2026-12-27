@@ -183,3 +183,62 @@ func TestFileForEverySystem(t *testing.T) {
 		}
 	}
 }
+
+// RouterOS offers to unset the arguments of a block, and a name that the resource
+// requires. A read has to see both: the table has them, a block by its own name.
+func TestGenerateUnsetInBlock(t *testing.T) {
+	own, err := readOwnPart("routeros_test", []byte(`
+resource: routeros_test
+menu: /routing/bgp/vpn
+docs: https://example.com
+existing: true
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_test" "test" {
+    name = "x"
+  }
+blocks:
+  export: {type: list, description: x}
+  import: {type: map, description: x}
+setup:
+  set: {instance: a, label-allocation-policy: per-vrf, route-distinguisher: "192.0.2.1:1", vrf: main}
+  other: {instance: b, label-allocation-policy: per-prefix, route-distinguisher: "192.0.2.1:2", vrf: main}
+attributes:
+  export.filter_chain: {description: x}
+  export.filter_select: {description: x}
+  export.redistribute: {description: x}
+  export.route_targets: {description: x, order: nothing, habits: [unchecked]}
+  import.filter_chain: {description: x}
+  import.route_targets: {description: x, order: nothing, habits: [unchecked]}
+  instance: {description: x, list: false}
+  label_allocation_policy: {description: x, words: closed}
+  name: {description: x}
+  route_distinguisher: {description: x}
+  vrf: {description: x}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := testFacts(t)
+	g, err := f.generate(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, err := tables([]*generated{g})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `"/routing/bgp/vpn": {"export", "import", "name"},`; !strings.Contains(string(table), want) {
+		t.Errorf("no %s in\n%s", want, table)
+	}
+	tests, err := f.testTables([]*generated{g})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"\texport.filter-chain=", "\texport.route-targets=", "\timport.route-targets=", "\tname="} {
+		if !strings.Contains(string(tests), want) {
+			t.Errorf("no value of %s in\n%s", want, tests)
+		}
+	}
+}

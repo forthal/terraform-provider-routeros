@@ -18,6 +18,7 @@ import (
 type clearRule struct {
 	unset      bool // RouterOS offers it
 	unsetSince string
+	onRouter   bool   // RouterOS offers it, and no update sends it: required, replaced, or in a map
 	way        string // unset, empty, or the value to send; next to unset, for the releases before unsetSince
 	measured   bool   // the way, or that nothing clears it; or else the own part says so
 	never      bool
@@ -69,6 +70,16 @@ func (f *facts) offersUnset(menu, arg string) (since string, ok bool) {
 		older = true
 	}
 	return "", false
+}
+
+// onRouter is the rule of an argument that no update clears alone: RouterOS can unset it, and a
+// read has to see that somebody did.
+func (f *facts) onRouter(menu, arg string) clearRule {
+	since, offered := f.offersUnset(menu, arg)
+	if !offered {
+		return clearRule{}
+	}
+	return clearRule{onRouter: true, unsetSince: since, value: f.clearedBy(menu, arg).Value}
 }
 
 // clearRuleOf decides how an argument is cleared. ways are the answers of the own

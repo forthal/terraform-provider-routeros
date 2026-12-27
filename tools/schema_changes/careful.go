@@ -212,7 +212,8 @@ func (c *carefulRouter) refuse(ctx context.Context, path, cmd string, words []st
 		if before, known := c.found[path+" "+id+" "+arg]; !ok || known && cmd != "add" && args[arg] == before {
 			continue
 		}
-		if !rule.allows(args[arg], disabled) && !(cmd == "add" && ctx.Value(ofSetup{}) != nil && c.namesMade(args[arg])) {
+		ofOwn := cmd == "add" && ctx.Value(ofSetup{}) != nil && c.namesMade(args[arg])
+		if !ofOwn && !rule.allows(args[arg], disabled) {
 			return refused(arg, args[arg])
 		}
 	}

@@ -452,7 +452,6 @@ func Provider() *schema.Provider {
 			"routeros_wifi_provisioning":              ResourceWifiProvisioning(),
 			"routeros_wifi_security":                  ResourceWifiSecurity(),
 			"routeros_wifi_security_multi_passphrase": ResourceWifiSecurityMultiPassphrase(),
-			"routeros_wifi_steering":                  ResourceWifiSteering(),
 
 			// ZeroTier
 			"routeros_zerotier":            ResourceZerotier(),

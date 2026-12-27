@@ -54,15 +54,17 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_tool_sms":                     ResourceToolSms,
 	"routeros_user_manager_database":        ResourceUserManagerDatabase,
 	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
+	"routeros_wifi_steering":                ResourceWifiSteering,
 }
 
 var generatedUnsettableFields = map[string][]string{
-	"/app":                  {"auto-update"},
-	"/interface/bridge/nat": {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
-	"/ip/socks/access":      {"dst-address", "dst-port", "src-address", "src-port"},
-	"/ipv6/firewall/raw":    {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
-	"/routing/bgp/evpn":     {"export", "import", "name", "rd", "vni", "vrf"},
-	"/routing/bgp/vpn":      {"export", "import", "name"},
+	"/app":                     {"auto-update"},
+	"/interface/bridge/nat":    {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/interface/wifi/steering": {"neighbor-group", "rrm", "wnm"},
+	"/ip/socks/access":         {"dst-address", "dst-port", "src-address", "src-port"},
+	"/ipv6/firewall/raw":       {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+	"/routing/bgp/evpn":        {"export", "import", "name", "rd", "vni", "vrf"},
+	"/routing/bgp/vpn":         {"export", "import", "name"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.

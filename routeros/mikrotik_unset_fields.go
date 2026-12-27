@@ -128,7 +128,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"sae-max-failure-rate", "sae-pwe", "wps",
 	},
 	"/interface/wifi/security/multi-passphrase": {"expires", "isolation", "vlan-id"},
-	"/interface/wifi/steering":                  {"neighbor-group", "rrm", "wnm"},
 	"/interface/wireguard/peers":                {"client-address", "client-allowed-address", "client-dns", "client-listen-port"},
 	"/interface/wireless/access-list":           {"time"},
 	"/ip/dhcp-client":                           {"dhcp-options"},

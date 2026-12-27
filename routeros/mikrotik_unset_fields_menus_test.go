@@ -690,14 +690,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vlan-id=1
 		`,
 	},
-	"/interface/wifi/steering": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-		fields: `
-			neighbor-group=t012a
-			rrm=yes
-			wnm=yes
-		`,
-	},
 	"/interface/wireguard": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
 	},

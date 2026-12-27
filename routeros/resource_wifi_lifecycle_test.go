@@ -35,19 +35,6 @@ var lifecycleWifiCapsman = lifecycle{
 	},
 }
 
-var lifecycleWifiSteering = lifecycle{
-	resource: "routeros_wifi_steering",
-	path:     "/interface/wifi/steering",
-	values: map[string]pair{
-		"comment":        {"lifecycle", "lifecycle changed"},
-		"disabled":       {true, false},
-		"name":           {"lifecycle", "lifecycle-changed"},
-		"neighbor_group": {[]string{"lifecycle-b", "lifecycle-a"}, []string{"lifecycle-a"}},
-		"rrm":            {true, false},
-		"wnm":            {false, true},
-	},
-}
-
 var lifecycleWifiSecurity = lifecycle{
 	resource: "routeros_wifi_security",
 	path:     "/interface/wifi/security",

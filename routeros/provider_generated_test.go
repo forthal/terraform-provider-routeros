@@ -259,6 +259,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/system/ntp/key": {
 		item: MikrotikItem{"key-id": "1", "key-val": "t012a"},
 	},
+	"/interface/wifi/steering": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		neighbor-group=t012a
+		rrm=yes
+		wnm=yes`,
+	},
 }
 
 var generatedClearedMenus = []clearedMenu{

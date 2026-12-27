@@ -620,6 +620,18 @@ var brokenLifecycles = map[string]struct {
 		provider: importsLast("routeros_wifi_steering", "/interface/wifi/steering"),
 		want:     `the import has another item: \*\w+, and the one of the test is \*\w+`,
 	},
+	// engine_id, which only RouterOS sets, is the start of its name.
+	"imported another value": {
+		lifecycle: snmpEngine(),
+		own:       lifecycleOwn{untested: untestedBut("routeros_snmp", "engine_id_suffix")},
+		provider:  importsOther("routeros_snmp", "engine_id_suffix"),
+		want:      `the import has another value: engine_id_suffix was \w+, and is changed-1`,
+	},
+	"imported another value of any other": {
+		lifecycle: lifecycleWifiSteering,
+		provider:  importsOther("routeros_wifi_steering", "comment"),
+		want:      `ImportStateVerify attributes not equivalent.*"comment"`,
+	},
 	"imported another item, in an order": {
 		lifecycle: orderedItems(),
 		own:       lifecycleOwn{untested: untestedBut("routeros_wifi_access_list", "action", "comment")},
@@ -700,6 +712,74 @@ func importsLast(name, path string) func(*schema.Provider) {
 				return []*schema.ResourceData{d}, err
 			},
 		}
+	}
+}
+
+// importsOther makes an import have another value of an attribute than the router.
+func importsOther(name, attribute string) func(*schema.Provider) {
+	return func(p *schema.Provider) {
+		res, imports := p.ResourcesMap[name], 0
+		importer, read := res.Importer.StateContext, res.ReadContext
+		importing := false
+		res.Importer = &schema.ResourceImporter{
+			StateContext: func(ctx context.Context, d *schema.ResourceData, m any) ([]*schema.ResourceData, error) {
+				importing = true
+				return importer(ctx, d, m)
+			},
+		}
+		res.ReadContext = func(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
+			diags := read(ctx, d, m)
+			if importing {
+				importing = false
+				imports++
+				diags = append(diags, diag.FromErr(d.Set(attribute, fmt.Sprintf("changed-%d", imports)))...)
+			}
+			return diags
+		}
+	}
+}
+
+// snmpEngine is a test with an attribute that only RouterOS sets, engine_id. A function, as it
+// is not the test of that resource.
+func snmpEngine() lifecycle {
+	return lifecycle{resource: "routeros_snmp", path: "/snmp", settings: true,
+		values: map[string]pair{"engine_id_suffix": {"aa", "bb"}}}
+}
+
+// RouterOS changes on its own what only it sets, between the last step and the import.
+func TestLifecycleImportReadOnly(t *testing.T) {
+	if os.Getenv("TF_ACC") != "" {
+		t.Skip("for the fake router")
+	}
+	if os.Getenv(envFakeProcess) != "" {
+		testBreakProvider = importsOther("routeros_snmp", "engine_id")
+	}
+	testLifecycle(t, snmpEngine(), lifecycleOwn{untested: untestedBut("routeros_snmp", "engine_id_suffix")})
+}
+
+// Of every resource the import compares each attribute that a configuration can have.
+func TestImportComparesArguments(t *testing.T) {
+	for name, res := range Provider().ResourcesMap {
+		readOnly := readOnlyNames(res.Schema, "")
+		for attribute := range res.Schema {
+			if settable(res.Schema, attribute) == slices.Contains(readOnly, attribute) && !reMetadataFields.MatchString(attribute) {
+				t.Errorf("%s: %s: either a configuration can have it, or only RouterOS sets it", name, attribute)
+			}
+			before, after := map[string]string{attribute: "a"}, map[string]string{attribute: "b"}
+			left := slices.ContainsFunc(readOnly, func(n string) bool { return strings.HasPrefix(attribute, n) })
+			if settable(res.Schema, attribute) && left && importDifferences(before, after, readOnly) == nil {
+				t.Errorf("%s: the import does not compare %s", name, attribute)
+			}
+		}
+	}
+	// In a block, and a list.
+	if got := readOnlyNames(Provider().ResourcesMap["routeros_routing_bgp_connection"].Schema, ""); !slices.Contains(got, "local.0.default_address") {
+		t.Errorf("not in %v: local.0.default_address", got)
+	}
+	before := map[string]string{"prefix": "a", "prefix_hint": "a", "prefix_lists.#": "0", "other": "a"}
+	after := map[string]string{"prefix": "b", "prefix_hint": "b", "other": "b"}
+	if err := importDifferences(before, after, []string{"prefix"}); err == nil || err.Error() != "the import has another value: prefix_hint was a, and is b" {
+		t.Errorf("got %v", err)
 	}
 }
 

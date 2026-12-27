@@ -290,6 +290,7 @@ type genAttribute struct {
 	since     string    // the first release with it, "" where long-term or the first release of the menu has it
 	clear     clearRule
 	block     []genAttribute // the attributes inside
+	within    []genAttribute // the arguments of a block or a map
 }
 
 type generated struct {
@@ -977,7 +978,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	for _, name := range slices.Sorted(maps.Keys(attributes)) {
 		if block, key, ok := strings.Cut(name, "."); ok && own.Blocks[block].Type == "map" {
 			// A name in a map: it is sent as it is.
-			a := genAttribute{name: name, arg: attributes[name]}
+			a := genAttribute{name: name, arg: attributes[name], clear: f.onRouter(own.Menu, attributes[name])}
 			if own.secret(key) {
 				a.fields = []field{{"Sensitive", "true"}}
 			}
@@ -1299,7 +1300,7 @@ func (g *generated) intoBlocks() error {
 			errs = append(errs, fmt.Errorf("%s: blocks: %s has no argument %s.x", g.own.Resource, g.own.Menu, name))
 			continue
 		}
-		out := genAttribute{name: name, kind: "Block", block: inside[name]}
+		out := genAttribute{name: name, kind: "Block", block: inside[name], within: inside[name]}
 		values := [2]string{}
 		sensitive := false
 		for _, a := range inside[name] {
@@ -1619,6 +1620,8 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	case never && len(ways) > 0:
 		errs = append(errs, fmt.Errorf("%s: removal: %s: %s is never removed alone", own.Resource, ways[0], name))
 	case never:
+		// Somebody can take it away on the router, and the next plan has to show that.
+		out.clear = f.onRouter(own.Menu, arg)
 	case off != "":
 		if keep {
 			gap("removal: keep: the service would run on after %s = %v is gone from the configuration, and no plan would show it: leave it out, and a removal turns it off; "+

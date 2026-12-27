@@ -14,7 +14,6 @@
 7.2 TestAccBGPTemplateTest_basic
 3.5 TestAccBGPTemplateTest_inactive
 4.9 TestAccBgpConnectionInstanceNeeded
-2.9 TestAccBgpEvpnTest_basic
 30.6 TestAccBridgeFilterArpGratuitous
 4.8 TestAccBridgeFilterMacAddresses
 9.6 TestAccBridgeFilterRemovedNumbers
@@ -242,6 +241,7 @@
 20.0 TestAccRouteBlackhole
 14.1 TestAccRouteBlackholeFromRelease
 3.0 TestAccRoutingBfdConfigurationTest_basic
+17.8 TestAccRoutingBgpEvpnTest_basic
 4.2 TestAccRoutingBgpInstanceTest_basic
 2.2 TestAccRoutingBgpVpnTest_basic
 1.4 TestAccRoutingFilterRuleTest_basic

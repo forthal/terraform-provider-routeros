@@ -1,0 +1,56 @@
+resource: routeros_interface_ovpn_server
+menu: /interface/ovpn-server
+function: ResourceInterfaceOpenVPNServer
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/ovpn-server/
+existing: true
+replaced: {}
+secrets: {}
+left_out:
+  dynamic: Read only, and the resource has never had it.
+  hw_crypto: Read only, and the resource has never had it.
+example: |
+  resource "routeros_ovpn_server" "server" {
+    enabled = true
+  }
+
+  resource "routeros_interface_ovpn_server" "user1" {
+    name       = "ovpn-in1"
+    user       = "user1"
+    depends_on = [routeros_ovpn_server.server]
+  }
+setup:
+  set:
+    user: lifecycle-1
+  other:
+    user: lifecycle-2
+test:
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    name:
+      - lifecycle
+      - lifecycle-changed
+    user:
+      - lifecycle
+      - lifecycle-changed
+attributes:
+  client_address:
+    description: The address of the remote side.
+    read_only: String
+  encoding:
+    description: Encryption characteristics.
+    read_only: String
+  mtu:
+    description: Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).
+    read_only: Int
+  name:
+    description: 'Interface name (Example: ovpn-in1).'
+  uptime:
+    description: Connection uptime.
+    read_only: String
+  user:
+    description: User name used for authentication.

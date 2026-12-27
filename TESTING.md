@@ -282,7 +282,9 @@ Every resource has the same test, `testLifecycle`
 6. the own steps of the menu, without the second item, and then back to the second
    values, with it
 7. imported by the ID, and by the name or the comment, and compared with the state:
-   with the second item next to it, so that an import of the wrong one fails
+   with the second item next to it, so that an import of the wrong one fails.
+   What only RouterOS sets is not compared, as it can change on its own: the log
+   says what differs
 8. the optional attributes left out of the configuration (ADR-0003, decision 8):
    the router clears those whose removal is on the plan, and keeps the others.
    One that nothing clears is left out alone before that, and the plan has to

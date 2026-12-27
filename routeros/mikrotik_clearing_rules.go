@@ -126,7 +126,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	"/ip/dns/static":                   {"empty": {"address-list", "text"}, "no": {"match-subdomain"}},
 	"/ip/firewall/connection/tracking": {"no": {"liberal-tcp-tracking"}},
 	"/ip/firewall/filter":              {"empty": {"address-list", "jump-target", "log-prefix"}},
-	"/ip/firewall/layer7-protocol":     {"empty": {"name", "regexp"}},
 	"/ip/firewall/mangle": {
 		"empty": {"address-list", "jump-target", "log-prefix", "new-connection-mark", "new-packet-mark"},
 	},

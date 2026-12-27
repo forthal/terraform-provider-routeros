@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -90,6 +91,118 @@ func TestCarefulRouter(t *testing.T) {
 			t.Errorf("wrote %v, left %v", wrote, f.settings)
 		}
 	})
+}
+
+// ownRouter takes every command, and gives each new item an ID.
+func ownRouter() probeRouter {
+	last := 0
+	return routerFunc(func(sentence ...string) ([]map[string]string, map[string]string, error) {
+		if !strings.HasSuffix(sentence[0], "/add") {
+			return nil, nil, nil
+		}
+		last++
+		return nil, map[string]string{"ret": fmt.Sprintf("*%X", last)}, nil
+	})
+}
+
+// No own part keeps the probe from the items that it needs in another menu: neither those of
+// its tables nor those of an own part. Without this only a router finds a new rule that does,
+// when it measures nothing of the other menu.
+func TestSetupItemsAreAllowed(t *testing.T) {
+	parts, err := loadProbeParts("resources")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dumps, err := loadSyntaxDumps("syntax")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables, tried := &prober{}, 0
+	for version, dump := range dumps {
+		guard, err := newCarefulRouter(nil, parts.careful, dump)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range uniqueSorted(slices.Concat(slices.Collect(maps.Keys(probeExtras)), slices.Collect(maps.Keys(probeSetup)),
+			slices.Collect(maps.Keys(parts.setups)))) {
+			// The tables, too, where an own part has a setup in their place.
+			for from, needs := range map[string][]setupItem{"the tables": tables.setupOf(path, true).Needs, "the own part": parts.setups[path].Needs} {
+				p := &prober{r: &carefulRouter{probeRouter: ownRouter(), careful: guard.careful, switched: guard.switched}}
+				for _, it := range needs {
+					tried++
+					if _, err := p.addItem(withSetup(t.Context()), probeItem{it.Menu, it.Set}); err != nil {
+						t.Errorf("RouterOS %s, %s, by %s: %v", version, path, from, err)
+					}
+				}
+			}
+		}
+	}
+	if tried == 0 {
+		t.Error("no item was tried")
+	}
+}
+
+// What the probe made itself it may use for an item that another one needs, whatever an own
+// part calls careful there, and for nothing else.
+func TestCarefulOwnItems(t *testing.T) {
+	const bridge, vrf = "/interface/bridge/add", "/ip/vrf/add"
+	setup := withSetup(t.Context())
+	made := []string{bridge, "=name=t012-a"}
+	for name, tt := range map[string]struct {
+		first []string // in the setup, before
+		then  []string // the same, after
+		ctx   context.Context
+		words []string
+		err   string
+	}{
+		"its own":                    {first: made, words: []string{vrf, "=interfaces=t012-a"}},
+		"two of its own":             {first: made, then: []string{bridge, "=name=lifecycle-b"}, words: []string{vrf, "=interfaces=t012-a,lifecycle-b"}},
+		"another name":               {first: made, words: []string{vrf, "=interfaces=ether2"}, err: "interfaces=ether2: it leaves"},
+		"one that nobody made":       {first: made, words: []string{vrf, "=interfaces=t012-b"}, err: "interfaces=t012-b"},
+		"next to one of the router":  {first: made, words: []string{vrf, "=interfaces=t012-a,ether2"}, err: "interfaces=t012-a,ether2"},
+		"nothing":                    {first: made, words: []string{vrf, "=interfaces="}, err: "interfaces="},
+		"nothing next to its own":    {first: made, words: []string{vrf, "=interfaces=t012-a,"}, err: "interfaces=t012-a,"},
+		"a name that a router has":   {first: []string{bridge, "=name=ether2"}, words: []string{vrf, "=interfaces=ether2"}, err: "interfaces=ether2"},
+		"one that is gone":           {first: made, then: []string{"/interface/bridge/remove", "=.id=*1"}, words: []string{vrf, "=interfaces=t012-a"}, err: "interfaces=t012-a"},
+		"no setup":                   {first: made, ctx: t.Context(), words: []string{vrf, "=interfaces=t012-a", "=disabled=yes"}, err: "interfaces=t012-a"},
+		"a set":                      {first: made, words: []string{"/ip/vrf/set", "=.id=*9", "=interfaces=t012-a"}, err: "interfaces=t012-a"},
+		"a menu with settings":       {first: made, words: []string{"/settings/set", "=interfaces=t012-a"}, err: "interfaces=t012-a"},
+		"another careful value":      {first: made, words: []string{vrf, "=interfaces=t012-a", "=mode=open"}, err: "mode=open"},
+		"enabled, where that is not": {first: made, words: []string{"/rule/add", "=interfaces=t012-a", "=disabled=no"}, err: "disabled=no"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			leaves := ownCareful{Only: []string{"none"}, Why: "it leaves the main table"}
+			c := &carefulRouter{probeRouter: ownRouter(), switched: map[string]bool{"/ip/vrf": true}, careful: map[string]map[string]ownCareful{
+				"/ip/vrf":   {"interfaces": leaves, "mode": {Only: []string{"closed"}, Why: "it opens a port"}},
+				"/settings": {"interfaces": leaves},
+				"/rule":     {"disabled": {Only: []string{"yes"}, Why: "it drops the connection"}},
+			}}
+			for _, words := range [][]string{tt.first, tt.then} {
+				if words == nil {
+					continue
+				}
+				if _, _, err := c.run(setup, words...); err != nil {
+					t.Fatal(err)
+				}
+			}
+			ctx := tt.ctx
+			if ctx == nil {
+				ctx = setup
+			}
+			_, _, err := c.run(ctx, tt.words...)
+			if tt.err == "" && err != nil || tt.err != "" && (!ofGuard(err) || !strings.Contains(err.Error(), tt.err)) {
+				t.Errorf("want %q, got %v", tt.err, err)
+			}
+		})
+	}
+	// An item that is measured is no part of a setup: another one may not name it.
+	c := &carefulRouter{probeRouter: ownRouter(), careful: map[string]map[string]ownCareful{"/ip/vrf": {"interfaces": {Only: []string{"none"}, Why: "a test"}}}}
+	if _, _, err := c.run(t.Context(), made...); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := c.run(setup, vrf, "=interfaces=t012-a"); !ofGuard(err) {
+		t.Errorf("an item outside a setup: %v", err)
+	}
 }
 
 func TestCarefulParts(t *testing.T) {

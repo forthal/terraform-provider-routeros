@@ -58,6 +58,19 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vlan-id=10 mac-protocol=vlan
 		vlan-priority=1 mac-protocol=vlan`,
 	},
+	"/interface/ovpn-server": {
+		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
+	},
+	"/interface/pppoe-server": {
+		item: MikrotikItem{"disabled": "yes", "service": "lifecycle-1", "user": "lifecycle-1"},
+	},
+	"/interface/vxlan/vteps": {
+		needs: []unsettableNeed{
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-b", "vni": "102"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-vxlan-a", "remote-ip": "192.0.2.1"},
+	},
 	"/ip/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
@@ -77,6 +90,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 			{"/ip/dhcp-server/option", MikrotikItem{"code": "82", "name": "lifecycle-b", "value": "'b'"}},
 		},
 		item: MikrotikItem{"name": "t012a", "options": "lifecycle-a"},
+	},
+	"/ip/firewall/layer7-protocol": {
+		item: MikrotikItem{"regexp": "a"},
 	},
 	"/ip/ipsec/policy/group": {
 		item: MikrotikItem{"name": "t012a"},
@@ -112,6 +128,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		dst-port=80
 		src-address=2001:db8:1::/64
 		src-port=1024`,
+	},
+	"/ip/vrf": {
+		item: MikrotikItem{"disabled": "yes", "interfaces": "none", "name": "t012a"},
 	},
 	"/ipv6/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
@@ -186,6 +205,42 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 	},
+	"/routing/bgp/evpn": {
+		needs: []unsettableNeed{
+			{"/routing/bgp/instance", MikrotikItem{"as": "65001", "name": "lifecycle-a"}},
+			{"/routing/bgp/instance", MikrotikItem{"as": "65002", "name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "instance": "lifecycle-a"},
+		fields: `
+		export.route-targets=65000:1
+		import.route-targets=65000:1
+		name=t012a
+		rd=65000:1
+		vni=1010
+		vrf=main`,
+	},
+	"/routing/bgp/vpn": {
+		needs: []unsettableNeed{
+			{"/routing/bgp/instance", MikrotikItem{"as": "65001", "name": "lifecycle-a"}},
+			{"/routing/bgp/instance", MikrotikItem{"as": "65002", "name": "lifecycle-b"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "instance": "lifecycle-a", "label-allocation-policy": "per-vrf", "route-distinguisher": "192.0.2.1:1", "vrf": "main"},
+		fields: `
+		export.filter-chain=t012a
+		export.filter-select=t012a
+		export.redistribute=bgp
+		export.route-targets=65000:1
+		import.filter-chain=t012a
+		import.route-targets=65000:1
+		name=t012a`,
+	},
+	"/routing/filter/rule": {
+		item: MikrotikItem{"chain": "lifecycle-1", "disabled": "yes", "rule": "accept"},
+	},
 	"/routing/ospf/static-neighbor": {
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},
@@ -203,6 +258,24 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	},
 	"/system/ntp/key": {
 		item: MikrotikItem{"key-id": "1", "key-val": "t012a"},
+	},
+	"/interface/wifi/aaa": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		called-format=t012a
+		calling-format=t012a
+		interim-update=10s
+		mac-caching=10s
+		nas-identifier=t012a
+		password-format=t012a
+		username-format=t012a`,
+	},
+	"/interface/wifi/steering": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		neighbor-group=t012a
+		rrm=yes
+		wnm=yes`,
 	},
 }
 
@@ -236,6 +309,13 @@ var generatedClearedMenus = []clearedMenu{
 		jump-target=t012a action=jump | empty
 		log-prefix=192.0.2.0/24 | empty
 		new-packet-mark=t012a action=mark-packet | empty`,
+	},
+	{path: "/interface/bridge/settings",
+		fields: `
+		allow-fast-path=no | yes
+		use-ip-firewall=yes | no
+		use-ip-firewall-for-pppoe=yes | no
+		use-ip-firewall-for-vlan=yes | no`,
 	},
 	{path: "/interface/lte/settings",
 		fields: `

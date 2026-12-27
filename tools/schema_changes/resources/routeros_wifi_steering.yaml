@@ -1,0 +1,52 @@
+resource: routeros_wifi_steering
+menu: /interface/wifi/steering
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/wifi/steering/
+existing: true
+replaced: {}
+secrets: {}
+left_out:
+  2g_probe_delay: The resource has never had it. It is for a change of its own.
+  transition_request_count: The resource has never had it. It is for a change of its own.
+  transition_request_period: The resource has never had it. It is for a change of its own.
+  transition_threshold: The resource has never had it. It is for a change of its own.
+  transition_threshold_time: The resource has never had it. It is for a change of its own.
+  transition_time: The resource has never had it. It is for a change of its own.
+example: |
+  resource "routeros_wifi_steering" "steering1" {
+    name           = "steering1"
+    neighbor_group = ["something"]
+  }
+setup:
+  other:
+    rrm: "yes"
+test:
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - true
+      - false
+    name:
+      - lifecycle
+      - lifecycle-changed
+    neighbor_group:
+      - [lifecycle-b, lifecycle-a]
+      - [lifecycle-a]
+    rrm:
+      - true
+      - false
+    wnm:
+      - false
+      - true
+attributes:
+  name:
+    description: Name of the steering profile.
+  neighbor_group:
+    description: Neighbor group of potential roaming candidates.
+    order: matters
+    habits: [unchecked]
+  rrm:
+    description: An option to enable sending 802.11k neighbor reports.
+  wnm:
+    description: An option to enable sending 802.11v BSS transition management requests.

@@ -28,8 +28,8 @@ func TestOwnPartOfExisting(t *testing.T) {
 		// The rule of a firewall: a function around the resource, and an order.
 		"routeros_ip_firewall_raw": {"ordered: true", "to: firewallRule(_)", "set: MetaSetUnsetFields", "habits: [required]"},
 		// Blocks.
-		"routeros_routing_bgp_evpn":  {"  export:\n    type: list", "  export.route_targets:\n"},
-		"routeros_capsman_interface": {"    type: map\n"},
+		"routeros_routing_bgp_template": {"  output:\n    type: list", "  output.redistribute:\n"},
+		"routeros_capsman_interface":    {"    type: map\n"},
 		// Secrets, a default, states of older versions.
 		"routeros_snmp_community": {"to: upgradeStringsToLists(_, \"denied_oids\")", "    default: MD5\n", "resourceSNMPCommunityStateUpgraders()",
 			"func resourceSNMPCommunityStateUpgraders() []schema.StateUpgrader {"},
@@ -42,6 +42,10 @@ func TestOwnPartOfExisting(t *testing.T) {
 		// Validations that take more, or less, than the dump has.
 		"routeros_ppp_secret": {`"any", "async", "isdn", "l2tp"`},
 		"routeros_ip_route":   {"set: ValidateFunc, to: validation.IsCIDR"},
+		// The ID of settings comes from the path, whatever MetaId says.
+		"routeros_ip_tftp_settings": {"set: MetaId, to: PropId(Name), why: Kept as the default in the schema. The ID in the state comes from the path of the menu."},
+		// That of an item does not.
+		"routeros_ip_firewall_service_port": {"set: MetaId, to: PropId(Name), why: 'The ID in the state is the name, not the number that RouterOS gives the item.'"},
 		// The router makes the items.
 		"routeros_ip_hotspot_service_port": {"adopted:\n  by: name\n", "habits: [no_description, read_only]"},
 	}

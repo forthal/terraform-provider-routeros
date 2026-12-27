@@ -450,9 +450,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/interface/ovpn-client": {
 		item: MikrotikItem{"name": "t047", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},
 	},
-	"/interface/ovpn-server": {
-		item: MikrotikItem{"name": "t047", "user": "u", "disabled": "yes"},
-	},
 	"/interface/ovpn-server/server": {
 		item: MikrotikItem{"name": "t047", "certificate": "ssl", "port": "11947", "disabled": "yes"},
 	},
@@ -461,9 +458,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 		fields: `
 			host-uniq=00FF
 		`,
-	},
-	"/interface/pppoe-server": {
-		item: MikrotikItem{"name": "t047", "user": "u", "service": "", "disabled": "yes"},
 	},
 	"/interface/pppoe-server/server": {
 		item: MikrotikItem{"interface": "ether4", "service-name": "t047", "disabled": "yes"},
@@ -492,12 +486,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			local-address=192.0.2.1
 		`,
 	},
-	"/interface/vxlan/vteps": {
-		needs: []unsettableNeed{
-			{"/interface/vxlan", MikrotikItem{"name": "t047v", "vni": "4712", "disabled": "yes"}},
-		},
-		item: MikrotikItem{"interface": "t047v", "remote-ip": "192.0.2.1"},
-	},
 	"/interface/wifi": {
 		needs: []unsettableNeed{
 			{"/interface/wifi/aaa", MikrotikItem{"name": "t047"}},
@@ -521,18 +509,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			mtu=1400
 			security=t047
 			steering=t047
-		`,
-	},
-	"/interface/wifi/aaa": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-		fields: `
-			called-format=none
-			calling-format=none
-			interim-update=disabled
-			mac-caching=disabled
-			nas-identifier=none
-			password-format=none
-			username-format=none
 		`,
 	},
 	"/interface/wifi/access-list": {
@@ -702,14 +678,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vlan-id=1
 		`,
 	},
-	"/interface/wifi/steering": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-		fields: `
-			neighbor-group=t012a
-			rrm=yes
-			wnm=yes
-		`,
-	},
 	"/interface/wireguard": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
 	},
@@ -788,9 +756,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 		},
 		item:   MikrotikItem{"chain": "t047", "action": "accept", "disabled": "yes"},
 		fields: firewallFields,
-	},
-	"/ip/firewall/layer7-protocol": {
-		item: MikrotikItem{"name": "t047", "regexp": "x"},
 	},
 	"/ip/firewall/mangle": {
 		needs: []unsettableNeed{
@@ -900,9 +865,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 		fields: `
 			forced-ip=192.0.2.1
 		`,
-	},
-	"/ip/vrf": {
-		item: MikrotikItem{"name": "t047", "interfaces": "ether4", "disabled": "yes"},
 	},
 	"/ipv6/address": {
 		item: MikrotikItem{"address": "2001:db8:47::1/64", "interface": "ether4", "advertise": "no", "disabled": "yes"},
@@ -1044,20 +1006,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vrf=main
 		`,
 	},
-	"/routing/bgp/evpn": {
-		needs: []unsettableNeed{
-			{"/routing/bgp/instance", MikrotikItem{"name": "t047", "as": "65000", "disabled": "yes"}},
-		},
-		item: MikrotikItem{"name": "t047", "instance": "t047", "disabled": "yes"},
-		fields: `
-			export.route-targets=65000:1
-			import.route-targets=65000:1
-			name=none
-			rd=65000:1
-			vni=1
-			vrf=main
-		`,
-	},
 	"/routing/bgp/instance": {
 		item: MikrotikItem{"name": "t047", "as": "65000", "disabled": "yes"},
 		fields: `
@@ -1089,21 +1037,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			use-bfd=yes
 			vrf=main
 		`,
-	},
-	"/routing/bgp/vpn": {
-		needs: []unsettableNeed{
-			{"/routing/bgp/instance", MikrotikItem{"name": "t047", "as": "65000", "disabled": "yes"}},
-			{"/ip/vrf", MikrotikItem{"name": "t047", "interfaces": "ether4", "disabled": "yes"}},
-		},
-		item: MikrotikItem{"name": "t047", "instance": "t047", "route-distinguisher": "65000:1", "label-allocation-policy": "per-vrf", "vrf": "t047", "disabled": "yes"},
-		fields: `
-			export.filter-chain=none
-			import.filter-chain=none
-			name=none
-		`,
-	},
-	"/routing/filter/rule": {
-		item: MikrotikItem{"chain": "t047", "rule": "accept", "disabled": "yes"},
 	},
 	"/routing/id": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},

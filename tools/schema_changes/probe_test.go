@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"maps"
 	"os"
 	"path/filepath"
@@ -408,12 +409,20 @@ func TestProbeKept(t *testing.T) {
 func TestProbeLost(t *testing.T) {
 	measured := func() probeResults {
 		return probeResults{
-			args:      map[string]argBehavior{"/m a": {Obs: obsList}, "/other a": {Obs: obsList}},
-			menus:     map[string]menuFresh{"/m": {Added: true}},
-			cleared:   map[string]clearBehavior{"/m a": {Obs: clearDone}},
-			addresses: map[string]addressAnswers{"/m a": {shown: map[string]string{"192.0.2.1": "192.0.2.1"}}},
-			reads: map[string]readAnswers{"/m a": {shown: map[string]string{"1": "1"}, fresh: map[string]string{"0": "0"},
+			args: map[string]argBehavior{"/m a": {Obs: obsList, Values: []string{"1", "2"}, Order: "kept", Dup: "dropped", JSON: "array"},
+				"/m b": {Obs: obsUnknown, JSON: "string"}, "/other a": {Obs: obsList}},
+			menus:     map[string]menuFresh{"/m": {Added: true, Compared: true, Values: map[string]freshValue{"a": {Value: "0"}, "b": {Value: "x"}}}},
+			cleared:   map[string]clearBehavior{"/m a": {Obs: clearDone, Items: []string{"needed", "full"}}},
+			addresses: map[string]addressAnswers{"/m a": {shown: map[string]string{"192.0.2.1": "192.0.2.1", "::1": "::1"}}},
+			reads: map[string]readAnswers{"/m a": {shown: map[string]string{"1": "1", "2": "2"}, fresh: map[string]string{"0": "0", "1": "1"},
 				gone: map[string]string{"/n": goneName}, by: map[string]string{"b": "x", byNot: "no"}}},
+		}
+	}
+	args := func(change func(a *argBehavior)) func(r probeResults) {
+		return func(r probeResults) {
+			a := r.args["/m a"]
+			change(&a)
+			r.args["/m a"] = a
 		}
 	}
 	reads := func(change func(a *readAnswers)) func(r probeResults) {
@@ -427,10 +436,12 @@ func TestProbeLost(t *testing.T) {
 		was, now func(r probeResults)
 		want     string
 	}{
-		"the same":               {},
-		"nothing before":         {was: func(r probeResults) { r.drop("/m") }},
-		"a reason before":        {was: func(r probeResults) { r.cleared["/m a"] = clearBehavior{Obs: clearUnknown} }, now: func(r probeResults) { delete(r.cleared, "/m a") }},
-		"another answer":         {now: func(r probeResults) { r.cleared["/m a"] = clearBehavior{Obs: clearNever} }},
+		"the same":        {},
+		"nothing before":  {was: func(r probeResults) { r.drop("/m") }},
+		"a reason before": {was: func(r probeResults) { r.cleared["/m a"] = clearBehavior{Obs: clearUnknown} }, now: func(r probeResults) { delete(r.cleared, "/m a") }},
+		"another answer": {now: func(r probeResults) {
+			r.cleared["/m a"] = clearBehavior{Obs: clearNever, Items: []string{"full", "needed"}}
+		}},
 		"no verdict":             {now: func(r probeResults) { r.args["/m a"] = argBehavior{Obs: obsUnknown, Why: "."} }, want: "/m a: whether it is a list (lists/)"},
 		"no line in lists":       {now: func(r probeResults) { delete(r.args, "/m a") }, want: "/m a: whether it is a list (lists/)"},
 		"no new item":            {now: func(r probeResults) { r.menus["/m"] = menuFresh{Why: "."} }, want: "/m: what add requires"},
@@ -447,6 +458,20 @@ func TestProbeLost(t *testing.T) {
 			now: reads(func(a *readAnswers) { a.by = map[string]string{"b": "x"} })},
 		"kept, and now not asked": {was: reads(func(a *readAnswers) { a.by = map[string]string{byAny: goneName} }),
 			now: reads(func(a *readAnswers) { a.by = map[string]string{byNot: "."} }), want: "by@*"},
+
+		// A part of an answer.
+		"not the order":          {now: args(func(a *argBehavior) { a.Order = "" }), want: "/m a: the order of a list"},
+		"not a value twice":      {now: args(func(a *argBehavior) { a.Dup = "" }), want: "/m a: a value twice in a list"},
+		"not the type":           {now: args(func(a *argBehavior) { a.JSON = "" }), want: "/m a: its type in print .json"},
+		"only the type":          {now: func(r probeResults) { delete(r.args, "/m b") }, want: "/m b: its type in print .json"},
+		"one value of a list":    {now: args(func(a *argBehavior) { a.Values = a.Values[:1] }), want: `/m a: whether it takes "2"`},
+		"only one new item":      {now: func(r probeResults) { m := r.menus["/m"]; m.Compared = false; r.menus["/m"] = m }, want: "/m: which values of a new item RouterOS picks"},
+		"one value of a new one": {now: func(r probeResults) { delete(r.menus["/m"].Values, "b") }, want: "/m b: what a new item has of it"},
+		"one item less":          {now: func(r probeResults) { r.cleared["/m a"] = clearBehavior{Obs: clearDone, Items: []string{"needed"}} }, want: `/m a: what clears it on the item "full"`},
+		"one form of an address": {now: func(r probeResults) { delete(r.addresses["/m a"].shown, "::1") }, want: `/m a: the forms of an address (addresses/), for "::1"`},
+		"one value read":         {now: func(r probeResults) { delete(r.reads["/m a"].shown, "2") }, want: `/m a: what it shows after a write (reads/), for "2"`},
+		"one value on a new one": {now: func(r probeResults) { delete(r.reads["/m a"].fresh, "1") }, want: `/m a: what a new item shows (new@ in reads/), for "1"`},
+		"more than before":       {was: func(r probeResults) { delete(r.reads["/m a"].shown, "2"); delete(r.addresses["/m a"].shown, "::1") }},
 	} {
 		t.Run(name, func(t *testing.T) {
 			old, now, res := measured(), measured(), newProbeResults()
@@ -465,6 +490,71 @@ func TestProbeLost(t *testing.T) {
 				t.Errorf("taken %v, left %v", res, old)
 			}
 		})
+	}
+}
+
+// A run says at its end what it has lost, writes its own answers, and leaves the other menus.
+func TestProbeRunReportsLost(t *testing.T) {
+	dir := t.TempDir()
+	files := probeFiles{filepath.Join(dir, "lists.txt"), filepath.Join(dir, "added.txt"), filepath.Join(dir, "cleared.txt"),
+		filepath.Join(dir, "addresses.txt"), filepath.Join(dir, "reads.txt")}
+	old := newProbeResults()
+	old.cleared["/m mode"] = clearBehavior{Obs: clearDone, Ways: []string{"a"}, Value: "b", Items: []string{"as found", "others changed"}, New: []string{"a", "a"}}
+	old.cleared["/m gone"] = old.cleared["/m mode"]
+	old.cleared["/other gone"] = old.cleared["/m mode"]
+	if err := files.write("7.25.3", old); err != nil {
+		t.Fatal(err)
+	}
+	run := func(lostConnection error) (string, error) {
+		f := &clearRouter{t: t, settings: map[string]string{"mode": "a", "speed": "1"},
+			defaults: func(map[string]string) map[string]string { return map[string]string{"mode": "a", "speed": "1"} }}
+		old, err := files.kept(func(string) bool { return false }, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := files.kept(func(path string) bool { return path == "/m" }, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var logged strings.Builder
+		log.SetOutput(&logged)
+		defer log.SetOutput(os.Stderr)
+		started := false // the connection is lost in the middle of the menu
+		err = f.probe().probeMenus(t.Context(), probeRun{version: "7.25.3", files: files, res: res, old: old, asked: true,
+			dump:  syntaxDump{"/m mode": words("a | b"), "/m speed": number(1, 9)},
+			paths: []string{"/m"}, whole: map[string]bool{"/m": true}, gone: func() error {
+				if !started {
+					started = true
+					return nil
+				}
+				return lostConnection
+			}})
+		return logged.String(), err
+	}
+	const said = "answer(s) of an earlier run that this one has not"
+	// Without a connection the menu is not done, and its lines stay.
+	if out, err := run(errors.New("closed")); err == nil || strings.Contains(out, said) {
+		t.Errorf("%v\n%s", err, out)
+	}
+	if now, err := loadCleared(files.cleared); err != nil || len(now) != 3 || now["/m gone"].Obs != clearDone {
+		t.Errorf("in the file without a connection: %v, %v", now, err)
+	}
+	out, err := run(nil)
+	if err != nil {
+		t.Error(err)
+	}
+	if !strings.Contains(out, "1 "+said) || !strings.Contains(out, "\n  /m gone: what clears it (cleared/)\n") {
+		t.Errorf("no report in\n%s", out)
+	}
+	now, err := loadCleared(files.cleared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := slices.Sorted(maps.Keys(now)); !slices.Equal(got, []string{"/m mode", "/m speed", "/other gone"}) || now["/m mode"].Obs != clearDone {
+		t.Errorf("in the file: %v", now)
+	}
+	if out, err = run(nil); err != nil || strings.Contains(out, said) {
+		t.Errorf("the same answers again: %v\n%s", err, out)
 	}
 }
 

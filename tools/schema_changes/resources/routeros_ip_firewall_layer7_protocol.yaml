@@ -1,0 +1,38 @@
+resource: routeros_ip_firewall_layer7_protocol
+menu: /ip/firewall/layer7-protocol
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/firewall/layer7-protocol/
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  # The probe does not try name, and it tried regexp on one item, but it takes two.
+  # TestAccIpFirewallLayer7ProtocolTest_basic measured both: after the removal RouterOS shows neither of them (7.24.8,
+  # 7.25.3 and 7.26rc4, over REST and the API).
+  empty: [name, regexp]
+example: |
+  resource "routeros_ip_firewall_layer7_protocol" "test" {
+    name   = "rdp"
+    regexp = "rdpdr.*cliprdr.*rdpsnd"
+  }
+setup:
+  set:
+    regexp: a
+  other:
+    regexp: b
+test:
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    name:
+      - lifecycle
+      - lifecycle-changed
+    regexp:
+      - lifecycle
+      - rdpdr.*cliprdr.*rdpsnd
+attributes:
+  name:
+    description: Descriptive name of l7 pattern used by configuration in firewall rules.
+    habits: [optional]
+  regexp:
+    description: POSIX compliant regular expression is used to match a pattern.

@@ -1,0 +1,42 @@
+resource: routeros_routing_filter_rule
+menu: /routing/filter/rule
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/filter/rule/
+existing: true
+replaced: {}
+secrets: {}
+ordered: false
+example: |-
+  resource "routeros_routing_filter_rule" "test" {
+    chain    = "testChain"
+    rule     = "if (dst in 192.168.1.0/24 && dst-len>24) {set distance +1; accept} else {set distance -1; accept}"
+    comment  = "comment"
+    disabled = true
+  }
+setup:
+  set:
+    chain: lifecycle-1
+    rule: accept
+  other:
+    chain: lifecycle-2
+    rule: reject
+test:
+  values:
+    chain:
+      - lifecycle
+      - lifecycle-changed
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    rule:
+      - if (dst in 192.168.1.0/24 && dst-len>24) {set distance +1; accept} else {set distance -1; accept}
+      - reject
+attributes:
+  chain:
+    description: Chain name.
+  rule:
+    description: Filter rule.
+    list: false
+    habits: [required]

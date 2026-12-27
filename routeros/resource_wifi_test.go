@@ -34,10 +34,6 @@ func TestAccWifiCapsmanTest_basic(t *testing.T) {
 	})
 }
 
-func TestAccWifiSteeringTest_basic(t *testing.T) {
-	testLifecycle(t, lifecycleWifiSteering)
-}
-
 func TestAccWifiSecurityTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleWifiSecurity, lifecycleOwn{
 		config: lifecycleCertificates,

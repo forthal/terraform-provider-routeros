@@ -1,0 +1,20 @@
+# Also routeros_identity: its line in provider.go stays.
+resource: routeros_system_identity
+menu: /system/identity
+docs: https://manual.mikrotik.com/docs/cli-reference/system/identity/
+existing: true
+secrets: {}
+meta:
+  - {kind: old, set: MetaId, to: PropId(Name), why: Kept as the default in the schema. The ID in the state comes from the path of the menu.}
+example: |-
+  resource "routeros_system_identity" "identity" {
+    name = "My Router"
+  }
+test:
+  values:
+    name:
+      - lifecycle
+      - lifecycle-changed
+attributes:
+  name:
+    description: Device name.

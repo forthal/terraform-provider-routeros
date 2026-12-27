@@ -1,0 +1,76 @@
+resource: routeros_wifi_aaa
+menu: /interface/wifi/aaa
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/wifi/aaa/
+existing: true
+replaced: {}
+secrets: {}
+not_secrets:
+  password_format: The form of a MAC address in the password, not the password.
+example: |
+  resource "routeros_wifi_aaa" "aaa1" {
+    called_format   = "S"
+    name            = "aaa1"
+    password_format = ""
+    username_format = "AA:AA:AA:AA:AA:AA"
+  }
+setup:
+  other:
+    mac-caching: 1m
+test:
+  values:
+    called_format:
+      - 'AA-AA-AA-AA-AA-AA:S'
+      - 'AA:AA:AA:AA:AA:AA:S'
+    calling_format:
+      - 'AA:AA:AA:AA:AA:AA'
+      - AA-AA-AA-AA-AA-AA
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    interim_update:
+      - disabled
+      - 1m30s
+    mac_caching:
+      - disabled
+      - 1m30s
+    name:
+      - lifecycle
+      - lifecycle-changed
+    nas_identifier:
+      - lifecycle
+      - lifecycle-changed
+    password_format:
+      - 'AA:AA:AA:AA:AA:AA'
+      - AA-AA-AA-AA-AA-AA
+    username_format:
+      - 'AA:AA:AA:AA:AA:AA'
+      - AA-AA-AA-AA-AA-AA
+  spelled:
+    interim_update: {as: "90", why: A number is seconds.}
+    mac_caching: {as: "90", why: A number is seconds.}
+attributes:
+  called_format:
+    description: Format of the `Called-Station-Id` RADIUS attribute.
+  calling_format:
+    description: Format of the `Calling-Station-Id` RADIUS attribute.
+  interim_update:
+    description: Interval at which to send interim updates about traffic accounting to the RADIUS server.
+    habits: [unchecked]
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: TimeValueEqual, why: Another form of the same time is no change; RouterOS shows 90 as 1m30s.}
+  mac_caching:
+    description: Time to cache RADIUS server replies when MAC address authentication is enabled.
+    habits: [unchecked]
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: TimeValueEqual, why: Another form of the same time is no change; RouterOS shows 90 as 1m30s.}
+  name:
+    description: Name of the AAA profile.
+  nas_identifier:
+    description: Value of the `NAS-Identifier` RADIUS attribute.
+  password_format:
+    description: Format of the `User-Password` RADIUS attribute.
+  username_format:
+    description: Format of the `User-Name` RADIUS attribute.

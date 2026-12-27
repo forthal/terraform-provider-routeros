@@ -244,9 +244,11 @@ type lifecycleRun struct {
 	schema  map[string]*schema.Schema
 	field   func(attribute string) string
 	offline bool
-	fake    *fakeRouter     // where offline
-	id      string          // of the item in the state, after the step before
-	asked   map[string]bool // the fields that the configurations had so far
+	fake    *fakeRouter // where offline
+	// The item in the state, after the step before.
+	id    string
+	state map[string]string
+	asked map[string]bool // the fields that the configurations had so far
 	// Attributes by exception.
 	fixed, required, replaced, notReported, notImported map[string]bool
 }
@@ -1174,15 +1176,25 @@ func (r *lifecycleRun) importSteps(t *testing.T, values map[string]any) []resour
 		untested = append(untested, names...)
 	}
 	slices.Sort(untested)
+	readOnly := readOnlyNames(r.schema, "")
+	ignored := slices.Concat(slices.Sorted(maps.Keys(r.notReported)), slices.Sorted(maps.Keys(r.notImported)),
+		untested, readOnly, []string{KeyPlaceBefore}) // No field of the item.
 	imported := resource.TestStep{
-		ResourceName:      r.address(),
-		ImportState:       true,
-		ImportStateVerify: true,
-		ImportStateCheck:  r.isImported,
-		ImportStateVerifyIgnore: slices.Concat(slices.Sorted(maps.Keys(r.notReported)),
-			slices.Sorted(maps.Keys(r.notImported)), untested,
-			// No field of the item, and one that RouterOS changes on its own a moment after a change.
-			[]string{KeyPlaceBefore, KeyInvalid}),
+		ResourceName:            r.address(),
+		ImportState:             true,
+		ImportStateVerify:       true,
+		ImportStateVerifyIgnore: ignored,
+		ImportStateCheck: func(states []*terraform.InstanceState) error {
+			if err := r.isImported(states); err != nil {
+				return err
+			}
+			for _, d := range stateDifferences(r.state, states[0].Attributes) {
+				if inAttributes(readOnly, d.key) {
+					t.Logf("the import is not compared in what only RouterOS sets: %s", d)
+				}
+			}
+			return importDifferences(r.state, states[0].Attributes, ignored)
+		},
 	}
 	var steps []resource.TestStep
 	if r.runs(t, stepImport) {
@@ -1198,6 +1210,73 @@ func (r *lifecycleRun) importSteps(t *testing.T, values map[string]any) []resour
 		}
 	}
 	return steps
+}
+
+// readOnlyNames has the attributes that no configuration can have, also those in a block. What
+// they show is the state of the router at that moment (running, invalid, a counter), which
+// RouterOS changes on its own after a write: an import a moment later can have another value.
+func readOnlyNames(s map[string]*schema.Schema, in string) (names []string) {
+	for _, name := range slices.Sorted(maps.Keys(s)) {
+		attr := s[name]
+		block, isBlock := attr.Elem.(*schema.Resource)
+		switch {
+		case attr.Computed && !attr.Optional:
+			names = append(names, in+name)
+		case isBlock && attr.MaxItems == 1:
+			names = append(names, readOnlyNames(block.Schema, in+name+".0.")...)
+		}
+	}
+	return names
+}
+
+// inAttributes tells whether a key of a state, such as "servers.0", is of one of the attributes.
+func inAttributes(names []string, key string) bool {
+	return slices.ContainsFunc(names, func(name string) bool { return key == name || strings.HasPrefix(key, name+".") })
+}
+
+// stateDifference is a key of two states with another value, or in one of them only.
+type stateDifference struct{ key, before, after string }
+
+func (d stateDifference) String() string {
+	show := func(v string) string { return cmp.Or(v, "nothing") }
+	return fmt.Sprintf("%s was %s, and is %s", d.key, show(d.before), show(d.after))
+}
+
+// stateDifferences compares two states. An empty list is none.
+func stateDifferences(before, after map[string]string) (out []stateDifference) {
+	value := func(state map[string]string, key string) string {
+		v := state[key]
+		if v == "0" && (strings.HasSuffix(key, ".#") || strings.HasSuffix(key, ".%")) {
+			return ""
+		}
+		return v
+	}
+	keys := slices.Collect(maps.Keys(before))
+	for key := range after {
+		if _, ok := before[key]; !ok {
+			keys = append(keys, key)
+		}
+	}
+	slices.Sort(keys)
+	for _, key := range keys {
+		if d := (stateDifference{key, value(before, key), value(after, key)}); d.before != d.after {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// importDifferences compares what ImportStateVerify leaves out without being told: it takes an
+// ignored name for the start of a name, so that master leaves out master_interface, too.
+func importDifferences(before, after map[string]string, ignored []string) error {
+	var errs []error
+	for _, d := range stateDifferences(before, after) {
+		start := slices.ContainsFunc(ignored, func(name string) bool { return strings.HasPrefix(d.key, name) })
+		if start && !inAttributes(ignored, d.key) {
+			errs = append(errs, fmt.Errorf("the import has another value: %s", d))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // isImported checks that an import has the item of the test, and not the second
@@ -1396,7 +1475,7 @@ func (r *lifecycleRun) checkRouter(want map[string]expected) resource.TestCheckF
 	check := r.checkItem(r.address(), want)
 	return func(s *terraform.State) error {
 		if item := s.RootModule().Resources[r.address()]; item != nil && item.Primary != nil {
-			r.id = item.Primary.ID
+			r.id, r.state = item.Primary.ID, item.Primary.Attributes
 		}
 		return check(s)
 	}

@@ -26,7 +26,7 @@ resource "routeros_ip_vrf" "test_vrf_a" {
 ### Required
 
 - `interfaces` (Set of String) At least one interface must be added to the VRF.
-- `name` (String) Unique name of the VRF.
+- `name` (String) Unique name of the VRF. RouterOS refuses a name that no VRF has any more ("vrf name already exists") for a VRF that is on, if somebody renamed a VRF that was on and turned it off in one command, as older versions of this provider did. Take another name then.
 
 ### Optional
 
@@ -42,9 +42,7 @@ Import is supported using the following syntax:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/ip/vrf get [print show-ids]]
-terraform import routeros_ip_vrf.test_vrf_a "*0"
-# or
-terraform import routeros_ip_vrf.test_vrf_a "vrf_1"
-# or
-terraform import routeros_ip_vrf.test_vrf_a `"comment=Custom routing"`
+terraform import routeros_ip_vrf.test_vrf_a "*1"
+#Or you can import a resource using one of its attributes
+terraform import routeros_ip_vrf.test_vrf_a "name=vrf_1"
 ```

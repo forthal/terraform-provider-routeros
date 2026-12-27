@@ -64,7 +64,7 @@ Import is supported using the following syntax:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/routing/bgp/evpn get [print show-ids]]
-terraform import routeros_routing_bgp_evpn.test *3
+terraform import routeros_routing_bgp_evpn.test "*1"
 #Or you can import a resource using one of its attributes
-terraform import routeros_routing_bgp_evpn.test "name=xxx"
+terraform import routeros_routing_bgp_evpn.test "name=bgp-evpn-1"
 ```

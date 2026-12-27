@@ -40,12 +40,3 @@ var lifecycleUserManagerAttribute = lifecycle{
 		"vendor_id":    {"Mikrotik", "Cisco"},
 	},
 }
-
-var lifecycleUserManagerDatabase = lifecycle{
-	resource: "routeros_user_manager_database",
-	path:     "/user-manager/database",
-	settings: true,
-	values: map[string]pair{
-		"db_path": {"/lifecycle-um-a", "/lifecycle-um-b"},
-	},
-}

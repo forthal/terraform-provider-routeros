@@ -289,6 +289,45 @@ func TestGuardedSetup(t *testing.T) {
 	}
 }
 
+// Without an item nothing of a menu is measured. That is a measurement that went wrong where RouterOS
+// refused the item or the setup is wrong, and not where the probe itself does not write what it takes.
+func TestClearFailedWithoutItem(t *testing.T) {
+	dump := syntaxDump{"/m a": words("1..10"), "/m mode": words("x | y")}
+	for name, tt := range map[string]struct {
+		allowed []string
+		refuse  string
+		setup   map[string]ownSetup
+		failed  bool
+	}{
+		"RouterOS refuses it":   {[]string{"1", "2"}, "failure: no", nil, true},
+		"the guard refuses it":  {[]string{"none"}, "", nil, false},
+		"the setup is wrong":    {[]string{"1", "2"}, "", map[string]ownSetup{"/m": {Set: map[string]string{"a": "9"}}}, true},
+		"device-mode forbids":   {[]string{"1", "2"}, "failure: not allowed by device-mode", nil, false},
+		"there is one, and all": {[]string{"1", "2"}, "", nil, false},
+	} {
+		f := &clearRouter{t: t, required: "a", set: map[string]func(map[string]string, string) (string, error){"mode": by("!"),
+			"a": func(_ map[string]string, v string) (string, error) {
+				if tt.refuse != "" {
+					return "", refusal(tt.refuse)
+				}
+				return v, nil
+			}}}
+		p := f.probe()
+		p.r, p.setups = guarded(f, tt.allowed...), tt.setup
+		got := map[string]clearBehavior{}
+		p.clearInto(context.Background(), "/m", dump, got)
+		b := got["/m mode"]
+		if b.failed != tt.failed || tt.failed && b.guarded || (b.Obs == clearUnknown) != (name != "there is one, and all") {
+			t.Errorf("%s: %+v", name, b)
+		}
+		// Another answer of the menu does not make up for it.
+		reads := map[string]readAnswers{"/m mode": {by: map[string]string{"a": "x"}}}
+		if answersEnough(probeResults{cleared: got, reads: reads}) == tt.failed {
+			t.Errorf("%s: enough %v", name, !tt.failed)
+		}
+	}
+}
+
 // The reason of the guard can sound like RouterOS that never changes an argument.
 func TestGuardIsNotFixed(t *testing.T) {
 	const why = "nobody can change it back: it is read only then"

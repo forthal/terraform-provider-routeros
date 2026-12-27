@@ -316,8 +316,17 @@ func tables(all []*generated) ([]byte, error) {
 			if a.since != "" {
 				minimum.add(menu, a.name, fmt.Sprintf("%q", a.since))
 			}
-			if a.clear.unset {
+			// Of a block or a map the table has the name before the dot.
+			offered := func(a genAttribute) bool { return a.clear.unset || a.clear.onRouter }
+			if offered(a) {
 				unset[menu] = append(unset[menu], a.arg)
+			} else if slices.ContainsFunc(a.within, offered) {
+				for _, in := range a.within {
+					if in.clear.unsetSince != "" {
+						return nil, fmt.Errorf("%s: %s.%s: RouterOS can unset it since %s, and the table has a release only for a whole block", g.own.Resource, a.name, in.name, in.clear.unsetSince)
+					}
+				}
+				unset[menu] = append(unset[menu], strings.ReplaceAll(a.name, "_", "-"))
 			}
 			if g.own.NotShown[a.name] != "" {
 				unreported.add(menu, a.arg, "nil")
@@ -376,7 +385,15 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 	for _, g := range all {
 		fail := func(err error) { errs = append(errs, fmt.Errorf("%s: %w", g.own.Resource, err)) }
 		var unsetLines, clearLines, unknown []string
+		var arguments []genAttribute
 		for _, a := range g.attributes {
+			if len(a.within) > 0 {
+				arguments = append(arguments, a.within...)
+			} else {
+				arguments = append(arguments, a)
+			}
+		}
+		for _, a := range arguments {
 			ways := []string{a.clear.way}
 			if a.clear.never {
 				ways[0] = "never"
@@ -385,7 +402,8 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 			if a.clear.unmeasured && !g.own.Existing && !slices.Contains(a.fields, field{"Required", "true"}) {
 				unknown = append(unknown, a.arg)
 			}
-			if !a.clear.unset && !a.clear.measured {
+			offered := a.clear.unset || a.clear.onRouter
+			if !offered && !a.clear.measured {
 				continue
 			}
 			line, err := f.clearLine(g.own, a)
@@ -396,7 +414,7 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 			if line == "" {
 				continue
 			}
-			if a.clear.unset {
+			if offered {
 				unsetLines = append(unsetLines, line)
 			}
 			if a.clear.measured {

@@ -193,7 +193,8 @@ To move the resource:
    of its examples in a list;
 3. delete its line in `provider_lifecycle_coverage_test.go`, one less in `olderTests`,
    and `test_values/own/<resource>.yaml`;
-4. delete the entries of its menu in `mikrotik_clearing_rules.go`, and in the tables of
+4. delete the entries of its menu in `mikrotik_clearing_rules.go` and
+   `mikrotik_unset_fields.go`, and in the tables of
    `mikrotik_clear_fields_menus_test.go` and `mikrotik_unset_fields_menus_test.go`. A
    resource by hand of the same menu needs them: then both move together;
 5. run `make generate`, `make docs` and `go test ./routeros ./tools/...`. In the
@@ -586,7 +587,8 @@ not wrong, the probe is only more careful. At its end every run names the answer
 ones that it has not itself (`answer(s) of an earlier run that this one has not`): RouterOS
 refused the value this time, or an own part allows less. A reason must not take the place of
 a measurement without a word, so put such a line back, unless the measurement was wrong, as
-the `max-neighbor-entries` that depends on the memory of the router. The probe
+the `max-neighbor-entries` that depends on the memory of the router. An answer that is there
+in part counts as well: one of two values, one item of three. The probe
 writes its files after each menu, so that a run that is stopped, or takes more than
 three hours, keeps the menus that are done.
 

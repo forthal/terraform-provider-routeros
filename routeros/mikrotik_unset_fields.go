@@ -85,10 +85,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"aaa", "arp", "channel", "configuration", "datapath", "disable-running-check", "interworking",
 		"l2mtu", "mtu", "security", "steering",
 	},
-	"/interface/wifi/aaa": {
-		"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier",
-		"password-format", "username-format",
-	},
 	"/interface/wifi/access-list": {
 		"action", "allow-signal-out-of-range", "client-isolation", "interface", "mac-address",
 		"mac-address-mask", "passphrase", "radius-accounting", "signal-range", "ssid-regexp", "time",
@@ -128,7 +124,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"sae-max-failure-rate", "sae-pwe", "wps",
 	},
 	"/interface/wifi/security/multi-passphrase": {"expires", "isolation", "vlan-id"},
-	"/interface/wifi/steering":                  {"neighbor-group", "rrm", "wnm"},
 	"/interface/wireguard/peers":                {"client-address", "client-allowed-address", "client-dns", "client-listen-port"},
 	"/interface/wireless/access-list":           {"time"},
 	"/ip/dhcp-client":                           {"dhcp-options"},
@@ -165,7 +160,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"afi", "as", "cisco-vpls-nlri-len-fmt", "input", "local", "multihop", "nexthop-choice", "output",
 		"remote", "routing-table", "save-to", "tcp-md5-key", "templates", "use-bfd", "vrf",
 	},
-	"/routing/bgp/evpn": {"export", "import", "name", "rd", "vni", "vrf"},
 	"/routing/bgp/instance": {
 		"always-compare-med", "as", "cluster-id", "ignore-as-path-len", "multipath", "router-id",
 		"routing-table", "vrf",
@@ -174,7 +168,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"afi", "as", "cisco-vpls-nlri-len-fmt", "hold-time", "input", "keepalive-time", "multihop",
 		"nexthop-choice", "output", "routing-table", "save-to", "templates", "use-bfd", "vrf",
 	},
-	"/routing/bgp/vpn":         {"export", "import", "name"},
 	"/routing/id":              {"id", "select-dynamic-id", "select-from-vrf"},
 	"/routing/ospf/area":       {"default-cost", "nssa-translator"},
 	"/routing/ospf/area/range": {"cost"},

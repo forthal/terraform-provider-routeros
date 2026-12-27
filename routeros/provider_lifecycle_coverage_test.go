@@ -50,7 +50,7 @@ const (
 	// list only gets shorter: a new resource does not belong here.
 	olderTest = "has an older test: move it to testLifecycle when you change the resource"
 	// olderTests is how many they are. It only gets smaller.
-	olderTests = 207
+	olderTests = 197
 	// noHardware is for the menus that no test router has.
 	noHardware = "no CHR and no test router has the hardware"
 )
@@ -94,7 +94,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_interface_bridge_msti",
 		"routeros_interface_bridge_port",
 		"routeros_interface_bridge_port_mst_override",
-		"routeros_interface_bridge_settings",
 		"routeros_interface_bridge_vlan",
 		"routeros_interface_detect_internet",
 		"routeros_interface_dot1x_client",
@@ -119,15 +118,12 @@ var withoutLifecycle = map[string][]string{
 		"routeros_interface_lte_apn",
 		"routeros_interface_macvlan",
 		"routeros_interface_ovpn_client",
-		"routeros_interface_ovpn_server",
 		"routeros_interface_pppoe_client",
-		"routeros_interface_pppoe_server",
 		"routeros_interface_sstp_server",
 		"routeros_interface_veth",
 		"routeros_interface_vlan",
 		"routeros_interface_vrrp",
 		"routeros_interface_vxlan",
-		"routeros_interface_vxlan_vteps",
 		"routeros_interface_wireguard",
 		"routeros_interface_wireguard_peer",
 		"routeros_interface_wireless",
@@ -151,7 +147,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_ip_firewall_addr_list",
 		"routeros_ip_firewall_connection_tracking",
 		"routeros_ip_firewall_filter",
-		"routeros_ip_firewall_layer7_protocol",
 		"routeros_ip_firewall_mangle",
 		"routeros_ip_firewall_nat",
 		"routeros_ip_firewall_raw",
@@ -186,7 +181,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_ip_traffic_flow_ipfix",
 		"routeros_ip_traffic_flow_target",
 		"routeros_ip_upnp_interfaces",
-		"routeros_ip_vrf",
 		"routeros_ipv6_address",
 		"routeros_ipv6_dhcp_client",
 		"routeros_ipv6_dhcp_server",
@@ -210,10 +204,8 @@ var withoutLifecycle = map[string][]string{
 		"routeros_queue_type",
 		"routeros_routing_bfd_configuration",
 		"routeros_routing_bgp_connection",
-		"routeros_routing_bgp_evpn",
 		"routeros_routing_bgp_instance",
 		"routeros_routing_bgp_template",
-		"routeros_routing_filter_rule",
 		"routeros_routing_id",
 		"routeros_routing_igmp_proxy_interface",
 		"routeros_routing_ospf_area",
@@ -229,7 +221,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_system_certificate_scep_server",
 		"routeros_system_certificate_settings",
 		"routeros_system_clock",
-		"routeros_system_identity",
 		"routeros_system_keymat_provider",
 		"routeros_system_logging",
 		"routeros_system_logging_action",
@@ -263,7 +254,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_user_manager_router",
 		"routeros_user_manager_user",
 		"routeros_user_manager_user_group",
-		"routeros_wifi_aaa",
 		"routeros_wifi_access_list",
 		"routeros_wifi_cap",
 		"routeros_wifi_channel",

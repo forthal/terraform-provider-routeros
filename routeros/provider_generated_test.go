@@ -126,6 +126,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		src-address=2001:db8:1::/64
 		src-port=1024`,
 	},
+	"/ip/vrf": {
+		item: MikrotikItem{"disabled": "yes", "interfaces": "none", "name": "t012a"},
+	},
 	"/ipv6/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},

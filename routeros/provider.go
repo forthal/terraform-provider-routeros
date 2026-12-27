@@ -219,7 +219,6 @@ func Provider() *schema.Provider {
 			"routeros_ip_tftp":                         ResourceIpTFTP(),
 			"routeros_ip_tftp_settings":                ResourceIpTFTPSettings(),
 			"routeros_ip_upnp_interfaces":              ResourceUPNPInterfaces(),
-			"routeros_ip_vrf":                          ResourceIPVrf(),
 			"routeros_ipv6_address":                    ResourceIPv6Address(),
 			"routeros_ipv6_dhcp_client":                ResourceIPv6DhcpClient(),
 			"routeros_ipv6_dhcp_server":                ResourceIpv6DhcpServer(),

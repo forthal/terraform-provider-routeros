@@ -1,0 +1,66 @@
+resource: routeros_ip_vrf
+menu: /ip/vrf
+function: ResourceIPVrf
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/vrf/
+existing: true
+replaced: {}
+secrets: {}
+ordered: false
+left_out:
+  builtin: Read only, and the resource has never had it.
+example: |-
+  resource "routeros_interface_veth" "veth1" {
+    name = "veth1"
+  }
+
+  resource "routeros_interface_veth" "veth2" {
+    name = "veth2"
+  }
+
+  resource "routeros_ip_vrf" "test_vrf_a" {
+    disabled   = true
+    name       = "vrf_1"
+    comment    = "Custom routing"
+    interfaces = ["veth1", "veth2"]
+    depends_on = [routeros_interface_veth.veth1, routeros_interface_veth.veth2]
+  }
+setup:
+  set:
+    interfaces: none
+  other:
+    interfaces: none
+careful:
+  interfaces:
+    only: [none, lifecycle-a, lifecycle-b, lifecycle-vrf-port-a, lifecycle-vrf-port-b]
+    why: An interface in a VRF leaves the main routing table, and the services of the router do not answer there.
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    interfaces:
+      - [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}]
+      - [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    name:
+      - lifecycle
+      - lifecycle-changed
+attributes:
+  interfaces:
+    description: At least one interface must be added to the VRF.
+    habits: [unchecked]
+    own:
+      - {kind: old, set: MinItems, to: "1", why: The provider has never taken an empty list. A VRF without an interface has none in it.}
+  name:
+    description: Unique name of the VRF.

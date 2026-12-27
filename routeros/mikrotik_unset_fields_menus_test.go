@@ -889,9 +889,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			forced-ip=192.0.2.1
 		`,
 	},
-	"/ip/vrf": {
-		item: MikrotikItem{"name": "t047", "interfaces": "ether4", "disabled": "yes"},
-	},
 	"/ipv6/address": {
 		item: MikrotikItem{"address": "2001:db8:47::1/64", "interface": "ether4", "advertise": "no", "disabled": "yes"},
 	},

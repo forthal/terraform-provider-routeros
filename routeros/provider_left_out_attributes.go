@@ -320,6 +320,16 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	if !ok || err != nil || resp.PlannedState == nil || hasError(resp.Diagnostics) {
 		return resp, err
 	}
+	if isNullValue(req.ProposedNewState) {
+		if _, ok := dataLost[req.TypeName]; ok {
+			v, err := r.decode(req.PriorState)
+			if err != nil {
+				return resp, err
+			}
+			resp.Diagnostics = append(resp.Diagnostics, dataLostWarning(req.TypeName, v[0], false)...)
+		}
+		return resp, nil
+	}
 	v, err := r.decode(req.PriorState, req.Config, resp.PlannedState)
 	if err != nil {
 		return resp, err
@@ -427,6 +437,9 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 			w.stays = slices.Collect(maps.Keys(refused))
 		}
 		resp.Diagnostics = append(resp.Diagnostics, w.warning()...)
+	}
+	if len(resp.RequiresReplace) > 0 {
+		resp.Diagnostics = append(resp.Diagnostics, dataLostWarning(req.TypeName, prior, true)...)
 	}
 	if record {
 		stays = nil

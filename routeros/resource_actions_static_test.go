@@ -80,9 +80,9 @@ func staticTestApply(t *testing.T, r *schema.Resource, attributes map[string]str
 	return staticTestApplyTo(t, r, &terraform.InstanceState{ID: "*1", Attributes: attributes}, values, c)
 }
 
-// staticTestApplyTo does so for a state, which has no ID before a create.
+// staticTestApplyTo does so for a state, which has no ID before a create, and with any client.
 func staticTestApplyTo(t *testing.T, r *schema.Resource, state *terraform.InstanceState, values map[string]cty.Value,
-	c *staticTestClient) (*terraform.InstanceState, diag.Diagnostics) {
+	c Client) (*terraform.InstanceState, diag.Diagnostics) {
 	t.Helper()
 	diff, err := staticTestDiff(r, state, values)
 	if err != nil || diff == nil {

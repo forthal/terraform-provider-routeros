@@ -1,13 +1,13 @@
 package routeros
 
 import (
-	"errors"
 	"fmt"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 const vrfBefore, vrfAfter = "one", "two"
@@ -16,8 +16,8 @@ const vrfBefore, vrfAfter = "one", "two"
 func testVrfUpdate(t *testing.T, c Client, wasOff, off bool, name string) (state map[string]string, message string) {
 	t.Helper()
 	interfaces := []cty.Value{cty.StringVal("a"), cty.StringVal("b")}
-	got, diags := testApplyWith(t, ResourceIPVrf(), map[string]string{"id": "*1", "name": vrfBefore, "disabled": fmt.Sprint(wasOff),
-		"interfaces.#": "1", "interfaces.0": "a"},
+	got, diags := staticTestApplyTo(t, ResourceIPVrf(), &terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
+		"name": vrfBefore, "disabled": fmt.Sprint(wasOff), "interfaces.#": "1", "interfaces.0": "a"}},
 		map[string]cty.Value{"name": cty.StringVal(name), "disabled": cty.BoolVal(off), "interfaces": cty.SetVal(interfaces)}, c)
 	if diags.HasError() {
 		message = diags[0].Summary
@@ -73,8 +73,7 @@ func TestUpdateVrfFails(t *testing.T) {
 			`the VRF got its new name "two", and the write that turns it off ended with an error. The old name "one" could not be put back: ` +
 				"failure: refused\nfailure: refused"},
 	} {
-		c := &refusingClient{staticTestClient: staticTestClient{items: []MikrotikItem{{".id": "*1"}}}, refuses: tt.refused,
-			refusal: errors.New("failure: refused")}
+		c := &refusingClient{staticTestClient: staticTestClient{items: []MikrotikItem{{".id": "*1"}}}, refuses: tt.refused}
 		state, message := testVrfUpdate(t, c, false, true, vrfAfter)
 		if message != tt.want {
 			t.Errorf("%s: %q, want %q", name, message, tt.want)

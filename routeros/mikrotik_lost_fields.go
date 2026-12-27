@@ -45,7 +45,10 @@ func keepLostFields(item MikrotikItem, path string, c Client) error {
 // Three wrong PINs lock a SIM card, and nobody has measured whether RouterOS tries the PIN again when it is written again.
 // /tool/sms keeps the PIN through a write without it (TestAccToolSmsPinStays, on 7.24.8, 7.25.3 and 7.26rc4). Nobody has
 // asked that of /interface/lte.
+// Another YAML text for an app deletes its data (7.25.3), and replaces the resource, so no update has one. The text of the
+// state can be another one than that of the router: a login without the policy sensitive does not see that somebody changed it.
 var sentOnChange = map[string][]string{
+	"/app":           {"yaml"},
 	"/interface/lte": {"pin"},
 	"/tool/sms":      {"sim_pin"},
 }

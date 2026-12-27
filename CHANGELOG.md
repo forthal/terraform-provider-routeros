@@ -1,3 +1,22 @@
+## [2.22.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.21.0...v2.22.0) (2026-12-27)
+
+### Features
+
+* **app_settings:** add the settings of the apps ([c6c8735](https://github.com/forthal/terraform-provider-routeros/commit/c6c8735f7c1c94f39ca956c89cd58ef669b16897))
+* **app:** add the apps of one's own ([1861bf7](https://github.com/forthal/terraform-provider-routeros/commit/1861bf7a3fb0c1ff60112a51540dc6cb81900b46))
+* **interface_lte_settings:** add the settings for all LTE modems ([5a19842](https://github.com/forthal/terraform-provider-routeros/commit/5a198421f532d984b12356a60bbfaf7ed99de54c))
+* **ip_reverse_proxy:** add the rules of the reverse proxy ([1f18a59](https://github.com/forthal/terraform-provider-routeros/commit/1f18a5923385fc11f97345d295cbbad0345c871b))
+* **ip_service_webserver:** add what the web server of the router offers ([255ecec](https://github.com/forthal/terraform-provider-routeros/commit/255ececa33d5dc07ddddd83e07bcc3786dff7c9c))
+* **tool_sms:** add the settings for SMS ([3188750](https://github.com/forthal/terraform-provider-routeros/commit/318875059eff7e5913b8041d71e5c0611927577b))
+
+### Bug Fixes
+
+* **firewall:** stop showing a change in every plan for an address_list_timeout of 0 ([62b6773](https://github.com/forthal/terraform-provider-routeros/commit/62b677376153c29c4934b0916dc6a798972217b4))
+* **firewall:** write icmp_options without a code over a rule that kept its old code ([a658db9](https://github.com/forthal/terraform-provider-routeros/commit/a658db99b546d4c668677ec9adb52517cebce654))
+* **interface_lte:** do not send the PIN of the SIM card again when another attribute changes ([6ca0268](https://github.com/forthal/terraform-provider-routeros/commit/6ca02689e94bde8a89d91d0c3d615a456d460813))
+* **ip_dhcp_server_alert:** stop showing a change in every plan for an alert_timeout of 0 ([11bdc73](https://github.com/forthal/terraform-provider-routeros/commit/11bdc73a6a7fe06dbecaed8402e65a821a13d50f))
+* **ip_dhcp_server_config:** stop showing a change in every plan for store_leases_disk = "0" ([e2f8d38](https://github.com/forthal/terraform-provider-routeros/commit/e2f8d38082c81d7892aec3461e5c919514da49da))
+
 ## [2.21.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.20.0...v2.21.0) (2026-12-26)
 
 ### Features

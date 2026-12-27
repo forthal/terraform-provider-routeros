@@ -428,9 +428,7 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{
-	"/app":          "yaml",
-	"/app/settings": "disk",
-	"/tool/sms":     "port sim-pin",
+	"/tool/sms": "port sim-pin",
 }
 
 // What protects in another menu, and not here.

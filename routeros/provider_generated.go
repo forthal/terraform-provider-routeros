@@ -183,6 +183,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/app": {
 		"empty": {"environment"},
 	},
+	"/app/settings": {
+		"none": {"disk"},
+	},
 	"/interface/bridge/nat": {
 		"no":  {"log"},
 		"yes": {"passthrough"},

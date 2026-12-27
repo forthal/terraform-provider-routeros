@@ -41,10 +41,12 @@ in_use:
     TestAccAppSettingsBridgeInUse). The description says what to do.
   disk: Not measured. A CHR refuses a disk in its memory (tmpfs) as unknown, so only a router with a real disk can tell.
 removal:
-  unknown: [disk] # A CHR refuses a disk in its memory (tmpfs) as unknown, so only a router with a real disk can tell.
+  # A CHR takes none (7.24.8, 7.25.3 and 7.26rc4, TestAccAppSettingsTest_basic). That it clears a disk was measured by hand
+  # on the hAP ax3 with a USB disk (7.25.3): a CHR has no disk for it. RouterOS refuses an empty value.
+  none: [disk]
 example: |
   resource "routeros_app_settings" "settings" {
-    disk       = "usb1-part1"
+    disk       = "usb1" # The slot in /disk: usb1-part1 for a partition.
     lan_bridge = "bridge"
     router_ip  = "192.168.88.1"
   }
@@ -83,7 +85,9 @@ attributes:
         next plan.
     words: open
     description: >-
-      Name of the disk for images and data, or `none`. It needs a file system that apps can use, such as ext4.
+      Name of the disk for images and data, or `none`: the slot in `/disk`, such as `usb1` for a whole disk and
+      `usb1-part1` for a partition. It needs a file system that apps can use, such as ext4. When the line is removed from
+      the configuration, the provider writes `none`, and the apps have no disk.
   download_path:
     list: false
     description: Directory for what the apps download.

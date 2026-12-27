@@ -24,8 +24,8 @@ func ResourceIPVrf() *schema.Resource {
 			MinItems:    1,
 		},
 		KeyName: PropName("Unique name of the VRF. RouterOS refuses a name that no VRF has any more (\"vrf name already " +
-			"exists\") if somebody renamed a VRF that was on and turned it off in one command, as older " +
-			"versions of this provider did. Take another name then."),
+			"exists\") for a VRF that is on, if somebody renamed a VRF that was on and turned it off in one " +
+			"command, as older versions of this provider did. Take another name then."),
 	}
 
 	return &schema.Resource{

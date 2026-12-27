@@ -19,7 +19,7 @@ func TestAccIpVrfOldName(t *testing.T) {
 			held   bool
 		}{
 			{"one write", []MikrotikItem{{"name": "-new", "disabled": "yes"}}, true},
-			{"two writes, as the provider does", []MikrotikItem{{"name": "-new"}, {"name": "-new", "disabled": "yes"}}, false},
+			{"two writes, as the provider does", []MikrotikItem{{"disabled": "yes"}, {"name": "-new", "disabled": "yes"}}, false},
 		} {
 			t.Run(tt.name, func(t *testing.T) {
 				old := fmt.Sprintf("t068-%d-%d", time.Now().UnixMilli(), i)
@@ -38,9 +38,21 @@ func TestAccIpVrfOldName(t *testing.T) {
 					t.Fatal(err)
 				}
 				for _, write := range tt.writes {
-					write["name"] = old + write["name"]
+					if name, ok := write["name"]; ok {
+						write["name"] = old + name
+					}
 					if _, err := UpdateItem(id, "/ip/vrf", write, c); err != nil {
 						t.Error(err)
+					}
+				}
+				remove(id)
+				// A VRF that is on gets the old name when it goes off first, also one that RouterOS keeps.
+				if id, err = vrf(old + "-other"); err != nil {
+					t.Fatal(err)
+				}
+				for _, write := range []MikrotikItem{{"disabled": "yes"}, {"name": old, "disabled": "yes"}} {
+					if _, err := UpdateItem(id, "/ip/vrf", write, c); err != nil {
+						t.Errorf("the old name for a VRF that is off: %v", err)
 					}
 				}
 				remove(id)

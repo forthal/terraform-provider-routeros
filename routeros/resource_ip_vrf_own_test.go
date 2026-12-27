@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
@@ -15,8 +16,10 @@ const vrfBefore, vrfAfter = "one", "two"
 // testVrfUpdate changes a VRF of the name one, and may rename it to two and turn it on or off.
 func testVrfUpdate(t *testing.T, c Client, wasOff, off bool, name string) (state map[string]string, message string) {
 	t.Helper()
+	r := ResourceIPVrf()
+	keepUndoneState(map[string]*schema.Resource{"routeros_ip_vrf": r}) // as the provider does
 	interfaces := []cty.Value{cty.StringVal("a"), cty.StringVal("b")}
-	got, diags := staticTestApplyTo(t, ResourceIPVrf(), &terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
+	got, diags := staticTestApplyTo(t, r, &terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
 		"name": vrfBefore, "disabled": fmt.Sprint(wasOff), "interfaces.#": "1", "interfaces.0": "a"}},
 		map[string]cty.Value{"name": cty.StringVal(name), "disabled": cty.BoolVal(off), "interfaces": cty.SetVal(interfaces)}, c)
 	if diags.HasError() {
@@ -35,7 +38,7 @@ func TestUpdateVrfWrites(t *testing.T) {
 			to          string
 			want        []string // the names and disabled of each write, and whether it has the interfaces
 		}{
-			{"renamed and turned off", false, true, vrfAfter, []string{"two  false", "two yes true"}},
+			{"renamed and turned off", false, true, vrfAfter, []string{" yes false", "two yes true"}},
 			{"renamed", false, false, vrfAfter, []string{"two no true"}},
 			{"turned off", false, true, vrfBefore, []string{"one yes true"}},
 			{"renamed while off", true, true, vrfAfter, []string{"two yes true"}},
@@ -58,51 +61,46 @@ func TestUpdateVrfWrites(t *testing.T) {
 	}
 }
 
-// After an error the VRF has its old name, and the state is as before.
+// The state has what the router took: nothing after an error in the first write, and only that the VRF is off after one
+// in the second.
 func TestUpdateVrfFails(t *testing.T) {
 	staticTestSetVersion(t)
 	for name, tt := range map[string]struct {
 		refused func(n int, item MikrotikItem) bool
-		names   []string // of the writes
+		writes  int
+		off     string // disabled in the state
 		want    string
 	}{
-		"the new name": {func(n int, _ MikrotikItem) bool { return n == 1 }, []string{"two"}, "failure: refused"},
-		"what turns it off": {func(n int, _ MikrotikItem) bool { return n == 2 }, []string{"two", "two", "one"},
-			`the VRF has its old name "one" again, as the write that turns it off ended with an error: failure: refused`},
-		"all after the new name": {func(n int, _ MikrotikItem) bool { return n > 1 }, []string{"two", "two", "one"},
-			`the VRF got its new name "two", and the write that turns it off ended with an error. The old name "one" could not be put back: ` +
-				"failure: refused\nfailure: refused"},
+		"the first write": {func(n int, _ MikrotikItem) bool { return n == 1 }, 1, "false", "failure: refused"},
+		"the second write": {func(n int, _ MikrotikItem) bool { return n == 2 }, 2, "true",
+			"the VRF was turned off, and then the write of its new name and its other values ended with an error: failure: refused"},
 	} {
 		c := &refusingClient{staticTestClient: staticTestClient{items: []MikrotikItem{{".id": "*1"}}}, refuses: tt.refused}
 		state, message := testVrfUpdate(t, c, false, true, vrfAfter)
 		if message != tt.want {
 			t.Errorf("%s: %q, want %q", name, message, tt.want)
 		}
-		var names []string
-		for _, w := range c.writes {
-			names = append(names, w.item["name"])
+		if len(c.writes) != tt.writes {
+			t.Errorf("%s: %d writes, want %d", name, len(c.writes), tt.writes)
 		}
-		if !reflect.DeepEqual(names, tt.names) {
-			t.Errorf("%s: wrote the names %q, want %q", name, names, tt.names)
-		}
-		if state["name"] != vrfBefore || state["disabled"] != "false" || state["interfaces.#"] != "1" {
+		if state["name"] != vrfBefore || state["disabled"] != tt.off || state["interfaces.#"] != "1" {
 			t.Errorf("%s: the state is %v", name, state)
 		}
 	}
 }
 
-// With Safe Mode each of the writes has a check of its own, and the old name comes back after one that was undone.
+// With Safe Mode each of the writes has a check of its own: what the first one did stays when the second is undone.
+// The state then stays as it was, for the read before the next plan to correct.
 func TestUpdateVrfSafeMode(t *testing.T) {
 	staticTestSetVersion(t)
 	for name, tt := range map[string]struct {
 		second string // what the router answers to the second write
-		sets   int
 		want   MikrotikItem
 		error  string
 	}{
-		"both kept":      {"", 2, MikrotikItem{"name": vrfAfter, "disabled": "yes"}, ""},
-		"one refused":    {"failure: refused", 3, MikrotikItem{"name": vrfBefore, "disabled": "no"}, `has its old name "one" again`},
-		"one is cut off": {"lost", 3, MikrotikItem{"name": vrfBefore, "disabled": "no"}, `has its old name "one" again`},
+		"both kept":      {"", MikrotikItem{"name": vrfAfter, "disabled": "yes"}, ""},
+		"one refused":    {"failure: refused", MikrotikItem{"name": vrfBefore, "disabled": "yes"}, "the VRF was turned off"},
+		"one is cut off": {"lost", MikrotikItem{"name": vrfBefore, "disabled": "yes"}, "the VRF was turned off"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newSafeModeRouter(t)
@@ -124,22 +122,23 @@ func TestUpdateVrfSafeMode(t *testing.T) {
 			r.clean()
 			r.mu.Lock()
 			defer r.mu.Unlock()
-			if sets != tt.sets {
-				t.Errorf("%d writes, want %d", sets, tt.sets)
+			if sets != 2 {
+				t.Errorf("%d writes, want 2", sets)
 			}
 			for field, want := range tt.want {
 				if got := r.items[0][field]; got != want {
 					t.Errorf("the router has %s=%s, want %s", field, got, want)
 				}
 			}
-			if want := tt.want["name"]; state["name"] != want {
-				t.Errorf("the state has the name %s, want %s", state["name"], want)
+			if want, off := tt.want["name"], fmt.Sprint(tt.error == ""); state["name"] != want || state["disabled"] != off {
+				t.Errorf("the state has the name %s and disabled=%s, want %s and %s", state["name"], state["disabled"], want, off)
 			}
 		})
 	}
 }
 
-// The next apply after a refused write does the same again, and the old name is free for another VRF that is on.
+// The next apply after a refused write does the rest, and the old name is free for another VRF that is on. A VRF that is
+// on can take a name that RouterOS keeps, as it goes off first.
 func TestVrfAfterRefusedWrite(t *testing.T) {
 	if !testInFakeProcess(t) {
 		return
@@ -155,15 +154,19 @@ func TestVrfAfterRefusedWrite(t *testing.T) {
 	}
 	run(vrf("test", vrfBefore, false), "apply -auto-approve", "1 added")
 	f.mu.Lock()
-	f.refuses["disabled=yes"] = "failure: refused"
+	f.refuses["name="+vrfAfter] = "failure: refused"
 	f.mu.Unlock()
-	for _, command := range []string{"!apply -auto-approve", "!apply -auto-approve -refresh=false"} {
-		run(vrf("test", vrfAfter, true), command, `the VRF has its old name "one" again`, "failure: refused")
+	run(vrf("test", vrfAfter, true), "!apply -auto-approve", "the VRF was turned off, and then", "failure: refused")
+	for _, command := range []string{"plan -refresh=false", "plan"} {
+		run(vrf("test", vrfAfter, true), command, "1 to change", "~ name", "!~ disabled")
 	}
-	run(vrf("test", vrfAfter, true), "plan -refresh=false", "1 to change", "~ name", "~ disabled")
 	f.mu.Lock()
-	delete(f.refuses, "disabled=yes")
+	delete(f.refuses, "name="+vrfAfter)
 	f.mu.Unlock()
 	run(vrf("test", vrfAfter, true), "apply -auto-approve", "1 changed")
 	run(vrf("test", vrfAfter, true)+vrf("other", vrfBefore, false), "apply -auto-approve", "1 added")
+	f.mu.Lock()
+	f.heldVrfs = map[string]bool{"held": true}
+	f.mu.Unlock()
+	run(vrf("test", vrfAfter, true)+vrf("other", "held", true), "apply -auto-approve", "1 changed")
 }

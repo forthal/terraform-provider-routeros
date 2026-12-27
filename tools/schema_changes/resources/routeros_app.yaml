@@ -8,7 +8,10 @@ description: >-
   (`routeros_ip_dns`): without one the containers do not start, and only the log of the router says why. This resource
   is only for your own apps: RouterOS cannot add or remove an app of the MikroTik catalog. **`terraform destroy` and a
   change of `yaml` delete the data of the app**, the directory `apps/NAME` on the disk, which cannot be undone. The plan
-  warns of it, and `lifecycle { prevent_destroy = true }` refuses such a plan.
+  warns of both. It does not warn when something else replaces the app: `-replace`, `replace_triggered_by`, or a create
+  that failed half way (the resource is tainted). `lifecycle { prevent_destroy = true }` refuses all of these, but only
+  as long as the block is in the configuration. It does not help when the block is removed, or gets another name without
+  a `moved` block.
 # Tested on: CHR in CI with device-mode container, only apps that are off: a CHR takes no disk in its memory for apps
 # (7.24.8, 7.25.3 and 7.26rc4). By hand on the hAP ax3 with a USB disk also one that is on, its replacement and its
 # removal (7.25.3). Not on the ac3, which has no package container.
@@ -91,8 +94,9 @@ example: |
     sensitive = true
   }
 
-  # The name is in the YAML text. A new app is off: disabled = false loads the image and starts it.
-  resource "routeros_app" "code_server" {
+  # The name is in the YAML text. No other app can have it, also none of the MikroTik catalog.
+  # A new app is off: disabled = false loads the image and starts it.
+  resource "routeros_app" "editor" {
     network   = "internal"
     use_https = false
     disabled  = false
@@ -103,7 +107,7 @@ example: |
     }
 
     yaml = yamlencode({
-      name  = "code-server"
+      name  = "my-code-server"
       descr = "An editor in the browser"
       services = {
         code-server = {
@@ -117,7 +121,7 @@ example: |
   }
 extra:
   - {kind: own, set: CreateContext, to: createApp(resSchema), why: "RouterOS ignores the environment that comes with a new app."}
-  - {kind: own, set: CustomizeDiff, to: appDiff, why: "The environment that only the router has would go with the app that a new YAML text replaces."}
+  - {kind: own, set: CustomizeDiff, to: appDiff, why: "A new YAML text replaces the app. The plan is refused when that would lose an environment that only the router has, when the router hides the text, and when another app has the new name."}
   - {kind: own, set: DeleteContext, to: deleteApp(resSchema), why: "An app that is on is turned off first. RouterOS deletes its data."}
 setup:
   set:
@@ -198,11 +202,16 @@ attributes:
       `false` the app has plain HTTP on a port of the router.
   yaml:
     description: >-
-      The app in the form of a compose file, with `name` and `services`. The name has to be new on the router. **Any
-      change replaces the app and deletes its data**, also a comment or another image. The text is sensitive, as it can
-      have passwords for the containers in it: a plan says that it changes, but not what.
+      The app in the form of a compose file, with `name` and `services`. The name has to be new on the router: an app of
+      the MikroTik catalog can have it, too. **Any change replaces the app and deletes its data**, also a comment or
+      another image. Settings that somebody made on the router, such as `network` or `network_outgoing_access`, go with
+      the old app as well. Only for an `environment` that is not in the configuration the plan is refused. A text that
+      Terraform does not know before the apply is checked when the old app is gone already. The text is sensitive, as it
+      can have passwords for the containers in it: a plan says that it changes, but not what. After an import with a login
+      without the policy `sensitive`, a plan is refused if the router hides the text: use a login with it, or
+      `ignore_changes = [yaml]`.
     own:
-      - {kind: own, set: Required, to: "true", why: "RouterOS adds an app without a text, which has no containers."}
+      - {kind: own, set: Required, to: "true", why: "An exception to the rule for Required in AGENTS.md: RouterOS adds an app without a text, but that has no containers and can do nothing, so nobody has to manage one."}
       - {kind: own, set: Optional, to: "", why: "The same."}
       - {kind: own, set: ValidateFunc, to: validateAppYAML, why: "RouterOS takes any text, and makes an app without containers from one that it cannot read. The old app is gone by then."}
 test:

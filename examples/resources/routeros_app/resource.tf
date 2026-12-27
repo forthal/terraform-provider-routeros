@@ -3,8 +3,9 @@ variable "admin_password" {
   sensitive = true
 }
 
-# The name is in the YAML text. A new app is off: disabled = false loads the image and starts it.
-resource "routeros_app" "code_server" {
+# The name is in the YAML text. No other app can have it, also none of the MikroTik catalog.
+# A new app is off: disabled = false loads the image and starts it.
+resource "routeros_app" "editor" {
   network   = "internal"
   use_https = false
   disabled  = false
@@ -15,7 +16,7 @@ resource "routeros_app" "code_server" {
   }
 
   yaml = yamlencode({
-    name  = "code-server"
+    name  = "my-code-server"
     descr = "An editor in the browser"
     services = {
       code-server = {

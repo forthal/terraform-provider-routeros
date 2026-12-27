@@ -1,5 +1,5 @@
 # routeros_app (Resource)
-An app of one's own: one or more containers that RouterOS sets up from a YAML text, with their network and firewall rules. A new app is off; `disabled = false` downloads its images and starts it. The router needs the package `container`, device-mode `container`, a disk and an address in `routeros_app_settings`, and a DNS server (`routeros_ip_dns`): without one the containers do not start, and only the log of the router says why. This resource is only for your own apps: RouterOS cannot add or remove an app of the MikroTik catalog. **`terraform destroy` and a change of `yaml` delete the data of the app**, the directory `apps/NAME` on the disk, which cannot be undone. The plan warns of it, and `lifecycle { prevent_destroy = true }` refuses such a plan.
+An app of one's own: one or more containers that RouterOS sets up from a YAML text, with their network and firewall rules. A new app is off; `disabled = false` downloads its images and starts it. The router needs the package `container`, device-mode `container`, a disk and an address in `routeros_app_settings`, and a DNS server (`routeros_ip_dns`): without one the containers do not start, and only the log of the router says why. This resource is only for your own apps: RouterOS cannot add or remove an app of the MikroTik catalog. **`terraform destroy` and a change of `yaml` delete the data of the app**, the directory `apps/NAME` on the disk, which cannot be undone. The plan warns of both. It does not warn when something else replaces the app: `-replace`, `replace_triggered_by`, or a create that failed half way (the resource is tainted). `lifecycle { prevent_destroy = true }` refuses all of these, but only as long as the block is in the configuration. It does not help when the block is removed, or gets another name without a `moved` block.
 
 ## Example Usage
 ```terraform
@@ -8,8 +8,9 @@ variable "admin_password" {
   sensitive = true
 }
 
-# The name is in the YAML text. A new app is off: disabled = false loads the image and starts it.
-resource "routeros_app" "code_server" {
+# The name is in the YAML text. No other app can have it, also none of the MikroTik catalog.
+# A new app is off: disabled = false loads the image and starts it.
+resource "routeros_app" "editor" {
   network   = "internal"
   use_https = false
   disabled  = false
@@ -20,7 +21,7 @@ resource "routeros_app" "code_server" {
   }
 
   yaml = yamlencode({
-    name  = "code-server"
+    name  = "my-code-server"
     descr = "An editor in the browser"
     services = {
       code-server = {
@@ -39,7 +40,7 @@ resource "routeros_app" "code_server" {
 
 ### Required
 
-- `yaml` (String, Sensitive) The app in the form of a compose file, with `name` and `services`. The name has to be new on the router. **Any change replaces the app and deletes its data**, also a comment or another image. The text is sensitive, as it can have passwords for the containers in it: a plan says that it changes, but not what.
+- `yaml` (String, Sensitive) The app in the form of a compose file, with `name` and `services`. The name has to be new on the router: an app of the MikroTik catalog can have it, too. **Any change replaces the app and deletes its data**, also a comment or another image. Settings that somebody made on the router, such as `network` or `network_outgoing_access`, go with the old app as well. Only for an `environment` that is not in the configuration the plan is refused. A text that Terraform does not know before the apply is checked when the old app is gone already. The text is sensitive, as it can have passwords for the containers in it: a plan says that it changes, but not what. After an import with a login without the policy `sensitive`, a plan is refused if the router hides the text: use a login with it, or `ignore_changes = [yaml]`.
 
 ### Optional
 
@@ -74,7 +75,7 @@ Import is supported using the following syntax:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/app get [print show-ids]]
-terraform import routeros_app.code_server "*1"
+terraform import routeros_app.editor "*1"
 #Or you can import a resource using one of its attributes
-terraform import routeros_app.code_server "name=xxx"
+terraform import routeros_app.editor "name=xxx"
 ```

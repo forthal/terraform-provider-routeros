@@ -10,12 +10,13 @@ import (
 )
 
 // dataLost has the resources whose item takes data with it that no apply brings back, and says which. A plan that destroys
-// or replaces one warns: the SDK has no warning for a plan.
+// or replaces one warns: the SDK has no warning for a plan. Terraform does not tell the provider of a replacement that only
+// it wants, for -replace, replace_triggered_by or a tainted resource, so there is no warning for those.
 var dataLost = map[string]func(state cty.Value) string{
 	"routeros_app": func(state cty.Value) string {
 		return fmt.Sprintf("RouterOS deletes the directory apps/%s on the disk of the apps with the app, and all data that its "+
 			"containers have there. This cannot be undone. Save what you need first. lifecycle { prevent_destroy = true } "+
-			"in the resource refuses such a plan.", stringOf(state, KeyName))
+			"in the resource refuses such a plan, as long as the block is in the configuration.", stringOf(state, KeyName))
 	},
 }
 

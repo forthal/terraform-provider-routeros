@@ -1311,8 +1311,10 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 		if strings.Contains(err.Error(), "no such command") {
 			t.Skipf("no %s on this router", path)
 		}
-		// REST of 7.24.8 answers so for /ip/ssh/known-hosts, which that release does not have. The API says what it is.
-		if c.GetTransport() == TransportREST && strings.Contains(err.Error(), "Internal Server Error") {
+		// REST of 7.24.8 answers so for a menu that it does not have: a read of /ip/ssh/known-hosts, and an add to
+		// /interface/xfrm. The API says what it is.
+		if c.GetTransport() == TransportREST && (strings.Contains(err.Error(), "Internal Server Error") ||
+			strings.Contains(err.Error(), "missing or invalid resource identifier")) {
 			testSetTransportEnv(t, "API")
 			testSkipWithoutMenu(t, path)
 		}

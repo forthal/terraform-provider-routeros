@@ -271,6 +271,9 @@
 /routing/igmp-proxy/mfc downstream_interfaces not-probed               # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /routing/igmp-proxy/mfc downstream_interfaces set-order                # ok: the order means nothing (interfaces); a set fits
 /routing/igmp-proxy/mfc upstream_interface not-probed                  # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/isis/instance areas not-required                              # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/isis/instance areas set-order                                 # ok: the order means nothing (areas); a set fits
+/routing/isis/instance system_id not-required                          # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
 /routing/ospf/instance use_dn bool                                     # ok: three states on purpose (unset, yes, no), PR #21
 /routing/ospf/interface area not-required                              # ok: an interface without an area runs no OSPF
 /routing/ospf/interface-template interfaces set-order                  # ok: the order means nothing (interfaces); a set fits

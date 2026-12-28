@@ -340,6 +340,16 @@
       key_id = 1
       key    = "lifecycle-key-@"
     }
+/routing/isis/instance:
+  what: IS-IS instances that are off
+  ref: routeros_routing_isis_instance.@.name
+  hcl: |
+    resource "routeros_routing_isis_instance" "@" {
+      name      = "lifecycle-@"
+      areas     = ["49.000%"]
+      system_id = "0000.0000.000%"
+      disabled  = true
+    }
 /routing/ospf/instance:
   what: OSPF instances
   ref: routeros_routing_ospf_instance.@.name

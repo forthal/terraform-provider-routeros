@@ -94,6 +94,8 @@ var newItems = []struct {
 	{"/routing/bgp/instance", nil, MikrotikItem{"name": "t075", "as": "65000", "disabled": "yes"}, []MikrotikItem{{}, {"cluster-id": "192.0.2.1"}, {"routing-table": "main"}}},
 	{"/routing/bgp/template", nil, MikrotikItem{"name": "t075", "as": "65000"}, []MikrotikItem{{}, {"routing-table": "main"}, {"afi": "ip,ipv6"}, {"templates": "default"}}},
 	{"/routing/filter/select-rule", nil, MikrotikItem{"chain": "t075", "do-take": "2", "disabled": "yes"}, []MikrotikItem{{}, {"do-take": "1"}}},
+	{"/routing/isis/instance", nil, MikrotikItem{"name": "t075", "areas": "49.0075", "system-id": "0000.0000.0075", "disabled": "yes"},
+		[]MikrotikItem{{}, {"afi": "ipv6"}, {"l1.redistribute": "static"}}},
 	{"/routing/rip/interface-template", []unsettableNeed{{"/routing/rip/instance", MikrotikItem{"name": "t075", "disabled": "yes"}}},
 		MikrotikItem{"instance": "t075", "disabled": "yes"}, []MikrotikItem{{}, {"mode": "passive"}, {"mode": "strict"}}},
 	{"/routing/rpki", nil, MikrotikItem{"group": "t075", "address": "192.0.2.75", "port": "3323", "disabled": "yes"}, []MikrotikItem{{}, {"preference": "1"}}},

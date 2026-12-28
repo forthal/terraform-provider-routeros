@@ -372,6 +372,34 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		exclude=yes
 		sources=192.0.2.1`,
 	},
+	"/routing/isis/instance": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"areas": "49.0001", "disabled": "yes", "name": "lifecycle-1", "system-id": "0000.0000.0001"},
+		fields: `
+		in-filter-chain=t012a
+		l1.lsp-max-age=1000
+		l1.lsp-max-size=1400
+		l1.lsp-refresh-interval=500
+		l1.lsp-update-interval=6
+		l1.originate-default=always
+		l1.out-filter-chain=t012a
+		l1.out-filter-select=t012a
+		l1.redistribute=bgp
+		l2.lsp-max-age=1000
+		l2.lsp-max-size=1400
+		l2.lsp-refresh-interval=500
+		l2.lsp-update-interval=6
+		l2.originate-default=always
+		l2.out-filter-chain=t012a
+		l2.out-filter-select=t012a
+		l2.redistribute=bgp
+		metric-type=wide`,
+	},
 	"/routing/ospf/static-neighbor": {
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},
@@ -719,6 +747,18 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		downstream-interfaces=lifecycle-b | empty`,
 	},
+	{path: "/routing/isis/instance",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"areas": "49.0001", "disabled": "yes", "name": "lifecycle-1", "system-id": "0000.0000.0001"},
+		fields: `
+		afi=ip | empty
+		vrf=lifecycle-vrf-a | never`,
+	},
 	{path: "/routing/ospf/static-neighbor",
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},
@@ -785,9 +825,10 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{
-	"/routing/rip/instance": "route-gc-timeout update-interval",
-	"/routing/rip/keys":     "valid-from valid-till",
-	"/tool/sms":             "port sim-pin",
+	"/routing/isis/instance": "areas-max",
+	"/routing/rip/instance":  "route-gc-timeout update-interval",
+	"/routing/rip/keys":      "valid-from valid-till",
+	"/tool/sms":              "port sim-pin",
 }
 
 // What protects in another menu, and not here.

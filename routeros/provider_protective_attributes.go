@@ -111,6 +111,7 @@ var protectiveAttributes = map[string][]string{
 	"/routing/bgp/vpn":                 {"export.filter_chain", "export.filter_select", "import.filter_chain"},
 	"/routing/ospf/instance":           {"in_filter_chain", "out_filter_chain", "out_filter_select"},
 	"/routing/ospf/interface-template": {"auth", "auth_key", "interfaces", "networks", "passive", "prefix_list"},
+	"/routing/rip/instance":            {"in_filter_chain", "out_filter_chain", "out_filter_select"},
 	"/snmp/community": {
 		"authentication_password", "authentication_protocol", "encryption_password", "encryption_protocol", "read_access",
 		"security",

@@ -323,6 +323,14 @@
       name = "lifecycle-@"
       as   = "6500%"
     }
+/routing/rip/instance:
+  what: RIP instances that are off
+  ref: routeros_routing_rip_instance.@.name
+  hcl: |
+    resource "routeros_routing_rip_instance" "@" {
+      name     = "lifecycle-@"
+      disabled = true
+    }
 /routing/ospf/instance:
   what: OSPF instances
   ref: routeros_routing_ospf_instance.@.name

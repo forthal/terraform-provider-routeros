@@ -370,6 +370,24 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"address": "192.0.2.1%bridge", "area": "lifecycle-1", "disabled": "yes"},
 	},
+	"/routing/rip/instance": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+			{"/routing/table", MikrotikItem{"fib": "", "name": "lifecycle-1"}},
+			{"/routing/table", MikrotikItem{"fib": "", "name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "name": "lifecycle-1"},
+		fields: `
+		in-filter-chain=t012a
+		originate-default=always
+		out-filter-chain=t012a
+		out-filter-select=t012a
+		redistribute=bgp
+		routing-table=lifecycle-1`,
+	},
 	"/system/ntp/client/servers": {
 		needs: []unsettableNeed{
 			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
@@ -659,6 +677,19 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		instance-id=1 | 0`,
 	},
+	{path: "/routing/rip/instance",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+			{"/routing/table", MikrotikItem{"fib": "", "name": "lifecycle-1"}},
+			{"/routing/table", MikrotikItem{"fib": "", "name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "name": "lifecycle-1"},
+		fields: `
+		vrf=lifecycle-vrf-a | never`,
+	},
 	{path: "/system/ntp/client/servers",
 		needs: []unsettableNeed{
 			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
@@ -702,7 +733,8 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{
-	"/tool/sms": "port sim-pin",
+	"/routing/rip/instance": "route-gc-timeout update-interval",
+	"/tool/sms":             "port sim-pin",
 }
 
 // What protects in another menu, and not here.

@@ -69,6 +69,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_filter_rule":                 ResourceRoutingFilterRule,
 	"routeros_routing_filter_select_rule":          ResourceRoutingFilterSelectRule,
 	"routeros_routing_ospf_static_neighbor":        ResourceRoutingOspfStaticNeighbor,
+	"routeros_routing_rip_instance":                ResourceRoutingRipInstance,
 	"routeros_system_identity":                     ResourceSystemIdentity,
 	"routeros_system_ntp_client_servers":           ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":                      ResourceSystemNtpKey,
@@ -99,6 +100,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/routing/filter/community-large-list": {"communities", "regexp"},
 	"/routing/filter/community-list":       {"communities", "regexp"},
 	"/routing/filter/select-rule":          {"chain", "do-group-num", "do-group-prfx", "do-jump", "do-select-num", "do-select-prfx", "do-take", "do-where"},
+	"/routing/rip/instance":                {"in-filter-chain", "originate-default", "out-filter-chain", "out-filter-select", "redistribute", "routing-table"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.
@@ -114,6 +116,7 @@ var generatedQuietLists = map[string][]string{
 	"/routing/filter/community-ext-list":   {"communities"},
 	"/routing/filter/community-large-list": {"communities"},
 	"/routing/filter/community-list":       {"communities"},
+	"/routing/rip/instance":                {"redistribute"},
 }
 
 var generatedUnsettableSince = map[string]map[string]string{}
@@ -318,9 +321,17 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/ipv6/firewall/raw": {
 		"no": {"log"},
 	},
+	"/routing/rip/instance": {
+		"180": {"route-timeout"},
+		"ip":  {"afi"},
+	},
 }
 
-var generatedNeverCleared = map[string]map[string]string{}
+var generatedNeverCleared = map[string]map[string]string{
+	"/routing/rip/instance": {
+		"vrf": orReplace,
+	},
+}
 
 var generatedMinVersions = map[string]map[string]string{
 	"/interface/eoipv6": {

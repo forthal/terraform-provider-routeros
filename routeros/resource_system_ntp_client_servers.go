@@ -33,21 +33,23 @@ func ResourceSystemNtpClientServers() *schema.Resource {
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
 		"iburst": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Send several requests at the start, so that the clock is set sooner.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Send several requests at the start, so that the clock is set sooner. Removing the line sets it " +
+				"back to `true`.",
 		},
 		"max_poll": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "The longest time between two requests, as a power of 2 in seconds, `10` for 1024 seconds.",
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "The longest time between two requests, as a power of 2 in seconds, `10` for 1024 seconds. " +
+				"Removing the line sets it back to `10`.",
 			ValidateFunc: validation.IntBetween(3, 17),
 		},
 		"min_poll": {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "The shortest time between two requests, as a power of 2 in seconds, `6` for 64 seconds. " +
-				"RouterOS refuses more than `max_poll`.",
+				"RouterOS refuses more than `max_poll`. Removing the line sets it back to `6`.",
 			ValidateFunc: validation.IntBetween(3, 17),
 		},
 		"resolved_address": {

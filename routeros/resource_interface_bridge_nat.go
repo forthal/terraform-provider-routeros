@@ -254,7 +254,7 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			Description: "Go on with the next rule after a priority was set. RouterOS shows it only with `action = " +
 				"\"set-priority\"`, so after an import with another action it is empty. With `mark-packet` it " +
 				"takes a `false` and does not show it: the bridge filter ignores it then, and nobody has tested " +
-				"whether this menu does, too.",
+				"whether this menu does, too. Removing the line sets it back to `true`.",
 		},
 		KeyPlaceBefore: PropPlaceBefore,
 		"src_address": {

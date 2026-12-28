@@ -28,7 +28,8 @@ func ResourceIpv6DhcpRelay() *schema.Resource {
 			Optional: true,
 			Description: "Names of the options (`routeros_ipv6_dhcp_relay_option`) to add to each message for the " +
 				"servers. A new relay has `client_mac`, the MAC address of the client; a list here replaces it, " +
-				"also an empty one, so name it, too, to keep it. The Interface-ID option is always added.",
+				"also an empty one, so name it, too, to keep it. The Interface-ID option is always added. " +
+				"Removing the line sets it back to `[\"client_mac\"]`.",
 			Elem: ListElem(),
 		},
 		"dhcp_server": {

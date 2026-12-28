@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -24,6 +25,29 @@ type clearRule struct {
 	never      bool
 	unmeasured bool   // the probe has tried, and the plan refuses the removal
 	value      string // of the measurement
+	refill     string // what RouterOS makes of an empty list, when that is no empty list
+}
+
+// meansNothing are the values that say there is none. That a removal brings one of them back is no news.
+var meansNothing = []string{"", "empty", "unset", "0", "none", "no", "disabled", "::", "0.0.0.0"}
+
+// backTo is the sentence of the documentation about the value that a removal brings back, measured or from the own
+// part. An update sends it, so nobody has to write it, and no plan shows it.
+func (c clearRule) backTo(kind string) string {
+	if slices.Contains(meansNothing, c.way) {
+		return ""
+	}
+	v := c.way
+	switch kind {
+	case "Bool":
+		v = "true"
+	case "List", "Set":
+		if v = strconv.Quote(v); !strings.ContainsFunc(c.way, func(r rune) bool { return r < '0' || r > '9' }) {
+			v = c.way
+		}
+		v = "[" + v + "]"
+	}
+	return " Removing the line sets it back to `" + v + "`."
 }
 
 // clearedBy joins the measurements of the releases: the ways that cleared the
@@ -159,6 +183,9 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 		rule.way, rule.measured = b.Ways[0], true
 		if i := slices.IndexFunc(b.Ways, func(w string) bool { return slices.Contains(b.New, w) }); i > 0 && (rule.way == "0" || rule.way == "empty") {
 			rule.way = b.Ways[i] // what RouterOS shows then: it reads 0 back as auto, and an empty port as its default
+		}
+		if i := slices.IndexFunc(b.New, func(v string) bool { return v != "" && v != "-" }); i >= 0 && slices.Contains(b.Ways, "empty") {
+			rule.refill = b.New[i]
 		}
 	case b.Obs == clearNever:
 		rule.never, rule.measured = true, true

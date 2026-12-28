@@ -46,7 +46,7 @@ removal:
   keep: [split_horizon] # The manual has no default.
 attributes:
   cost:
-    description: What is added to the metric of the routes that come in here. RouterOS has 1 without it.
+    description: What is added to the metric of the routes that come in here.
   instance:
     list: false
     description: Name of the instance, a `routeros_routing_rip_instance`.
@@ -74,7 +74,6 @@ attributes:
   poison_reverse:
     description: >-
       Whether to advertise the routes of an interface there as unreachable. With `false` they are not advertised there at all.
-      RouterOS has `true` without it.
   source_addresses:
     order: nothing
     description: Addresses of the router. The manual of RouterOS has only the name of the argument.

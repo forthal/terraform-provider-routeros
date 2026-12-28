@@ -27,11 +27,11 @@ resource "routeros_ip_socksify" "upstream" {
 ### Optional
 
 - `comment` (String) RouterOS takes a comment here and does not show it: Terraform cannot see a change of it on the router, and an import does not have it.
-- `connection_timeout` (Number) How many seconds to wait for the server and for the destination, up to 3000; 0 for no limit.
+- `connection_timeout` (Number) How many seconds to wait for the server and for the destination, up to 3000; 0 for no limit. Removing the line sets it back to `60`.
 - `disabled` (Boolean)
-- `port` (Number) The TCP port of the router that the firewall rule sends the connections to.
+- `port` (Number) The TCP port of the router that the firewall rule sends the connections to. Removing the line sets it back to `952`.
 - `socks5_password` (String, Sensitive) Password for the SOCKS5 server. SOCKS5 sends it as it is, so everybody on the way can read it.
-- `socks5_port` (Number) TCP port of the SOCKS5 server.
+- `socks5_port` (Number) TCP port of the SOCKS5 server. Removing the line sets it back to `1080`.
 - `socks5_server` (String) IPv4 address of the SOCKS5 server.
 - `socks5_user` (String) User name for the SOCKS5 server.
 

@@ -2,8 +2,10 @@ package routeros
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
+	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -18,6 +20,22 @@ func testProxyEnabled(want bool) resource.TestCheckFunc {
 			return fmt.Errorf("the proxy is enabled=%q, want %v", item["enabled"], want)
 		}
 		return nil
+	}
+}
+
+// RouterOS makes the port 8080 of an empty list, and :: an address, so the empty list would be in every plan.
+func TestIpProxyRefusesEmptyLists(t *testing.T) {
+	for name, one := range map[string]string{"port": "8080", "src_address": "192.0.2.1"} {
+		for value, ok := range map[string]bool{"": false, one: true} {
+			list := []any{}
+			if ok {
+				list = append(list, value)
+			}
+			diags := ResourceIpProxy().Validate(sdkterraform.NewResourceConfigRaw(map[string]any{name: list}))
+			if ok == diags.HasError() || !ok && !strings.Contains(diags[0].Summary+diags[0].Detail, "requires 1 item minimum") {
+				t.Errorf("%s = %v: %v, want it taken: %t", name, list, diags, ok)
+			}
+		}
 	}
 }
 

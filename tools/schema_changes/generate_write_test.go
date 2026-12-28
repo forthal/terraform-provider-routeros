@@ -116,7 +116,7 @@ func TestClearRuleOf(t *testing.T) {
 	}{
 		"measured":                       {old: done("empty", "none"), new: done("none", "empty"), want: clearRule{way: "empty", measured: true, value: "v"}},
 		"0, which RouterOS shows as 0s":  {old: shown("0s", "0", "0s"), new: shown("0s", "0", "0s"), want: clearRule{way: "0s", measured: true, value: "v"}},
-		"empty, shown as the default":    {old: shown("8080", "empty", "8080"), new: shown("8080", "empty", "8080"), want: clearRule{way: "8080", measured: true, value: "v"}},
+		"empty, shown as the default":    {old: shown("8080", "empty", "8080"), new: shown("8080", "empty", "8080"), want: clearRule{way: "8080", measured: true, value: "v", refill: "8080"}},
 		"0, and no word shown for it":    {old: done("0", "none"), want: clearRule{way: "0", measured: true, value: "v"}},
 		"another way on another release": {old: done("empty"), new: done("none"), err: "gap: removal: what clears it"},
 		"cleared on one release only":    {old: done("empty"), new: clearBehavior{Obs: clearNever}, err: "cleared on one release, never on 7.25.3"},
@@ -367,6 +367,54 @@ attributes:
 		want := "routeros_test: " + strings.ReplaceAll(arg, "-", "_") + ": RouterOS can unset it since 7.25"
 		if _, err := since(arg); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("want %q, got %v", want, err)
+		}
+	}
+}
+
+// The documentation says which value a removal brings back, from the measurement, and a list that is never empty on the
+// router takes no empty one: port = [] would be in every plan, as RouterOS shows 8080 then.
+func TestGenerateBackTo(t *testing.T) {
+	f := testFacts(t)
+	order := ownAttribute{Description: "A test.", Order: "nothing"}
+	for _, tt := range []struct {
+		menu, arg string
+		a         ownAttribute
+		existing  bool
+		removal   string // of the own part
+		says      string
+		atLeast   string // MinItems
+	}{
+		{menu: "/ip/proxy", arg: "port", a: ownAttribute{Order: "nothing", List: new(true)}, says: "`[8080]`", atLeast: "1"},
+		{menu: "/ip/proxy", arg: "src-address", a: ownAttribute{Order: "nothing", List: new(true)}, atLeast: "1"},
+		{menu: "/ip/proxy", arg: "port", a: ownAttribute{Order: "nothing", List: new(true)}, existing: true},
+		{menu: "/ip/kid-control", arg: "mon", a: order, says: "`[\"7h-21h\"]`"}, // [] stays empty: no hour at all
+		{menu: "/ip/kid-control", arg: "tur-mon", a: order},
+		{menu: "/ip/proxy", arg: "max-cache-object-size", says: "`2048`"},
+		{menu: "/ip/proxy", arg: "always-from-cache"},
+		{menu: "/ip/proxy", arg: "cache-hit-dscp", removal: "4", says: "`4`"},
+		{menu: "/ip/proxy", arg: "cache-hit-dscp", removal: "unknown"},
+		{menu: "/ip/service/webserver", arg: "webfig-plain", says: "`true`"},
+		{menu: "/ip/proxy/access", arg: "action", a: ownAttribute{Own: []ownChange{{Kind: "own", Set: "Required", To: "true", Why: "A test."}}}},
+		{menu: "/ip/proxy", arg: "cache-path", a: ownAttribute{Own: []ownChange{{Kind: "own", Set: "DiffSuppressFunc", To: "AlwaysPresentNotUserProvided", Why: "A test."}}}},
+	} {
+		tt.a.Description = "A test."
+		name := snake(tt.arg)
+		own := &ownPart{Resource: "routeros_test", Menu: tt.menu, Existing: tt.existing, Attributes: map[string]ownAttribute{name: tt.a}}
+		if tt.removal != "" {
+			own.Removal = map[string][]string{tt.removal: {name}}
+		}
+		info, _ := f.info(tt.menu)
+		a, _ := f.argument(own, info, name, tt.arg, "", false) // what else it asks for does not matter here
+		got := map[string]string{}
+		for _, x := range a.fields {
+			got[x.name] = x.value
+		}
+		want := "A test."
+		if tt.says != "" {
+			want += " Removing the line sets it back to " + tt.says + "."
+		}
+		if got["Description"] != goText(want) || got["MinItems"] != tt.atLeast {
+			t.Errorf("%s %s, existing %t: got %s and MinItems %q, want %s and %q", tt.menu, tt.arg, tt.existing, got["Description"], got["MinItems"], goText(want), tt.atLeast)
 		}
 	}
 }

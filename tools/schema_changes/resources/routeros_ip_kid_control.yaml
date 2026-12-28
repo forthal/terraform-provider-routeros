@@ -29,8 +29,7 @@ attributes:
   mon:
     order: nothing
     description: >-
-      When the devices may use the internet on Monday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the
-      attribute RouterOS has `7h-21h`.
+      When the devices may use the internet on Monday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
     own:
       - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
       - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
@@ -43,8 +42,7 @@ attributes:
   tue:
     order: nothing
     description: >-
-      When the devices may use the internet on Tuesday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the
-      attribute RouterOS has `7h-21h`.
+      When the devices may use the internet on Tuesday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
     own:
       - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
       - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
@@ -57,8 +55,7 @@ attributes:
   wed:
     order: nothing
     description: >-
-      When the devices may use the internet on Wednesday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the
-      attribute RouterOS has `7h-21h`.
+      When the devices may use the internet on Wednesday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
     own:
       - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
       - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
@@ -71,8 +68,7 @@ attributes:
   thu:
     order: nothing
     description: >-
-      When the devices may use the internet on Thursday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the
-      attribute RouterOS has `7h-21h`.
+      When the devices may use the internet on Thursday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
     own:
       - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
       - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
@@ -85,8 +81,7 @@ attributes:
   fri:
     order: nothing
     description: >-
-      When the devices may use the internet on Friday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the
-      attribute RouterOS has `7h-22h`.
+      When the devices may use the internet on Friday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
     own:
       - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
       - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
@@ -99,8 +94,7 @@ attributes:
   sat:
     order: nothing
     description: >-
-      When the devices may use the internet on Saturday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the
-      attribute RouterOS has `6h-22h`.
+      When the devices may use the internet on Saturday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
     own:
       - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
       - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
@@ -113,8 +107,7 @@ attributes:
   sun:
     order: nothing
     description: >-
-      When the devices may use the internet on Sunday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the
-      attribute RouterOS has `6h-21h`.
+      When the devices may use the internet on Sunday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
     own:
       - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
       - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
@@ -126,6 +119,9 @@ attributes:
       - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
   name:
     description: Name of the profile, such as that of the child.
+  # RouterOS gives each value back as it was written, also 3000000, 1000k and 1000000/2M. The first is the upload: with
+  # 2M/1M the queue that it adds for the device has max-limit 2000000/1000000, and that is upload and download (measured
+  # on 7.24.8, 7.25.3 and 7.26rc4).
   rate_limit:
     description: >-
       The most that each device may use, in bits per second: `3M` for upload and for download, each, or `2M/1M` for 2M of
@@ -146,6 +142,6 @@ test:
     tur_sat: [[8h-20h], [8h-12h, 13h30m-20h]]
     sun: [[8h-20h], [8h-12h, 13h30m-20h]]
     tur_sun: [[8h-20h], [8h-12h, 13h30m-20h]]
-    rate_limit: [10M, 2M/1M]
+    rate_limit: [1000k, 3000000/2M]
   spelled:
     mon: {as: ["13:30:00-20:00:00", "08:00:00-12:00:00"], why: RouterOS writes the hours in one form.}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"reflect"
 	"slices"
@@ -95,10 +96,10 @@ resource "routeros_ip_socksify" "test" {
 	}
 }
 
-// socksifyRouter keeps what the writes set, but for the one that it refuses.
+// socksifyRouter keeps what the writes set, but for the one that it refuses. Of one it takes, and the answer is lost.
 type socksifyRouter struct {
 	staticTestClient
-	refuses int
+	refuses, loses int
 }
 
 func (c *socksifyRouter) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
@@ -110,6 +111,9 @@ func (c *socksifyRouter) SendRequest(method crudMethod, url *URL, item MikrotikI
 	}
 	for k, v := range item {
 		c.items[0][k] = v
+	}
+	if len(c.writes) == c.loses {
+		return io.ErrUnexpectedEOF
 	}
 	return nil
 }
@@ -123,7 +127,7 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 		wasOff, off, noLine bool // noLine: the configuration does not have disabled
 		port                int64
 		comment             string
-		refuses             int
+		refuses, loses      int
 		want                []string // the port and disabled of each write
 		message, detail     string
 		plan                []string // what the plan after it changes
@@ -140,8 +144,14 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 			message: "the service a has its new values and is off now", detail: "disabled = false", plan: []string{"disabled"}},
 		"not turned on again, without disabled": {noLine: true, port: 1953, comment: "a", refuses: 2, want: []string{port + "yes", on},
 			message: "is off now", detail: "/ip/socksify/enable"},
+		"the answer lost": {port: 1953, comment: "a", loses: 1, want: []string{port + "yes"},
+			message: "may have its new values and be off now", detail: "disabled = false", plan: []string{"disabled"}},
+		"the answer lost, without disabled": {noLine: true, port: 1953, comment: "a", loses: 1, want: []string{port + "yes"},
+			message: "may have its new values and be off now", detail: "/ip/socksify/enable"},
+		"the second answer lost": {port: 1953, comment: "a", loses: 2, want: []string{port + "yes", on},
+			message: "has its new values and may be off now", detail: "/ip/socksify/enable"},
 	} {
-		c := &socksifyRouter{refuses: tt.refuses, staticTestClient: staticTestClient{items: []MikrotikItem{
+		c := &socksifyRouter{refuses: tt.refuses, loses: tt.loses, staticTestClient: staticTestClient{items: []MikrotikItem{
 			{".id": "*1", "name": "a", "port": "1952", "disabled": fmt.Sprint(tt.wasOff)}}}}
 		config := map[string]cty.Value{"name": cty.StringVal("a"), "port": cty.NumberIntVal(tt.port), "comment": cty.StringVal(tt.comment), "disabled": cty.BoolVal(tt.off)}
 		if tt.noLine {
@@ -152,7 +162,10 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 			"name": "a", "port": "1952", "comment": "a", "disabled": fmt.Sprint(tt.wasOff)}}, config, c)
 		message, detail := "", ""
 		if diags.HasError() {
-			message, detail = diags[0].Summary, diags[0].Detail
+			last := diags[len(diags)-1]
+			message, detail = last.Summary, last.Detail
+		} else if got := state.Attributes["disabled"]; got != fmt.Sprint(tt.off) { // what the apply leaves, before any read
+			t.Errorf("%s: the state has disabled = %s after the apply, want %t", name, got, tt.off)
 		}
 		if (message == "") != (tt.message == "") || !strings.Contains(message, tt.message) || !strings.Contains(detail, tt.detail) {
 			t.Errorf("%s: the error is %q (%q), want %q (%q)", name, message, detail, tt.message, tt.detail)

@@ -14,10 +14,10 @@ resource "routeros_interface_lte_settings" "settings" {
 
 ### Optional
 
-- `esim_channel` (String) The channel to manage an eSIM over, `at` for AT commands or `auto`. It has no effect on the connection.
-- `firmware_path` (String) Directory on the router with the firmware for modems that load it from there (Gobi).
-- `link_recovery_timer` (Number) After how many seconds the router sets up an LTE interface again that does not get a connection.
-- `mode` (String) How to use the modem: `auto`, `mbim` (switches it to MBIM, if it can), `serial` (only serial ports, for `/interface/ppp-client`; the LTE interface goes away) or `user` (RouterOS does not switch it). A change needs a restart of the router.
+- `esim_channel` (String) The channel to manage an eSIM over, `at` for AT commands or `auto`. It has no effect on the connection. Removing the line sets it back to `auto`.
+- `firmware_path` (String) Directory on the router with the firmware for modems that load it from there (Gobi). Removing the line sets it back to `firmware`.
+- `link_recovery_timer` (Number) After how many seconds the router sets up an LTE interface again that does not get a connection. Removing the line sets it back to `120`.
+- `mode` (String) How to use the modem: `auto`, `mbim` (switches it to MBIM, if it can), `serial` (only serial ports, for `/interface/ppp-client`; the LTE interface goes away) or `user` (RouterOS does not switch it). A change needs a restart of the router. Removing the line sets it back to `auto`.
 
 ### Read-Only
 

@@ -26,13 +26,13 @@ resource "routeros_ip_kid_control" "anna" {
 ### Optional
 
 - `disabled` (Boolean)
-- `fri` (Set of String) When the devices may use the internet on Friday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `7h-22h`.
-- `mon` (Set of String) When the devices may use the internet on Monday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `7h-21h`.
+- `fri` (Set of String) When the devices may use the internet on Friday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["7h-22h"]`.
+- `mon` (Set of String) When the devices may use the internet on Monday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["7h-21h"]`.
 - `rate_limit` (String) The most that each device may use, in bits per second: `3M` for upload and for download, each, or `2M/1M` for 2M of upload and 1M of download. RouterOS takes whole numbers, also with `k` or `M`. Without it there is no limit.
-- `sat` (Set of String) When the devices may use the internet on Saturday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `6h-22h`.
-- `sun` (Set of String) When the devices may use the internet on Sunday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `6h-21h`.
-- `thu` (Set of String) When the devices may use the internet on Thursday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `7h-21h`.
-- `tue` (Set of String) When the devices may use the internet on Tuesday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `7h-21h`.
+- `sat` (Set of String) When the devices may use the internet on Saturday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["6h-22h"]`.
+- `sun` (Set of String) When the devices may use the internet on Sunday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["6h-21h"]`.
+- `thu` (Set of String) When the devices may use the internet on Thursday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["7h-21h"]`.
+- `tue` (Set of String) When the devices may use the internet on Tuesday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["7h-21h"]`.
 - `tur_fri` (Set of String) When `rate_limit` does not count on Friday. It gives no access by itself.
 - `tur_mon` (Set of String) When `rate_limit` does not count on Monday. It gives no access by itself.
 - `tur_sat` (Set of String) When `rate_limit` does not count on Saturday. It gives no access by itself.
@@ -40,7 +40,7 @@ resource "routeros_ip_kid_control" "anna" {
 - `tur_thu` (Set of String) When `rate_limit` does not count on Thursday. It gives no access by itself.
 - `tur_tue` (Set of String) When `rate_limit` does not count on Tuesday. It gives no access by itself.
 - `tur_wed` (Set of String) When `rate_limit` does not count on Wednesday. It gives no access by itself.
-- `wed` (Set of String) When the devices may use the internet on Wednesday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `7h-21h`.
+- `wed` (Set of String) When the devices may use the internet on Wednesday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["7h-21h"]`.
 
 ### Read-Only
 

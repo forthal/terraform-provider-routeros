@@ -18,19 +18,20 @@ func ResourceInterfaceLteSettings() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The channel to manage an eSIM over, `at` for AT commands or `auto`. It has no effect on the " +
-				"connection.",
+				"connection. Removing the line sets it back to `auto`.",
 			ValidateFunc: validation.StringInSlice([]string{"at", "auto"}, false),
 		},
 		"firmware_path": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Directory on the router with the firmware for modems that load it from there (Gobi).",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Directory on the router with the firmware for modems that load it from there (Gobi). Removing " +
+				"the line sets it back to `firmware`.",
 		},
 		"link_recovery_timer": {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "After how many seconds the router sets up an LTE interface again that does not get a " +
-				"connection.",
+				"connection. Removing the line sets it back to `120`.",
 			ValidateFunc: ValidationInt(120, 4294967295),
 		},
 		"mode": {
@@ -38,7 +39,7 @@ func ResourceInterfaceLteSettings() *schema.Resource {
 			Optional: true,
 			Description: "How to use the modem: `auto`, `mbim` (switches it to MBIM, if it can), `serial` (only serial " +
 				"ports, for `/interface/ppp-client`; the LTE interface goes away) or `user` (RouterOS does not " +
-				"switch it). A change needs a restart of the router.",
+				"switch it). A change needs a restart of the router. Removing the line sets it back to `auto`.",
 			ValidateFunc: validation.StringInSlice([]string{"auto", "mbim", "serial", "user"}, false),
 		},
 	}

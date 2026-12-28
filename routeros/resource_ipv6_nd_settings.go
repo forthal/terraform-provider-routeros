@@ -20,9 +20,10 @@ func ResourceIpv6NdSettings() *schema.Resource {
 			Elem:        ListElem("dns", "mtu"),
 		},
 		"router_advertisement_route_distance": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Distance of the default route from router advertisements.",
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "Distance of the default route from router advertisements. Removing the line sets it back to " +
+				"`1`.",
 			ValidateFunc: validation.IntBetween(1, 255),
 		},
 	}

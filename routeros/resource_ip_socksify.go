@@ -15,18 +15,20 @@ func ResourceIpSocksify() *schema.Resource {
 
 		KeyComment: PropCommentNotShownRw,
 		"connection_timeout": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "How many seconds to wait for the server and for the destination, up to 3000; 0 for no limit.",
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "How many seconds to wait for the server and for the destination, up to 3000; 0 for no limit. " +
+				"Removing the line sets it back to `60`.",
 			ValidateFunc: validation.IntBetween(0, 3000),
 		},
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
 		KeyName:     PropName("Name of the service."),
 		"port": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "The TCP port of the router that the firewall rule sends the connections to.",
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "The TCP port of the router that the firewall rule sends the connections to. Removing the line " +
+				"sets it back to `952`.",
 			ValidateFunc: validation.IntBetween(1, 65535),
 		},
 		"socks5_password": {
@@ -38,7 +40,7 @@ func ResourceIpSocksify() *schema.Resource {
 		"socks5_port": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "TCP port of the SOCKS5 server.",
+			Description:  "TCP port of the SOCKS5 server. Removing the line sets it back to `1080`.",
 			ValidateFunc: validation.IntBetween(1, 65535),
 		},
 		"socks5_server": {

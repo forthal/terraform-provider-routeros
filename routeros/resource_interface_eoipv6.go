@@ -23,7 +23,7 @@ func ResourceInterfaceEoipv6() *schema.Resource {
 			Optional: true,
 			Description: "How the interface answers ARP requests: `enabled`, `disabled`, `reply-only` (only with the " +
 				"static entries of the ARP table), `proxy-arp` (for the addresses behind other interfaces), or " +
-				"`local-proxy-arp` (for those behind this one).",
+				"`local-proxy-arp` (for those behind this one). Removing the line sets it back to `enabled`.",
 			ValidateFunc: validation.StringInSlice([]string{"disabled", "enabled", "local-proxy-arp", "proxy-arp", "reply-only"}, false),
 		},
 		"arp_accept": {
@@ -33,9 +33,10 @@ func ResourceInterfaceEoipv6() *schema.Resource {
 		},
 		"arp_timeout": PropArpTimeoutRw,
 		"clamp_tcp_mss": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Lower the segment size of new TCP connections to what fits into the tunnel.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Lower the segment size of new TCP connections to what fits into the tunnel. Removing the line " +
+				"sets it back to `true`.",
 		},
 		KeyComment: PropCommentRw,
 		"current_remote_address": {
@@ -53,9 +54,10 @@ func ResourceInterfaceEoipv6() *schema.Resource {
 		},
 		// ValidateFunc (own): The dumps have only the word.
 		"dscp": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "DSCP value of the outer packets, 0 to 63, or `inherit` for that of the packet inside.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "DSCP value of the outer packets, 0 to 63, or `inherit` for that of the packet inside. Removing " +
+				"the line sets it back to `inherit`.",
 			ValidateFunc: validateNumberOrWord("inherit", 0, 63),
 		},
 		"ipsec_secret": {
@@ -79,15 +81,17 @@ func ResourceInterfaceEoipv6() *schema.Resource {
 			DiffSuppressFunc: ipTextEqual,
 		},
 		"loop_protect": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Look for a loop on the interface and switch it off when there is one: `on`, `off` or `default`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Look for a loop on the interface and switch it off when there is one: `on`, `off` or " +
+				"`default`. Removing the line sets it back to `default`.",
 		},
 		// DiffSuppressFunc (own): The plan shows that the value was removed.
 		"loop_protect_disable_time": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "How long the interface stays off after a loop; 0 for ever.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "How long the interface stays off after a loop; 0 for ever. Removing the line sets it back to " +
+				"`5m`.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeValueEqual,
 		},
@@ -95,7 +99,7 @@ func ResourceInterfaceEoipv6() *schema.Resource {
 		"loop_protect_send_interval": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "How often the router sends a frame that finds a loop.",
+			Description:      "How often the router sends a frame that finds a loop. Removing the line sets it back to `5s`.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeValueEqual,
 		},
@@ -110,7 +114,7 @@ func ResourceInterfaceEoipv6() *schema.Resource {
 		"mtu": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "The largest packet of the interface, or `auto`.",
+			Description:      "The largest packet of the interface, or `auto`. Removing the line sets it back to `auto`.",
 			ValidateFunc:     validateNumberOrWord("auto", 0, 65535),
 			DiffSuppressFunc: zeroReadAs("auto"),
 		},

@@ -85,19 +85,19 @@ func ResourceApp() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "`internal` for a network of its own behind NAT, `lan` for `lan_bridge` of " +
-				"`routeros_app_settings`, `default` for the one in the YAML text, or the name of a bridge.",
+				"`routeros_app_settings`, `default` for the one in the YAML text, or the name of a bridge. " +
+				"Removing the line sets it back to `default`.",
 		},
 		"network_outgoing_access": {
 			Type:     schema.TypeBool,
 			Optional: true,
-			Description: "The app can open connections to the outside, which is the default. `false` adds a rule to " +
-				"`/ip/firewall/mangle` that drops them. When the line is removed from the configuration, the " +
-				"app can open them again.",
+			Description: "The app can open connections to the outside. `false` adds a rule to `/ip/firewall/mangle` that " +
+				"drops them. Removing the line sets it back to `true`.",
 		},
 		"network_pvid": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "VLAN of the app on the bridge.",
+			Description:  "VLAN of the app on the bridge. Removing the line sets it back to `1`.",
 			ValidateFunc: validation.IntBetween(1, 4094),
 		},
 		"project_page": {
@@ -120,10 +120,10 @@ func ResourceApp() *schema.Resource {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Reach the app over HTTPS and the reverse proxy of the router, with the certificate of " +
-				"`routeros_app_settings`. This is the default, also when a line with `false` is removed, and " +
-				"without such a certificate the app does not start. The router then listens on the port of the " +
-				"`reverse-proxy` service in `/ip/service`, which is 443 on a new router. With `false` the app " +
-				"has plain HTTP on a port of the router.",
+				"`routeros_app_settings`. Without such a certificate the app does not start. The router then " +
+				"listens on the port of the `reverse-proxy` service in `/ip/service`, which is 443 on a new " +
+				"router. With `false` the app has plain HTTP on a port of the router. Removing the line sets it " +
+				"back to `true`.",
 		},
 		// Required (own): An exception to the rule for Required in AGENTS.md: RouterOS adds an app without a text, but that has no containers and can do nothing, so nobody has to manage one.
 		// Optional (own): The same.

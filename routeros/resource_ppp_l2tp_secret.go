@@ -17,8 +17,8 @@ func ResourcePppL2tpSecret() *schema.Resource {
 		"address": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Address or network of the clients. Without it the secret is for every client of IPv4, " +
-				"`0.0.0.0/0`.",
+			Description: "Address or network of the clients. Without it the secret is for every client of IPv4. Removing " +
+				"the line sets it back to `0.0.0.0/0`.",
 			ValidateFunc:     validateL2tpClients,
 			DiffSuppressFunc: singleHostEqual,
 		},

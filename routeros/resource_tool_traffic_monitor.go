@@ -30,20 +30,21 @@ func ResourceToolTrafficMonitor() *schema.Resource {
 		"threshold": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "The rate, in bits per second.",
+			Description:  "The rate, in bits per second. Removing the line sets it back to `1000000`.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		"traffic": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "Which traffic to watch, `transmitted` or `received`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Which traffic to watch, `transmitted` or `received`. Removing the line sets it back to " +
+				"`transmitted`.",
 			ValidateFunc: validation.StringInSlice([]string{"received", "transmitted"}, false),
 		},
 		"trigger": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "When to run the script: once the rate goes `above` the threshold or `below` it, or `always`, " +
-				"each time the router looks.",
+				"each time the router looks. Removing the line sets it back to `above`.",
 			ValidateFunc: validation.StringInSlice([]string{"above", "always", "below"}, false),
 		},
 	}

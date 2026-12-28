@@ -25,14 +25,15 @@ func ResourceIpProxy() *schema.Resource {
 				"the address of the client.",
 		},
 		"cache_administrator": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Address for the visitors, on the error pages of the proxy.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Address for the visitors, on the error pages of the proxy. Removing the line sets it back to " +
+				"`webmaster`.",
 		},
 		"cache_hit_dscp": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "DSCP value of what comes from the cache.",
+			Description:  "DSCP value of what comes from the cache. Removing the line sets it back to `4`.",
 			ValidateFunc: validation.IntBetween(0, 63),
 		},
 		"cache_on_disk": {
@@ -54,36 +55,38 @@ func ResourceIpProxy() *schema.Resource {
 		"max_cache_object_size": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "The largest answer that goes into the cache, in KiB.",
+			Description:  "The largest answer that goes into the cache, in KiB. Removing the line sets it back to `2048`.",
 			ValidateFunc: ValidationInt(1, 4294967295),
 		},
 		// ValidateFunc (own): RouterOS reads 1000KiB back as 1000, and refuses other units.
 		// DiffSuppressFunc (own): RouterOS reads 0 back as none.
 		"max_cache_size": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "The size of the cache in KiB, `none` for no cache, or `unlimited`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "The size of the cache in KiB, `none` for no cache, or `unlimited`. Removing the line sets it " +
+				"back to `unlimited`.",
 			ValidateFunc:     validateCacheSize,
 			DiffSuppressFunc: cacheSizeEqual,
 		},
 		"max_client_connections": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "How many connections of clients can be open at a time.",
+			Description:  "How many connections of clients can be open at a time. Removing the line sets it back to `600`.",
 			ValidateFunc: ValidationInt(1, 4294967295),
 		},
 		// DiffSuppressFunc (own): A line that is removed brings back the default.
 		"max_fresh_time": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "How long an answer counts as new when the server does not say it.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "How long an answer counts as new when the server does not say it. Removing the line sets it " +
+				"back to `3d`.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"max_server_connections": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "How many connections to servers can be open at a time.",
+			Description:  "How many connections to servers can be open at a time. Removing the line sets it back to `600`.",
 			ValidateFunc: ValidationInt(1, 4294967295),
 		},
 		// ValidateFunc (own): RouterOS takes an IPv4 or an IPv6 address.
@@ -106,8 +109,9 @@ func ResourceIpProxy() *schema.Resource {
 		"port": {
 			Type:        schema.TypeSet,
 			Optional:    true,
-			Description: "The TCP ports of the proxy.",
+			Description: "The TCP ports of the proxy. Removing the line sets it back to `[8080]`.",
 			Elem:        ListElemFunc(validatePortNumber),
+			MinItems:    1,
 		},
 		"serialize_connections": {
 			Type:        schema.TypeBool,
@@ -122,6 +126,7 @@ func ResourceIpProxy() *schema.Resource {
 			Description: "The addresses of the router that the proxy connects from, one for IPv4 and one for IPv6. " +
 				"Without it the route decides. RouterOS refuses the two together when there is a `parent_proxy`.",
 			Elem:             ListElemFunc(validation.IsIPAddress),
+			MinItems:         1,
 			DiffSuppressFunc: ListEqual(normalizeAddress),
 		},
 	}

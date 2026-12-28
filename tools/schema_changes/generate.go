@@ -1099,8 +1099,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		}
 	}
 	for _, a := range g.attributes {
-		t, _ := f.typeOf(own.Menu, a.arg)
-		if own.Existing || a.kind != "String" || t.String && len(t.Words) == 0 || slices.ContainsFunc(a.fields, func(x field) bool { return x.name == "ValidateFunc" }) {
+		if own.Existing || a.kind != "String" || slices.ContainsFunc(a.fields, func(x field) bool { return x.name == "ValidateFunc" }) {
 			continue
 		}
 		if err := f.untriedExample(g, a.name, a.arg); err != nil {
@@ -1748,6 +1747,10 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 			add("Sensitive", "true")
 		}
 		description := a.Description
+		_, demanded := sets("Required") // no line of it can be removed
+		if to, _ := sets("DiffSuppressFunc"); !own.Existing && !demanded && !strings.Contains(to, "NotUserProvided") {
+			description += out.clear.backTo(kind)
+		}
 		if since != "" {
 			description += " RouterOS " + since + "+."
 		}
@@ -1758,6 +1761,10 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		}
 		if elem != "" {
 			add("Elem", elem)
+		}
+		// The plan would show the empty list again and again, as RouterOS has another value then.
+		if (kind == "List" || kind == "Set") && out.clear.refill != "" && !own.Existing {
+			add("MinItems", "1")
 		}
 		if validate != "" {
 			add("ValidateFunc", validate)

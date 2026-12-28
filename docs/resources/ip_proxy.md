@@ -40,19 +40,19 @@ resource "routeros_ip_proxy" "proxy" {
 
 - `always_from_cache` (Boolean) Answer from the cache also where the client asks for a new copy.
 - `anonymous` (Boolean) Leave out the headers `Via`, `X-Forwarded-For` and `X-Proxy-ID`. Without it, the server sees the address of the client.
-- `cache_administrator` (String) Address for the visitors, on the error pages of the proxy.
-- `cache_hit_dscp` (Number) DSCP value of what comes from the cache.
+- `cache_administrator` (String) Address for the visitors, on the error pages of the proxy. Removing the line sets it back to `webmaster`.
+- `cache_hit_dscp` (Number) DSCP value of what comes from the cache. Removing the line sets it back to `4`.
 - `cache_on_disk` (Boolean) Keep the cache in the storage of the router, in `cache_path`, and not in the memory.
 - `cache_path` (String) Where the cache is, such as `usb1/web-proxy`, for `cache_on_disk`. A line that is removed from the configuration leaves the path on the router, as RouterOS refuses one with other files in it, also its own default `web-proxy`.
 - `enabled` (Boolean) Run the proxy. A line that is removed from the configuration turns the proxy off. One that was never there leaves it as it is on the router, except that the first apply after an import turns off what is on, with a warning.
-- `max_cache_object_size` (Number) The largest answer that goes into the cache, in KiB.
-- `max_cache_size` (String) The size of the cache in KiB, `none` for no cache, or `unlimited`.
-- `max_client_connections` (Number) How many connections of clients can be open at a time.
-- `max_fresh_time` (String) How long an answer counts as new when the server does not say it.
-- `max_server_connections` (Number) How many connections to servers can be open at a time.
+- `max_cache_object_size` (Number) The largest answer that goes into the cache, in KiB. Removing the line sets it back to `2048`.
+- `max_cache_size` (String) The size of the cache in KiB, `none` for no cache, or `unlimited`. Removing the line sets it back to `unlimited`.
+- `max_client_connections` (Number) How many connections of clients can be open at a time. Removing the line sets it back to `600`.
+- `max_fresh_time` (String) How long an answer counts as new when the server does not say it. Removing the line sets it back to `3d`.
+- `max_server_connections` (Number) How many connections to servers can be open at a time. Removing the line sets it back to `600`.
 - `parent_proxy` (String) Address of another proxy that gets the requests. It needs `parent_proxy_port`. `::` for none. When it does not answer, the proxy does not connect by itself.
 - `parent_proxy_port` (Number) Port of the other proxy. With 0 there is none.
-- `port` (Set of String) The TCP ports of the proxy.
+- `port` (Set of String) The TCP ports of the proxy. Removing the line sets it back to `[8080]`.
 - `serialize_connections` (Boolean) Send the requests of several clients to a server over one connection, one after the other.
 - `src_address` (Set of String) The addresses of the router that the proxy connects from, one for IPv4 and one for IPv6. Without it the route decides. RouterOS refuses the two together when there is a `parent_proxy`.
 

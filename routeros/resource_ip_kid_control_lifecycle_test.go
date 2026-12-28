@@ -12,7 +12,7 @@ var lifecycleIpKidControl = lifecycle{
 		"fri":        {[]string{"8h-20h"}, []string{"8h-12h", "13h30m-20h"}},
 		"mon":        {[]string{"8h-20h"}, []string{"8h-12h", "13h30m-20h"}},
 		"name":       {"lifecycle", "lifecycle-changed"},
-		"rate_limit": {"10M", "2M/1M"},
+		"rate_limit": {"1000k", "3000000/2M"},
 		"sat":        {[]string{"8h-20h"}, []string{"8h-12h", "13h30m-20h"}},
 		"sun":        {[]string{"8h-20h"}, []string{"8h-12h", "13h30m-20h"}},
 		"thu":        {[]string{"8h-20h"}, []string{"8h-12h", "13h30m-20h"}},

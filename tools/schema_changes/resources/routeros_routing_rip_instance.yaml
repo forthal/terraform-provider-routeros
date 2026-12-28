@@ -48,7 +48,7 @@ removal:
 attributes:
   afi:
     words: closed
-    description: "`ip` for RIPv2, which RouterOS has without it, or `ipv6` for RIPng."
+    description: "`ip` for RIPv2, or `ipv6` for RIPng."
   in_filter_chain:
     description: >-
       Chain of `routeros_routing_filter_rule` for the routes that the neighbors send. Without it all of them are taken.
@@ -74,7 +74,7 @@ attributes:
       back the default: to remove it from the configuration, replace the instance.
   route_timeout:
     description: >-
-      After how many seconds without an update a route is taken as gone, 5 to 1800 by the manual. RouterOS has 180 without it.
+      After how many seconds without an update a route is taken as gone, 5 to 1800 by the manual.
   routing_table:
     description: Name of the routing table for the routes of the instance.
   update_interval:

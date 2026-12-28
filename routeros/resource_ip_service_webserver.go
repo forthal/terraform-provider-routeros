@@ -13,63 +13,68 @@ func ResourceIpServiceWebserver() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"acme_plain": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Answers for a certificate from an ACME service such as Let's Encrypt (HTTP-01), over HTTP.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Answers for a certificate from an ACME service such as Let's Encrypt (HTTP-01), over HTTP. " +
+				"Removing the line sets it back to `true`.",
 		},
 		"crl_plain": {
 			Type:        schema.TypeBool,
 			Optional:    true,
-			Description: "Certificate revocation lists, over HTTP.",
+			Description: "Certificate revocation lists, over HTTP. Removing the line sets it back to `true`.",
 		},
 		"graphs_plain": {
 			Type:        schema.TypeBool,
 			Optional:    true,
-			Description: "The graphs of `/tool/graphing`, over HTTP.",
+			Description: "The graphs of `/tool/graphing`, over HTTP. Removing the line sets it back to `true`.",
 		},
 		"graphs_secure": {
 			Type:        schema.TypeBool,
 			Optional:    true,
-			Description: "The graphs of `/tool/graphing`, over HTTPS.",
+			Description: "The graphs of `/tool/graphing`, over HTTPS. Removing the line sets it back to `true`.",
 		},
 		"index_plain": {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "The start page and its files, over HTTP. `false` has an effect only while WebFig and the " +
 				"graphs are off over HTTP, too, so a plan with one of them on is refused. When `webfig_plain` " +
-				"and `graphs_plain` are turned off, the page can stay on: `index_plain = false` turns it off.",
+				"and `graphs_plain` are turned off, the page can stay on: `index_plain = false` turns it off. " +
+				"Removing the line sets it back to `true`.",
 		},
 		"index_secure": {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "The start page and its files, over HTTPS. `false` has an effect only while WebFig and the " +
 				"graphs are off over HTTPS, too, so a plan with one of them on is refused. When `webfig_secure` " +
-				"and `graphs_secure` are turned off, the page can stay on: `index_secure = false` turns it off.",
+				"and `graphs_secure` are turned off, the page can stay on: `index_secure = false` turns it off. " +
+				"Removing the line sets it back to `true`.",
 		},
 		"rest_plain": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "The REST API, over HTTP. `false` locks out a provider with an `http://` address.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "The REST API, over HTTP. `false` locks out a provider with an `http://` address. Removing the " +
+				"line sets it back to `true`.",
 		},
 		"rest_secure": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "The REST API, over HTTPS. `false` locks out a provider with an `https://` address.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "The REST API, over HTTPS. `false` locks out a provider with an `https://` address. Removing " +
+				"the line sets it back to `true`.",
 		},
 		"scep_plain": {
 			Type:        schema.TypeBool,
 			Optional:    true,
-			Description: "The SCEP server, over HTTP.",
+			Description: "The SCEP server, over HTTP. Removing the line sets it back to `true`.",
 		},
 		"webfig_plain": {
 			Type:        schema.TypeBool,
 			Optional:    true,
-			Description: "WebFig, over HTTP.",
+			Description: "WebFig, over HTTP. Removing the line sets it back to `true`.",
 		},
 		"webfig_secure": {
 			Type:        schema.TypeBool,
 			Optional:    true,
-			Description: "WebFig, over HTTPS.",
+			Description: "WebFig, over HTTPS. Removing the line sets it back to `true`.",
 		},
 	}
 

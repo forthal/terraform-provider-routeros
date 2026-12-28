@@ -677,6 +677,18 @@ test:
 	if src := source(g.source()); !strings.Contains(src, "CreateContext: createQueueInterface(resSchema),") {
 		t.Error(src)
 	}
+	if test := source(f.testData(g)); !strings.Contains(test, "settings: true,") {
+		t.Errorf("the router still makes the item:\n%s", test)
+	}
+	// With one that removes it, the resource makes the item: two values, and a test as for others.
+	g, err = generate(strings.NewReplacer("only: [ether2]", "only: [ether2, ether3]", "[ether2, ether2]", "[ether2, ether3]").Replace(part) + "extra:\n  - {kind: own, set: CreateContext, to: make(resSchema), why: A test.}\n" +
+		"  - {kind: own, set: DeleteContext, to: remove(resSchema), why: A test.}\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if test := source(f.testData(g)); strings.Contains(test, "settings: true,") || strings.Contains(test, "by: ") || strings.Contains(test, "says which item") {
+		t.Errorf("a test of an item that the router makes:\n%s", test)
+	}
 	// Measured, it still has no rule: each item shows its own default.
 	before := f.cleared
 	f.cleared = map[string]map[string]clearBehavior{"7.25.3": {"/queue/interface queue": {Obs: clearDone, Ways: []string{"only-hardware-queue"}, Value: "default-small", Items: []string{"as found"}, New: []string{"only-hardware-queue"}}}}

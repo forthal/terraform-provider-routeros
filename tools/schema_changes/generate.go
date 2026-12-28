@@ -1174,6 +1174,15 @@ func (o *ownPart) adopts() bool {
 	return o.Adopted.By != "" && !slices.ContainsFunc(o.Extra, func(c ownChange) bool { return c.Set == "CreateContext" })
 }
 
+// makes tells whether the resource makes the items and removes them, in a menu that has another
+// command than add for it: generate-key of /ip/ipsec/key/rsa.
+func (o *ownPart) makes() bool {
+	has := func(field string) bool {
+		return slices.ContainsFunc(o.Extra, func(c ownChange) bool { return c.Set == field && c.To != "" })
+	}
+	return o.Adopted.By != "" && has("CreateContext") && has("DeleteContext")
+}
+
 // adoptsByName is for the resources that were there before: DefaultCreateUpdate looks
 // for the name, and an import does not read it.
 func (o *ownPart) adoptsByName() bool { return o.Existing && o.Adopted.By == "name" && o.adopts() }

@@ -1095,8 +1095,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		}
 	}
 	for _, a := range g.attributes {
-		t, _ := f.typeOf(own.Menu, a.arg)
-		if own.Existing || a.kind != "String" || t.String && len(t.Words) == 0 || slices.ContainsFunc(a.fields, func(x field) bool { return x.name == "ValidateFunc" }) {
+		if own.Existing || a.kind != "String" || slices.ContainsFunc(a.fields, func(x field) bool { return x.name == "ValidateFunc" }) {
 			continue
 		}
 		if err := f.untriedExample(g, a.name, a.arg); err != nil {

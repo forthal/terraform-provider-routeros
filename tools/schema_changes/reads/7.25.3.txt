@@ -552,10 +552,101 @@
 /routing/igmp-proxy/mfc group 239.192.0.1=239.192.0.1 239.192.0.3=239.192.0.3 239.192.0.4=239.192.0.4
 /routing/igmp-proxy/mfc source 192.0.2.1=192.0.2.1 192.0.2.3=192.0.2.3 192.0.2.4=192.0.2.4
 /routing/igmp-proxy/mfc upstream-interface lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/routing/isis/instance afi ip=ip ipv6=ipv6
+/routing/isis/instance areas 49.0001=49.0001 49.0002=49.0002
+/routing/isis/instance areas-max 3=3 4=4
+/routing/isis/instance in-filter-chain t012a=t012a t012b=t012b
+/routing/isis/instance l1.lsp-max-age 1000=1000 1100=1100
+/routing/isis/instance l1.lsp-max-size 1400=1400 1450=1450
+/routing/isis/instance l1.lsp-refresh-interval 500=500 600=600
+/routing/isis/instance l1.lsp-update-interval 6=6 7=7
+/routing/isis/instance l1.originate-default always=always if-installed=if-installed
+/routing/isis/instance l1.out-filter-chain t012a=t012a t012b=t012b
+/routing/isis/instance l1.out-filter-select t012a=t012a t012b=t012b
+/routing/isis/instance l1.redistribute bgp=bgp bgp-mpls-vpn=bgp-mpls-vpn
+/routing/isis/instance l2.lsp-max-age 1000=1000 1100=1100
+/routing/isis/instance l2.lsp-max-size 1400=1400 1450=1450
+/routing/isis/instance l2.lsp-refresh-interval 500=500 600=600
+/routing/isis/instance l2.lsp-update-interval 6=6 7=7
+/routing/isis/instance l2.originate-default always=always if-installed=if-installed
+/routing/isis/instance l2.out-filter-chain t012a=t012a t012b=t012b
+/routing/isis/instance l2.out-filter-select t012a=t012a t012b=t012b
+/routing/isis/instance l2.redistribute bgp=bgp bgp-mpls-vpn=bgp-mpls-vpn
+/routing/isis/instance metric-type both=both wide=wide
+/routing/isis/instance system-id 0000.0000.0001=0000.0000.0001 0000.0000.0002=0000.0000.0002
+/routing/isis/instance vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
+/routing/isis/interface-template bcast.l1.csnp-interval 1=1 2=2
+/routing/isis/interface-template bcast.l1.hello-interval 1=1 2=2
+/routing/isis/interface-template bcast.l1.hello-interval-dr 1=1 2=2
+/routing/isis/interface-template bcast.l1.hello-multiplier 1=1 2=2
+/routing/isis/interface-template bcast.l1.metric 1=1 2=2
+/routing/isis/interface-template bcast.l1.priority 1=1 2=2
+/routing/isis/interface-template bcast.l1.psnp-interval 1=1 2=2
+/routing/isis/interface-template bcast.l2.csnp-interval 1=1 2=2
+/routing/isis/interface-template bcast.l2.hello-interval 1=1 2=2
+/routing/isis/interface-template bcast.l2.hello-interval-dr 1=1 2=2
+/routing/isis/interface-template bcast.l2.hello-multiplier 1=1 2=2
+/routing/isis/interface-template bcast.l2.metric 1=1 2=2
+/routing/isis/interface-template bcast.l2.priority 1=1 2=2
+/routing/isis/interface-template bcast.l2.psnp-interval 1=1 2=2
+/routing/isis/interface-template instance lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/routing/isis/instance=(number)
+/routing/isis/interface-template interfaces lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/routing/isis/interface-template levels l1=l1 l1%2Cl2=l1%2Cl2 l2=l2
+/routing/isis/interface-template passive yes=
+/routing/isis/interface-template ptp yes=
+/routing/isis/interface-template ptp.hello-3way yes=
+/routing/isis/interface-template ptp.hello-interval 5=5 6=6
+/routing/isis/interface-template ptp.hello-multiplier 5=5 6=6
+/routing/isis/interface-template ptp.l1.csnp-interval 5=5 6=6
+/routing/isis/interface-template ptp.l1.metric 5=5 6=6
+/routing/isis/interface-template ptp.l1.psnp-interval 5=5 6=6
+/routing/isis/interface-template ptp.l2.csnp-interval 5=5 6=6
+/routing/isis/interface-template ptp.l2.metric 5=5 6=6
+/routing/isis/interface-template ptp.l2.psnp-interval 5=5 6=6
 /routing/ospf/static-neighbor address 192.0.2.1%25bridge=192.0.2.1%25bridge 192.0.2.2%25bridge=192.0.2.2%25bridge
 /routing/ospf/static-neighbor area lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/routing/ospf/area=(number)
 /routing/ospf/static-neighbor instance-id 1=1 2=2
 /routing/ospf/static-neighbor poll-interval 0=0s 10s=10s 20s=20s
+/routing/pimsm/bsr/candidate address 192.0.2.1%25lifecycle-a=192.0.2.1%25lifecycle-a 192.0.2.2%25lifecycle-a=192.0.2.2%25lifecycle-a
+/routing/pimsm/bsr/candidate hash-mask-length 28=28 29=29
+/routing/pimsm/bsr/candidate instance lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/routing/pimsm/instance=(number)
+/routing/pimsm/bsr/candidate priority 1=1 2=2
+/routing/pimsm/bsr/candidate scope4 239.192.0.0/16=239.192.0.0/16 239.193.0.0/16=239.193.0.0/16
+/routing/pimsm/bsr/candidate scope6 5=5 8=8
+/routing/pimsm/bsr/rp-candidate address 192.0.2.1%25lifecycle-a=192.0.2.1%25lifecycle-a 192.0.2.2%25lifecycle-a=192.0.2.2%25lifecycle-a
+/routing/pimsm/bsr/rp-candidate group 239.192.0.0/16=239.192.0.0/16 239.193.0.0/16=239.193.0.0/16
+/routing/pimsm/bsr/rp-candidate holdtime 150=150 151=151
+/routing/pimsm/bsr/rp-candidate instance lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/routing/pimsm/instance=(number)
+/routing/pimsm/bsr/rp-candidate priority 1=1 2=2
+/routing/pimsm/igmp-interface-template instance lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/routing/pimsm/instance=(number)
+/routing/pimsm/igmp-interface-template interfaces lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b no=none removed@/interface/bridge=(number)
+/routing/pimsm/igmp-interface-template last-member-query-interval 10s=10s 20s=20s
+/routing/pimsm/igmp-interface-template query-interval 10s=10s 20s=20s
+/routing/pimsm/igmp-interface-template query-response-interval 10s=10s 20s=20s
+/routing/pimsm/igmp-interface-template robustness 1=1 2=2
+/routing/pimsm/instance afi ip=ip ipv6=ipv6
+/routing/pimsm/instance bsm-forward-back no=false yes=true
+/routing/pimsm/instance crp-advertise-contained no=false yes=true
+/routing/pimsm/instance rp-hash-mask-length 28=28 29=29
+/routing/pimsm/instance rp-static-override no=false yes=true
+/routing/pimsm/instance ssm-range 232.0.0.0/8=232.0.0.0/8 239.232.0.0/16=239.232.0.0/16
+/routing/pimsm/instance switch-to-spt no=false yes=true
+/routing/pimsm/instance switch-to-spt-bytes 1=1 2=2
+/routing/pimsm/instance switch-to-spt-interval 0=0s 10s=10s 20s=20s
+/routing/pimsm/instance vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
+/routing/pimsm/interface-template hello-delay 0=0s 10s=10s 20s=20s
+/routing/pimsm/interface-template hello-period 0=0s 10s=10s 20s=20s
+/routing/pimsm/interface-template instance lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/routing/pimsm/instance=(number)
+/routing/pimsm/interface-template interfaces lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b no=none removed@/interface/bridge=(number)
+/routing/pimsm/interface-template join-prune-period 0=0s 10s=10s 20s=20s
+/routing/pimsm/interface-template join-tracking-support no=false yes=true
+/routing/pimsm/interface-template override-interval 0=0ms 0s=0ms 10s=10s 20s=20s
+/routing/pimsm/interface-template priority 1=1 2=2
+/routing/pimsm/interface-template propagation-delay 0=0ms 0s=0ms 10s=10s 20s=20s
+/routing/pimsm/interface-template source-addresses 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/routing/pimsm/static-rp address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/routing/pimsm/static-rp group 239.192.0.0/16=239.192.0.0/16 239.193.0.0/16=239.193.0.0/16
+/routing/pimsm/static-rp instance lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/routing/pimsm/instance=(number)
 /routing/rip/instance afi ip=ip ipv6=ipv6
 /routing/rip/instance in-filter-chain t012a=t012a t012b=t012b
 /routing/rip/instance originate-default always=always if-installed=if-installed

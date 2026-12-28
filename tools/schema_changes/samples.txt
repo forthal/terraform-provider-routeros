@@ -429,3 +429,46 @@
 /routing/igmp-proxy/mfc upstream-interface lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/routing/igmp-proxy/mfc/, not tried
 /routing/igmp-proxy/mfc downstream-interfaces lifecycle-b lifecycle-a # https://manual.mikrotik.com/docs/cli-reference/routing/igmp-proxy/mfc/, not tried
 /routing/gmp exclude yes # https://manual.mikrotik.com/docs/cli-reference/routing/gmp/, not tried
+/routing/isis/instance areas 49.0001 49.0002 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance areas-max 3 4 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance system-id 0000.0000.0001 0000.0000.0002 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance vrf lifecycle-vrf-a lifecycle-vrf-b # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance metric-type wide both # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance l1.originate-default always if-installed # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance l2.originate-default always if-installed # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance l1.lsp-max-size 1400 1450 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance l2.lsp-max-size 1400 1450 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance l1.lsp-max-age 1000 1100 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance l2.lsp-max-age 1000 1100 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance l1.lsp-refresh-interval 500 600 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance l2.lsp-refresh-interval 500 600 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance l1.lsp-update-interval 6 7 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/instance l2.lsp-update-interval 6 7 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/, not tried
+/routing/isis/interface-template instance lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template interfaces lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/pimsm/instance vrf lifecycle-vrf-a lifecycle-vrf-b # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/instance/, not tried
+/routing/pimsm/instance ssm-range 232.0.0.0/8 239.232.0.0/16 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/instance/, not tried
+/routing/pimsm/instance rp-hash-mask-length 28 29 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/instance/, not tried
+/routing/pimsm/*interface-template instance lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/interface-template/, not tried
+/routing/pimsm/*interface-template interfaces lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/interface-template/, not tried
+/routing/pimsm/interface-template source-addresses 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/interface-template/, not tried
+/routing/pimsm/static-rp instance lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/static-rp/, not tried
+/routing/pimsm/static-rp address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/static-rp/, not tried
+/routing/pimsm/static-rp group 239.192.0.0/16 239.193.0.0/16 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/static-rp/, not tried
+/routing/pimsm/bsr/* instance lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/bsr/candidate/, not tried
+/routing/pimsm/bsr/* address 192.0.2.1%25lifecycle-a 192.0.2.2%25lifecycle-a # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/bsr/candidate/, not tried
+/routing/pimsm/bsr/candidate scope4 239.192.0.0/16 239.193.0.0/16 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/bsr/candidate/, not tried
+/routing/pimsm/bsr/candidate scope6 5 8 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/bsr/candidate/, not tried
+/routing/pimsm/bsr/candidate hash-mask-length 28 29 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/bsr/candidate/, not tried
+/routing/pimsm/bsr/rp-candidate group 239.192.0.0/16 239.193.0.0/16 # https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/bsr/rp-candidate/, not tried
+/routing/isis/interface-template ptp.hello-interval 5 6 with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template ptp.hello-multiplier 5 6 with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template ptp.l1.csnp-interval 5 6 with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template ptp.l1.metric 5 6 with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template ptp.l1.psnp-interval 5 6 with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template ptp.l2.csnp-interval 5 6 with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template ptp.l2.metric 5 6 with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template ptp.l2.psnp-interval 5 6 with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template ptp yes # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template passive yes # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+/routing/isis/interface-template ptp.hello-3way yes with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried

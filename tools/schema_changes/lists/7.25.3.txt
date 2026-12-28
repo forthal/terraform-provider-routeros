@@ -1570,6 +1570,17 @@
 /routing/igmp-proxy/mfc group single values=239.192.0.3,239.192.0.4
 /routing/igmp-proxy/mfc source single values=192.0.2.3,192.0.2.4
 /routing/igmp-proxy/mfc upstream-interface single values=lifecycle-a,lifecycle-b
+/routing/isis/instance afi list order=sorted dup=dropped values=ip,ipv6
+/routing/isis/instance areas list order=kept dup=kept values=49.0001,49.0002
+/routing/isis/instance l1.redistribute list order=sorted dup=dropped values=bgp,bgp-mpls-vpn
+/routing/isis/instance l2.redistribute list order=sorted dup=dropped values=bgp,bgp-mpls-vpn
+/routing/isis/instance vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
+/routing/isis/interface-template instance single values=lifecycle-1,lifecycle-2
+/routing/isis/interface-template interfaces list order=kept dup=kept values=lifecycle-a,lifecycle-b
+/routing/isis/interface-template levels list order=sorted dup=dropped values=l1,l2
+/routing/isis/interface-template passive unknown # yes written, "" read back
+/routing/isis/interface-template ptp unknown # yes written, "" read back
+/routing/isis/interface-template ptp.hello-3way unknown # yes written, "" read back
 /routing/ospf/area area-id single values=192.0.2.1,192.0.2.2
 /routing/ospf/area instance unknown # no sample value
 /routing/ospf/area no-summaries unknown # no sample value
@@ -1601,6 +1612,22 @@
 /routing/ospf/interface-template type single values=broadcast,nbma
 /routing/ospf/static-neighbor address single values=192.0.2.1%25bridge,192.0.2.2%25bridge
 /routing/ospf/static-neighbor area single values=lifecycle-1,lifecycle-2
+/routing/pimsm/bsr/candidate address single values=192.0.2.1%25lifecycle-a,192.0.2.2%25lifecycle-a
+/routing/pimsm/bsr/candidate instance single values=lifecycle-1,lifecycle-2
+/routing/pimsm/bsr/candidate scope4 single values=239.192.0.0/16,239.193.0.0/16
+/routing/pimsm/bsr/rp-candidate address single values=192.0.2.1%25lifecycle-a,192.0.2.2%25lifecycle-a
+/routing/pimsm/bsr/rp-candidate group single values=239.192.0.0/16,239.193.0.0/16
+/routing/pimsm/bsr/rp-candidate instance single values=lifecycle-1,lifecycle-2
+/routing/pimsm/igmp-interface-template instance single values=lifecycle-1,lifecycle-2
+/routing/pimsm/igmp-interface-template interfaces list order=kept dup=kept values=lifecycle-a,lifecycle-b
+/routing/pimsm/instance ssm-range single values=232.0.0.0/8,239.232.0.0/16
+/routing/pimsm/instance vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
+/routing/pimsm/interface-template instance single values=lifecycle-1,lifecycle-2
+/routing/pimsm/interface-template interfaces list order=kept dup=kept values=lifecycle-a,lifecycle-b
+/routing/pimsm/interface-template source-addresses list order=kept dup=kept values=192.0.2.1,192.0.2.2
+/routing/pimsm/static-rp address single values=192.0.2.1,192.0.2.2
+/routing/pimsm/static-rp group single values=239.192.0.0/16,239.193.0.0/16
+/routing/pimsm/static-rp instance single values=lifecycle-1,lifecycle-2
 /routing/rip/instance redistribute list order=sorted dup=dropped values=bgp,bgp-mpls-vpn
 /routing/rip/instance routing-table single values=lifecycle-1,lifecycle-2
 /routing/rip/instance vrf single values=lifecycle-vrf-a,lifecycle-vrf-b

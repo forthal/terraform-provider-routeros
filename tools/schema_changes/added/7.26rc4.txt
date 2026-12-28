@@ -6,6 +6,16 @@
 /routing/gmp * required= compared
 /routing/igmp-proxy/mfc * required=group,source,upstream-interface
 /routing/igmp-proxy/mfc downstream-interfaces default= json=array
+/routing/isis/instance * required= compared
+/routing/isis/instance name picked=isis-instance-1 json=string
+/routing/isis/interface-template * required= filled=instance,interfaces,levels compared
+/routing/pimsm/bsr/candidate * required= compared
+/routing/pimsm/bsr/rp-candidate * required= compared
+/routing/pimsm/igmp-interface-template * required=instance compared
+/routing/pimsm/instance * required= compared
+/routing/pimsm/instance name picked=pimsm-instance-1 json=string
+/routing/pimsm/interface-template * required=instance compared
+/routing/pimsm/static-rp * required=instance compared
 /routing/rip/instance * required= compared
 /routing/rip/instance name picked=rip-instance-1 json=string
 /routing/rip/interface-template * required=instance compared

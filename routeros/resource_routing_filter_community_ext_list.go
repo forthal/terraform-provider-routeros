@@ -16,14 +16,14 @@ func ResourceRoutingFilterCommunityExtList() *schema.Resource {
 		KeyComment: PropCommentRw,
 		// ExactlyOneOf (own): RouterOS refuses an entry with neither (failure: invalid matcher), and of both it keeps only regexp, without a word.
 		// MinItems (own): An entry without a community matches nothing.
-		// Elem (own): RouterOS shows a number with a 0 in front as another one, and the dumps do not have the form.
+		// Elem (own): RouterOS takes r for rt, and shows a number with a 0 in front as another one. The dumps do not have the form.
 		"communities": {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "The communities, each with its type in front: `rt:` for a route target or `soo:` for a site of " +
 				"origin, and then `as:number` or `address:number`. Other types are one number of 64 bits, which " +
 				"RouterOS shows as a decimal one: `9225060886715039744` for 0x8006000000000000.",
-			Elem:         ListElemFunc(validateCommunity),
+			Elem:         ListElemFunc(validateExtCommunity),
 			ExactlyOneOf: []string{"communities", "regexp"},
 			MinItems:     1,
 		},

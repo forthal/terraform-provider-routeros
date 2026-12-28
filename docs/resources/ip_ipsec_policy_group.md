@@ -18,6 +18,7 @@ resource "routeros_ip_ipsec_policy_group" "test" {
 ### Optional
 
 - `comment` (String) RouterOS takes a comment here and does not show it: Terraform cannot see a change of it on the router, and an import does not have it.
+- `interface` (String) The interface (`routeros_interface_xfrm`) that the policies of the group belong to: they encrypt what the router routes into it, and nothing else. Without it they look at all traffic. When that interface is removed or replaced, RouterOS shows a number here, such as `*9`, and the next apply writes the name again. RouterOS 7.25+.
 
 ### Read-Only
 

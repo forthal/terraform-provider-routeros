@@ -1,5 +1,5 @@
 # routeros_routing_filter_num_list (Resource)
-An entry of a list of numbers for the rules of the routing filters: AS numbers in a regular expression for the AS path, as `[[:name:]]`, or a metric or another number, with `in`.
+An entry of a list of numbers for the rules of the routing filters: AS numbers in a regular expression for the AS path, as `[[:name:]]`, or a metric or another number, with `in`. A chain refuses every route that none of its rules accepts, so the rule of the example accepts the others.
 
 ## Example Usage
 ```terraform
@@ -10,7 +10,7 @@ resource "routeros_routing_filter_num_list" "private_as" {
 
 resource "routeros_routing_filter_rule" "private_as" {
   chain = "bgp-in"
-  rule  = "if (bgp-as-path [[:${routeros_routing_filter_num_list.private_as.list}:]]) { reject }"
+  rule  = "if (bgp-as-path [[:${routeros_routing_filter_num_list.private_as.list}:]]) { reject } else { accept }"
 }
 ```
 

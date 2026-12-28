@@ -394,6 +394,10 @@ func TestFirstApplyWarning(t *testing.T) {
 			"These protect the router or its clients: secret (maybe). Without the values they have now, the router can let through, accept or block other things, or leave data without protection. " +
 				"Write them into the configuration before the apply, unless you want that.\n\n" + cleared + "\n\nWhether the provider can clear certificate, secret " +
 				"depends on a value that is known only in the apply. If it cannot, the router keeps it."},
+		{firstApply{path: "/ip/kid-control", cleared: []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun", "tur_mon"}}, // RouterOS then has 7h-21h.
+			"Not in the configuration. These protect the router or its clients, and are cleared: fri, mon, sat, sun, thu, tue, wed. Also cleared on the router: tur_mon",
+			"These protect the router or its clients: fri, mon, sat, sun, thu, tue, wed. Without the values they have now, the router can let through, accept or block other things, or leave data without protection. " +
+				"Write them into the configuration before the apply, unless you want that.\n\n" + cleared},
 		{firstApply{path: "/interface/bonding", defaults: []string{"mtu", "arp"}}, "Not in the configuration, and set to a default of the provider: arp, mtu", reset("arp, mtu")},
 		{firstApply{path: "/snmp/community", defaults: []string{"security", "read_access"}},
 			"Not in the configuration. These protect the router or its clients, and are set to a default of the provider: read_access, security",

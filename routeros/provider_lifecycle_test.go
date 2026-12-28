@@ -971,8 +971,8 @@ func (e expected) matches(item MikrotikItem, field string) bool {
 
 // expect adds what the router reports for the value v of an attribute.
 func (r *lifecycleRun) expect(want map[string]expected, name string, v any, because string) {
-	if r.notReported[name] && !r.offline {
-		return // The fake router reports it, and shows that the provider sends it.
+	if r.notReported[name] && (!r.offline || onlyInProvider(r.schema, name)) {
+		return // The fake router reports what the provider sends, and shows that it does.
 	}
 	field := r.field(name)
 	switch v := v.(type) {

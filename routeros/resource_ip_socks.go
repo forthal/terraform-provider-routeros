@@ -74,7 +74,7 @@ func ResourceIpSocks() *schema.Resource {
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
 		// DeleteContext (own): The access rules and the users go with a destroy. A server that stays on would then let everybody through.
-		DeleteContext: deleteSocks(resSchema),
+		DeleteContext: turnOffAndDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: schema.ImportStatePassthroughContext,

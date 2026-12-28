@@ -1,0 +1,35 @@
+resource: routeros_ip_hotspot_service_port
+menu: /ip/hotspot/service-port
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/service-port/
+existing: true
+secrets: {}
+removal:
+  old: [ports]
+adopted:
+  by: name
+  why: The router makes the items.
+careful:
+  name:
+    only: [ftp]
+    why: The helper for FTP of the hotspot. It does nothing on a router without a hotspot, such as those of the tests.
+example: |
+  resource "routeros_ip_hotspot_service_port" "test" {
+    name     = "ftp"
+    disabled = true
+  }
+test:
+  values:
+    disabled: [true, false] # As it is on a router that nobody has changed.
+    name: [ftp, ftp]
+  not_imported:
+    name: "The read leaves the name out, so it is not in the state after an import, and the next apply writes it there."
+attributes:
+  name:
+    description: Service name.
+  ports:
+    description: "The ports of the service."
+    order: nothing
+    habits: [no_description, read_only]
+    own:
+      - {kind: old, set: Type, to: schema.TypeString, why: "A list with commas, as the provider has always shown it."}
+      - {kind: old, set: Elem, why: "The same."}

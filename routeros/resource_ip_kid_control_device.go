@@ -16,7 +16,8 @@ func ResourceIpKidControlDevice() *schema.Resource {
 		KeyDisabled:   PropDisabledRw,
 		KeyDynamic:    PropDynamicRo,
 		"mac_address": PropMacAddressRw("MAC address of the device.", true),
-		KeyName:       PropName("Name of the device. RouterOS takes the MAC address without it."),
+		KeyName: PropName("Name of the device. It is required here, as RouterOS otherwise makes one up from the MAC " +
+			"address, which is hard to find again in the list of devices."),
 		"user": {
 			Type:        schema.TypeString,
 			Required:    true,

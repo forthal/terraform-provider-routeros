@@ -39,7 +39,7 @@ resource "routeros_interface_bridge_mdb" "tv" {
 
 - `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
 - `id` (String) The ID of this resource.
-- `on_interface` (String) The ports that have joined the group.
+- `on_interface` (Set of String) The ports that get the traffic of the group now.
 
 ## Import
 Import is supported using the following syntax:

@@ -32,7 +32,9 @@ func ResourceRoutingFilterNumList() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "An entry of a list of numbers for the rules of the routing filters: AS numbers in a regular " +
-			"expression for the AS path, as `[[:name:]]`, or a metric or another number, with `in`.",
+			"expression for the AS path, as `[[:name:]]`, or a metric or another number, with `in`. A chain " +
+			"refuses every route that none of its rules accepts, so the rule of the example accepts the " +
+			"others.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

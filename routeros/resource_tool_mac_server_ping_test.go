@@ -1,0 +1,48 @@
+package routeros
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+)
+
+const testToolsMacServerPing = "routeros_tool_mac_server_ping.test"
+
+func TestAccToolsMacServerPingTest_basic(t *testing.T) {
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config: testAccToolsMacServerPingConfig(true),
+						Check: resource.ComposeTestCheckFunc(
+							testResourcePrimaryInstanceId(testToolsMacServerPing),
+							resource.TestCheckResourceAttr(testToolsMacServerPing, "enabled", "true"),
+						),
+					},
+					{
+						Config: testAccToolsMacServerPingConfig(false),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testToolsMacServerPing, "enabled", "false"),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+func testAccToolsMacServerPingConfig(enabled bool) string {
+	return fmt.Sprintf(`%v
+
+resource "routeros_tool_mac_server_ping" "test" {
+	enabled = %v
+}
+`, providerConfig, enabled)
+}

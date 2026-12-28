@@ -49,7 +49,8 @@ func testPinRouter(t *testing.T, l lifecycle, transport string) (*fakeRouter, Mi
 }
 
 func testPinSentOnce(t *testing.T, l lifecycle, head, attribute, other, transport string) {
-	const one, two, three = "1355", "2466", "3577" // no part of anything else in the output
+	// Longer than a port, which is random: they are no part of anything else in the output.
+	const one, two, three = "13551355", "24662466", "35773577"
 	field := SnakeToKebab(attribute)
 	f, item := testPinRouter(t, l, transport)
 	var pins []string

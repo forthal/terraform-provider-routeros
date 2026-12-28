@@ -68,7 +68,7 @@ attributes:
       RouterOS does not say what the rule does with them.
     own:
       - *one
-      - &group {kind: own, set: ValidateFunc, to: validateSelectGroup, why: "RouterOS takes one without a name, and the dumps have only the first part."}
+      - {kind: own, set: ValidateFunc, to: validateSelectGroup(selectNumbers), why: "RouterOS takes one without a name, and the dumps have only the first part."}
   do_group_prfx:
     words: open
     description: >-
@@ -76,7 +76,7 @@ attributes:
       `bgp-input-remote-addr`, `bgp-output-local-addr` or `bgp-output-remote-addr`.
     own:
       - *one
-      - *group
+      - {kind: own, set: ValidateFunc, to: validateSelectGroup(selectAddresses), why: The same.}
   do_select_num:
     words: open
     description: >-
@@ -85,13 +85,13 @@ attributes:
       RouterOS has only these words, and no more about them.
     own:
       - *one
-      - &select {kind: own, set: ValidateFunc, to: validateSelectCompare, why: The dumps have only the first part.}
+      - {kind: own, set: ValidateFunc, to: validateSelectCompare(selectNumbers), why: The dumps have only the first part.}
   do_select_prfx:
     words: open
     description: The same with an address of the route, as in `do_group_prfx`.
     own:
       - *one
-      - *select
+      - {kind: own, set: ValidateFunc, to: validateSelectCompare(selectAddresses), why: The same.}
 test:
   values:
     do_take: [2, 1]

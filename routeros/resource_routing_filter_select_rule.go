@@ -34,10 +34,10 @@ func ResourceRoutingFilterSelectRule() *schema.Resource {
 				"`rip-ext-metric` or `rip-ext-tag`. The manual of RouterOS does not say what the rule does with " +
 				"them.",
 			ExactlyOneOf: selectActions,
-			ValidateFunc: validateSelectGroup,
+			ValidateFunc: validateSelectGroup(selectNumbers),
 		},
 		// ExactlyOneOf (own): RouterOS refuses a rule with none (failure: unknown do action type), and of two it keeps one, without a word.
-		// ValidateFunc (own): RouterOS takes one without a name, and the dumps have only the first part.
+		// ValidateFunc (own): The same.
 		"do_group_prfx": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -45,7 +45,7 @@ func ResourceRoutingFilterSelectRule() *schema.Resource {
 				"`bgp-input-local-addr`, `bgp-input-remote-addr`, `bgp-output-local-addr` or " +
 				"`bgp-output-remote-addr`.",
 			ExactlyOneOf: selectActions,
-			ValidateFunc: validateSelectGroup,
+			ValidateFunc: validateSelectGroup(selectAddresses),
 		},
 		// ExactlyOneOf (own): RouterOS refuses a rule with none (failure: unknown do action type), and of two it keeps one, without a word.
 		// ValidateFunc (own): RouterOS takes an empty one.
@@ -66,16 +66,16 @@ func ResourceRoutingFilterSelectRule() *schema.Resource {
 				"as `bgp-med>smallest-none-best`. The manual of RouterOS has only these words, and no more " +
 				"about them.",
 			ExactlyOneOf: selectActions,
-			ValidateFunc: validateSelectCompare,
+			ValidateFunc: validateSelectCompare(selectNumbers),
 		},
 		// ExactlyOneOf (own): RouterOS refuses a rule with none (failure: unknown do action type), and of two it keeps one, without a word.
-		// ValidateFunc (own): The dumps have only the first part.
+		// ValidateFunc (own): The same.
 		"do_select_prfx": {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "The same with an address of the route, as in `do_group_prfx`.",
 			ExactlyOneOf: selectActions,
-			ValidateFunc: validateSelectCompare,
+			ValidateFunc: validateSelectCompare(selectAddresses),
 		},
 		// ExactlyOneOf (own): RouterOS refuses a rule with none (failure: unknown do action type), and of two it keeps one, without a word.
 		// ValidateFunc (own): RouterOS takes 0 and less, and its manual has no meaning for them.

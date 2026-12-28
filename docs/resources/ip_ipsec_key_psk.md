@@ -1,5 +1,5 @@
 # routeros_ip_ipsec_key_psk (Resource)
-A long shared key for an IPsec peer. RouterOS cannot change such an item: every change removes it and adds a new one.
+A long shared key for an IPsec peer. The router at the other end needs one with the same `key_id` and the same `key`. RouterOS cannot change such an item: every change removes it and adds a new one.
 
 ## Example Usage
 ```terraform

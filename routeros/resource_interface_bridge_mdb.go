@@ -22,11 +22,15 @@ func ResourceInterfaceBridgeMdb() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
+		// ValidateFunc (own): RouterOS refuses an IP address that is not multicast (failure: address is not multicast). It takes such a MAC address, and the entry then has no port.
+		// DiffSuppressFunc (own): RouterOS writes a MAC address in capitals with colons, and an IPv6 address in its short form.
 		"group": {
 			Type:     schema.TypeString,
 			Required: true,
 			Description: "The multicast group, an IPv4, IPv6 or MAC address. RouterOS refuses the groups of the local " +
 				"link (`224.0.0.0/24` and `ff02::1`), whose traffic always goes to every port.",
+			ValidateFunc:     validateMulticastGroup,
+			DiffSuppressFunc: multicastGroupEqual,
 		},
 		"interface": {
 			Type:        schema.TypeSet,
@@ -35,9 +39,10 @@ func ResourceInterfaceBridgeMdb() *schema.Resource {
 			Elem:        ListElem(),
 		},
 		"on_interface": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Computed:    true,
-			Description: "The ports that have joined the group.",
+			Elem:        ListElem(),
+			Description: "The ports that get the traffic of the group now.",
 		},
 		"vid": {
 			Type:     schema.TypeInt,

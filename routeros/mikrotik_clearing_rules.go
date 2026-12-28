@@ -25,14 +25,7 @@ import (
 // value that means none or is the default. The default of the settings that are
 // not in clearedMenus is from an export, which leaves out the defaults.
 var clearingWays = withGenerated(map[string]map[string][]string{
-	"/caps-man/manager":           {"empty": {"package-path"}, "no": {"require-peer-certificate"}},
-	"/caps-man/manager/interface": {"no": {"forbid"}},
-	"/caps-man/provisioning": {
-		"empty": {
-			"common-name-regexp", "hw-supported-modes", "identity-regexp", "ip-address-ranges", "name-prefix",
-			"slave-configurations",
-		},
-	},
+	"/caps-man/manager":  {"empty": {"package-path"}, "no": {"require-peer-certificate"}},
 	"/container/config":  {"unset": {"registry-url"}, "empty": {"layer-dir", "password", "tmpdir", "username"}},
 	"/interface/bonding": {"empty": {"arp-ip-targets"}, "0": {"lacp-user-key", "min-links", "mlag-id"}},
 	"/interface/bridge": {
@@ -46,8 +39,7 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		// RouterOS keeps it, and follows it when the action changes (TestAccBridgeFilterMarkPacket).
 		"yes": {"passthrough"},
 	},
-	"/interface/bridge/vlan":  {"empty": {"tagged", "untagged"}},
-	"/interface/dot1x/client": {"empty": {"anon-identity", "password"}},
+	"/interface/bridge/vlan": {"empty": {"tagged", "untagged"}},
 	"/interface/ethernet/switch/rule": {
 		"unset": {
 			"dscp", "dst-address", "dst-address6", "dst-mac-address", "flow-label", "mac-protocol", "new-dst-ports",
@@ -62,7 +54,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		"0.0.0.0": {"src-address"},
 		"1":       {"default-route-distance"},
 	},
-	"/interface/list":                {"empty": {"exclude", "include"}},
 	"/interface/lte/apn":             {"none": {"ipv6-interface"}},
 	"/interface/ovpn-client":         {"empty": {"password"}},
 	"/interface/pppoe-server/server": {"empty": {"pppoe-over-vlan-range", "service-name"}},
@@ -122,7 +113,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	},
 	"/ip/dns":                          {"empty": {"servers", "use-doh-server"}, "no": {"allow-remote-requests", "verify-doh-cert"}},
 	"/ip/dns/adlist":                   {"empty": {"url"}},
-	"/ip/dns/forwarders":               {"empty": {"doh-servers"}, "yes": {"verify-doh-cert"}},
 	"/ip/dns/static":                   {"empty": {"address-list", "text"}, "no": {"match-subdomain"}},
 	"/ip/firewall/connection/tracking": {"no": {"liberal-tcp-tracking"}},
 	"/ip/firewall/filter":              {"empty": {"address-list", "jump-target", "log-prefix"}},
@@ -185,7 +175,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	"/ipv6/pool":            {"empty": {"from-pool"}},
 	"/ipv6/settings":        {"no": {"disable-ipv6"}},
 	"/ppp/profile":          {"empty": {"address-list", "dhcpv6-pd-pool", "on-down", "on-up", "remote-ipv6-prefix-pool"}},
-	"/ppp/secret":           {"empty": {"caller-id", "ipv6-routes", "password", "routes"}},
 	"/queue/simple": {
 		"empty":         {"packet-marks"},
 		"0":             {"total-burst-limit", "total-burst-threshold", "total-limit-at", "total-max-limit"},
@@ -206,14 +195,12 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		"::":    {"src-address"},
 	},
 	"/snmp/community": {"empty": {"authentication-password", "encryption-password", "name"}, "no": {"write-access"}},
-	"/system/logging": {"empty": {"regex", "topics"}},
 	"/system/logging/action": {
 		"empty": {"email-cc", "email-to"},
 		"no":    {"disk-stop-on-full", "email-start-tls", "memory-stop-on-full"},
 		"yes":   {"remember"},
 	},
 	"/system/ntp/server":     {"empty": {"broadcast-addresses"}},
-	"/system/script":         {"no": {"dont-require-permissions"}},
 	"/tool/bandwidth-server": {"empty": {"allowed-addresses4", "allowed-addresses6"}},
 	"/tool/e-mail":           {"empty": {"password", "user"}},
 	"/tool/sniffer": {
@@ -225,11 +212,8 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		},
 		"no": {"only-headers", "streaming-enabled"},
 	},
-	"/user":     {"empty": {"address"}},
-	"/user/aaa": {"empty": {"exclude-groups"}},
-	"/user-manager/advanced": {
-		"empty": {"paypal-password", "paypal-signature", "paypal-user", "web-private-password", "web-private-username"},
-	},
+	"/user":                    {"empty": {"address"}},
+	"/user/aaa":                {"empty": {"exclude-groups"}},
 	"/user-manager/router":     {"empty": {"shared-secret"}},
 	"/user-manager/user":       {"empty": {"attributes", "caller-id", "otp-secret", "password"}},
 	"/user-manager/user/group": {"empty": {"attributes", "inner-auths", "outer-auths"}},
@@ -282,7 +266,6 @@ var assumedWays = withGenerated(map[string]map[string][]string{
 	"/ip/dns/adlist":               {"empty": {"file"}},
 	"/ip/firewall/filter":          {"no": {"hw-offload"}},
 	"/ip/hotspot/profile":          {"empty": {"rate-limit"}},
-	"/ipv6/route":                  {"no": {"suppress-hw-offload"}},
 	"/system/routerboard/settings": {"no": {"disable-pci"}},
 }, generatedAssumedWays)
 

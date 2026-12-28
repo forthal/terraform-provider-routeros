@@ -83,50 +83,6 @@ func ResourceCapsManManager() *schema.Resource {
 	}
 }
 
-/* /caps-man/manager/interface
-{
-  ".id": "*1",
-  "default": "true",
-  "disabled": "false",
-  "dynamic": "false",
-  "forbid": "false",
-  "interface": "all"
-}
-*/
-
-// https://wiki.mikrotik.com/wiki/Manual:Simple_CAPsMAN_setup
-func ResourceCapsManManagerInterface() *schema.Resource {
-
-	resSchema := map[string]*schema.Schema{
-		MetaResourcePath: PropResourcePath("/caps-man/manager/interface"),
-		MetaId:           PropId(Id),
-
-		KeyComment:  PropCommentRw,
-		KeyDefault:  PropDefaultRo,
-		KeyDisabled: PropDisabledRw,
-		KeyDynamic:  PropDynamicRo,
-		"forbid": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Disable interface listening.",
-		},
-		KeyInterface: PropInterfaceRw,
-	}
-
-	return &schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
-		DeleteContext: DefaultDelete(resSchema),
-
-		Importer: &schema.ResourceImporter{
-			StateContext: schema.ImportStatePassthroughContext,
-		},
-
-		Schema: resSchema,
-	}
-}
-
 /* /caps-man/aaa
 {
   "called-format": "mac:ssid",

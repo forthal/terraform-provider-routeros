@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -465,18 +466,19 @@ func (c *socksTestClient) SendRequest(method crudMethod, url *URL, _ MikrotikIte
 
 // The destroy sends enabled=no, and nothing else: the other settings stay. A server that
 // may still be on does not leave the state.
-func TestDeleteSocks(t *testing.T) {
-	r := ResourceIpSocks()
-	for transport, path := range map[TransportType]string{TransportAPI: "/ip/socks", TransportREST: "/ip/socks/set"} {
-		for _, fail := range []error{nil, errors.New("no answer")} {
-			c := &staticTestClient{transport: transport, fail: fail}
-			d := r.Data(&sdkterraform.InstanceState{ID: "ip.socks", Attributes: map[string]string{"enabled": "true"}})
-			diags := r.DeleteContext(t.Context(), d, c)
-			if want := []staticTestWrite{{crudPost, path, MikrotikItem{"enabled": "no"}}}; !reflect.DeepEqual(c.writes, want) {
-				t.Errorf("%s: sent %v, want %v", path, c.writes, want)
-			}
-			if diags.HasError() != (fail != nil) || (d.Id() == "") != (fail == nil) {
-				t.Errorf("%s, error %v: got %v, ID %q", path, fail, diags, d.Id())
+func TestTurnOffAndDelete(t *testing.T) {
+	for menu, r := range map[string]*schema.Resource{"/ip/socks": ResourceIpSocks(), "/ip/proxy": ResourceIpProxy()} {
+		for transport, path := range map[TransportType]string{TransportAPI: menu, TransportREST: menu + "/set"} {
+			for _, fail := range []error{nil, errors.New("no answer")} {
+				c := &staticTestClient{transport: transport, fail: fail}
+				d := r.Data(&sdkterraform.InstanceState{ID: strings.ReplaceAll(menu[1:], "/", "."), Attributes: map[string]string{"enabled": "true"}})
+				diags := r.DeleteContext(t.Context(), d, c)
+				if want := []staticTestWrite{{crudPost, path, MikrotikItem{"enabled": "no"}}}; !reflect.DeepEqual(c.writes, want) {
+					t.Errorf("%s: sent %v, want %v", path, c.writes, want)
+				}
+				if diags.HasError() != (fail != nil) || (d.Id() == "") != (fail == nil) {
+					t.Errorf("%s, error %v: got %v, ID %q", path, fail, diags, d.Id())
+				}
 			}
 		}
 	}

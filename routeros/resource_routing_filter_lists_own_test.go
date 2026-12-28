@@ -21,6 +21,18 @@ func TestValidateCommunity(t *testing.T) {
 	}
 }
 
+func TestValidateExtCommunity(t *testing.T) {
+	for v, ok := range map[string]bool{
+		"rt:65001:1": true, "soo:192.0.2.1:2": true, "9225060886715039744": true,
+		"r:65001:1": false, "s:65001:1": false, "ro:65001:1": false, "65001:1": false, ":65001:1": false,
+		"RT:65001:1": false, "rt:065001:1": false, "0x8006000000000000": false, "": false,
+	} {
+		if _, errs := validateExtCommunity(v, "communities"); (len(errs) == 0) != ok {
+			t.Errorf("%q: %v", v, errs)
+		}
+	}
+}
+
 func TestValidateNumList(t *testing.T) {
 	for v, ok := range map[string]bool{
 		"0": true, "20": true, "1-10": true, "0-4294967295": true,
@@ -33,10 +45,10 @@ func TestValidateNumList(t *testing.T) {
 	}
 }
 
-// testOneOf has one item, with lifecycle for key, and changes from each attribute to the next one: RouterOS wants one of
-// them, so the update has to clear the old one together with the new one. lines are the attributes with their values, and
-// items what RouterOS shows then.
-func testOneOf(t *testing.T, name, path, key string, lines []string, items []MikrotikItem) {
+// testOneOf has one item and changes from each attribute to the next one: RouterOS wants one of them, so the update has to
+// clear the old one together with the new one. head is what stays, with lifecycle for key, and needs are the resources that
+// it refers to. lines are the attributes with their values, and items what RouterOS shows then.
+func testOneOf(t *testing.T, name, path, key, needs, head string, lines []string, items []MikrotikItem) {
 	for _, transport := range testNames {
 		t.Run(transport, func(t *testing.T) {
 			var steps []resource.TestStep
@@ -44,7 +56,7 @@ func testOneOf(t *testing.T, name, path, key string, lines []string, items []Mik
 			for i, line := range append(lines, lines[0]) {
 				want := items[i%len(items)]
 				steps = append(steps, resource.TestStep{
-					Config: providerConfig + fmt.Sprintf("resource %q \"test\" {\n  disabled = true\n  %s = \"lifecycle\"\n  %s\n}\n", name, key, line),
+					Config: providerConfig + needs + fmt.Sprintf("\nresource %q \"test\" {\n  %s = \"lifecycle\"\n  %s\n  %s\n}\n", name, key, head, line),
 					Check: func(s *terraform.State) error {
 						now := s.RootModule().Resources[name+".test"].Primary.ID
 						if id != "" && now != id {
@@ -80,7 +92,7 @@ func testOneOf(t *testing.T, name, path, key string, lines []string, items []Mik
 }
 
 func TestAccRoutingFilterCommunityListOneOf(t *testing.T) {
-	testOneOf(t, "routeros_routing_filter_community_list", "/routing/filter/community-list", "list",
+	testOneOf(t, "routeros_routing_filter_community_list", "/routing/filter/community-list", "list", "", "disabled = true",
 		[]string{`communities = ["65001:1"]`, `regexp = "^65001:"`},
 		[]MikrotikItem{{"communities": "65001:1"}, {"regexp": "^65001:"}})
 }

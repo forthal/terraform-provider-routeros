@@ -128,8 +128,8 @@ attributes:
     description: Name of the profile, such as that of the child.
   rate_limit:
     description: >-
-      The most that each device may use, in bits per second, such as `3M`, or `2M/1M` for upload and download. Without it
-      there is no limit.
+      The most that each device may use, in bits per second: `3M` for upload and for download, each, or `2M/1M` for 2M of
+      upload and 1M of download. RouterOS takes whole numbers, also with `k` or `M`. Without it there is no limit.
 test:
   values:
     mon: [[8h-20h], [8h-12h, 13h30m-20h]]
@@ -146,6 +146,6 @@ test:
     tur_sat: [[8h-20h], [8h-12h, 13h30m-20h]]
     sun: [[8h-20h], [8h-12h, 13h30m-20h]]
     tur_sun: [[8h-20h], [8h-12h, 13h30m-20h]]
-    rate_limit: [2M/1M, 4M/3M]
+    rate_limit: [10M, 2M/1M]
   spelled:
     mon: {as: ["13:30:00-20:00:00", "08:00:00-12:00:00"], why: RouterOS writes the hours in one form.}

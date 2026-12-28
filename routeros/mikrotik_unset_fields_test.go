@@ -179,6 +179,7 @@ resource "routeros_interface_wireless_access_list" "t" {
 var unsettableNotTested = map[string]string{
 	"/interface/ethernet": "no item to add; its comment is reported like that of any interface",
 	"/ip/smb":             "the settings of a menu: the reply has no ID, so nothing is cleared",
+	"/ip/ssh/known-hosts": "the menu has no set, so nobody can remove the comment of an item",
 }
 
 // parseUnsettableFields returns the value of each field, and the fields to set
@@ -936,8 +937,8 @@ func dependingFields(t *testing.T, menu unsettableMenu, s map[string]*schema.Sch
 // withoutPairs are the menus where no field has a fixed set of words, so there
 // is nothing to try with the comment.
 var withoutPairs = []string{
-	"/interface/list", "/ip/dhcp-client/option", "/ip/dhcp-server/option/sets", "/ip/firewall/layer7-protocol", "/ip/pool",
-	"/ip/ssh/known-hosts", "/ipv6/dhcp-client/option", "/ipv6/dhcp-server/option", "/ipv6/dhcp-server/option/sets", "/ipv6/pool", "/ppp/l2tp-secret", "/system/ntp/key",
+	"/interface/list", "/ip/dhcp-client/option", "/ip/dhcp-server/option/sets", "/ip/firewall/layer7-protocol", "/ip/ipsec/policy/group",
+	"/ip/pool", "/ipv6/dhcp-client/option", "/ipv6/dhcp-server/option", "/ipv6/dhcp-server/option/sets", "/ipv6/pool", "/ppp/l2tp-secret", "/system/ntp/key",
 	"/user-manager/limitation", "/user/group",
 }
 
@@ -1355,15 +1356,20 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 	}
 	image := os.Getenv("ROS_TEST_CONTAINER_FILE")
 	items, err := ReadItems(nil, path, c)
-	if err != nil {
+	skipWithout := func(path string, err error) {
 		if strings.Contains(err.Error(), "no such command") {
-			t.Skip("not on this router")
+			t.Skipf("no %s on this router", path)
 		}
-		// REST of 7.24.8 answers so for /ip/ssh/known-hosts, which that release does not have. The API says what it is.
-		if c.GetTransport() == TransportREST && strings.Contains(err.Error(), "Internal Server Error") {
+		// REST of 7.24.8 answers so for a menu that it does not have: a read of /ip/ssh/known-hosts, and an add to
+		// /interface/xfrm. The API says what it is.
+		if c.GetTransport() == TransportREST && (strings.Contains(err.Error(), "Internal Server Error") ||
+			strings.Contains(err.Error(), "missing or invalid resource identifier")) {
 			testSetTransportEnv(t, "API")
 			testSkipWithoutMenu(t, path)
 		}
+	}
+	if err != nil {
+		skipWithout(path, err)
 		t.Fatal(err)
 	}
 	// A virtual router has the WiFi menus, but no radio.
@@ -1398,6 +1404,7 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 		}
 		res, err := CreateItem(ctx, own(item), path, c)
 		if err != nil {
+			skipWithout(path, err) // An item can refer to one of a menu that is newer than its own.
 			t.Fatalf("adding %s %v: %v", path, item, err)
 		}
 		*id = res.GetID(Id)

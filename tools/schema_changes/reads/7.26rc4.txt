@@ -263,13 +263,14 @@
 /ip/firewall/connection/tracking tcp-unacked-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
 /ip/firewall/connection/tracking udp-stream-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
 /ip/firewall/connection/tracking udp-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/ipsec/policy/group interface lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/interface/xfrm=(number)
 /ip/ipsec/settings accounting no=false yes=true by@*=(kept)
 /ip/ipsec/settings ddos-cookie-threshold 1=1 2=2 by@*=(kept)
 /ip/ipsec/settings interim-update 0=0s 10s=10s 20s=20s by@*=(kept)
 /ip/ipsec/settings xauth-use-radius no=false yes=true by@*=(kept)
 /ip/kid-control fri 8h-20h=8h-20h 9h-18h=9h-18h
 /ip/kid-control mon 8h-20h=8h-20h 9h-18h=9h-18h
-/ip/kid-control rate-limit 2M/1M=2M/1M 4M/3M=4M/3M
+/ip/kid-control rate-limit 10M=10M 2M/1M=2M/1M
 /ip/kid-control sat 8h-20h=8h-20h 9h-18h=9h-18h
 /ip/kid-control sun 8h-20h=8h-20h 9h-18h=9h-18h
 /ip/kid-control thu 8h-20h=8h-20h 9h-18h=9h-18h
@@ -297,6 +298,23 @@
 /ip/neighbor/discovery-settings lldp-vlan-info no=false yes=true by@*=(kept)
 /ip/neighbor/discovery-settings mode rx-only=rx-only tx-and-rx=tx-and-rx by@*=(kept)
 /ip/neighbor/discovery-settings protocol cdp=cdp lldp=lldp by@*=(kept)
+/ip/proxy always-from-cache no=false yes=true by@*=(kept)
+/ip/proxy anonymous no=false yes=true by@*=(kept)
+/ip/proxy cache-administrator t012a=t012a t012b=t012b by@*=(kept)
+/ip/proxy cache-hit-dscp 1=1 2=2 by@*=(kept)
+/ip/proxy cache-on-disk no=false yes=true by@*=(kept)
+/ip/proxy cache-path t012a=t012a t012b=t012b by@*=(kept)
+/ip/proxy enabled by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"false"
+/ip/proxy max-cache-object-size 1=1 2=2 by@*=(kept)
+/ip/proxy max-cache-size 0=none no=none none=none unlimited=unlimited by@*=(kept)
+/ip/proxy max-client-connections 1=1 2=2 by@*=(kept)
+/ip/proxy max-fresh-time 0=0s 10s=10s 20s=20s by@*=(kept)
+/ip/proxy max-server-connections 1=1 2=2 by@*=(kept)
+/ip/proxy parent-proxy 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
+/ip/proxy parent-proxy-port 1=1 2=2 by@*=(kept)
+/ip/proxy port 1=1 2=2 by@*=(kept)
+/ip/proxy serialize-connections no=false yes=true by@*=(kept)
+/ip/proxy src-address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
 /ip/proxy/access action allow=allow deny=deny
 /ip/proxy/access action-data https://a.example.com/=https://a.example.com/ https://b.example.com/=https://b.example.com/
 /ip/proxy/access dst-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
@@ -366,7 +384,7 @@
 /ip/smb/shares valid-users t012-extra1=t012-extra1 t012-extra2=t012-extra2 removed@/ip/smb/users=(number)
 /ip/smb/users password t012a=t012a t012b=t012b
 /ip/smb/users read-only no=false yes=true
-/ip/socks auth-method no=none none=none by@*=(kept)
+/ip/socks auth-method no=none none=none password=password by@*=(kept)
 /ip/socks connection-idle-timeout 0=0s 10s=10s 20s=20s by@*=(kept)
 /ip/socks enabled by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"false"
 /ip/socks max-connections 1=1 2=2 by@*=(kept)

@@ -55,11 +55,13 @@ func ResourceIpProxyCache() *schema.Resource {
 			ValidateFunc:     validateProxyPort,
 			DiffSuppressFunc: bridgeFilterNumber(65535).Equal,
 		},
+		// ValidateFunc (own): RouterOS takes any text, so a rule with a mistake in it, or with get for GET, would never match.
 		"method": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Method of the request, such as `GET`, or several with a comma. HTTPS comes as `CONNECT`. With " +
-				"`!` in front, all others.",
+			Description: "Method of the request, or several with a comma: `CONNECT`, which HTTPS comes as, `DELETE`, " +
+				"`GET`, `HEAD`, `OPTIONS`, `POST`, `PUT` or `TRACE`. With `!` in front, all others.",
+			ValidateFunc: validateProxyMethod,
 		},
 		"path": {
 			Type:     schema.TypeString,

@@ -11,7 +11,7 @@ var lifecycleInterfaceBridgeMdb = lifecycle{
 		"bridge":    {ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}},
 		"comment":   {"lifecycle", "lifecycle changed"},
 		"disabled":  {true, false},
-		"group":     {"239.192.0.1", "ff15::1"},
+		"group":     {"01:00:5E:7F:00:0A", "ff15::1"},
 		"interface": {ref{"[routeros_interface_bridge_port.a.interface]", "lifecycle-vxlan-a"}, ref{"[routeros_interface_bridge_port.a.interface, routeros_interface_bridge_port.b.interface]", "lifecycle-vxlan-a,lifecycle-vxlan-b"}},
 		"vid":       {10, 20},
 	},
@@ -43,5 +43,8 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 `},
+		spelled: map[string]ownSpelling{
+			"group": {as: "FF15:0:0::1", why: "RouterOS writes the short form."},
+		},
 	})
 }

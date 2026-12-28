@@ -28,7 +28,7 @@ resource "routeros_ip_kid_control" "anna" {
 - `disabled` (Boolean)
 - `fri` (Set of String) When the devices may use the internet on Friday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `7h-22h`.
 - `mon` (Set of String) When the devices may use the internet on Monday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `7h-21h`.
-- `rate_limit` (String) The most that each device may use, in bits per second, such as `3M`, or `2M/1M` for upload and download. Without it there is no limit.
+- `rate_limit` (String) The most that each device may use, in bits per second: `3M` for upload and for download, each, or `2M/1M` for 2M of upload and 1M of download. RouterOS takes whole numbers, also with `k` or `M`. Without it there is no limit.
 - `sat` (Set of String) When the devices may use the internet on Saturday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `6h-22h`.
 - `sun` (Set of String) When the devices may use the internet on Sunday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `6h-21h`.
 - `thu` (Set of String) When the devices may use the internet on Thursday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all, and without the attribute RouterOS has `7h-21h`.

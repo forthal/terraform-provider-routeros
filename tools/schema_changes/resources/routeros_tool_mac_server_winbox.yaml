@@ -1,0 +1,17 @@
+resource: routeros_tool_mac_server_winbox
+menu: /tool/mac-server/mac-winbox
+function: ResourceToolMacServerWinBox
+docs: https://manual.mikrotik.com/docs/cli-reference/tool/mac-server/mac-winbox/
+existing: true
+secrets: {}
+example: |
+  resource "routeros_tool_mac_server_winbox" "test" {
+    allowed_interface_list = "LAN"
+  }
+test:
+  values:
+    allowed_interface_list: {object: /interface/list}
+attributes:
+  allowed_interface_list:
+    description: List of interfaces for MAC WinBox access.
+    habits: [required]

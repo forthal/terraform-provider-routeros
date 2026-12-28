@@ -42,10 +42,14 @@ attributes:
       - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}  # until the standard has it: an IP address or network
   key:
     reads: {"?": "The menu has no set, so the probe cannot ask. The test on a router writes it and finds no change in the plan."}
-    description: The key as in the `.pub` file of the server, the type and the key, such as `ssh-ed25519 AAAA...`.
+    description: >-
+      The text of the `.pub` file of the server, such as `ssh-ed25519 AAAA... root@server`. Only the type and the key count:
+      another comment behind them, or a line break at the end, is no change.
     own:
       - {kind: own, set: Required, to: "true", why: "RouterOS refuses an item without it (key import failed), and does not name the argument."}
       - {kind: own, set: Optional, to: "", why: "The same."}
+      - {kind: own, set: ValidateFunc, to: validateHostKey, why: "RouterOS refuses two spaces, or one in front, with key import failed. It takes a type that is not that of the key."}
+      - {kind: own, set: DiffSuppressFunc, to: hostKeyEqual, why: "RouterOS keeps the comment and the line break of a .pub file (7.25.3 and 7.26rc4). They are no part of the key."}
   key_type:
     read_only: String
     description: Type of the key, `rsa`, `ed25519`, `secp256r1`, `secp384r1` or `secp521r1`.
@@ -55,9 +59,7 @@ test:
     comment: [lifecycle, lifecycle changed]
     host: [192.0.2.1, "2001:db8::1"]
     key: [ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG, ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFtunioSbWUyw11NNTUijcyfeco9dYLLVdnrUF1UHb1a]
+  spelled:
+    key: {as: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFtunioSbWUyw11NNTUijcyfeco9dYLLVdnrUF1UHb1a root@server\n", why: The text of a .pub file.}
 probe:
   host: Is an IPv4 address taken (the manual has the type ip6Addr) and read back as such, and not as ::ffff:192.0.2.1?
-  key: >-
-    Is it read back at all, with the type in front and with the comment at the end? If the comment is dropped or goes
-    to `comment`, the attribute needs a comparison of its own.
-  comment: Does the comment at the end of the key become the comment of the item, when none is given?

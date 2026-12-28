@@ -39,6 +39,9 @@ attributes:
     description: >-
       The multicast group, an IPv4, IPv6 or MAC address. RouterOS refuses the groups of the local link (`224.0.0.0/24`
       and `ff02::1`), whose traffic always goes to every port.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateMulticastGroup, why: "RouterOS refuses an IP address that is not multicast (failure: address is not multicast). It takes such a MAC address, and the entry then has no port."}
+      - {kind: own, set: DiffSuppressFunc, to: multicastGroupEqual, why: "RouterOS writes a MAC address in capitals with colons, and an IPv6 address in its short form."}
   interface:
     order: nothing
     description: The ports of the bridge that get the traffic of the group.
@@ -46,8 +49,8 @@ attributes:
     description: >-
       VLAN of the entry, for a bridge with `vlan_filtering`. Without it the entry is for every VLAN of the ports.
   on_interface:
-    read_only: String
-    description: The ports that have joined the group.
+    read_only: Set
+    description: The ports that get the traffic of the group now.
 test:
   config:
     why: Ports of the bridge, which the values name.
@@ -71,4 +74,6 @@ test:
   values:
     bridge: {object: /interface/bridge}
     interface: [[{ref: routeros_interface_bridge_port.a.interface, is: lifecycle-vxlan-a}], [{ref: routeros_interface_bridge_port.a.interface, is: lifecycle-vxlan-a}, {ref: routeros_interface_bridge_port.b.interface, is: lifecycle-vxlan-b}]]
-    group: [239.192.0.1, "ff15::1"]
+    group: [01:00:5E:7F:00:0A, "ff15::1"]
+  spelled:
+    group: {as: "FF15:0:0::1", why: RouterOS writes the short form.}

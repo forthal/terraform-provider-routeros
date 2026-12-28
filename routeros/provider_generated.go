@@ -29,6 +29,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_dhcp_server_option":         ResourceDhcpServerOption,
 	"routeros_ip_dhcp_server_option_sets":    ResourceDhcpServerOptionSets,
 	"routeros_ip_firewall_layer7_protocol":   ResourceIpFirewallLayer7Protocol,
+	"routeros_ip_ipsec_key_psk":              ResourceIpIpsecKeyPsk,
 	"routeros_ip_ipsec_policy_group":         ResourceIpIpsecPolicyGroup,
 	"routeros_ip_pool":                       ResourceIPPool,
 	"routeros_ip_reverse_proxy":              ResourceIpReverseProxy,

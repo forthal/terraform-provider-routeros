@@ -94,6 +94,7 @@ var notSecret = map[string][]string{
 		"resource routeros_container_envs.key", // the name of the variable
 		"resource routeros_ip_ipsec_identity.key",
 		"resource routeros_ip_ipsec_identity.remote_key",
+		"resource routeros_ip_ipsec_key_psk.key_id",
 		"resource routeros_system_certificate.import.key_file_name",
 		"resource routeros_system_certificate.smart_card_key",
 		"resource routeros_system_ntp_client_servers.auth_key",

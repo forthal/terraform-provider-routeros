@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -65,6 +66,42 @@ func TestProxyPort(t *testing.T) {
 	} {
 		if _, errs := validateProxyPort(v, "dst_port"); (len(errs) == 0) != ok {
 			t.Errorf("validateProxyPort(%q): %v, want it taken: %v", v, errs, ok)
+		}
+	}
+}
+
+// RouterOS takes the port 0 of a rule, and reports none (unreportedValues). validateProxyPort refuses it in a
+// configuration; TestAccUnsettableFields writes it to a router.
+func TestProxyPortNotReported(t *testing.T) {
+	for _, r := range []*schema.Resource{ResourceIpProxyAccess(), ResourceIpProxyCache(), ResourceIpProxyDirect()} {
+		path := r.Schema[MetaResourcePath].Default.(string)
+		for value, want := range map[string]string{"0": "0", "80": ""} {
+			d := r.TestResourceData()
+			if err := d.Set("dst_port", value); err != nil {
+				t.Fatal(err)
+			}
+			if diags := clearUnsetFields(r.Schema, d, map[string]struct{}{}); diags.HasError() {
+				t.Fatal(diags)
+			}
+			if got := d.Get("dst_port"); got != want {
+				t.Errorf("%s: dst_port %s is %q after a read without it, want %q", path, value, got, want)
+			}
+		}
+	}
+}
+
+func TestValidateProxyMethod(t *testing.T) {
+	for v, ok := range map[string]bool{
+		"GET": true, "CONNECT": true, "GET,HEAD": true, "!GET,HEAD": true, "!TRACE": true,
+		"get": false, "GE": false, "GET, HEAD": false, "GET,": false, "!": false, "": false, "GET,!HEAD": false, "PATCH": false,
+	} {
+		if _, errs := validateProxyMethod(v, "method"); (len(errs) == 0) != ok {
+			t.Errorf("validateProxyMethod(%q): %v, want it taken: %v", v, errs, ok)
+		}
+	}
+	for _, r := range []*schema.Resource{ResourceIpProxyAccess(), ResourceIpProxyCache(), ResourceIpProxyDirect()} {
+		if _, errs := r.Schema["method"].ValidateFunc("GE", "method"); len(errs) == 0 {
+			t.Errorf("%s takes the method GE", r.Schema[MetaResourcePath].Default)
 		}
 	}
 }

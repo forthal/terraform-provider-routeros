@@ -62,8 +62,10 @@ attributes:
     list: false
     words: open
     description: >-
-      Method of the request, such as `GET`, or several with a comma. HTTPS comes as `CONNECT`. With `!` in front, all
+      Method of the request, or several with a comma: `CONNECT`, which HTTPS comes as, `DELETE`, `GET`, `HEAD`, `OPTIONS`, `POST`, `PUT` or `TRACE`. With `!` in front, all
       others.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateProxyMethod, why: "RouterOS takes any text, so a rule with a mistake in it, or with get for GET, would never match."}
   path:
     list: false
     description: >-

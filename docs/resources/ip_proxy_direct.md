@@ -38,7 +38,7 @@ resource "routeros_move_items" "proxy_direct" {
 - `dst_host` (String) Name of the server in the request. It has to match as a whole, with `*` for any text and `?` for one character; a `:` in front makes it a regular expression. With `!` in front, all others.
 - `dst_port` (String) Port of the server, a range, or several with a comma, such as `80,8000-8999`. With `!` in front, all others.
 - `local_port` (String) Port of the proxy that the request came to, one of `port` of `routeros_ip_proxy`. With `!` in front, all others.
-- `method` (String) Method of the request, such as `GET`, or several with a comma. HTTPS comes as `CONNECT`. With `!` in front, all others.
+- `method` (String) Method of the request, or several with a comma: `CONNECT`, which HTTPS comes as, `DELETE`, `GET`, `HEAD`, `OPTIONS`, `POST`, `PUT` or `TRACE`. With `!` in front, all others.
 - `path` (String) Path of the request from the first `/` on, with what follows a `?`, and with the same signs as in `dst_host`. The proxy does not see the path of HTTPS, so such a rule never matches it. With `!` in front, all others.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  

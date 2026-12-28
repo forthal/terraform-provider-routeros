@@ -270,6 +270,9 @@
 /routing/rip/interface-template interfaces not-probed                  # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /routing/rip/interface-template interfaces set-order                   # ok: the order means nothing (interfaces); a set fits
 /routing/rip/interface-template source_addresses set-order             # ok: the order means nothing (addresses); a set fits
+/routing/rip/static-neighbor address not-probed                        # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/rip/static-neighbor address not-required                      # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/rip/static-neighbor instance not-required                     # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
 /snmp trap_generators set-order                                        # ok: the order means nothing (events that send a trap); a set fits
 /snmp trap_target set-order                                            # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community addresses set-order                                    # ok: the order means nothing (addresses or prefixes); a set fits

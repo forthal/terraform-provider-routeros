@@ -236,7 +236,7 @@ more than fill `resSchema` and return the resource.
 | `replaced` | The attributes whose change needs a new item, each with why; or `{}` |
 | `secrets`, `not_secrets` | A secret that the name does not tell, and a name that only sounds like one, each with why |
 | `ordered` | Where the menu has `move`: whether the order of the items means something |
-| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing), `depends` (on another field: write the rule into `neededWith` or `defaultBy` of `routeros/mikrotik_clearing_rules.go`), `unknown` (the plan refuses the removal), or `unset` where RouterOS offers one and nobody has measured that it clears the value. In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule; for an attribute that is always replaced, where RouterOS offers an unset and the resource reads it itself) |
+| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing), `depends` (on another field: write the rule into `neededWith` or `defaultBy` of `routeros/mikrotik_clearing_rules.go`), `unknown` (the plan refuses the removal), `never` (the same, where the probe has shown that RouterOS reports every value it takes and nobody knows the default: the error then names `terraform taint`), or `unset` where RouterOS offers one and nobody has measured that it clears the value. In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule; for an attribute that is always replaced, where RouterOS offers an unset and the resource reads it itself) |
 | `skipped` | Read-only fields without an attribute: counters, with why |
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
 | `harmless` | Attributes that protect the router in another menu, and why they do not here. Without it the generator stops: the attribute goes into `protectiveAttributes`, and a rule with matchers into `noMatchers` (`routeros/provider_protective_attributes.go`). Each menu with `add` and an argument `action` counts as such a rule, also without `chain`; one that is none says so for `action` |
@@ -276,10 +276,11 @@ attributes:
 
 A resource with `existing` stays as it is: there a removal leaves the service as it was.
 
-Which value a removal brings back, the generator writes into the description, from `cleared/`: "Removing the line sets
-it back to `1468`." Leave it out of the text. It says nothing where that is no value (`0`, `none`, `no`, an empty
+Which value a removal brings back, the generator writes into the description, from `cleared/` or `removal`: "Removing the
+line sets it back to `1468`." Leave it out of the text. It says nothing where that is no value (`0`, `none`, `no`, an empty
 text), where the own part makes the attribute required, or where the comparison of the attribute hides the removal, as
-`AlwaysPresentNotUserProvided` and all that call it do (`TimeEqual`, `HexEqual`): then a removal does nothing. A list
+`AlwaysPresentNotUserProvided` and all that call it do (`TimeEqual`, `HexEqual`): then a removal does nothing. For
+`keep` it writes: "Removing the line changes nothing on the router." Leave that out of the text, too. A list
 that RouterOS never leaves empty, such as `port` of `/ip/proxy`, where it shows 8080 then, gets `MinItems: 1`: an empty
 one would be a change in every plan.
 
@@ -305,6 +306,8 @@ test:
     timeout: [10s, 1m30s]             # the second is not the default: the test removes it
   spelled:
     timeout: {as: 90s, why: RouterOS writes it in minutes.}
+  defaults:
+    refresh_interval: {as: 3600, why: RouterOS shows it after an unset.}
   from:
     - {release: "7.26", why: The word is new., values: {mode: [auto, fast]}}
   apart:
@@ -1205,8 +1208,12 @@ manual.
   `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
   `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port`,
   `/ipv6/firewall/raw out_interface`, `/ipv6/nd/proxy interface`, `/interface/eoipv6 remote_address`,
-  `/interface/macsec interface`, `/ipv6/neighbor interface` and `/tool/traffic-monitor interface`. A CHR takes a list for
-  `/interface/bridge/mdb interface`, too.
+  `/interface/macsec interface`, `/ipv6/neighbor interface`, `/tool/traffic-monitor interface`,
+  `/routing/rip/static-neighbor address`, `/routing/pimsm/bsr/candidate address`, `/routing/pimsm/bsr/rp-candidate address`
+  and `/routing/igmp-proxy/mfc upstream_interface`. A CHR takes a list for
+  `/interface/bridge/mdb interface`, `/routing/gmp interfaces`, `/routing/igmp-proxy/mfc downstream_interfaces`,
+  `/routing/isis/interface-template interfaces`, `/routing/pimsm/interface-template interfaces`,
+  `/routing/pimsm/igmp-interface-template interfaces` and `/routing/rip/interface-template interfaces`, too.
 * A probe of 7.26, which takes a longer `/interface/macsec cak`.
 * A probe of an arm64 router and of 7.26rc2 with xfrm interfaces: `/ip/ipsec/policy/group interface`. A CHR with
   7.25.3 and 7.26rc4 takes one value.

@@ -78,10 +78,30 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_queue_interface":                          ResourceQueueInterface,
 	"routeros_routing_bgp_evpn":                         ResourceRoutingBgpEvpn,
 	"routeros_routing_bgp_vpn":                          ResourceRoutingBgpVpn,
+	"routeros_routing_filter_community_ext_list":        ResourceRoutingFilterCommunityExtList,
+	"routeros_routing_filter_community_large_list":      ResourceRoutingFilterCommunityLargeList,
+	"routeros_routing_filter_community_list":            ResourceRoutingFilterCommunityList,
+	"routeros_routing_filter_num_list":                  ResourceRoutingFilterNumList,
 	"routeros_routing_filter_rule":                      ResourceRoutingFilterRule,
+	"routeros_routing_filter_select_rule":               ResourceRoutingFilterSelectRule,
+	"routeros_routing_gmp":                              ResourceRoutingGmp,
 	"routeros_routing_id":                               ResourceRoutingId,
+	"routeros_routing_igmp_proxy_mfc":                   ResourceRoutingIgmpProxyMfc,
+	"routeros_routing_isis_instance":                    ResourceRoutingIsisInstance,
+	"routeros_routing_isis_interface_template":          ResourceRoutingIsisInterfaceTemplate,
 	"routeros_routing_ospf_area":                        ResourceRoutingOspfArea,
 	"routeros_routing_ospf_static_neighbor":             ResourceRoutingOspfStaticNeighbor,
+	"routeros_routing_pimsm_bsr_candidate":              ResourceRoutingPimsmBsrCandidate,
+	"routeros_routing_pimsm_bsr_rp_candidate":           ResourceRoutingPimsmBsrRpCandidate,
+	"routeros_routing_pimsm_igmp_interface_template":    ResourceRoutingPimsmIgmpInterfaceTemplate,
+	"routeros_routing_pimsm_instance":                   ResourceRoutingPimsmInstance,
+	"routeros_routing_pimsm_interface_template":         ResourceRoutingPimsmInterfaceTemplate,
+	"routeros_routing_pimsm_static_rp":                  ResourceRoutingPimsmStaticRp,
+	"routeros_routing_rip_instance":                     ResourceRoutingRipInstance,
+	"routeros_routing_rip_interface_template":           ResourceRoutingRipInterfaceTemplate,
+	"routeros_routing_rip_keys":                         ResourceRoutingRipKeys,
+	"routeros_routing_rip_static_neighbor":              ResourceRoutingRipStaticNeighbor,
+	"routeros_routing_rpki":                             ResourceRoutingRpki,
 	"routeros_routing_table":                            ResourceRoutingTable,
 	"routeros_system_identity":                          ResourceSystemIdentity,
 	"routeros_system_logging":                           ResourceSystemLogging,
@@ -104,39 +124,63 @@ var generatedResources = map[string]func() *schema.Resource{
 }
 
 var generatedUnsettableFields = map[string][]string{
-	"/app":                         {"auto-update"},
-	"/caps-man/channel":            {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
-	"/interface/bridge/mdb":        {"vid"},
-	"/interface/bridge/nat":        {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
-	"/interface/eoipv6":            {"ipsec-secret", "keepalive"},
-	"/interface/wifi/aaa":          {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
-	"/interface/wifi/interworking": {"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names", "esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability", "network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois", "uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load", "wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load"},
-	"/interface/wifi/steering":     {"neighbor-group", "rrm", "wnm"},
-	"/ip/ipsec/policy/group":       {"interface"},
-	"/ip/proxy/access":             {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
-	"/ip/proxy/cache":              {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
-	"/ip/proxy/direct":             {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
-	"/ip/socks/access":             {"dst-address", "dst-port", "src-address", "src-port"},
-	"/ipv6/firewall/raw":           {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
-	"/ipv6/route":                  {"blackhole", "check-gateway", "distance", "gateway", "pref-src", "scope", "target-scope", "vrf-interface"},
-	"/ppp/secret":                  {"local-address", "remote-address", "remote-ipv6-prefix"},
-	"/routing/bgp/evpn":            {"export", "import", "name", "rd", "vni", "vrf"},
-	"/routing/bgp/vpn":             {"export", "import", "name"},
-	"/routing/id":                  {"id", "select-dynamic-id", "select-from-vrf"},
-	"/routing/ospf/area":           {"default-cost", "no-summaries", "nssa-translator"},
-	"/system/script":               {"policy"},
+	"/app":                                   {"auto-update"},
+	"/caps-man/channel":                      {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
+	"/interface/bridge/mdb":                  {"vid"},
+	"/interface/bridge/nat":                  {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/interface/eoipv6":                      {"ipsec-secret", "keepalive"},
+	"/interface/wifi/aaa":                    {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
+	"/interface/wifi/interworking":           {"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names", "esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability", "network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois", "uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load", "wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load"},
+	"/interface/wifi/steering":               {"neighbor-group", "rrm", "wnm"},
+	"/ip/ipsec/policy/group":                 {"interface"},
+	"/ip/proxy/access":                       {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
+	"/ip/proxy/cache":                        {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
+	"/ip/proxy/direct":                       {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
+	"/ip/socks/access":                       {"dst-address", "dst-port", "src-address", "src-port"},
+	"/ipv6/firewall/raw":                     {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+	"/ipv6/route":                            {"blackhole", "check-gateway", "distance", "gateway", "pref-src", "scope", "target-scope", "vrf-interface"},
+	"/ppp/secret":                            {"local-address", "remote-address", "remote-ipv6-prefix"},
+	"/routing/bgp/evpn":                      {"export", "import", "name", "rd", "vni", "vrf"},
+	"/routing/bgp/vpn":                       {"export", "import", "name"},
+	"/routing/filter/community-ext-list":     {"communities", "regexp"},
+	"/routing/filter/community-large-list":   {"communities", "regexp"},
+	"/routing/filter/community-list":         {"communities", "regexp"},
+	"/routing/filter/select-rule":            {"chain", "do-group-num", "do-group-prfx", "do-jump", "do-select-num", "do-select-prfx", "do-take", "do-where"},
+	"/routing/gmp":                           {"exclude", "sources"},
+	"/routing/id":                            {"id", "select-dynamic-id", "select-from-vrf"},
+	"/routing/isis/instance":                 {"in-filter-chain", "l1.lsp-max-age", "l1.lsp-max-size", "l1.lsp-refresh-interval", "l1.lsp-update-interval", "l1.originate-default", "l1.out-filter-chain", "l1.out-filter-select", "l1.redistribute", "l2.lsp-max-age", "l2.lsp-max-size", "l2.lsp-refresh-interval", "l2.lsp-update-interval", "l2.originate-default", "l2.out-filter-chain", "l2.out-filter-select", "l2.redistribute", "metric-type"},
+	"/routing/isis/interface-template":       {"bcast.l1.csnp-interval", "bcast.l1.hello-interval", "bcast.l1.hello-interval-dr", "bcast.l1.hello-multiplier", "bcast.l1.metric", "bcast.l1.priority", "bcast.l1.psnp-interval", "bcast.l2.csnp-interval", "bcast.l2.hello-interval", "bcast.l2.hello-interval-dr", "bcast.l2.hello-multiplier", "bcast.l2.metric", "bcast.l2.priority", "bcast.l2.psnp-interval", "interfaces", "passive", "ptp", "ptp.hello-3way", "ptp.hello-interval", "ptp.hello-multiplier", "ptp.l1.csnp-interval", "ptp.l1.metric", "ptp.l1.psnp-interval", "ptp.l2.csnp-interval", "ptp.l2.metric", "ptp.l2.psnp-interval"},
+	"/routing/ospf/area":                     {"default-cost", "no-summaries", "nssa-translator"},
+	"/routing/pimsm/bsr/candidate":           {"scope4", "scope6"},
+	"/routing/pimsm/igmp-interface-template": {"interfaces"},
+	"/routing/pimsm/interface-template":      {"interfaces", "source-addresses"},
+	"/routing/rip/instance":                  {"in-filter-chain", "originate-default", "out-filter-chain", "out-filter-select", "redistribute", "routing-table"},
+	"/routing/rip/interface-template":        {"interfaces", "key-chain", "mode", "password", "source-addresses", "use-bfd"},
+	"/routing/rpki":                          {"expire-interval", "preference", "refresh-interval", "retry-interval", "vrf"},
+	"/system/script":                         {"policy"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.
 var generatedQuietLists = map[string][]string{
-	"/app":                      {"environment"},
-	"/interface/bridge/mdb":     {"interface"},
-	"/interface/macsec/profile": {"ciphers"},
-	"/ip/dhcp-server/alert":     {"valid-server"},
-	"/ip/kid-control":           {"tur-fri", "tur-mon", "tur-sat", "tur-sun", "tur-thu", "tur-tue", "tur-wed"},
-	"/ip/smb/shares":            {"invalid-users", "valid-users"},
-	"/ipv6/dhcp-relay":          {"dhcp-server"},
-	"/ipv6/firewall/raw":        {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
+	"/app":                                   {"environment"},
+	"/interface/bridge/mdb":                  {"interface"},
+	"/interface/macsec/profile":              {"ciphers"},
+	"/ip/dhcp-server/alert":                  {"valid-server"},
+	"/ip/kid-control":                        {"tur-fri", "tur-mon", "tur-sat", "tur-sun", "tur-thu", "tur-tue", "tur-wed"},
+	"/ip/smb/shares":                         {"invalid-users", "valid-users"},
+	"/ipv6/dhcp-relay":                       {"dhcp-server"},
+	"/ipv6/firewall/raw":                     {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
+	"/routing/filter/community-ext-list":     {"communities"},
+	"/routing/filter/community-large-list":   {"communities"},
+	"/routing/filter/community-list":         {"communities"},
+	"/routing/gmp":                           {"groups", "interfaces", "sources"},
+	"/routing/igmp-proxy/mfc":                {"downstream-interfaces"},
+	"/routing/isis/instance":                 {"afi", "areas", "l1.redistribute", "l2.redistribute"},
+	"/routing/isis/interface-template":       {"interfaces", "levels"},
+	"/routing/pimsm/igmp-interface-template": {"interfaces"},
+	"/routing/pimsm/interface-template":      {"interfaces", "source-addresses"},
+	"/routing/rip/instance":                  {"redistribute"},
+	"/routing/rip/interface-template":        {"interfaces", "source-addresses"},
 }
 
 var generatedUnsettableSince = map[string]map[string]string{}
@@ -246,14 +290,7 @@ var generatedClearingWays = map[string]map[string][]string{
 		"webmaster": {"cache-administrator"},
 	},
 	"/ip/proxy/access": {
-		"allow": {"action"},
 		"empty": {"action-data"},
-	},
-	"/ip/proxy/cache": {
-		"allow": {"action"},
-	},
-	"/ip/proxy/direct": {
-		"allow": {"action"},
 	},
 	"/ip/reverse-proxy": {
 		"none": {"certificate"},
@@ -275,9 +312,6 @@ var generatedClearingWays = map[string]map[string][]string{
 		"4":    {"version"},
 		"main": {"vrf"},
 		"none": {"auth-method"},
-	},
-	"/ip/socks/access": {
-		"allow": {"action"},
 	},
 	"/ip/socks/users": {
 		"empty": {"rate-limit"},
@@ -310,25 +344,24 @@ var generatedClearingWays = map[string]map[string][]string{
 		"no":  {"dhcp6-pd-preferred"},
 		"yes": {"autonomous"},
 	},
-	"/ipv6/nd/proxy": {
-		"::": {"address"},
-	},
 	"/ipv6/nd/settings": {
 		"1":     {"router-advertisement-route-distance"},
 		"empty": {"router-advertisement-ignored-options"},
 	},
-	"/ipv6/neighbor": {
-		"::": {"address"},
-	},
 	"/ppp/l2tp-secret": {
 		"0.0.0.0/0": {"address"},
-		"empty":     {"secret"},
 	},
 	"/ppp/secret": {
 		"0":       {"limit-bytes-in", "limit-bytes-out"},
 		"any":     {"service"},
 		"default": {"profile"},
 		"empty":   {"caller-id", "ipv6-routes", "password", "routes"},
+	},
+	"/routing/igmp-proxy/mfc": {
+		"empty": {"downstream-interfaces"},
+	},
+	"/routing/isis/instance": {
+		"empty": {"afi"},
 	},
 	"/routing/ospf/area": {
 		"0.0.0.0": {"area-id"},
@@ -425,6 +458,33 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/ipv6/route": {
 		"no": {"suppress-hw-offload"},
 	},
+	"/routing/pimsm/bsr/candidate": {
+		"30": {"hash-mask-length"},
+		"64": {"priority"},
+	},
+	"/routing/pimsm/bsr/rp-candidate": {
+		"192": {"priority"},
+	},
+	"/routing/pimsm/igmp-interface-template": {
+		"2": {"robustness"},
+	},
+	"/routing/pimsm/instance": {
+		"ip": {"afi"},
+	},
+	"/routing/pimsm/interface-template": {
+		"1":       {"priority"},
+		"2s500ms": {"override-interval"},
+		"30s":     {"hello-period"},
+		"500ms":   {"propagation-delay"},
+	},
+	"/routing/rip/instance": {
+		"180": {"route-timeout"},
+		"ip":  {"afi"},
+	},
+	"/routing/rip/interface-template": {
+		"1":   {"cost"},
+		"yes": {"poison-reverse"},
+	},
 	"/user-manager/advanced": {
 		"empty": {"paypal-password", "paypal-signature", "paypal-user", "web-private-password", "web-private-username"},
 	},
@@ -433,6 +493,27 @@ var generatedAssumedWays = map[string]map[string][]string{
 var generatedNeverCleared = map[string]map[string]string{
 	"/ipv6/route": {
 		"routing-table": orReplace,
+	},
+	"/routing/isis/instance": {
+		"areas-max": orReplace,
+		"vrf":       orReplace,
+	},
+	"/routing/pimsm/bsr/rp-candidate": {
+		"holdtime": orReplace,
+	},
+	"/routing/pimsm/instance": {
+		"rp-hash-mask-length": orReplace,
+		"switch-to-spt-bytes": orReplace,
+		"vrf":                 orReplace,
+	},
+	"/routing/rip/instance": {
+		"route-gc-timeout": orReplace,
+		"update-interval":  orReplace,
+		"vrf":              orReplace,
+	},
+	"/routing/rip/keys": {
+		"valid-from": orReplace,
+		"valid-till": orReplace,
 	},
 }
 

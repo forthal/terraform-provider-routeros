@@ -1,0 +1,87 @@
+resource: routeros_routing_rpki
+menu: /routing/rpki
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/rpki/
+description: >-
+  A server that tells the router which AS may announce a prefix, by the RPKI-to-router protocol. A rule of
+  `routeros_routing_filter_rule` checks a route with `rpki-verify` and the name of the group. **The connection is plain TCP**,
+  without a signature or encryption: the server belongs on a network that you trust. When all
+  servers of the group are gone, the router goes on with what it knows for `expire_interval`. After that, as before the
+  first answer, a route is `unverified` and not `invalid`: the example, which refuses only what is `invalid`, then accepts
+  every route.
+replaced: {}
+secrets: {}
+harmless:
+  vrf: "It is where the router looks for the server. Without it that is the main table."
+example: |
+  resource "routeros_routing_rpki" "validator" {
+    group   = "validators"
+    address = "192.0.2.10"
+    port    = 3323
+  }
+
+  resource "routeros_routing_filter_rule" "verify" {
+    chain = "bgp-in"
+    rule  = "rpki-verify ${routeros_routing_rpki.validator.group}"
+  }
+
+  resource "routeros_routing_filter_rule" "invalid" {
+    chain      = "bgp-in"
+    rule       = "if (rpki invalid) { reject } else { accept }"
+    depends_on = [routeros_routing_filter_rule.verify]
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
+  set: {group: lifecycle-1, address: 192.0.2.1, port: "3323"}
+  other: {group: lifecycle-2, address: 192.0.2.2, port: "8282"}
+attributes:
+  address:
+    list: false
+    description: IP address of the server. RouterOS takes no name.
+    own:
+      - &must {kind: own, set: Required, to: "true", why: "RouterOS takes a server without it, which it cannot reach."}
+      - &not {kind: own, set: Optional, to: "", why: The same.}
+  expire_interval:
+    description: >-
+      For how many seconds the answers of the server count when it is gone. RouterOS has 7200 without it.
+  group:
+    description: Name of the group. The router uses one server of a group at a time.
+    own:
+      - *must
+      - *not
+  port:
+    description: TCP port of the server. RouterOS has no default.
+    own:
+      - *must
+      - *not
+      - {kind: own, set: ValidateFunc, to: "validation.IntBetween(1, 65535)", why: "RouterOS takes 0, and no server has that port."}
+  preference:
+    description: >-
+      The server of the group with the highest number is used first. When it is gone, the router goes on to the next one, and
+      does not come back by itself. Without it the first one is that with the lowest address.
+  refresh_interval:
+    description: How many seconds lie between two questions to the server. RouterOS has 3600 without it.
+  retry_interval:
+    description: >-
+      After how many seconds to ask a server again that has stopped to answer. When it is still gone then, the router goes on
+      to the next one of the group. RouterOS has 600 without it.
+  vrf:
+    list: false
+    description: Name of the VRF to reach the server through. RouterOS has `main` without it.
+test:
+  defaults: # A server that has been on shows them, and a new one that is off does not.
+    expire_interval: {as: 7200, why: &default RouterOS shows its default after an unset.}
+    refresh_interval: {as: 3600, why: *default}
+    retry_interval: {as: 600, why: *default}
+    vrf: {as: main, why: *default}
+  values:
+    address: [192.0.2.1, 192.0.2.2]
+    expire_interval: [600, 900]
+    port: [3323, 8282]
+    preference: [1, 2]
+    refresh_interval: [100, 200]
+    retry_interval: [100, 200]
+    vrf: {object: /ip/vrf}

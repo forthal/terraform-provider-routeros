@@ -1,0 +1,49 @@
+resource: routeros_routing_pimsm_static_rp
+menu: /routing/pimsm/static-rp
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/static-rp/
+description: >-
+  The rendezvous point of multicast groups, by hand: the router where senders and receivers of a group meet. All routers need the
+  same one for a group, and a route to it.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_routing_pimsm_instance" "lan" {
+    name = "pimsm-lan"
+  }
+
+  resource "routeros_routing_pimsm_static_rp" "lan" {
+    instance = routeros_routing_pimsm_instance.lan.name
+    address  = "10.0.0.1"
+    group    = "239.192.0.0/16"
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /routing/pimsm/instance, set: {name: lifecycle-1}}
+    - {menu: /routing/pimsm/instance, set: {name: lifecycle-2, vrf: lifecycle-vrf-a}}
+  set: {instance: lifecycle-1, address: 192.0.2.1}
+  other: {instance: lifecycle-2, address: 192.0.2.2}
+attributes:
+  address:
+    description: >-
+      Address of the rendezvous point.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS takes an item without it, which does nothing."}
+      - {kind: own, set: Optional, to: "", why: The same.}
+  group:
+    description: >-
+      A multicast group, or a range of them such as `239.192.0.0/16`. All groups are `224.0.0.0/4`, and `ff00::/8` for IPv6.
+    own:
+      - {kind: own, set: Required, to: "true", why: "Without it all groups are meant, and RouterOS refuses to go back to that while the item is on (failure: group should be multicast address)."}
+      - {kind: own, set: Optional, to: "", why: The same.}
+      - {kind: own, set: DiffSuppressFunc, to: multicastRangeEqual, why: "RouterOS writes an IPv6 address in its short form."}
+      - {kind: own, set: ValidateFunc, to: validateMulticastRange, why: "RouterOS takes every address, and only a multicast group has a rendezvous point."}
+  instance:
+    description: >-
+      Name of the instance, a `routeros_routing_pimsm_instance`.
+test:
+  values:
+    instance: {object: /routing/pimsm/instance}
+    address: [192.0.2.1, 192.0.2.2]
+    group: [239.192.0.0/16, 239.193.0.0/16]

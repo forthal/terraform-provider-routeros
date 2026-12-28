@@ -1,0 +1,97 @@
+resource: routeros_routing_filter_select_rule
+menu: /routing/filter/select-rule
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/filter/select-rule/
+description: >-
+  A rule of a chain that selects which of the routes to a prefix go on to the output filter of a BGP connection. A
+  connection uses the chain with `filter_select` in its `output`. **A prefix with no selected route is not sent at all.** A
+  rule has exactly one `do_` attribute. `routeros_move_items` sets the order of the rules.
+replaced: {}
+ordered: true
+secrets: {}
+example: |
+  resource "routeros_routing_filter_rule" "own" {
+    chain = "own-routes"
+    rule  = "if (bgp-network) { accept }"
+  }
+
+  resource "routeros_routing_filter_select_rule" "own" {
+    chain    = "bgp-select"
+    do_where = routeros_routing_filter_rule.own.chain
+  }
+setup:
+  needs:
+    - {menu: /routing/filter/rule, set: {chain: lifecycle-1, rule: accept}}
+    - {menu: /routing/filter/rule, set: {chain: lifecycle-2, rule: accept}}
+  set: {chain: lifecycle-1, do-take: "2"}
+  other: {chain: lifecycle-2, do-take: "1"}
+attributes:
+  chain:
+    description: The select chain that the rule belongs to.
+  do_where:
+    description: >-
+      Select the routes that this chain of `routeros_routing_filter_rule` accepts.
+    own:
+      - &one {kind: own, set: ExactlyOneOf, to: selectActions, why: "RouterOS refuses a rule with none (failure: unknown do action type), and of two it keeps one, without a word."}
+      - &some {kind: own, set: ValidateFunc, to: validation.StringIsNotEmpty, why: RouterOS takes an empty one.}
+  do_take:
+    description: >-
+      Select at most this many routes to each prefix. BGP sends more than one only with `add_path` in the `output` of the
+      connection.
+    own:
+      - *one
+      - {kind: own, set: ValidateFunc, to: validation.IntAtLeast(1), why: "RouterOS takes 0 and less, and its manual has no meaning for them."}
+  do_jump:
+    description: Name of another select chain to go on with.
+    own:
+      - *one
+      - *some
+  do_group_num:
+    words: open
+    description: >-
+      A number of the route and the name of a chain, with a `>` between them, such as `bgp-med>name`. The number is one of `distance`, `scope`, `target-scope`, `dst-len`, `bgp-weight`, `bgp-med`,
+      `bgp-out-med`, `bgp-local-pref`, `bgp-path-len`, `bgp-path-prepend`, `bgp-path-peer-prepend`, `bgp-input-local-as`,
+      `bgp-input-remote-as`, `bgp-output-local-as`, `bgp-output-remote-as`, `ospf-metric`, `ospf-tag`, `ospf-ext-metric`,
+      `ospf-ext-tag`, `rip-metric`, `rip-tag`, `rip-ext-metric` or `rip-ext-tag`. The manual of
+      RouterOS does not say what the rule does with them.
+    own:
+      - *one
+      - {kind: own, set: ValidateFunc, to: validateSelectGroup(selectNumbers), why: "RouterOS takes one without a name, and the dumps have only the first part."}
+  do_group_prfx:
+    words: open
+    description: >-
+      The same with an address of the route: `dst`, `gw`, `pref-src`, `ospf-fwd`, `bgp-input-local-addr`,
+      `bgp-input-remote-addr`, `bgp-output-local-addr` or `bgp-output-remote-addr`.
+    own:
+      - *one
+      - {kind: own, set: ValidateFunc, to: validateSelectGroup(selectAddresses), why: The same.}
+  do_select_num:
+    words: open
+    description: >-
+      A number of the route, as in `do_group_num`, and how to choose by it, with a `>` between them: `smallest-none-best`,
+      `smallest-none-worst`, `largest-none-best` or `largest-none-worst`, such as `bgp-med>smallest-none-best`. The manual of
+      RouterOS has only these words, and no more about them.
+    own:
+      - *one
+      - {kind: own, set: ValidateFunc, to: validateSelectCompare(selectNumbers), why: The dumps have only the first part.}
+  do_select_prfx:
+    words: open
+    description: The same with an address of the route, as in `do_group_prfx`.
+    own:
+      - *one
+      - {kind: own, set: ValidateFunc, to: validateSelectCompare(selectAddresses), why: The same.}
+test:
+  values:
+    do_take: [2, 1]
+  apart:
+    - why: A rule has one action.
+      values: {do_where: [lifecycle-1, lifecycle-2]}
+    - why: A rule has one action.
+      values: {do_jump: [lifecycle-1, lifecycle-2]}
+    - why: A rule has one action.
+      values: {do_group_num: [bgp-med>lifecycle-1, rip-metric>lifecycle-2]}
+    - why: A rule has one action.
+      values: {do_group_prfx: [gw>lifecycle-1, dst>lifecycle-2]}
+    - why: A rule has one action.
+      values: {do_select_num: [bgp-med>smallest-none-best, bgp-local-pref>largest-none-worst]}
+    - why: A rule has one action.
+      values: {do_select_prfx: [gw>largest-none-best, dst>smallest-none-worst]}

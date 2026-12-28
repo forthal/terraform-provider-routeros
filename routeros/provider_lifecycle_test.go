@@ -72,6 +72,8 @@ type lifecycleOwn struct {
 	from []ownFrom
 	// spelled has another way to write the second value: the plan has to be empty.
 	spelled map[string]ownSpelling
+	// defaults are what RouterOS shows after an unset, where it is not nothing.
+	defaults map[string]ownSpelling
 
 	// The exceptions, attributes by reason.
 	untested    why // no value at all
@@ -366,6 +368,26 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 		}
 		if reflect.DeepEqual(plain(v[1]), plain(s.as)) {
 			wrong("spelled: %s is written as in the second value", name)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(r.own.defaults)) {
+		d := r.own.defaults[name]
+		if d.why == "" {
+			wrong("defaults: no reason for %s", name)
+		}
+		v, ok := r.values[name]
+		if !ok {
+			wrong("defaults: %s has no values", name)
+			continue
+		}
+		if err := r.checkValue(name, d.as); err != nil {
+			wrong("defaults: %v", err)
+		}
+		if reflect.DeepEqual(plain(v[1]), plain(d.as)) {
+			wrong("defaults: %s is the second value, so nothing would tell that it was removed", name)
+		}
+		if how := r.clearing(name, nil); !strings.HasPrefix(how.key, "!") {
+			wrong("defaults: a removal of %s is no unset", name)
 		}
 	}
 
@@ -998,6 +1020,9 @@ func (r *lifecycleRun) expectLeftOut(want map[string]expected, name string, v an
 		if how.key == "" {
 			return // Nothing is sent: RouterOS does not report it any more.
 		}
+		if d, ok := r.own.defaults[name]; ok {
+			how.value = fmt.Sprint(plain(d.as))
+		}
 		cleared := map[string]expected{}
 		r.expect(cleared, name, v, "")
 		for field := range cleared {
@@ -1182,6 +1207,14 @@ func (r *lifecycleRun) importSteps(t *testing.T, values map[string]any) []resour
 	readOnly := readOnlyNames(r.schema, "")
 	ignored := slices.Concat(slices.Sorted(maps.Keys(r.notReported)), slices.Sorted(maps.Keys(r.notImported)),
 		untested, readOnly, []string{KeyPlaceBefore}) // No field of the item.
+	// RouterOS shows nothing of a switch that is off, so the import has none where the state has false.
+	if switches, ok := r.schema[MetaSetUnsetFields]; ok {
+		for _, name := range slices.Sorted(maps.Keys(loadSkipFields(switches.Default.(string)))) {
+			if values[name] == false {
+				ignored = append(ignored, name)
+			}
+		}
+	}
 	imported := resource.TestStep{
 		ResourceName:            r.address(),
 		ImportState:             true,
@@ -1411,6 +1444,11 @@ func (r *lifecycleRun) driftOnRouter(t *testing.T, name string, to any, values m
 	change := MikrotikItem{r.field(name): fmt.Sprint(to)}
 	if yes, ok := to.(bool); ok {
 		change[r.field(name)] = BoolToMikrotikJSON(yes)
+		if switches, ok := r.schema[MetaSetUnsetFields]; ok && !yes {
+			if _, ok := loadSkipFields(switches.Default.(string))[name]; ok { // RouterOS takes a no as on, too.
+				change = MikrotikItem{"!" + r.field(name): ""}
+			}
+		}
 	}
 	if id := found[0][".id"]; id != "" {
 		change[".id"] = id

@@ -823,10 +823,15 @@ func TestQuietLists(t *testing.T) {
 	for name, function := range generatedResources {
 		r := function()
 		for _, field := range generatedQuietLists[r.Schema[MetaResourcePath].Default.(string)] {
-			attr := KebabToSnake(field)
+			attr := "" // l1_redistribute is l1.redistribute there
+			for a, f := range attributeFields(r.Schema) {
+				if f == field {
+					attr = a
+				}
+			}
 			seen++
-			if r.Schema[attr] == nil {
-				t.Errorf("%s has no %s", name, attr)
+			if attr == "" {
+				t.Errorf("%s has no %s", name, field)
 				continue
 			}
 			empty := cty.ListValEmpty(cty.String)

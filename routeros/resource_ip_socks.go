@@ -24,9 +24,10 @@ func ResourceIpSocks() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"none", "password"}, false),
 		},
 		"connection_idle_timeout": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "How long a connection without traffic stays open.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "How long a connection without traffic stays open. Removing the line changes nothing on the " +
+				"router.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeEqual,
 		},

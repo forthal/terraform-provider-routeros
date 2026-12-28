@@ -1,0 +1,195 @@
+resource: routeros_routing_isis_interface_template
+menu: /routing/isis/interface-template
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/
+description: >-
+  Which interfaces an instance of IS-IS uses, and how. **Every router on such an interface can send the router routes**:
+  RouterOS has no authentication for IS-IS. Use it only on links that nobody else can reach, and `passive` for all others.
+rename:
+  bcast_l1_csnp_interval: bcast.l1.csnp-interval
+  bcast_l1_hello_interval: bcast.l1.hello-interval
+  bcast_l1_hello_interval_dr: bcast.l1.hello-interval-dr
+  bcast_l1_hello_multiplier: bcast.l1.hello-multiplier
+  bcast_l1_metric: bcast.l1.metric
+  bcast_l1_priority: bcast.l1.priority
+  bcast_l1_psnp_interval: bcast.l1.psnp-interval
+  bcast_l2_csnp_interval: bcast.l2.csnp-interval
+  bcast_l2_hello_interval: bcast.l2.hello-interval
+  bcast_l2_hello_interval_dr: bcast.l2.hello-interval-dr
+  bcast_l2_hello_multiplier: bcast.l2.hello-multiplier
+  bcast_l2_metric: bcast.l2.metric
+  bcast_l2_priority: bcast.l2.priority
+  bcast_l2_psnp_interval: bcast.l2.psnp-interval
+  ptp_hello_3way: ptp.hello-3way
+  ptp_hello_interval: ptp.hello-interval
+  ptp_hello_multiplier: ptp.hello-multiplier
+  ptp_l1_csnp_interval: ptp.l1.csnp-interval
+  ptp_l1_metric: ptp.l1.metric
+  ptp_l1_psnp_interval: ptp.l1.psnp-interval
+  ptp_l2_csnp_interval: ptp.l2.csnp-interval
+  ptp_l2_metric: ptp.l2.metric
+  ptp_l2_psnp_interval: ptp.l2.psnp-interval
+replaced: {}
+secrets: {}
+ordered: false
+example: |
+  resource "routeros_routing_isis_instance" "core" {
+    name      = "isis-core"
+    afi       = ["ip"]
+    areas     = ["49.0001"]
+    system_id = "0000.0000.0001"
+  }
+
+  resource "routeros_routing_isis_interface_template" "core" {
+    instance      = routeros_routing_isis_instance.core.name
+    interfaces    = ["ether2"]
+    levels        = ["l2"]
+    ptp           = true
+    ptp_l2_metric = 10
+  }
+setup:
+  needs:
+    - {menu: /routing/isis/instance, set: {name: lifecycle-1, areas: "49.0001", system-id: 0000.0000.0001}}
+    - {menu: /routing/isis/instance, set: {name: lifecycle-2, areas: "49.0002", system-id: 0000.0000.0002}}
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {instance: lifecycle-1, levels: "l1,l2", interfaces: lifecycle-a}
+  other: {instance: lifecycle-2, levels: "l1,l2", interfaces: lifecycle-b, passive: ""}
+attributes:
+  bcast_l1_csnp_interval:
+    description: >-
+      How many seconds lie between two lists of all that the router knows, on a link with many routers, at level 1. Only the elected router sends them.
+      RouterOS has 10 without it.
+  bcast_l1_hello_interval:
+    description: >-
+      How many seconds lie between two hello packets on a link with many routers, at level 1. RouterOS has 3 without it.
+  bcast_l1_hello_interval_dr:
+    description: >-
+      The same while this router is the elected one, at level 1. RouterOS has 1 without it.
+  bcast_l1_hello_multiplier:
+    description: >-
+      After how many missed hello packets a neighbor is gone, on a link with many routers, at level 1. RouterOS has 10 without it.
+  bcast_l1_metric:
+    description: >-
+      What the way over the interface costs, on a link with many routers, at level 1. RouterOS has 20 without it.
+  bcast_l1_priority:
+    description: >-
+      The router with the highest one is elected on a link with many routers, at level 1. RouterOS has 64 without it.
+  bcast_l1_psnp_interval:
+    description: >-
+      How many seconds lie between two requests for what is missing, on a link with many routers, at level 1. RouterOS has 2 without it.
+  bcast_l2_csnp_interval:
+    description: >-
+      How many seconds lie between two lists of all that the router knows, on a link with many routers, at level 2. Only the elected router sends them.
+      RouterOS has 10 without it.
+  bcast_l2_hello_interval:
+    description: >-
+      How many seconds lie between two hello packets on a link with many routers, at level 2. RouterOS has 3 without it.
+  bcast_l2_hello_interval_dr:
+    description: >-
+      The same while this router is the elected one, at level 2. RouterOS has 1 without it.
+  bcast_l2_hello_multiplier:
+    description: >-
+      After how many missed hello packets a neighbor is gone, on a link with many routers, at level 2. RouterOS has 10 without it.
+  bcast_l2_metric:
+    description: >-
+      What the way over the interface costs, on a link with many routers, at level 2. RouterOS has 20 without it.
+  bcast_l2_priority:
+    description: >-
+      The router with the highest one is elected on a link with many routers, at level 2. RouterOS has 64 without it.
+  bcast_l2_psnp_interval:
+    description: >-
+      How many seconds lie between two requests for what is missing, on a link with many routers, at level 2. RouterOS has 2 without it.
+  instance:
+    list: false
+    description: >-
+      Name of the instance, a `routeros_routing_isis_instance`.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS refuses a template without it (failure: instance must be configured)."}
+      - {kind: own, set: Optional, to: "", why: The same.}
+  interfaces:
+    order: nothing
+    description: >-
+      The interfaces, and interface lists.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS refuses a template without it (failure: interfaces must be configured)."}
+      - {kind: own, set: Optional, to: "", why: The same.}
+      - {kind: own, set: MinItems, to: "1", why: "The same for an empty list."}
+  levels:
+    description: >-
+      The levels, `l1` within an area and `l2` between the areas. Two routers become neighbors at a level that both have.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS refuses a template without it (failure: levels must be configured)."}
+      - {kind: own, set: Optional, to: "", why: The same.}
+      - {kind: own, set: MinItems, to: "1", why: "The same for an empty list."}
+  passive:
+    description: >-
+      Advertise the networks of the interfaces, and look for no neighbors there. For the loopback, and for networks with hosts only.
+  ptp:
+    description: >-
+      The link has only one other router. It needs the same there. Without it, or with `false`, any number of routers can be on the
+      link. The values with `ptp` in the name go only with it, and those with `bcast` only without it.
+  ptp_hello_3way:
+    description: >-
+      Tell the other router that its packets arrive (RFC 5303). It works only when both routers have it.
+  ptp_hello_interval:
+    description: >-
+      How many seconds lie between two hello packets. RouterOS has 3 without it.
+  ptp_hello_multiplier:
+    description: >-
+      After how many missed hello packets a neighbor is gone. RouterOS has 10 without it.
+  ptp_l1_csnp_interval:
+    description: >-
+      How many seconds lie between two lists of all that the router knows, on a link with `ptp` at level 1. Without it the router
+      sends one when it finds the neighbor.
+  ptp_l1_metric:
+    description: >-
+      What the way over the interface costs, on a link with `ptp` at level 1. RouterOS has 20 without it.
+  ptp_l1_psnp_interval:
+    description: >-
+      How many seconds lie between two confirmations, on a link with `ptp` at level 1. RouterOS has 2 without it.
+  ptp_l2_csnp_interval:
+    description: >-
+      How many seconds lie between two lists of all that the router knows, on a link with `ptp` at level 2. Without it the router
+      sends one when it finds the neighbor.
+  ptp_l2_metric:
+    description: >-
+      What the way over the interface costs, on a link with `ptp` at level 2. RouterOS has 20 without it.
+  ptp_l2_psnp_interval:
+    description: >-
+      How many seconds lie between two confirmations, on a link with `ptp` at level 2. RouterOS has 2 without it.
+test:
+  values:
+    interfaces: {object: /interface/bridge}
+    levels: [["l1", "l2"], ["l2"]]
+    instance: {object: /routing/isis/instance}
+    passive: [false, true]
+    ptp: [false, true]
+  apart:
+    - why: RouterOS takes these only for a link with many routers.
+      values:
+        bcast_l1_csnp_interval: [5, 6]
+        bcast_l1_hello_interval: [5, 6]
+        bcast_l1_hello_interval_dr: [5, 6]
+        bcast_l1_hello_multiplier: [5, 6]
+        bcast_l1_metric: [5, 6]
+        bcast_l1_priority: [5, 6]
+        bcast_l1_psnp_interval: [5, 6]
+        bcast_l2_csnp_interval: [5, 6]
+        bcast_l2_hello_interval: [5, 6]
+        bcast_l2_hello_interval_dr: [5, 6]
+        bcast_l2_hello_multiplier: [5, 6]
+        bcast_l2_metric: [5, 6]
+        bcast_l2_priority: [5, 6]
+        bcast_l2_psnp_interval: [5, 6]
+    - why: RouterOS takes these only for a link with two routers.
+      with: {ptp: true}
+      values:
+        ptp_hello_3way: [false, true]
+        ptp_hello_interval: [5, 6]
+        ptp_hello_multiplier: [5, 6]
+        ptp_l1_csnp_interval: [5, 6]
+        ptp_l1_metric: [5, 6]
+        ptp_l1_psnp_interval: [5, 6]
+        ptp_l2_csnp_interval: [5, 6]
+        ptp_l2_metric: [5, 6]
+        ptp_l2_psnp_interval: [5, 6]

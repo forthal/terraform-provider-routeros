@@ -21,7 +21,8 @@ var (
 //
 //go:generate go run ../tools/drift/main.go
 func Provider() *schema.Provider {
-	p := &schema.Provider{
+	var p *schema.Provider
+	p = &schema.Provider{
 		Schema: map[string]*schema.Schema{
 			"hosturl": {
 				Type:     schema.TypeString,
@@ -387,7 +388,7 @@ func Provider() *schema.Provider {
 
 			// Helpers
 			"routeros_wireguard_keys": ResourceWireguardKeys(),
-			"routeros_move_items":     ResourceMoveItems(),
+			"routeros_move_items":     ResourceMoveItems(func(name string) *schema.Resource { return p.ResourcesMap[name] }),
 
 			// Tools
 			"routeros_tool_bandwidth_server":   ResourceToolBandwidthServer(),

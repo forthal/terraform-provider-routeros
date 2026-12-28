@@ -31,7 +31,7 @@ resource "routeros_ipv6_firewall_raw" "dns" {
 ### Optional
 
 - `address_list` (String) The address list for the actions `add-src-to-address-list` and `add-dst-to-address-list`.
-- `address_list_timeout` (String) How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` until somebody removes it. RouterOS shows it only with the actions that add to a list.
+- `address_list_timeout` (String) How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` until somebody removes it. RouterOS shows it only with the actions that add to a list. Removing the line changes nothing on the router.
 - `comment` (String)
 - `content` (String) Text that the packet has in it. With `!` in front, all others.
 - `disabled` (Boolean)

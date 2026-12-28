@@ -22,8 +22,8 @@ resource "routeros_ip_service_webserver" "webserver" {
 - `graphs_secure` (Boolean) The graphs of `/tool/graphing`, over HTTPS. Removing the line sets it back to `true`.
 - `index_plain` (Boolean) The start page and its files, over HTTP. `false` has an effect only while WebFig and the graphs are off over HTTP, too, so a plan with one of them on is refused. When `webfig_plain` and `graphs_plain` are turned off, the page can stay on: `index_plain = false` turns it off. Removing the line sets it back to `true`.
 - `index_secure` (Boolean) The start page and its files, over HTTPS. `false` has an effect only while WebFig and the graphs are off over HTTPS, too, so a plan with one of them on is refused. When `webfig_secure` and `graphs_secure` are turned off, the page can stay on: `index_secure = false` turns it off. Removing the line sets it back to `true`.
-- `rest_plain` (Boolean) The REST API, over HTTP. `false` locks out a provider with an `http://` address.
-- `rest_secure` (Boolean) The REST API, over HTTPS. `false` locks out a provider with an `https://` address.
+- `rest_plain` (Boolean) The REST API, over HTTP. `false` locks out a provider with an `http://` address. Removing the line sets it back to `true`.
+- `rest_secure` (Boolean) The REST API, over HTTPS. `false` locks out a provider with an `https://` address. Removing the line sets it back to `true`.
 - `scep_plain` (Boolean) The SCEP server, over HTTP. Removing the line sets it back to `true`.
 - `webfig_plain` (Boolean) WebFig, over HTTP. Removing the line sets it back to `true`.
 - `webfig_secure` (Boolean) WebFig, over HTTPS. Removing the line sets it back to `true`.

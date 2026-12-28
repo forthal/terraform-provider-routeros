@@ -26,6 +26,8 @@ left_out:
   info_polling_interval: >-
     Only with the package tr069-client, and a CHR that has it shows no value: nothing says what it is by default, nor
     what brings that back.
+harmless:
+  mode: How the router talks to the modem.
 removal: # The defaults, which the probe does not leave. TestAccInterfaceLteSettingsWithoutModem removes other values.
   auto: [mode]
   value firmware: [firmware_path]

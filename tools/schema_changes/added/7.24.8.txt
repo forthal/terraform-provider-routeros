@@ -762,13 +762,23 @@
 /routing/bgp/template * required=name compared
 /routing/bgp/vpn * required=instance,label-allocation-policy,route-distinguisher,vrf compared
 /routing/bgp/vpn name picked=bgp-mpls-vpn-1
+/routing/filter/community-ext-list * required=list filled=communities compared
+/routing/filter/community-large-list * required=list filled=communities compared
+/routing/filter/community-list * required=list filled=communities compared
+/routing/filter/num-list * required=list filled=range compared
 /routing/filter/rule * required=chain compared
+/routing/filter/select-rule * required=chain filled=do-take compared
+/routing/gmp * required= compared
 /routing/id * required= compared
 /routing/id name picked=id-1
 /routing/igmp-proxy/interface * required=
 /routing/igmp-proxy/interface interface default=all
 /routing/igmp-proxy/interface threshold default=1
 /routing/igmp-proxy/interface upstream default=false
+/routing/igmp-proxy/mfc * required=group,source,upstream-interface
+/routing/isis/instance * required= compared
+/routing/isis/instance name picked=isis-instance-1
+/routing/isis/interface-template * required= filled=instance,interfaces,levels compared
 /routing/ospf/area * required=instance compared
 /routing/ospf/area area-id default=0.0.0.0
 /routing/ospf/area name picked=ospf-area-1
@@ -801,6 +811,19 @@
 /routing/ospf/static-neighbor * required=address,area compared
 /routing/ospf/static-neighbor instance-id default=0
 /routing/ospf/static-neighbor poll-interval default=2m
+/routing/pimsm/bsr/candidate * required= compared
+/routing/pimsm/bsr/rp-candidate * required= compared
+/routing/pimsm/igmp-interface-template * unknown # print: from RouterOS device: error - contact MikroTik support and send a supout file (3)
+/routing/pimsm/instance * required= compared
+/routing/pimsm/instance name picked=pimsm-instance-1
+/routing/pimsm/interface-template * required=instance compared
+/routing/pimsm/static-rp * required=instance compared
+/routing/rip/instance * required= compared
+/routing/rip/instance name picked=rip-instance-1
+/routing/rip/interface-template * required=instance compared
+/routing/rip/keys * required=chain,key,key-id compared
+/routing/rip/static-neighbor * required= compared
+/routing/rpki * required= compared
 /routing/rule * required= compared
 /routing/table * required= compared
 /routing/table name picked=rtab-1

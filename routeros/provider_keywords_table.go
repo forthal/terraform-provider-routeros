@@ -607,6 +607,11 @@ var keywordTable = []keywordSet{
 		"/routing/bgp/connection output.affinity",
 		"/routing/bgp/template output.affinity",
 	}},
+	{"accept-own|accept-own-nh|blackhole|graceful-shutdown|internet|llgr-stale|no-advertise|no-export|" +
+		"no-export-subconfed|no-llgr|no-peer|route-filter-4|route-filter-6|route-filter-xlate-4|" +
+		"route-filter-xlate-6", false, []string{
+		"/routing/filter/community-list communities",
+	}},
 	{"Africa/Abidjan|Africa/Accra|Africa/Addis_Ababa|Africa/Algiers|Africa/Asmara|Africa/Asmera|" +
 		"Africa/Bamako|Africa/Bangui|Africa/Banjul|Africa/Bissau|Africa/Blantyre|Africa/Brazzaville|" +
 		"Africa/Bujumbura|Africa/Cairo|Africa/Casablanca|Africa/Ceuta|Africa/Conakry|Africa/Dakar|" +

@@ -102,6 +102,8 @@ var notSecret = map[string][]string{
 		"resource routeros_system_certificate.import.key_file_name",
 		"resource routeros_system_certificate.smart_card_key",
 		"resource routeros_system_ntp_client_servers.auth_key",
+		"resource routeros_routing_rip_interface_template.key_chain",
+		"resource routeros_routing_rip_keys.key_id",
 		"resource routeros_system_ntp_key.key_id",
 		"resource routeros_system_ntp_server.auth_key",
 		"resource routeros_wifi_security.multi_passphrase_group",
@@ -335,7 +337,8 @@ func TestValidationsHaveNoSecret(t *testing.T) {
 			if block, ok := s.Elem.(*schema.Resource); ok {
 				walk(name+"."+n, block.Schema)
 			}
-			if !s.Sensitive && !reShownText.MatchString(name+"."+n) {
+			// The source of a multicast stream is an address, and no script.
+			if !s.Sensitive && (!reShownText.MatchString(name+"."+n) || n == "source" && name == "resource routeros_routing_igmp_proxy_mfc") {
 				continue
 			}
 			for _, v := range values {

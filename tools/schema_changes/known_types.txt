@@ -253,14 +253,61 @@
 /routing/bgp/template as not-required                                  # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /routing/bgp/vpn export.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
 /routing/bgp/vpn import.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
+/routing/filter/community-ext-list communities set-order               # ok: the order means nothing (communities); a set fits
+/routing/filter/community-large-list communities not-number            # ok: three numbers with a colon between them; the syntax shows the first
+/routing/filter/community-large-list communities set-order             # ok: the order means nothing (communities); a set fits
+/routing/filter/community-list communities set-order                   # ok: the order means nothing (communities); a set fits
 /routing/filter/rule rule not-required                                 # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
+/routing/filter/select-rule do_group_num rejects=bgp-input-local-as,bgp-input-remote-as,bgp-local-pref,bgp-med,bgp-out-med,bgp-output-local-as,bgp-output-remote-as,bgp-path-len,bgp-path-peer-prepend,bgp-path-prepend,bgp-weight,distance,dst-len,ospf-ext-metric,ospf-ext-tag,ospf-metric,ospf-tag,rip-ext-metric,rip-ext-tag,rip-metric,rip-tag,scope,target-scope # ok: the syntax shows the first part of the value; one without the rest is refused
+/routing/filter/select-rule do_group_prfx rejects=bgp-input-local-addr,bgp-input-remote-addr,bgp-output-local-addr,bgp-output-remote-addr,dst,gw,ospf-fwd,pref-src # ok: the syntax shows the first part of the value; one without the rest is refused
+/routing/filter/select-rule do_select_num rejects=bgp-input-local-as,bgp-input-remote-as,bgp-local-pref,bgp-med,bgp-out-med,bgp-output-local-as,bgp-output-remote-as,bgp-path-len,bgp-path-peer-prepend,bgp-path-prepend,bgp-weight,distance,dst-len,ospf-ext-metric,ospf-ext-tag,ospf-metric,ospf-tag,rip-ext-metric,rip-ext-tag,rip-metric,rip-tag,scope,target-scope # ok: the syntax shows the first part of the value; one without the rest is refused
+/routing/filter/select-rule do_select_prfx rejects=bgp-input-local-addr,bgp-input-remote-addr,bgp-output-local-addr,bgp-output-remote-addr,dst,gw,ospf-fwd,pref-src # ok: the syntax shows the first part of the value; one without the rest is refused
+/routing/filter/select-rule do_take rejects=-2147483648                # ok: a number of routes; the manual has no meaning for 0 and less
+/routing/gmp groups not-required                                       # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/gmp groups set-order                                          # ok: the order means nothing (addresses); a set fits
+/routing/gmp interfaces not-probed                                     # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/gmp interfaces not-required                                   # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/gmp interfaces set-order                                      # ok: the order means nothing (interfaces); a set fits
+/routing/gmp sources set-order                                         # ok: the order means nothing (addresses); a set fits
 /routing/igmp-proxy/interface alternative_subnets set-order            # ok: the order means nothing (addresses or prefixes); a set fits
 /routing/igmp-proxy/interface interface not-required                   # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
+/routing/igmp-proxy/mfc downstream_interfaces not-probed               # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/igmp-proxy/mfc downstream_interfaces set-order                # ok: the order means nothing (interfaces); a set fits
+/routing/igmp-proxy/mfc upstream_interface not-probed                  # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/isis/instance areas not-required                              # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/isis/instance areas set-order                                 # ok: the order means nothing (areas); a set fits
+/routing/isis/instance system_id not-required                          # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/isis/interface-template interfaces not-probed                 # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/isis/interface-template interfaces set-order                  # ok: the order means nothing (interfaces); a set fits
 /routing/ospf/instance use_dn bool                                     # ok: three states on purpose (unset, yes, no), PR #21
 /routing/ospf/interface area not-required                              # ok: an interface without an area runs no OSPF
 /routing/ospf/interface-template interfaces set-order                  # ok: the order means nothing (interfaces); a set fits
 /routing/ospf/interface-template networks set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
 /routing/ospf/static-neighbor address not-probed                       # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/pimsm/bsr/candidate address not-probed                        # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/pimsm/bsr/candidate address not-required                      # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/pimsm/bsr/candidate instance not-required                     # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/pimsm/bsr/rp-candidate address not-probed                     # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/pimsm/bsr/rp-candidate address not-required                   # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/pimsm/bsr/rp-candidate group not-required                     # ok: RouterOS has all groups without it, and cannot go back to that; the provider asks for it
+/routing/pimsm/bsr/rp-candidate instance not-required                  # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/pimsm/igmp-interface-template interfaces not-probed           # todo: a list on a CHR (7.25.3); no real router has tried it, and its interfaces have other names
+/routing/pimsm/igmp-interface-template interfaces set-order            # ok: the order means nothing (interfaces); a set fits
+/routing/pimsm/interface-template interfaces not-probed                # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/pimsm/interface-template interfaces set-order                 # ok: the order means nothing (interfaces); a set fits
+/routing/pimsm/interface-template source_addresses set-order           # ok: the order means nothing (addresses); a set fits
+/routing/pimsm/static-rp address not-required                          # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/pimsm/static-rp group not-required                            # ok: RouterOS has all groups without it, and cannot go back to that; the provider asks for it
+/routing/rip/interface-template interfaces not-probed                  # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/rip/interface-template interfaces set-order                   # ok: the order means nothing (interfaces); a set fits
+/routing/rip/interface-template source_addresses set-order             # ok: the order means nothing (addresses); a set fits
+/routing/rip/static-neighbor address not-probed                        # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/rip/static-neighbor address not-required                      # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/rip/static-neighbor instance not-required                     # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/rpki address not-required                                     # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/rpki group not-required                                       # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/rpki port not-required                                        # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/rpki port rejects=0                                           # ok: no server has the port 0
 /snmp trap_generators set-order                                        # ok: the order means nothing (events that send a trap); a set fits
 /snmp trap_target set-order                                            # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community addresses set-order                                    # ok: the order means nothing (addresses or prefixes); a set fits

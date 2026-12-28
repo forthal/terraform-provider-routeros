@@ -372,8 +372,8 @@ func ResourceIPFirewallNat() *schema.Resource {
 		"socksify_service": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Name of existing socksify service. RouterOS reads a number as the internal number of a service, " +
-				"not as its name.",
+			Description: "The full name of a `routeros_ip_socksify`. RouterOS also takes the start of a name, and a whole " +
+				"number as the internal number of a service. It shows the full name for both, so every plan has a change then.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			ValidateFunc:     ValidationNameOrNumber,
 		},

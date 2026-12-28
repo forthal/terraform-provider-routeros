@@ -33,7 +33,7 @@ func ResourceIpProxy() *schema.Resource {
 		"cache_hit_dscp": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "DSCP value of what comes from the cache.",
+			Description:  "DSCP value of what comes from the cache. Removing the line sets it back to `4`.",
 			ValidateFunc: validation.IntBetween(0, 63),
 		},
 		"cache_on_disk": {
@@ -44,9 +44,9 @@ func ResourceIpProxy() *schema.Resource {
 		"cache_path": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Where the cache is, such as `usb1/web-proxy`, for `cache_on_disk`. A line that is removed from " +
-				"the configuration leaves the path on the router, as RouterOS refuses one with other files in " +
-				"it, also its own default `web-proxy`.",
+			Description: "Where the cache is, such as `usb1/web-proxy`, for `cache_on_disk`. RouterOS refuses a path " +
+				"with other files in it, also its own default `web-proxy`. Removing the line changes nothing on " +
+				"the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyEnabled: PropEnabledRemovable("Run the proxy. A line that is removed from the configuration turns the proxy off. One that was " +

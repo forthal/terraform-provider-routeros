@@ -56,7 +56,7 @@ resource "routeros_interface_bridge_nat" "wifi" {
 - `out_interface_list` (String) An interface list with the bridge port that the frame leaves through. With `!` in front, all others.
 - `packet_mark` (String) The packet mark, or `no-mark` for a frame without one. With `!` in front, all others.
 - `packet_type` (String) Who the frame is for: `host` for the bridge itself, `other-host`, `broadcast` or `multicast`. With `!` in front, all others.
-- `passthrough` (Boolean) Go on with the next rule after a priority was set. RouterOS shows it only with `action = "set-priority"`, so after an import with another action it is empty. With `mark-packet` it takes a `false` and does not show it: the bridge filter ignores it then, and nobody has tested whether this menu does, too.
+- `passthrough` (Boolean) Go on with the next rule after a priority was set. RouterOS shows it only with `action = "set-priority"`, so after an import with another action it is empty. With `mark-packet` it takes a `false` and does not show it: the bridge filter ignores it then, and nobody has tested whether this menu does, too. Removing the line sets it back to `true`.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).

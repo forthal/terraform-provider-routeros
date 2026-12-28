@@ -27,7 +27,7 @@ func ResourceIpv6NdPrefixDefault() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "How long hosts use an address from the prefix for new connections; `infinity` for ever. Not " +
-				"longer than `valid_lifetime`.",
+				"longer than `valid_lifetime`. Removing the line changes nothing on the router.",
 			ValidateFunc:     ValidationTimeOr("infinity"),
 			DiffSuppressFunc: TimeEqual,
 		},
@@ -35,7 +35,7 @@ func ResourceIpv6NdPrefixDefault() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "How long an address from the prefix is valid at all; `infinity` for ever. RouterOS refuses one " +
-				"that is shorter than `preferred_lifetime`.",
+				"that is shorter than `preferred_lifetime`. Removing the line changes nothing on the router.",
 			ValidateFunc:     ValidationTimeOr("infinity"),
 			DiffSuppressFunc: TimeEqual,
 		},

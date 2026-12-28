@@ -1,0 +1,180 @@
+resource: routeros_routing_isis_instance
+menu: /routing/isis/instance
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/
+description: >-
+  An instance of IS-IS, for IPv4, IPv6 or both. It runs on the interfaces that
+  `routeros_routing_isis_interface_template` gives it. Every change starts it again, and the router then has no routes
+  of it for a moment. After a replacement of the instance the templates refer to one that is gone, until the next apply.
+  `replace_triggered_by` with its `id` in them prevents that.
+rename:
+  l1_lsp_max_age: l1.lsp-max-age
+  l1_lsp_max_size: l1.lsp-max-size
+  l1_lsp_refresh_interval: l1.lsp-refresh-interval
+  l1_lsp_update_interval: l1.lsp-update-interval
+  l1_originate_default: l1.originate-default
+  l1_out_filter_chain: l1.out-filter-chain
+  l1_out_filter_select: l1.out-filter-select
+  l1_redistribute: l1.redistribute
+  l2_lsp_max_age: l2.lsp-max-age
+  l2_lsp_max_size: l2.lsp-max-size
+  l2_lsp_refresh_interval: l2.lsp-refresh-interval
+  l2_lsp_update_interval: l2.lsp-update-interval
+  l2_originate_default: l2.originate-default
+  l2_out_filter_chain: l2.out-filter-chain
+  l2_out_filter_select: l2.out-filter-select
+  l2_redistribute: l2.redistribute
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_routing_isis_instance" "core" {
+    name            = "isis-core"
+    afi             = ["ip"]
+    areas           = ["49.0001"]
+    system_id       = "0000.0000.0001"
+    l2_redistribute = ["static"]
+  }
+
+  resource "routeros_routing_isis_interface_template" "core" {
+    instance   = routeros_routing_isis_instance.core.name
+    interfaces = ["ether2"]
+    levels     = ["l2"]
+    ptp        = true
+  }
+
+  resource "routeros_routing_isis_interface_template" "loopback" {
+    instance   = routeros_routing_isis_instance.core.name
+    interfaces = ["lo"]
+    levels     = ["l2"]
+    passive    = true
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
+  set: {name: lifecycle-1, areas: "49.0001", system-id: 0000.0000.0001}
+  other: {name: lifecycle-2, areas: "49.0002", system-id: 0000.0000.0002, afi: ipv6}
+removal:
+  never: [areas_max] # RouterOS shows each number that it takes, and the manual does not say what it has without one.
+attributes:
+  afi:
+    description: >-
+      The address families, `ip` and `ipv6`. The routers of both use the same neighbors.
+  areas:
+    order: nothing
+    description: >-
+      The areas of the router, such as `49.0001`: one byte, and the number of the area. Routers become neighbors at
+      level 1 only within an area.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS takes an instance without it, which finds no neighbor."}
+      - {kind: own, set: Optional, to: "", why: The same.}
+      - {kind: own, set: MinItems, to: "1", why: The same for an empty list.}
+      - {kind: own, set: Elem, to: ListElemFunc(validateIsisArea), why: "RouterOS takes any text."}
+  areas_max:
+    description: >-
+      How many areas the router takes part in at most. RouterOS cannot clear it: to remove the line, run `terraform
+      taint` for the resource first, and the next apply makes a new one.
+  in_filter_chain:
+    description: >-
+      Chain of `routeros_routing_filter_rule` for the routes that go into the routing table. The router still passes on
+      what it has heard of a route that the chain refuses.
+  l1_lsp_max_age:
+    description: >-
+      How many seconds the others keep what this router has sent at level 1.
+  l1_lsp_max_size:
+    description: >-
+      The most bytes of one packet with the links of the router at level 1. An instance that is on takes no less than 1492.
+  l1_lsp_refresh_interval:
+    description: >-
+      After how many seconds the router sends its links at level 1 again, also without a change. It has to be less than
+      `l1_lsp_max_age`.
+  l1_lsp_update_interval:
+    description: >-
+      How many seconds lie at least between two packets with new links at level 1.
+  l1_originate_default:
+    words: closed
+    description: >-
+      Whether the router advertises itself as the way to everywhere at level 1: `always`, `if-installed` (only while it
+      has such a route itself) or `never`, which RouterOS does without it.
+  l1_out_filter_chain:
+    description: >-
+      Chain of `routeros_routing_filter_rule` for the routes that the router advertises at level 1.
+  l1_out_filter_select:
+    description: >-
+      Chain of `routeros_routing_filter_select_rule` that selects the routes for `l1_out_filter_chain`.
+  l1_redistribute:
+    description: >-
+      The kinds of routes to advertise at level 1 next to those of IS-IS, such as `static`. With `connected` these are the
+      networks of **all** interfaces, also the one to the internet: choose them with `l1_out_filter_chain`.
+  l2_lsp_max_age:
+    description: >-
+      How many seconds the others keep what this router has sent at level 2.
+  l2_lsp_max_size:
+    description: >-
+      The most bytes of one packet with the links of the router at level 2. An instance that is on takes no less than 1492.
+  l2_lsp_refresh_interval:
+    description: >-
+      After how many seconds the router sends its links at level 2 again, also without a change. It has to be less than
+      `l2_lsp_max_age`.
+  l2_lsp_update_interval:
+    description: >-
+      How many seconds lie at least between two packets with new links at level 2.
+  l2_originate_default:
+    words: closed
+    description: >-
+      Whether the router advertises itself as the way to everywhere at level 2: `always`, `if-installed` (only while it
+      has such a route itself) or `never`, which RouterOS does without it.
+  l2_out_filter_chain:
+    description: >-
+      Chain of `routeros_routing_filter_rule` for the routes that the router advertises at level 2.
+  l2_out_filter_select:
+    description: >-
+      Chain of `routeros_routing_filter_select_rule` that selects the routes for `l2_out_filter_chain`.
+  l2_redistribute:
+    description: >-
+      The kinds of routes to advertise at level 2 next to those of IS-IS, such as `static`. With `connected` these are the
+      networks of **all** interfaces, also the one to the internet: choose them with `l2_out_filter_chain`.
+  metric_type:
+    words: closed
+    description: >-
+      The form of the metrics in what the router sends: `old` for the short ones, `wide` for the long ones, or `both`, which
+      RouterOS uses without it.
+  name:
+    description: >-
+      Name of the instance.
+  system_id:
+    description: >-
+      The number of the router, such as `0000.0000.0001`: six bytes, and another one on every router.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS takes an instance without it, which finds no neighbor."}
+      - {kind: own, set: Optional, to: "", why: The same.}
+      - {kind: own, set: ValidateFunc, to: validateIsisSystemId, why: "RouterOS takes any text."}
+  vrf:
+    description: >-
+      Name of the VRF that the instance runs in. RouterOS has `main` without it, and cannot clear it: write `main` to go back.
+test:
+  values:
+    afi: [[ip], [ip, ipv6]]
+    areas: [["49.0001"], ["49.0001", "49.0002"]]
+    areas_max: [3, 4]
+    in_filter_chain: [lifecycle-in-a, lifecycle-in-b]
+    l1_lsp_max_age: [1000, 1100]
+    l1_lsp_max_size: [1500, 1492]
+    l1_lsp_refresh_interval: [500, 600]
+    l1_lsp_update_interval: [6, 7]
+    l1_originate_default: [always, if-installed]
+    l1_out_filter_chain: [lifecycle-out-a, lifecycle-out-b]
+    l1_out_filter_select: [lifecycle-select-a, lifecycle-select-b]
+    l1_redistribute: [[connected], [connected, static]]
+    l2_lsp_max_age: [1000, 1100]
+    l2_lsp_max_size: [1500, 1492]
+    l2_lsp_refresh_interval: [500, 600]
+    l2_lsp_update_interval: [6, 7]
+    l2_originate_default: [always, if-installed]
+    l2_out_filter_chain: [lifecycle-out-a, lifecycle-out-b]
+    l2_out_filter_select: [lifecycle-select-a, lifecycle-select-b]
+    l2_redistribute: [[connected], [connected, static]]
+    metric_type: [wide, both]
+    system_id: ["0000.0000.0001", "0000.0000.0002"]
+    vrf: [{object: /ip/vrf, item: a}, main]

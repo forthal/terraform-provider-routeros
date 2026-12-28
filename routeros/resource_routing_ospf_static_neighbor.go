@@ -35,9 +35,10 @@ func ResourceRoutingOspfStaticNeighbor() *schema.Resource {
 			ValidateFunc: validation.IntBetween(0, 255),
 		},
 		"poll_interval": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "How often to send a hello packet while the neighbor does not answer.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "How often to send a hello packet while the neighbor does not answer. Removing the line changes " +
+				"nothing on the router.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeEqual,
 		},

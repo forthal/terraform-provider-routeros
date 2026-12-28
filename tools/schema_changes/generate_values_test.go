@@ -61,6 +61,8 @@ func TestTestValues(t *testing.T) {
 		{"another spelling", radius, `test: {spelled: {timeout: {as: 00:00:10, why: A test.}}}`,
 			[]string{`spelled: map[string]ownSpelling{ "timeout": {as: "00:00:10", why: "A test."}, }`}, ""},
 		{"another spelling, without a reason", radius, `test: {spelled: {timeout: {as: 1s}}}`, nil, "test.spelled: no reason for timeout"},
+		{"a default after a value", radius, `test: {defaults: {timeout: {as: 1s, why: A test.}}}`, nil, "test.defaults: timeout: a removal is no unset"},
+		{"a default, without a reason", radius, `test: {defaults: {timeout: {as: 1s}}}`, nil, "test.defaults: no reason for timeout"},
 		{"another spelling, of another type", radius, `test: {spelled: {accounting_port: {as: x, why: A test.}}}`, nil, "test.spelled: accounting_port"},
 
 		{"two kinds of addresses", radius, `test: {values: {disabled: [true, true], certificate: {object: /certificate}, address: ["2001:db8::1", "2001:db8::2"]}}`,

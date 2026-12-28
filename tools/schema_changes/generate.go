@@ -290,6 +290,7 @@ type genAttribute struct {
 	fixed     bool      // both are the same: careful has no other
 	since     string    // the first release with it, "" where long-term or the first release of the menu has it
 	clear     clearRule
+	presence  bool           // RouterOS shows it, without a value, when it is on
 	block     []genAttribute // the attributes inside
 	within    []genAttribute // the arguments of a block or a map
 }
@@ -471,11 +472,14 @@ func (f *facts) arguments(menu string) map[string]string {
 	return out
 }
 
-// menuSince is the first release with a menu that long-term lacks, or "".
+// menuSince is the first release with a menu that long-term lacks, or "". An older release can
+// have the menu without its add, and then no item.
 func (f *facts) menuSince(menu string) string {
 	since := ""
-	for i, v := range slices.DeleteFunc(sortedVersions(f.syntax), func(v string) bool { return strings.Contains(v, "-") }) {
-		if len(f.syntax[v].args(menu)) > 0 {
+	versions := slices.DeleteFunc(sortedVersions(f.syntax), func(v string) bool { return strings.Contains(v, "-") })
+	adds := func(v string) bool { return f.menus[v][menu].has("add") }
+	for i, v := range versions {
+		if len(f.syntax[v].args(menu)) > 0 && (adds(v) || !slices.ContainsFunc(versions[i:], adds)) {
 			if i > 0 {
 				since = minorOf(v)
 			}
@@ -1411,6 +1415,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		since = strings.TrimSuffix(a.Since, "none")
 	}
 	out := &genAttribute{name: name, arg: arg, since: since}
+	if out.presence = !own.Existing && a.Use == "" && f.presence(own.Menu, arg); out.presence {
+		t = rosType{Bool: true}
+	}
 
 	secret := own.secret(name)
 	// Without set every change needs a new item.
@@ -1661,6 +1668,10 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		gap("removal: a yes or no has a value that clears it: measure it")
 	}
 	mustBe := required && !slices.Contains(a.Habits, "optional") || slices.Contains(a.Habits, "required")
+	// RouterOS can do without, and the provider asks for one. An item of the router itself has a value to go back to.
+	if to, _ := sets("Required"); to == "true" && !own.Existing && own.Adopted.By == "" {
+		mustBe = true
+	}
 	// The probe never measures a name. A resource by hand can have an optional one, and clear it.
 	_, offered := f.offersUnset(own.Menu, arg)
 	switch never := mustBe || replaced || name == "name" && (!own.Existing || len(ways) == 0); {
@@ -1688,6 +1699,16 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		hiddenBy := ""
 		if hides && !ownCompare {
 			hiddenBy = compare
+		}
+		if out.presence && len(ways) == 0 { // The probe sees no value that a way could clear.
+			ways = []string{"unset"}
+		}
+		// Of these RouterOS wants one, and refuses to clear it alone: the update with another one unsets it.
+		if _, oneOf := sets("ExactlyOneOf"); oneOf && len(ways) == 0 && !own.Existing {
+			if since, offered := f.offersUnset(own.Menu, arg); offered && since == "" {
+				out.clear = clearRule{unset: true, value: f.clearedBy(own.Menu, arg).Value}
+				break
+			}
 		}
 		var err error
 		if out.clear, err = f.clearRuleOf(own.Menu, arg, ways, hiddenBy); err != nil {
@@ -1753,6 +1774,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 				description += sentence
 			}
 		}
+		if slices.Contains(ways, "keep") && !own.Existing && !demanded {
+			description += removalKeeps
+		}
 		if since != "" {
 			description += " RouterOS " + since + "+."
 		}
@@ -1793,7 +1817,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 			sharedReads = sharedReads || a.Use != "" && !aboutTheAnswer(v)
 		}
 	}
-	if !own.Existing && a.Use == "" {
+	if !own.Existing && a.Use == "" && !out.presence {
 		base := compare
 		if ownCompare {
 			base = ""
@@ -1993,6 +2017,15 @@ func (g *generated) body() string {
 	skip = uniqueSorted(append(skip, g.unstable...))
 	if len(skip) > 0 {
 		fmt.Fprintf(&b, "MetaSkipFields: PropSkipFields(%s),\n", goWords(skip))
+	}
+	var presence []string
+	for _, a := range g.attributes {
+		if a.presence {
+			presence = append(presence, a.name)
+		}
+	}
+	if len(presence) > 0 {
+		fmt.Fprintf(&b, "// On or not there: RouterOS shows it without a value, and takes no as on, too.\nMetaSetUnsetFields: PropSetUnsetFields(%s),\n", goWords(presence))
 	}
 	var pairs []string
 	for _, a := range g.attributes {

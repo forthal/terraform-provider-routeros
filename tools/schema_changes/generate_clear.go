@@ -33,10 +33,13 @@ type clearRule struct {
 // meansNothing are the values that say there is none. That a removal brings one of them back is no news.
 var meansNothing = []string{"", "empty", "unset", "0", "none", "no", "disabled", "::", "0.0.0.0"}
 
-// backTo is the sentence of the documentation about the value that a removal brings back. It is what the probe has
-// measured, so nobody has to write it, and no plan shows it.
+// removalKeeps is the sentence of the documentation about an attribute that a removal leaves on the router (keep).
+const removalKeeps = " Removing the line changes nothing on the router."
+
+// backTo is the sentence of the documentation about the value that a removal brings back, measured or from the own
+// part. An update sends it, so nobody has to write it, and no plan shows it.
 func (c clearRule) backTo(kind string) string {
-	if !c.measured || slices.Contains(meansNothing, c.way) {
+	if slices.Contains(meansNothing, c.way) {
 		return ""
 	}
 	v := c.way
@@ -131,6 +134,25 @@ func (f *facts) offersUnset(menu, arg string) (since string, ok bool) {
 		older = true
 	}
 	return "", false
+}
+
+// presence tells whether an argument is a switch without a value: RouterOS took yes, showed the
+// argument with nothing in it, and can unset it. The syntax says nothing about such a one.
+func (f *facts) presence(menu, arg string) bool {
+	t, _ := f.typeOf(menu, arg)
+	since, offered := f.offersUnset(menu, arg)
+	if !t.Unknown || !offered || since != "" {
+		return false
+	}
+	asked := false
+	for _, reads := range f.reads {
+		shown, ok := reads[menu+" "+arg].shown["yes"]
+		if ok && shown != "" {
+			return false
+		}
+		asked = asked || ok
+	}
+	return asked
 }
 
 // onRouter is the rule of an argument that no update clears alone: RouterOS can unset it, and a

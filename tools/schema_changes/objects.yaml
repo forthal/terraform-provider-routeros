@@ -323,6 +323,42 @@
       name = "lifecycle-@"
       as   = "6500%"
     }
+/routing/rip/instance:
+  what: RIP instances that are off
+  ref: routeros_routing_rip_instance.@.name
+  hcl: |
+    resource "routeros_routing_rip_instance" "@" {
+      name     = "lifecycle-@"
+      disabled = true
+    }
+/routing/rip/keys:
+  what: key chains of RIP
+  ref: routeros_routing_rip_keys.@.chain
+  hcl: |
+    resource "routeros_routing_rip_keys" "@" {
+      chain  = "lifecycle-@"
+      key_id = 1
+      key    = "lifecycle-key-@"
+    }
+/routing/isis/instance:
+  what: IS-IS instances that are off
+  ref: routeros_routing_isis_instance.@.name
+  hcl: |
+    resource "routeros_routing_isis_instance" "@" {
+      name      = "lifecycle-@"
+      areas     = ["49.000%"]
+      system_id = "0000.0000.000%"
+      disabled  = true
+    }
+/routing/pimsm/instance:
+  what: PIM instances that are off, one for each address family
+  ref: routeros_routing_pimsm_instance.@.name
+  hcl: |
+    resource "routeros_routing_pimsm_instance" "@" {
+      name     = "lifecycle-@"
+      afi      = % == 1 ? "ip" : "ipv6"
+      disabled = true
+    }
 /routing/ospf/instance:
   what: OSPF instances
   ref: routeros_routing_ospf_instance.@.name

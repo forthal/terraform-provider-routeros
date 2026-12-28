@@ -22,7 +22,7 @@ func ResourceInterfaceMacsec() *schema.Resource {
 			Sensitive: true,
 			Description: "The secret key of the link, 32 hexadecimal digits, or 64 with a cipher of 256 bits (RouterOS " +
 				"7.26+). Without it RouterOS makes a random one, which the other end has to get: it is in the " +
-				"state, and an attribute that you remove keeps its value.",
+				"state. Removing the line changes nothing on the router.",
 			DiffSuppressFunc: NotUserProvidedOr(sameHexDigits),
 			ValidateFunc:     validateMacsecKey,
 		},
@@ -32,7 +32,8 @@ func ResourceInterfaceMacsec() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The name of the key, up to 64 hexadecimal digits in pairs. It is no secret, and both ends need " +
-				"the same. Without it RouterOS makes a random one.",
+				"the same. Without it RouterOS makes a random one. Removing the line changes nothing on the " +
+				"router.",
 			DiffSuppressFunc: NotUserProvidedOr(sameHexDigits),
 			ValidateFunc:     validateMacsecKeyName,
 		},

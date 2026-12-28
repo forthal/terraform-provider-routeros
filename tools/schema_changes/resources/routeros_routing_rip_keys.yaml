@@ -1,0 +1,54 @@
+resource: routeros_routing_rip_keys
+menu: /routing/rip/keys
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/rip/keys/
+description: >-
+  A key for the updates of RIP, which are signed with MD5. The keys with the same `chain` are a key chain, which
+  `routeros_routing_rip_interface_template` refers to.
+replaced: {}
+secrets: {}
+not_secrets:
+  key_id: The number of the key, which each update has.
+example: |
+  variable "rip_key" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_routing_rip_keys" "lan" {
+    chain  = "rip-lan"
+    key_id = 1
+    key    = var.rip_key
+  }
+setup:
+  set: {chain: lifecycle-1, key-id: "1", key: lifecycle-key-1}
+  other: {chain: lifecycle-2, key-id: "2", key: lifecycle-key-2}
+removal:
+  never: [valid_from, valid_till] # RouterOS shows each date that it takes: no value is like none.
+attributes:
+  chain:
+    description: Name of the key chain.
+  key:
+    description: The key, up to 16 characters.
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationSecretLen(1, 16)", why: "The manual has the length. RouterOS takes an empty key."}
+  key_id:
+    description: >-
+      Number of the key. The neighbors need the same key with the same number.
+  valid_from:
+    description: >-
+      From when on the key is used, such as `2030-01-31 00:00:00`. RouterOS cannot clear it: to remove the line, run
+      `terraform taint` for the resource first, and the next apply makes a new one.
+    own:
+      - &date {kind: own, set: ValidateFunc, to: validateDateTime, why: "RouterOS takes a number, too, and shows a date of 1970."}
+  valid_till:
+    description: >-
+      Until when the key is used, in the same form. RouterOS cannot clear it: to remove the line, run `terraform taint`
+      for the resource first, and the next apply makes a new one.
+    own:
+      - *date
+test:
+  values:
+    key: [lifecycle-key-1, lifecycle-key-2]
+    key_id: [3, 4]
+    valid_from: ["2026-01-01 00:00:00", "2027-01-01 00:00:00"]
+    valid_till: ["2030-01-01 00:00:00", "2031-01-01 00:00:00"]

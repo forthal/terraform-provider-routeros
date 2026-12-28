@@ -1554,12 +1554,35 @@
 /routing/bgp/vpn instance unknown # no sample value
 /routing/bgp/vpn label-allocation-policy single values=per-prefix,per-vrf
 /routing/bgp/vpn vrf single values=main
+/routing/filter/community-ext-list communities list order=kept dup=kept values=rt:65001:1,soo:192.0.2.1:2
+/routing/filter/community-large-list communities list order=kept dup=kept values=65001:1:1,65001:1:2
+/routing/filter/community-list communities list order=kept dup=kept values=65001:1,65001:2
+/routing/filter/num-list range single values=1-10,20
 /routing/filter/rule rule both order=kept dup=kept values=accept,reject
+/routing/gmp exclude unknown # yes written, "" read back
+/routing/gmp groups list order=kept dup=kept values=239.192.0.1,239.192.0.2
+/routing/gmp interfaces list order=kept dup=kept values=lifecycle-a,lifecycle-b
+/routing/gmp sources list order=kept dup=kept values=192.0.2.1,192.0.2.2
 /routing/id id single values=192.0.2.1,192.0.2.2
 /routing/id select-dynamic-id list order=sorted dup=dropped values=any,lowest
 /routing/id select-from-vrf single values=main
 /routing/igmp-proxy/interface alternative-subnets list order=kept dup=dropped values=192.0.2.0/24,198.51.100.0/24
 /routing/igmp-proxy/interface interface single values=ether2,ether3
+/routing/igmp-proxy/mfc downstream-interfaces list order=kept dup=kept values=lifecycle-b,lifecycle-a
+/routing/igmp-proxy/mfc group single values=239.192.0.3,239.192.0.4
+/routing/igmp-proxy/mfc source single values=192.0.2.3,192.0.2.4
+/routing/igmp-proxy/mfc upstream-interface single values=lifecycle-a,lifecycle-b
+/routing/isis/instance afi list order=sorted dup=dropped values=ip,ipv6
+/routing/isis/instance areas list order=kept dup=kept values=49.0001,49.0002
+/routing/isis/instance l1.redistribute list order=sorted dup=dropped values=bgp,bgp-mpls-vpn
+/routing/isis/instance l2.redistribute list order=sorted dup=dropped values=bgp,bgp-mpls-vpn
+/routing/isis/instance vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
+/routing/isis/interface-template instance single values=lifecycle-1,lifecycle-2
+/routing/isis/interface-template interfaces list order=kept dup=kept values=lifecycle-a,lifecycle-b
+/routing/isis/interface-template levels list order=sorted dup=dropped values=l1,l2
+/routing/isis/interface-template passive unknown # yes written, "" read back
+/routing/isis/interface-template ptp unknown # yes written, "" read back
+/routing/isis/interface-template ptp.hello-3way unknown # yes written, "" read back
 /routing/ospf/area area-id single values=192.0.2.1,192.0.2.2
 /routing/ospf/area instance unknown # no sample value
 /routing/ospf/area no-summaries unknown # no sample value
@@ -1591,6 +1614,35 @@
 /routing/ospf/interface-template type single values=broadcast,nbma
 /routing/ospf/static-neighbor address single values=192.0.2.1%25bridge,192.0.2.2%25bridge
 /routing/ospf/static-neighbor area single values=lifecycle-1,lifecycle-2
+/routing/pimsm/bsr/candidate address single values=192.0.2.1%25lifecycle-a,192.0.2.2%25lifecycle-a
+/routing/pimsm/bsr/candidate instance single values=lifecycle-1,lifecycle-2
+/routing/pimsm/bsr/candidate scope4 single values=239.192.0.0/16,239.193.0.0/16
+/routing/pimsm/bsr/rp-candidate address single values=192.0.2.1%25lifecycle-a,192.0.2.2%25lifecycle-a
+/routing/pimsm/bsr/rp-candidate group single values=239.192.0.0/16,239.193.0.0/16
+/routing/pimsm/bsr/rp-candidate instance single values=lifecycle-1,lifecycle-2
+/routing/pimsm/igmp-interface-template instance unknown # no item to probe (from RouterOS device: error - contact MikroTik support and send a supout file (3))
+/routing/pimsm/igmp-interface-template interfaces unknown # no item to probe (from RouterOS device: error - contact MikroTik support and send a supout file (3))
+/routing/pimsm/instance ssm-range single values=232.0.0.0/8,239.232.0.0/16
+/routing/pimsm/instance vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
+/routing/pimsm/interface-template instance single values=lifecycle-1,lifecycle-2
+/routing/pimsm/interface-template interfaces list order=kept dup=kept values=lifecycle-a,lifecycle-b
+/routing/pimsm/interface-template source-addresses list order=kept dup=kept values=192.0.2.1,192.0.2.2
+/routing/pimsm/static-rp address single values=192.0.2.1,192.0.2.2
+/routing/pimsm/static-rp group single values=239.192.0.0/16,239.193.0.0/16
+/routing/pimsm/static-rp instance single values=lifecycle-1,lifecycle-2
+/routing/rip/instance redistribute list order=sorted dup=dropped values=bgp,bgp-mpls-vpn
+/routing/rip/instance routing-table single values=lifecycle-1,lifecycle-2
+/routing/rip/instance vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
+/routing/rip/interface-template instance single values=lifecycle-1,lifecycle-2
+/routing/rip/interface-template interfaces list order=kept dup=kept values=lifecycle-a,lifecycle-b
+/routing/rip/interface-template key-chain single values=lifecycle-1,lifecycle-2
+/routing/rip/interface-template source-addresses list order=kept dup=kept values=192.0.2.1,192.0.2.2
+/routing/rip/keys valid-from single values=2026-01-01%2000:00:00,2027-01-01%2000:00:00
+/routing/rip/keys valid-till single values=2030-01-01%2000:00:00,2031-01-01%2000:00:00
+/routing/rip/static-neighbor address single values=192.0.2.1%25lifecycle-a,192.0.2.2%25lifecycle-a
+/routing/rip/static-neighbor instance single values=lifecycle-1,lifecycle-2
+/routing/rpki address single values=192.0.2.1,192.0.2.2
+/routing/rpki vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
 /routing/rule action single values=drop,lookup
 /routing/rule chain both order=kept dup=kept values=mangle,user
 /routing/rule dst-address single values=bridge,ether2

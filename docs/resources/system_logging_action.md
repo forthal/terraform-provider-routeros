@@ -60,10 +60,20 @@ resource "routeros_system_logging_action" "disk" {
 - `managed` (Boolean) Read-only `managed` value RouterOS reports.
 
 ## Import
-Import is supported using the following syntax:
-```shell
-# The ID can be found via API or the terminal
-# The command for the terminal is -> :put [/system/logging/action get [print show-ids]]
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_system_logging_action.disk
+  id = "name=disk"
+}
+```
 
+The command does the same:
+```shell
+terraform import routeros_system_logging_action.disk "name=disk"
+#Or with the ID of RouterOS, which can be found via API or the terminal
+#The command for the terminal is -> :put [/system/logging/action get [print show-ids]]
 terraform import routeros_system_logging_action.disk "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

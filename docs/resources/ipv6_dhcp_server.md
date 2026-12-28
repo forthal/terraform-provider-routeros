@@ -62,11 +62,20 @@ resource "routeros_ipv6_dhcp_server" "test" {
 - `invalid` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
-```shell
-#The ID can be found via API or the terminal
-#The command for the terminal is -> :put [/ipv6/dhcp/server get [print show-ids]]
-terraform import routeros_ipv6_dhcp_server.test *3
-#Or you can import a resource using one of its attributes
-terraform import routeros_ipv6_dhcp_server.test "name=test-dhcpv6"
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ipv6_dhcp_server.test
+  id = "name=test-dhcpv6"
+}
 ```
+
+The command does the same:
+```shell
+terraform import routeros_ipv6_dhcp_server.test "name=test-dhcpv6"
+#Or with the ID of RouterOS, which can be found via API or the terminal
+#The command for the terminal is -> :put [/ipv6/dhcp-server get [print show-ids]]
+terraform import routeros_ipv6_dhcp_server.test "*3"
+```
+
+The import fails if the ID fits no item, or more than one.

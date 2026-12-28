@@ -97,7 +97,17 @@ resource "routeros_interface_ovpn_server" "user1" {
 - `inactive` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
-```shell
-terraform import routeros_openvpn_server.server .
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ovpn_server.server
+  id = "."
+}
 ```
+
+The command does the same:
+```shell
+terraform import routeros_ovpn_server.server .
+```
+
+The import fails if the ID fits no item, or more than one.

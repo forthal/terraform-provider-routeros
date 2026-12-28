@@ -43,11 +43,21 @@ resource "routeros_capsman_access_list" "test_rule" {
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_capsman_access_list.test_rule
+  id = "*1"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/caps-man/access-list get [print show-ids]]
 terraform import routeros_capsman_access_list.test_rule "*1"
 #Or you can import a resource using one of its attributes
-terraform import routeros_capsman_access_list.test_rule "name=xxx"
+terraform import routeros_capsman_access_list.test_rule "comment=Catch-all"
 ```
+
+The import fails if the ID fits no item, or more than one.

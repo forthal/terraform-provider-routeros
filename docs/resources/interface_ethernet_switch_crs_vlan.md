@@ -4,6 +4,7 @@ Resource for managing CRS (Cloud Router Switch) series device properties.
 ## Example Usage
 ```terraform
 resource "routeros_interface_ethernet_switch_crs_vlan" "test" {
+  comment = "servers"
   ports   = ["ether1"]
   vlan_id = 10
 }
@@ -35,11 +36,21 @@ resource "routeros_interface_ethernet_switch_crs_vlan" "test" {
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_ethernet_switch_crs_vlan.test
+  id = "*3"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/ethernet/switch/vlan get [print show-ids]]
-terraform import routeros_interface_ethernet_switch_crs_vlan.test *3
+terraform import routeros_interface_ethernet_switch_crs_vlan.test "*3"
 #Or you can import a resource using one of its attributes
-terraform import routeros_interface_ethernet_switch_crs_vlan.test "comment=xxx"
+terraform import routeros_interface_ethernet_switch_crs_vlan.test "comment=servers"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -127,11 +127,21 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_bridge_filter.rules["002"]
+  id = "*0"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/bridge/filter get [print show-ids]]
-terraform import routeros_interface_bridge_filter.rule "*0"
+terraform import 'routeros_interface_bridge_filter.rules["002"]' "*0"
 #Or you can import a resource using one of its attributes
-terraform import routeros_interface_bridge_filter.rule "dst_address=224.0.0.251/32"
+terraform import 'routeros_interface_bridge_filter.rules["002"]' "dst_address=224.0.0.251/32"
 ```
+
+The import fails if the ID fits no item, or more than one.

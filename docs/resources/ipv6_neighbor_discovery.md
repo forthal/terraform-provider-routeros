@@ -55,11 +55,21 @@ resource "routeros_ipv6_neighbor_discovery" "test" {
 - `invalid` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ipv6_neighbor_discovery.test
+  id = "*0"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/ipv6/nd get [print show-ids]]
-terraform import routeros_ipv6_neighbor_discovery.ndether1 "*0"
+terraform import routeros_ipv6_neighbor_discovery.test "*0"
 #Or you can import a resource using one of its attributes
-terraform import routeros_ipv6_neighbor_discovery.ndether1 "name=xxx"
+terraform import routeros_ipv6_neighbor_discovery.test "interface=ether1"
 ```
+
+The import fails if the ID fits no item, or more than one.

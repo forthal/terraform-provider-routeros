@@ -210,7 +210,7 @@ lists them all; the most common are:
 | `routeros_interface_ethernet` | `full_duplex` removed; the duplex is part of `speed` (for example `1G-baseT-full`) |
 | `routeros_interface_vlan` | `hw_offloaded` is read-only |
 | `routeros_interface_pppoe_server` | the server settings (`authentication`, `default_profile`, `max_mtu`, `service_name` and others) moved to `routeros_pppoe_server` |
-| `routeros_container_mounts` | imported by `.id` instead of name |
+| `routeros_container_mounts` | the ID in the state is the `.id`, no longer the name. An import takes both: `*1`, or `name=…` if only one mount has that name |
 | `routeros_container` | `auto_restart_interval` → `restart_interval` |
 | `routeros_ipv6_firewall_mangle`, `routeros_ipv6_firewall_nat` | `ttl` → `hop_limit`, `new_ttl` → `new_hop_limit` |
 | `routeros_routing_bgp_template` | `input.accept_comunities` → `input.accept_communities`; `as_override` and `remove_private_as` move into `output` |

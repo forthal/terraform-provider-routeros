@@ -4,6 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_interface_wireless_connect_list" "test" {
+  comment          = "uplink"
   interface        = "wlan0"
   security_profile = "test-secp"
 }
@@ -87,11 +88,21 @@ A client sends a probe request frame with network-type set to value it is intere
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_wireless_connect_list.test
+  id = "*3"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/wireless/connect-list get [print show-ids]]
-terraform import routeros_interface_wireless_connect_list.test *3
+terraform import routeros_interface_wireless_connect_list.test "*3"
 #Or you can import a resource using one of its attributes
-terraform import routeros_interface_wireless_connect_list.test "name=xxx"
+terraform import routeros_interface_wireless_connect_list.test "comment=uplink"
 ```
+
+The import fails if the ID fits no item, or more than one.

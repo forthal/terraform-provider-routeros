@@ -46,11 +46,20 @@ policy = ["ftp", "read", "write"]
 - `run_count` (String) This counter is incremented each time the script is executed.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_system_script.script
+  id = "name=my_script"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_system_script.script "name=my_script"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/system/script get [print show-ids]]
 terraform import routeros_system_script.script "*1"
-#Or you can import a resource using one of its attributes
-terraform import routeros_system_script.script "name=my_script"
 ```
+
+The import fails if the ID fits no item, or more than one.

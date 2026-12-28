@@ -28,11 +28,20 @@ resource "routeros_ipv6_dhcp_client_option" "option" {
 - `raw_value` (String, Sensitive) The option value as sent, computed from `value`. Terraform always hides it: it repeats `value`, which may come from a sensitive variable.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ipv6_dhcp_client_option.option
+  id = "name=my-dhcp-option"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_ipv6_dhcp_client_option.option "name=my-dhcp-option"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/ipv6/dhcp-client/option get [print show-ids]]
 terraform import routeros_ipv6_dhcp_client_option.option "*1"
-#Or you can import a resource using one of its attributes
-terraform import routeros_ipv6_dhcp_client_option.option "name=my-dhcp-option"
 ```
+
+The import fails if the ID fits no item, or more than one.

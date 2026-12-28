@@ -38,8 +38,4 @@ resource "routeros_interface_bridge" "mlag" {
 
 - `id` (String) The ID of this resource.
 
-## Import
-Import is supported using the following syntax:
-```shell
-terraform import routeros_bridge_mlag.mlag .
-```
+

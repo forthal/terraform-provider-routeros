@@ -8,8 +8,16 @@
 
 {{ .SchemaMarkdown | trimspace }}
 
-{{ if .HasImport -}}
+{{ if .HasImportIDConfig -}}
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+{{ tffile .ImportIDConfigFile }}
+
+The command does the same:
+{{ codefile "shell" .ImportFile }}
+
+The import fails if the ID fits no item, or more than one.
+{{- else if .HasImport -}}
+## Import
 {{ codefile "shell" .ImportFile }}
 {{- end }}

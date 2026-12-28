@@ -1,4 +1,5 @@
 resource "routeros_ipv6_firewall_filter" "rule" {
+  comment     = "web server"
   action      = "accept"
   chain       = "forward"
   src_address = "2001:DB8:1000::1"

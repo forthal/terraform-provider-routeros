@@ -66,11 +66,21 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 - `status` (String) Lease status.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_dhcp_server_lease.dhcp_lease
+  id = "*0"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/ip/dhcp-server/lease get [print show-ids]]
 terraform import routeros_ip_dhcp_server_lease.dhcp_lease "*0"
 #Or you can import a resource using one of its attributes
-terraform import routeros_ip_dhcp_server_lease.dhcp_lease "name=xxx"
+terraform import routeros_ip_dhcp_server_lease.dhcp_lease "mac_address=AA:BB:CC:DD:11:22"
 ```
+
+The import fails if the ID fits no item, or more than one.

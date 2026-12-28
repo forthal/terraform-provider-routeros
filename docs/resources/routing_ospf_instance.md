@@ -42,11 +42,20 @@ resource "routeros_routing_ospf_instance" "test_routing_ospf_instance" {
 - `inactive` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
-```shell
-#The ID can be found via API or the terminal
-#The command for the terminal is -> /routing/ospf/instance/print show-ids
-terraform import routeros_routing_ospf_instance.test_routing_ospf_instance "*0"
-#Or you can import a resource using one of its attributes
-terraform import routeros_routing_ospf_instance.test_routing_ospf_instance "name=xxx"
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_routing_ospf_instance.test_routing_ospf_instance
+  id = "name=test_routing_ospf_instance"
+}
 ```
+
+The command does the same:
+```shell
+terraform import routeros_routing_ospf_instance.test_routing_ospf_instance "name=test_routing_ospf_instance"
+#Or with the ID of RouterOS, which can be found via API or the terminal
+#The command for the terminal is -> :put [/routing/ospf/instance get [print show-ids]]
+terraform import routeros_routing_ospf_instance.test_routing_ospf_instance "*0"
+```
+
+The import fails if the ID fits no item, or more than one.

@@ -2,6 +2,9 @@
 
 Original [issue](https://github.com/terraform-routeros/terraform-provider-routeros/issues/488)
 
+For a few items, write `import` blocks instead: the page of each resource has one, such as that of
+[routeros_ip_firewall_addr_list](../resources/ip_firewall_addr_list.md#import). This script is for a long list.
+
 ## Example
 ```shell
 #!/bin/bash

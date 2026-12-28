@@ -127,6 +127,11 @@ func (f *facts) changes(root string, all []*generated) (map[string]string, error
 	if err := namedResources(all); err != nil {
 		return nil, err
 	}
+	imports, err := importExamples(root, all)
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(files, imports)
 	provider, err := os.ReadFile(filepath.Join(root, "routeros", "provider.go"))
 	if err != nil {
 		return nil, err
@@ -229,8 +234,13 @@ func (f *facts) outputs(root string, all []*generated, tests bool) (map[string]s
 		put(name+"_lifecycle_test.go", src, err)
 		example := "examples/resources/" + g.own.Resource + "/"
 		put(example+"resource.tf", []byte(g.example()), nil)
-		src, err = g.importText()
-		put(example+"import.sh", src, err)
+		imports, err := g.importExample()
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		put(example+importCommandFile, []byte(imports.command()), nil)
+		put(example+importBlockFile, []byte(imports.block()), nil)
 	}
 	if tests {
 		src, err = f.testTables(all)
@@ -260,45 +270,52 @@ func (o *ownPart) exampleLabel() (string, error) {
 // exampleValue is what an attribute of the resource has in the example, "" where that is
 // no plain text.
 func (o *ownPart) exampleValue(name string) string {
-	file, diags := hclsyntax.ParseConfig([]byte(o.Example), "example", hcl.InitialPos)
-	if diags.HasErrors() {
+	label, err := o.exampleLabel()
+	if err != nil {
 		return ""
 	}
-	for _, b := range file.Body.(*hclsyntax.Body).Blocks {
-		if b.Type != "resource" || len(b.Labels) != 2 || b.Labels[0] != o.Resource {
-			continue
-		}
-		if a := b.Body.Attributes[name]; a != nil {
-			// What is in quotation marks is copied into a command of a shell.
-			if v, diags := a.Expr.Value(nil); !diags.HasErrors() && v.Type().FriendlyName() == "string" && reShellWord.MatchString(v.AsString()) {
-				return v.AsString()
-			}
-		}
+	body, err := exampleResource([]byte(o.Example), o.Resource, label)
+	if err != nil {
 		return ""
+	}
+	return plainValue(body, name)
+}
+
+// plainValue is the plain text that an attribute has, or "".
+func plainValue(body *hclsyntax.Body, name string) string {
+	if a := body.Attributes[name]; a != nil {
+		// What is in quotation marks is copied into a command of a shell.
+		if v, diags := a.Expr.Value(nil); !diags.HasErrors() && v.Type().FriendlyName() == "string" && reShellWord.MatchString(v.AsString()) {
+			return v.AsString()
+		}
 	}
 	return ""
 }
 
 var reShellWord = regexp.MustCompile(`^[\w./:@ -]+$`)
 
-// importText is import.sh, as the documentation of the other resources has it.
-func (g *generated) importText() ([]byte, error) {
+// importExample is what the documentation says about the import.
+func (g *generated) importExample() (*importExample, error) {
 	label, err := g.own.exampleLabel()
 	if err != nil {
 		return nil, err
 	}
-	address := g.own.Resource + "." + label
+	e := &importExample{resource: g.own.Resource, label: label, menu: g.own.Menu, ids: []string{"*1"}}
 	if !g.info.has("add") && g.own.Adopted.By == "" {
-		return []byte("terraform import " + address + " .\n"), nil
+		e.ids = []string{"."}
+		return e, nil
 	}
-	text := "#The ID can be found via API or the terminal\n" +
-		"#The command for the terminal is -> :put [" + g.own.Menu + " get [print show-ids]]\n" +
-		"terraform import " + address + " \"*1\"\n"
 	by := cmp.Or(g.own.Adopted.By, "name")
-	if slices.ContainsFunc(g.attributes, func(a genAttribute) bool { return a.name == by }) {
-		text += "#Or you can import a resource using one of its attributes\nterraform import " + address + " \"" + by + "=" + cmp.Or(g.own.exampleValue(by), "xxx") + "\"\n"
+	i := slices.IndexFunc(g.attributes, func(a genAttribute) bool { return a.name == by })
+	switch value := g.own.exampleValue(by); {
+	case i < 0:
+	case slices.Contains(g.attributes[i].fields, field{"Sensitive", "true"}):
+		e.notes = append(e.notes, fmt.Sprintf(secretImportNote, by))
+	case value != "": // What the example does not have, such as a name inside of a text, the reader cannot copy.
+		e.ids = append(e.ids, by+"="+value)
 	}
-	return []byte(text), nil
+	e.sort()
+	return e, nil
 }
 
 // ownDefault is the field in which an item that the router makes shows its own default

@@ -33,7 +33,7 @@ func TestGenerateChanges(t *testing.T) {
 	t.Run("nothing is there", func(t *testing.T) {
 		root := repository(t, map[string]string{"routeros/provider.go": "package routeros\n"})
 		files, err := f.changes(root, all)
-		if err != nil || len(files) != 6 {
+		if err != nil || len(files) != 7 {
 			t.Fatalf("%v %v", slices.Collect(maps.Keys(files)), err)
 		}
 		// With them there, nothing changes; without the own part, they go.
@@ -402,6 +402,9 @@ func TestHidesRemoval(t *testing.T) {
 	}
 }
 
+// The documentation says which value a removal brings back, measured or from the own part, but not where the comparison of
+// the attribute hides the removal. A list that is never empty on the router takes no empty one (MinItems): port = [] would
+// be in every plan, as RouterOS shows 8080 then.
 func TestGenerateBackTo(t *testing.T) {
 	f := testFacts(t)
 	order := ownAttribute{Description: "A test.", Order: "nothing"}

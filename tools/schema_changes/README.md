@@ -107,7 +107,7 @@ part:
 - `routeros/resource_<name>.go`, and the data of its test in
   `routeros/resource_<name>_lifecycle_test.go`, with the test function. A test by
   hand of the same name is an error: what is special in it goes into `test`;
-- `examples/resources/<resource>/`, the example and the import;
+- `examples/resources/<resource>/`: the example, and the import as a block and as a command;
 - its lines in `routeros/provider_generated.go`: the resource, what clears its
   attributes, which can be unset, and the first release with an attribute; and in
   `routeros/provider_generated_test.go` the items on which the tests try that on
@@ -115,6 +115,24 @@ part:
 
 It writes nothing while an own part has a gap, or when the provider would not
 compile. A resource that has no own part any more goes, but for its example.
+
+**The import of the resources by hand** comes from here, too. Write only the commands into
+`examples/resources/<resource>/import.sh`, one for each way, such as `"name=lan"` and `"*1"`.
+`make generate` puts the best one first, adds the comments, and writes the same ID as an `import`
+block to `import-by-string-id.tf`. A value `xxx` becomes what the example has. Other comments stay,
+below the commands. `TestImportExamples` in `routeros/` tries each ID on the import of the provider.
+It fails where a resource has no example, where the example does not have the value of the ID, and
+where the ID is a secret, as Terraform shows it in the plan.
+
+After a merge that brings resources from another branch, write all of them again:
+
+```bash
+make generate && make docs && go test ./routeros -run TestImportExamples
+```
+
+For a resource by hand that is new, or has a wrong `import.sh`, the first command or the test says
+what to change.
+
 `TestGenerated` runs in CI and fails on a gap and on a file that is not what the
 generator writes: change the own part, never the file.
 
@@ -261,8 +279,9 @@ A resource with `existing` stays as it is: there a removal leaves the service as
 Which value a removal brings back, the generator writes into the description, from `cleared/`: "Removing the line sets
 it back to `1468`." Leave it out of the text. It says nothing where that is no value (`0`, `none`, `no`, an empty
 text), where the own part makes the attribute required, or where the comparison of the attribute hides the removal, as
-`AlwaysPresentNotUserProvided` and all that call it do (`TimeEqual`, `HexEqual`): then a removal does nothing. A list that RouterOS never leaves empty, such as `port` of
-`/ip/proxy`, where it shows 8080 then, gets `MinItems: 1`: an empty one would be a change in every plan.
+`AlwaysPresentNotUserProvided` and all that call it do (`TimeEqual`, `HexEqual`): then a removal does nothing. A list
+that RouterOS never leaves empty, such as `port` of `/ip/proxy`, where it shows 8080 then, gets `MinItems: 1`: an empty
+one would be a change in every plan.
 
 What the documentation says is checked, too. A `routeros_...` in a description or in the example has to be a
 resource or a data source of the provider, or have an own part. In a new resource a text in the example that begins
@@ -655,8 +674,9 @@ the read of all. A flag that RouterOS reports without a value (the syntax dumps 
 for `blackhole` of a route) needs a line in `datasourceFlagWords`
 (`routeros/provider_datasource_filter.go`), or `filter` finds nothing: the common test
 of the resource, which reads the data source after each step, fails without it.
-`TestAccDatasourceFlags` asks a router for every flag of every data source, also for those that only
-RouterOS sets.
+`TestAccDatasourceFlags` asks a router for the flags of the data sources, also for those that only
+RouterOS sets. It leaves out the firewall data sources, which have a `filter` in each section, and
+the flags with `exactFlag` in `datasourceFlagWords`, such as `allow_dual_stack_queue` of a lease.
 
 ## Attribute types
 

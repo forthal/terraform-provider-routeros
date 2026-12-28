@@ -33,9 +33,19 @@ resource "routeros_ip_ssh_known_hosts" "server" {
 - `key_type` (String) Type of the key, `rsa`, `ed25519`, `secp256r1`, `secp384r1` or `secp521r1`.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_ssh_known_hosts.server
+  id = "*1"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/ip/ssh/known-hosts get [print show-ids]]
 terraform import routeros_ip_ssh_known_hosts.server "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

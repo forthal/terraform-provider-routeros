@@ -258,6 +258,15 @@ attributes:
 
 A resource with `existing` stays as it is: there a removal leaves the service as it was.
 
+What the documentation says is checked, too. A `routeros_...` in a description or in the example has to be a
+resource or a data source of the provider, or have an own part. In a new resource a text in the example that begins
+with a number, such as `10M`, has to be written like one of the values of the test or of the probe, unless the
+attribute has a check: RouterOS can refuse another form, or show it in another way.
+
+Some arguments take words and any other text (`method` of `/ip/proxy/access`): RouterOS then keeps `GE` for `GET` as
+a value of its own, and the rule never matches. The generator asks for a `ValidateFunc` in `own` that takes the full
+words only, or for `abbreviation=` in `known_types.txt` where the other text is the name of something, such as a chain.
+
 ### The values of the tests
 
 The generator makes up two values from the syntax and from `samples.txt`: words that

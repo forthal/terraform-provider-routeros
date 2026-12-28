@@ -115,6 +115,9 @@ func (f *facts) changes(root string, all []*generated) (map[string]string, error
 	if err != nil {
 		return nil, err
 	}
+	if err := namedResources(all); err != nil {
+		return nil, err
+	}
 	provider, err := os.ReadFile(filepath.Join(root, "routeros", "provider.go"))
 	if err != nil {
 		return nil, err

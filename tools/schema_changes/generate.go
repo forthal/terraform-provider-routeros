@@ -327,6 +327,7 @@ type facts struct {
 	samples []sampleLine
 	objects map[string]testObject
 	shared  map[string]string // the attributes that the resources share: name and type
+	known   map[string]knownType
 }
 
 // syntaxOrder: what the first of these says about an argument is used, and the
@@ -370,6 +371,9 @@ func loadFacts(dir string) (*facts, error) {
 		return nil, err
 	}
 	if f.objects, err = loadObjects(dir); err != nil {
+		return nil, err
+	}
+	if f.known, err = loadKnownTypes(filepath.Join(dir, "known_types.txt")); err != nil {
 		return nil, err
 	}
 	f.shared, err = loadShared(filepath.Join(dir, "..", "..", "routeros"))
@@ -1090,6 +1094,15 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			gap("%s: Required (own), as no one value clears it: each item has its own default, in %s", a.name, d)
 		}
 	}
+	for _, a := range g.attributes {
+		t, _ := f.typeOf(own.Menu, a.arg)
+		if own.Existing || a.kind != "String" || t.String && len(t.Words) == 0 || slices.ContainsFunc(a.fields, func(x field) bool { return x.name == "ValidateFunc" }) {
+			continue
+		}
+		if err := f.untriedExample(g, a.name, a.arg); err != nil {
+			gap("example: %s: %w", a.name, err)
+		}
+	}
 	if !own.Existing {
 		var clears []string
 		for _, a := range g.attributes {
@@ -1580,6 +1593,11 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		case validate != "" && !takesNegated(validate) && !ownValidate:
 			gap("ValidateFunc: RouterOS takes a value with !, and %s refuses it: one in own that does not", validate)
 		}
+	}
+
+	if _, name := f.known[own.Menu+" "+name+" abbreviation"]; t.String && len(t.Words) > 0 && !own.Existing && !ownValidate && validate == "" && !name {
+		gap("ValidateFunc: RouterOS takes any text next to %s, also a word with a mistake in it: one in own that takes the full words only, "+
+			"or abbreviation= in known_types.txt where other text is the name of something", strings.Join(t.Words, ", "))
 	}
 
 	// How an address can be written, RouterOS has to say: the syntax does not.

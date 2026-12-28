@@ -25,9 +25,9 @@ func ResourceRoutingPimsmInstance() *schema.Resource {
 		"rp_hash_mask_length": {
 			Type:     schema.TypeInt,
 			Optional: true,
-			Description: "How many groups in a row go to the same rendezvous point where several fit: the length of a " +
-				"mask. Nothing brings back the default: to remove it from the configuration, replace the " +
-				"instance.",
+			Description: "The length of a mask: it decides how many groups in a row go to the same rendezvous point " +
+				"where several fit. The longer it is, the fewer they are: 4 with 30, for IPv4. Nothing brings " +
+				"back the default: to remove it from the configuration, replace the instance.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		"rp_static_override": {
@@ -68,7 +68,9 @@ func ResourceRoutingPimsmInstance() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "An instance of PIM-SM, which routes multicast. A VRF takes one for IPv4 and one for IPv6. It " +
-			"runs on the interfaces that `routeros_routing_pimsm_interface_template` gives it.",
+			"runs on the interfaces that `routeros_routing_pimsm_interface_template` gives it. After a " +
+			"replacement of the instance the templates and the rendezvous points refer to one that is gone, " +
+			"until the next apply. `replace_triggered_by` with its `id` in them prevents that.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

@@ -23,7 +23,7 @@ setup:
   other: {list: lifecycle-2, range: "20"}
 attributes:
   list:
-    description: Name of the list. All entries with the same name are one list.
+    description: Name of the list, which can have several entries.
   range:
     description: A number, or a range of numbers such as `100-1500`.
     own:

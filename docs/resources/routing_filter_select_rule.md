@@ -5,25 +5,12 @@ A rule of a chain that selects which of the routes to a prefix go on to the outp
 ```terraform
 resource "routeros_routing_filter_rule" "own" {
   chain = "own-routes"
-  rule  = "if (bgp-path-len == 0) { accept }"
+  rule  = "if (bgp-network) { accept }"
 }
 
 resource "routeros_routing_filter_select_rule" "own" {
   chain    = "bgp-select"
   do_where = routeros_routing_filter_rule.own.chain
-}
-
-resource "routeros_routing_filter_select_rule" "two" {
-  chain   = "bgp-select"
-  do_take = 2
-}
-
-resource "routeros_move_items" "bgp_select" {
-  resource_path = "/routing/filter/select-rule"
-  sequence = [
-    routeros_routing_filter_select_rule.own.id,
-    routeros_routing_filter_select_rule.two.id,
-  ]
 }
 ```
 
@@ -32,13 +19,13 @@ resource "routeros_move_items" "bgp_select" {
 
 ### Required
 
-- `chain` (String) Name of the select chain. All rules with the same name are one chain.
+- `chain` (String) The select chain that the rule belongs to.
 
 ### Optional
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `do_group_num` (String) A number of the route and a name, with a `>` between them, such as `bgp-med>name`. The number is one of `distance`, `scope`, `target-scope`, `dst-len`, `bgp-weight`, `bgp-med`, `bgp-out-med`, `bgp-local-pref`, `bgp-path-len`, `bgp-path-prepend`, `bgp-path-peer-prepend`, `bgp-input-local-as`, `bgp-input-remote-as`, `bgp-output-local-as`, `bgp-output-remote-as`, `ospf-metric`, `ospf-tag`, `ospf-ext-metric`, `ospf-ext-tag`, `rip-metric`, `rip-tag`, `rip-ext-metric` or `rip-ext-tag`. The manual of RouterOS does not say what the rule does with them.
+- `do_group_num` (String) A number of the route and the name of a chain, with a `>` between them, such as `bgp-med>name`. The number is one of `distance`, `scope`, `target-scope`, `dst-len`, `bgp-weight`, `bgp-med`, `bgp-out-med`, `bgp-local-pref`, `bgp-path-len`, `bgp-path-prepend`, `bgp-path-peer-prepend`, `bgp-input-local-as`, `bgp-input-remote-as`, `bgp-output-local-as`, `bgp-output-remote-as`, `ospf-metric`, `ospf-tag`, `ospf-ext-metric`, `ospf-ext-tag`, `rip-metric`, `rip-tag`, `rip-ext-metric` or `rip-ext-tag`. The manual of RouterOS does not say what the rule does with them.
 - `do_group_prfx` (String) The same with an address of the route: `dst`, `gw`, `pref-src`, `ospf-fwd`, `bgp-input-local-addr`, `bgp-input-remote-addr`, `bgp-output-local-addr` or `bgp-output-remote-addr`.
 - `do_jump` (String) Name of another select chain to go on with.
 - `do_select_num` (String) A number of the route, as in `do_group_num`, and how to choose by it, with a `>` between them: `smallest-none-best`, `smallest-none-worst`, `largest-none-best` or `largest-none-worst`, such as `bgp-med>smallest-none-best`. The manual of RouterOS has only these words, and no more about them.

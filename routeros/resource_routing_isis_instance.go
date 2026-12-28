@@ -96,8 +96,9 @@ func ResourceRoutingIsisInstance() *schema.Resource {
 		"l1_redistribute": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "The kinds of routes to advertise at level 1 next to those of IS-IS, such as `connected` or " +
-				"`static`.",
+			Description: "The kinds of routes to advertise at level 1 next to those of IS-IS, such as `static`. With " +
+				"`connected` these are the networks of **all** interfaces, also the one to the internet: choose " +
+				"them with `l1_out_filter_chain`.",
 			Elem: ListElem("bgp", "bgp-mpls-vpn", "connected", "dhcp", "fantasy", "modem", "ospf", "rip", "slaac", "static", "vpn"),
 		},
 		"l2_lsp_max_age": {
@@ -148,8 +149,9 @@ func ResourceRoutingIsisInstance() *schema.Resource {
 		"l2_redistribute": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "The kinds of routes to advertise at level 2 next to those of IS-IS, such as `connected` or " +
-				"`static`.",
+			Description: "The kinds of routes to advertise at level 2 next to those of IS-IS, such as `static`. With " +
+				"`connected` these are the networks of **all** interfaces, also the one to the internet: choose " +
+				"them with `l2_out_filter_chain`.",
 			Elem: ListElem("bgp", "bgp-mpls-vpn", "connected", "dhcp", "fantasy", "modem", "ospf", "rip", "slaac", "static", "vpn"),
 		},
 		"metric_type": {
@@ -180,7 +182,9 @@ func ResourceRoutingIsisInstance() *schema.Resource {
 	return &schema.Resource{
 		Description: "An instance of IS-IS, for IPv4, IPv6 or both. It runs on the interfaces that " +
 			"`routeros_routing_isis_interface_template` gives it. Every change starts it again, and the " +
-			"router then has no routes of it for a moment.",
+			"router then has no routes of it for a moment. After a replacement of the instance the " +
+			"templates refer to one that is gone, until the next apply. `replace_triggered_by` with its " +
+			"`id` in them prevents that.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

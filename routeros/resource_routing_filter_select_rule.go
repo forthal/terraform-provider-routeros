@@ -17,7 +17,7 @@ func ResourceRoutingFilterSelectRule() *schema.Resource {
 		"chain": {
 			Type:        schema.TypeString,
 			Required:    true,
-			Description: "Name of the select chain. All rules with the same name are one chain.",
+			Description: "The select chain that the rule belongs to.",
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -26,13 +26,13 @@ func ResourceRoutingFilterSelectRule() *schema.Resource {
 		"do_group_num": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "A number of the route and a name, with a `>` between them, such as `bgp-med>name`. The number " +
-				"is one of `distance`, `scope`, `target-scope`, `dst-len`, `bgp-weight`, `bgp-med`, " +
-				"`bgp-out-med`, `bgp-local-pref`, `bgp-path-len`, `bgp-path-prepend`, `bgp-path-peer-prepend`, " +
-				"`bgp-input-local-as`, `bgp-input-remote-as`, `bgp-output-local-as`, `bgp-output-remote-as`, " +
-				"`ospf-metric`, `ospf-tag`, `ospf-ext-metric`, `ospf-ext-tag`, `rip-metric`, `rip-tag`, " +
-				"`rip-ext-metric` or `rip-ext-tag`. The manual of RouterOS does not say what the rule does with " +
-				"them.",
+			Description: "A number of the route and the name of a chain, with a `>` between them, such as " +
+				"`bgp-med>name`. The number is one of `distance`, `scope`, `target-scope`, `dst-len`, " +
+				"`bgp-weight`, `bgp-med`, `bgp-out-med`, `bgp-local-pref`, `bgp-path-len`, `bgp-path-prepend`, " +
+				"`bgp-path-peer-prepend`, `bgp-input-local-as`, `bgp-input-remote-as`, `bgp-output-local-as`, " +
+				"`bgp-output-remote-as`, `ospf-metric`, `ospf-tag`, `ospf-ext-metric`, `ospf-ext-tag`, " +
+				"`rip-metric`, `rip-tag`, `rip-ext-metric` or `rip-ext-tag`. The manual of RouterOS does not " +
+				"say what the rule does with them.",
 			ExactlyOneOf: selectActions,
 			ValidateFunc: validateSelectGroup(selectNumbers),
 		},

@@ -1,7 +1,13 @@
+# Only networks of the LAN are advertised: "connected" is also the network of the provider.
+resource "routeros_routing_filter_rule" "lan" {
+  chain = "rip-out"
+  rule  = "if (dst in 192.168.0.0/16) { accept }"
+}
+
 resource "routeros_routing_rip_instance" "lan" {
-  name              = "rip-lan"
-  redistribute      = ["connected"]
-  originate_default = "if-installed"
+  name             = "rip-lan"
+  redistribute     = ["connected"]
+  out_filter_chain = routeros_routing_filter_rule.lan.chain
 }
 
 resource "routeros_routing_rip_keys" "lan" {

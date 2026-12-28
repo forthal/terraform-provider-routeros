@@ -34,10 +34,9 @@ func ResourceRoutingRpki() *schema.Resource {
 		// Required (own): RouterOS takes a server without it, which it cannot reach.
 		// Optional (own): The same.
 		"group": {
-			Type: schema.TypeString,
-			Description: "Name of the group. The router uses one server of a group, and goes on to the next when that " +
-				"one is gone.",
-			Required: true,
+			Type:        schema.TypeString,
+			Description: "Name of the group. The router uses one server of a group at a time.",
+			Required:    true,
 		},
 		// Required (own): RouterOS takes a server without it, which it cannot reach.
 		// Optional (own): The same.
@@ -51,8 +50,9 @@ func ResourceRoutingRpki() *schema.Resource {
 		"preference": {
 			Type:     schema.TypeInt,
 			Optional: true,
-			Description: "The server of the group with the highest number is used. Without it that is the one with the " +
-				"lowest address.",
+			Description: "The server of the group with the highest number is used first. When it is gone, the router " +
+				"goes on to the next one, and does not come back by itself. Without it the first one is that " +
+				"with the lowest address.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		"refresh_interval": {
@@ -64,8 +64,8 @@ func ResourceRoutingRpki() *schema.Resource {
 		"retry_interval": {
 			Type:     schema.TypeInt,
 			Optional: true,
-			Description: "After how many seconds to try again when the server did not answer. RouterOS has 600 without " +
-				"it.",
+			Description: "After how many seconds to ask a server again that has stopped to answer. When it is still gone " +
+				"then, the router goes on to the next one of the group. RouterOS has 600 without it.",
 			ValidateFunc: validation.IntBetween(1, 7200),
 		},
 		"vrf": {
@@ -79,8 +79,10 @@ func ResourceRoutingRpki() *schema.Resource {
 		Description: "A server that tells the router which AS may announce a prefix, by the RPKI-to-router protocol. " +
 			"A rule of `routeros_routing_filter_rule` checks a route with `rpki-verify` and the name of the " +
 			"group. **The connection is plain TCP**, without a signature or encryption: the server belongs " +
-			"on a network that you trust. While no server of the group answers, a route is `unverified` and " +
-			"not `invalid`: the example, which refuses only what is `invalid`, then accepts every route.",
+			"on a network that you trust. When all servers of the group are gone, the router goes on with " +
+			"what it knows for `expire_interval`. After that, as before the first answer, a route is " +
+			"`unverified` and not `invalid`: the example, which refuses only what is `invalid`, then " +
+			"accepts every route.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

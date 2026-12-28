@@ -43,7 +43,7 @@ attributes:
       - *some
   sources:
     order: nothing
-    description: Addresses of the senders. They count only with IGMPv3 and MLDv2, which RouterOS uses by itself.
+    description: Addresses of the senders. They count only with IGMPv3 and MLDv2. RouterOS uses these, until a router on the network asks with an older version.
 test:
   values:
     groups: [[239.192.0.1], [239.192.0.1, 239.192.0.2]]

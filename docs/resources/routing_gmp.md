@@ -23,7 +23,7 @@ resource "routeros_routing_gmp" "stream" {
 - `comment` (String)
 - `disabled` (Boolean)
 - `exclude` (Boolean) Take the groups from all sources but those in `sources`. Without it, or with `false`, only from those in `sources`, or from all where that is empty.
-- `sources` (Set of String) Addresses of the senders. They count only with IGMPv3 and MLDv2, which RouterOS uses by itself.
+- `sources` (Set of String) Addresses of the senders. They count only with IGMPv3 and MLDv2. RouterOS uses these, until a router on the network asks with an older version.
 
 ### Read-Only
 

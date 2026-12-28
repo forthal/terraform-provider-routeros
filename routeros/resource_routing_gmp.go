@@ -45,9 +45,10 @@ func ResourceRoutingGmp() *schema.Resource {
 			MinItems:    1,
 		},
 		"sources": {
-			Type:             schema.TypeSet,
-			Optional:         true,
-			Description:      "Addresses of the senders. They count only with IGMPv3 and MLDv2, which RouterOS uses by itself.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Addresses of the senders. They count only with IGMPv3 and MLDv2. RouterOS uses these, until a " +
+				"router on the network asks with an older version.",
 			Elem:             ListElem(),
 			DiffSuppressFunc: addressListEqual,
 		},

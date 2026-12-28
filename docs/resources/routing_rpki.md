@@ -1,5 +1,5 @@
 # routeros_routing_rpki (Resource)
-A server that tells the router which AS may announce a prefix, by the RPKI-to-router protocol. A rule of `routeros_routing_filter_rule` checks a route with `rpki-verify` and the name of the group. **The connection is plain TCP**, without a signature or encryption: the server belongs on a network that you trust. While no server of the group answers, a route is `unverified` and not `invalid`: the example, which refuses only what is `invalid`, then accepts every route.
+A server that tells the router which AS may announce a prefix, by the RPKI-to-router protocol. A rule of `routeros_routing_filter_rule` checks a route with `rpki-verify` and the name of the group. **The connection is plain TCP**, without a signature or encryption: the server belongs on a network that you trust. When all servers of the group are gone, the router goes on with what it knows for `expire_interval`. After that, as before the first answer, a route is `unverified` and not `invalid`: the example, which refuses only what is `invalid`, then accepts every route.
 
 ## Example Usage
 ```terraform
@@ -27,7 +27,7 @@ resource "routeros_routing_filter_rule" "invalid" {
 ### Required
 
 - `address` (String) IP address of the server. RouterOS takes no name.
-- `group` (String) Name of the group. The router uses one server of a group, and goes on to the next when that one is gone.
+- `group` (String) Name of the group. The router uses one server of a group at a time.
 - `port` (Number) TCP port of the server. RouterOS has no default.
 
 ### Optional
@@ -35,9 +35,9 @@ resource "routeros_routing_filter_rule" "invalid" {
 - `comment` (String)
 - `disabled` (Boolean)
 - `expire_interval` (Number) For how many seconds the answers of the server count when it is gone. RouterOS has 7200 without it.
-- `preference` (Number) The server of the group with the highest number is used. Without it that is the one with the lowest address.
+- `preference` (Number) The server of the group with the highest number is used first. When it is gone, the router goes on to the next one, and does not come back by itself. Without it the first one is that with the lowest address.
 - `refresh_interval` (Number) How many seconds lie between two questions to the server. RouterOS has 3600 without it.
-- `retry_interval` (Number) After how many seconds to try again when the server did not answer. RouterOS has 600 without it.
+- `retry_interval` (Number) After how many seconds to ask a server again that has stopped to answer. When it is still gone then, the router goes on to the next one of the group. RouterOS has 600 without it.
 - `vrf` (String) Name of the VRF to reach the server through. RouterOS has `main` without it.
 
 ### Read-Only

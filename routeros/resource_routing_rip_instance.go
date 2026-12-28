@@ -49,7 +49,8 @@ func ResourceRoutingRipInstance() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "The kinds of routes to advertise next to those of RIP, such as `connected` or `static`. The " +
-				"networks of the router's own interfaces are advertised only with `connected`.",
+				"networks of the router's own interfaces are advertised only with `connected`, and then **all " +
+				"of them**, also the one to the internet: choose them with `out_filter_chain`.",
 			Elem: ListElem("bgp", "bgp-mpls-vpn", "connected", "dhcp", "fantasy", "isis", "modem", "ospf", "rip", "slaac", "static", "vpn"),
 		},
 		"route_gc_timeout": {
@@ -89,7 +90,9 @@ func ResourceRoutingRipInstance() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "An instance of RIP: RIPv2 for IPv4 or RIPng for IPv6. It runs on the interfaces that " +
-			"`routeros_routing_rip_interface_template` gives it, and they have to be in its VRF.",
+			"`routeros_routing_rip_interface_template` gives it, and they have to be in its VRF. After a " +
+			"replacement of the instance the templates and the neighbors refer to one that is gone, until " +
+			"the next apply. `replace_triggered_by` with its `id` in them prevents that.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

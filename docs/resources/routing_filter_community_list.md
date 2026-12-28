@@ -11,7 +11,7 @@ resource "routeros_routing_filter_community_list" "customers" {
 # A chain refuses every route that none of its rules accepts.
 resource "routeros_routing_filter_rule" "customers" {
   chain = "bgp-in"
-  rule  = "if (bgp-communities includes-list ${routeros_routing_filter_community_list.customers.list}) { accept }"
+  rule  = "if (bgp-communities any-list ${routeros_routing_filter_community_list.customers.list}) { accept }"
 }
 ```
 

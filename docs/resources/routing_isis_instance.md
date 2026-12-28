@@ -1,5 +1,5 @@
 # routeros_routing_isis_instance (Resource)
-An instance of IS-IS, for IPv4, IPv6 or both. It runs on the interfaces that `routeros_routing_isis_interface_template` gives it. Every change starts it again, and the router then has no routes of it for a moment.
+An instance of IS-IS, for IPv4, IPv6 or both. It runs on the interfaces that `routeros_routing_isis_interface_template` gives it. Every change starts it again, and the router then has no routes of it for a moment. After a replacement of the instance the templates refer to one that is gone, until the next apply. `replace_triggered_by` with its `id` in them prevents that.
 
 ## Example Usage
 ```terraform
@@ -49,7 +49,7 @@ resource "routeros_routing_isis_interface_template" "loopback" {
 - `l1_originate_default` (String) Whether the router advertises itself as the way to everywhere at level 1: `always`, `if-installed` (only while it has such a route itself) or `never`, which RouterOS does without it.
 - `l1_out_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that the router advertises at level 1.
 - `l1_out_filter_select` (String) Chain of `routeros_routing_filter_select_rule` that selects the routes for `l1_out_filter_chain`.
-- `l1_redistribute` (Set of String) The kinds of routes to advertise at level 1 next to those of IS-IS, such as `connected` or `static`.
+- `l1_redistribute` (Set of String) The kinds of routes to advertise at level 1 next to those of IS-IS, such as `static`. With `connected` these are the networks of **all** interfaces, also the one to the internet: choose them with `l1_out_filter_chain`.
 - `l2_lsp_max_age` (Number) How many seconds the others keep what this router has sent at level 2.
 - `l2_lsp_max_size` (Number) The most bytes of one packet with the links of the router at level 2. An instance that is on takes no less than 1492.
 - `l2_lsp_refresh_interval` (Number) After how many seconds the router sends its links at level 2 again, also without a change. It has to be less than `l2_lsp_max_age`.
@@ -57,7 +57,7 @@ resource "routeros_routing_isis_interface_template" "loopback" {
 - `l2_originate_default` (String) Whether the router advertises itself as the way to everywhere at level 2: `always`, `if-installed` (only while it has such a route itself) or `never`, which RouterOS does without it.
 - `l2_out_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that the router advertises at level 2.
 - `l2_out_filter_select` (String) Chain of `routeros_routing_filter_select_rule` that selects the routes for `l2_out_filter_chain`.
-- `l2_redistribute` (Set of String) The kinds of routes to advertise at level 2 next to those of IS-IS, such as `connected` or `static`.
+- `l2_redistribute` (Set of String) The kinds of routes to advertise at level 2 next to those of IS-IS, such as `static`. With `connected` these are the networks of **all** interfaces, also the one to the internet: choose them with `l2_out_filter_chain`.
 - `metric_type` (String) The form of the metrics in what the router sends: `old` for the short ones, `wide` for the long ones, or `both`, which RouterOS uses without it.
 - `vrf` (String) Name of the VRF that the instance runs in. RouterOS has `main` without it, and cannot clear it: write `main` to go back.
 

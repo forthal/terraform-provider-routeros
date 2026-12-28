@@ -1,12 +1,18 @@
 # routeros_routing_rip_instance (Resource)
-An instance of RIP: RIPv2 for IPv4 or RIPng for IPv6. It runs on the interfaces that `routeros_routing_rip_interface_template` gives it, and they have to be in its VRF.
+An instance of RIP: RIPv2 for IPv4 or RIPng for IPv6. It runs on the interfaces that `routeros_routing_rip_interface_template` gives it, and they have to be in its VRF. After a replacement of the instance the templates and the neighbors refer to one that is gone, until the next apply. `replace_triggered_by` with its `id` in them prevents that.
 
 ## Example Usage
 ```terraform
+# Only networks of the LAN are advertised: "connected" is also the network of the provider.
+resource "routeros_routing_filter_rule" "lan" {
+  chain = "rip-out"
+  rule  = "if (dst in 192.168.0.0/16) { accept }"
+}
+
 resource "routeros_routing_rip_instance" "lan" {
-  name              = "rip-lan"
-  redistribute      = ["connected"]
-  originate_default = "if-installed"
+  name             = "rip-lan"
+  redistribute     = ["connected"]
+  out_filter_chain = routeros_routing_filter_rule.lan.chain
 }
 
 resource "routeros_routing_rip_keys" "lan" {
@@ -42,7 +48,7 @@ variable "rip_key" {
 - `originate_default` (String) Whether to advertise a default route: `always`, `never`, or `if-installed`, only while the router has an active one.
 - `out_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that the instance advertises. A route that no rule accepts is not sent.
 - `out_filter_select` (String) Chain of `routeros_routing_filter_select_rule` that selects the routes for `out_filter_chain`.
-- `redistribute` (Set of String) The kinds of routes to advertise next to those of RIP, such as `connected` or `static`. The networks of the router's own interfaces are advertised only with `connected`.
+- `redistribute` (Set of String) The kinds of routes to advertise next to those of RIP, such as `connected` or `static`. The networks of the router's own interfaces are advertised only with `connected`, and then **all of them**, also the one to the internet: choose them with `out_filter_chain`.
 - `route_gc_timeout` (Number) How many seconds a route that has timed out is still advertised as unreachable, 5 to 1800 by the manual. Nothing brings back the default: to remove it from the configuration, replace the instance.
 - `route_timeout` (Number) After how many seconds without an update a route is taken as gone, 5 to 1800 by the manual. Removing the line sets it back to `180`.
 - `routing_table` (String) Name of the routing table for the routes of the instance.

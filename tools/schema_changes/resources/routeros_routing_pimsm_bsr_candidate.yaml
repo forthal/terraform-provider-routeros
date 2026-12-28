@@ -47,7 +47,8 @@ attributes:
       - {kind: own, set: ValidateFunc, to: validateAddressOnInterface, why: "RouterOS does not take an address without an interface here."}
   hash_mask_length:
     description: >-
-      How many groups in a row go to the same rendezvous point where several fit: the length of a mask.
+      The length of a mask: it decides how many groups in a row go to the same rendezvous point where several fit. The longer
+      it is, the fewer they are: 4 with 30, for IPv4.
   instance:
     description: >-
       Name of the instance, a `routeros_routing_pimsm_instance`.

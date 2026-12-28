@@ -11,25 +11,12 @@ secrets: {}
 example: |
   resource "routeros_routing_filter_rule" "own" {
     chain = "own-routes"
-    rule  = "if (bgp-path-len == 0) { accept }"
+    rule  = "if (bgp-network) { accept }"
   }
 
   resource "routeros_routing_filter_select_rule" "own" {
     chain    = "bgp-select"
     do_where = routeros_routing_filter_rule.own.chain
-  }
-
-  resource "routeros_routing_filter_select_rule" "two" {
-    chain   = "bgp-select"
-    do_take = 2
-  }
-
-  resource "routeros_move_items" "bgp_select" {
-    resource_path = "/routing/filter/select-rule"
-    sequence = [
-      routeros_routing_filter_select_rule.own.id,
-      routeros_routing_filter_select_rule.two.id,
-    ]
   }
 setup:
   needs:
@@ -39,7 +26,7 @@ setup:
   other: {chain: lifecycle-2, do-take: "1"}
 attributes:
   chain:
-    description: Name of the select chain. All rules with the same name are one chain.
+    description: The select chain that the rule belongs to.
   do_where:
     description: >-
       Select the routes that this chain of `routeros_routing_filter_rule` accepts.
@@ -61,7 +48,7 @@ attributes:
   do_group_num:
     words: open
     description: >-
-      A number of the route and a name, with a `>` between them, such as `bgp-med>name`. The number is one of `distance`, `scope`, `target-scope`, `dst-len`, `bgp-weight`, `bgp-med`,
+      A number of the route and the name of a chain, with a `>` between them, such as `bgp-med>name`. The number is one of `distance`, `scope`, `target-scope`, `dst-len`, `bgp-weight`, `bgp-med`,
       `bgp-out-med`, `bgp-local-pref`, `bgp-path-len`, `bgp-path-prepend`, `bgp-path-peer-prepend`, `bgp-input-local-as`,
       `bgp-input-remote-as`, `bgp-output-local-as`, `bgp-output-remote-as`, `ospf-metric`, `ospf-tag`, `ospf-ext-metric`,
       `ospf-ext-tag`, `rip-metric`, `rip-tag`, `rip-ext-metric` or `rip-ext-tag`. The manual of

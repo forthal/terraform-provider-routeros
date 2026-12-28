@@ -17,7 +17,7 @@ func ResourceRoutingFilterNumList() *schema.Resource {
 		"list": {
 			Type:        schema.TypeString,
 			Required:    true,
-			Description: "Name of the list. All entries with the same name are one list.",
+			Description: "Name of the list, which can have several entries.",
 		},
 		// Required (own): RouterOS refuses an entry without it (failure: num range not specified).
 		// Optional (own): The same.

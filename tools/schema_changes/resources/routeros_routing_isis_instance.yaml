@@ -3,7 +3,9 @@ menu: /routing/isis/instance
 docs: https://manual.mikrotik.com/docs/cli-reference/routing/isis/instance/
 description: >-
   An instance of IS-IS, for IPv4, IPv6 or both. It runs on the interfaces that `routeros_routing_isis_interface_template` gives
-  it. Every change starts it again, and the router then has no routes of it for a moment.
+  it. Every change starts it again, and the router then has no routes of it for a moment. After a replacement of the
+  instance the templates refer to one that is gone, until the next apply. `replace_triggered_by` with its `id`
+  in them prevents that.
 rename:
   l1_lsp_max_age: l1.lsp-max-age
   l1_lsp_max_size: l1.lsp-max-size
@@ -103,7 +105,8 @@ attributes:
       Chain of `routeros_routing_filter_select_rule` that selects the routes for `l1_out_filter_chain`.
   l1_redistribute:
     description: >-
-      The kinds of routes to advertise at level 1 next to those of IS-IS, such as `connected` or `static`.
+      The kinds of routes to advertise at level 1 next to those of IS-IS, such as `static`. With `connected` these are the
+      networks of **all** interfaces, also the one to the internet: choose them with `l1_out_filter_chain`.
   l2_lsp_max_age:
     description: >-
       How many seconds the others keep what this router has sent at level 2.
@@ -130,7 +133,8 @@ attributes:
       Chain of `routeros_routing_filter_select_rule` that selects the routes for `l2_out_filter_chain`.
   l2_redistribute:
     description: >-
-      The kinds of routes to advertise at level 2 next to those of IS-IS, such as `connected` or `static`.
+      The kinds of routes to advertise at level 2 next to those of IS-IS, such as `static`. With `connected` these are the
+      networks of **all** interfaces, also the one to the internet: choose them with `l2_out_filter_chain`.
   metric_type:
     words: closed
     description: >-

@@ -29,8 +29,9 @@ func ResourceRoutingPimsmBsrCandidate() *schema.Resource {
 		"hash_mask_length": {
 			Type:     schema.TypeInt,
 			Optional: true,
-			Description: "How many groups in a row go to the same rendezvous point where several fit: the length of a " +
-				"mask. Removing the line sets it back to `30`.",
+			Description: "The length of a mask: it decides how many groups in a row go to the same rendezvous point " +
+				"where several fit. The longer it is, the fewer they are: 4 with 30, for IPv4. Removing the " +
+				"line sets it back to `30`.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		// Required (own): RouterOS takes an item without it, which does nothing.

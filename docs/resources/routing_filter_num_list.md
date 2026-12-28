@@ -19,7 +19,7 @@ resource "routeros_routing_filter_rule" "private_as" {
 
 ### Required
 
-- `list` (String) Name of the list. All entries with the same name are one list.
+- `list` (String) Name of the list, which can have several entries.
 - `range` (String) A number, or a range of numbers such as `100-1500`.
 
 ### Optional

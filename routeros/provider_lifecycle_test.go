@@ -1204,6 +1204,14 @@ func (r *lifecycleRun) importSteps(t *testing.T, values map[string]any) []resour
 	readOnly := readOnlyNames(r.schema, "")
 	ignored := slices.Concat(slices.Sorted(maps.Keys(r.notReported)), slices.Sorted(maps.Keys(r.notImported)),
 		untested, readOnly, []string{KeyPlaceBefore}) // No field of the item.
+	// RouterOS shows nothing of a switch that is off, so the import has none where the state has false.
+	if switches, ok := r.schema[MetaSetUnsetFields]; ok {
+		for _, name := range slices.Sorted(maps.Keys(loadSkipFields(switches.Default.(string)))) {
+			if values[name] == false {
+				ignored = append(ignored, name)
+			}
+		}
+	}
 	imported := resource.TestStep{
 		ResourceName:            r.address(),
 		ImportState:             true,
@@ -1433,6 +1441,11 @@ func (r *lifecycleRun) driftOnRouter(t *testing.T, name string, to any, values m
 	change := MikrotikItem{r.field(name): fmt.Sprint(to)}
 	if yes, ok := to.(bool); ok {
 		change[r.field(name)] = BoolToMikrotikJSON(yes)
+		if switches, ok := r.schema[MetaSetUnsetFields]; ok && !yes {
+			if _, ok := loadSkipFields(switches.Default.(string))[name]; ok { // RouterOS takes a no as on, too.
+				change = MikrotikItem{"!" + r.field(name): ""}
+			}
+		}
 	}
 	if id := found[0][".id"]; id != "" {
 		change[".id"] = id

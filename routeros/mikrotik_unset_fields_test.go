@@ -204,6 +204,27 @@ func parseUnsettableFields(t *testing.T, fields string) map[string]MikrotikItem 
 	return res
 }
 
+// topField is the field of the attribute that a field is in: the menus of BGP have a block for
+// local.address and local.role, and those of IS-IS an attribute for each.
+func topField(field string, settable []string) string {
+	if slices.Contains(settable, field) {
+		return field
+	}
+	top, _, _ := strings.Cut(field, ".")
+	return top
+}
+
+func TestTopField(t *testing.T) {
+	settable := []string{"local", "l1.redistribute", "l1.lsp-max-age", "comment"}
+	for field, want := range map[string]string{
+		"local.address": "local", "l1.redistribute": "l1.redistribute", "comment": "comment", "l2.redistribute": "l2",
+	} {
+		if got := topField(field, settable); got != want {
+			t.Errorf("%s: %q, want %q", field, got, want)
+		}
+	}
+}
+
 // unsettableByPath returns the resources with attributes that can be unset, one
 // for each menu (some menus have two names).
 func unsettableByPath() map[string]*schema.Resource {
@@ -237,7 +258,7 @@ func TestUnsettableFieldsTables(t *testing.T) {
 		clearable := slices.Collect(maps.Values(unsettableAttributes(r.Schema)))
 		settable := slices.Collect(maps.Values(attributeFields(r.Schema)))
 		for sample := range fields {
-			top, _, _ := strings.Cut(sample, ".")
+			top := topField(sample, settable)
 			// The firewall menus share their samples, and each has some of the matchers.
 			shared := strings.Contains(path, "/firewall/") && !slices.Contains(settable, top)
 			if !slices.Contains(clearable, top) && !shared {
@@ -246,8 +267,7 @@ func TestUnsettableFieldsTables(t *testing.T) {
 		}
 		for name, field := range unsettableAttributes(r.Schema) {
 			if name != KeyComment && !slices.ContainsFunc(slices.Collect(maps.Keys(fields)), func(f string) bool {
-				top, _, _ := strings.Cut(f, ".")
-				return top == field
+				return topField(f, settable) == field
 			}) {
 				t.Errorf("%s: no value of %s (%s) in unsettableMenus", path, field, name)
 			}
@@ -289,9 +309,10 @@ var notCleared = map[string]struct {
 }
 
 // refusedUnset are the fields that RouterOS offers to unset, and then says that they must be
-// specified: nobody can take them away on the router.
+// specified or configured: nobody can take them away on the router.
 var refusedUnset = map[string][]string{
-	"/routing/filter/select-rule": {"chain"},
+	"/routing/filter/select-rule":      {"chain"},
+	"/routing/isis/interface-template": {"interfaces"},
 }
 
 // clearedAnyway are the fields a read clears on a release that does not offer
@@ -336,15 +357,13 @@ func missingUnsettable(completions map[string][]string) []string {
 			continue
 		}
 		cleared := unsettableAttributes(r.Schema)
+		settable := slices.Collect(maps.Values(attributeFields(r.Schema)))
 		for name, field := range attributeFields(r.Schema) {
 			_, never := unreportedValues[path][field]
 			if _, ok := cleared[name]; ok || never || slices.Contains(notCleared[path].fields, field) {
 				continue
 			}
-			if slices.ContainsFunc(completions[path], func(f string) bool {
-				top, _, _ := strings.Cut(f, ".")
-				return top == field
-			}) {
+			if slices.ContainsFunc(completions[path], func(f string) bool { return topField(f, settable) == field }) {
 				missing[path] = append(missing[path], field)
 			}
 		}
@@ -415,11 +434,9 @@ func clearedNotOffered(completions map[string][]string) []string {
 			continue
 		}
 		var fields []string
+		settable := slices.Collect(maps.Values(attributeFields(resources[path].Schema)))
 		for name, field := range unsettableAttributes(resources[path].Schema) {
-			if name != KeyComment && clearedAnyway[path+" "+field] == "" && !slices.ContainsFunc(completions[path], func(f string) bool {
-				top, _, _ := strings.Cut(f, ".")
-				return top == field
-			}) {
+			if name != KeyComment && clearedAnyway[path+" "+field] == "" && !slices.ContainsFunc(completions[path], func(f string) bool { return topField(f, settable) == field }) {
 				fields = append(fields, field)
 			}
 		}
@@ -501,7 +518,7 @@ func TestUnsettableFieldsComplete(t *testing.T) {
 		for path, fields := range completions {
 			for _, f := range fields {
 				top, _, _ := strings.Cut(f, ".")
-				offered[path+" "+top] = true
+				offered[path+" "+f], offered[path+" "+top] = true, true
 			}
 		}
 	}
@@ -901,13 +918,14 @@ func decidingFields(dumps []syntaxKeywords, path string, s map[string]*schema.Sc
 // release, each with a value and what RouterOS wants to be set with it.
 func dependingFields(t *testing.T, menu unsettableMenu, s map[string]*schema.Schema) map[string]MikrotikItem {
 	fields := map[string]MikrotikItem{}
+	settable := slices.Collect(maps.Values(attributeFields(s)))
 	for name, top := range unsettableAttributes(s) {
 		if name == KeyComment {
 			fields[KeyComment] = MikrotikItem{KeyComment: "t047"}
 			continue
 		}
 		for field, item := range parseUnsettableFields(t, menu.fields) {
-			if f, _, _ := strings.Cut(field, "."); f == top {
+			if topField(field, settable) == top {
 				fields[field] = item
 			}
 		}
@@ -959,13 +977,15 @@ func hasPairs(deciding map[string][]string, item MikrotikItem) bool {
 
 // oneOfFields returns the other fields of an ExactlyOneOf: RouterOS takes one of them for the one before.
 func oneOfFields(s map[string]*schema.Schema, field string) (others []string) {
-	attr, ok := s[KebabToSnake(field)]
-	if !ok {
-		return nil
-	}
-	for _, name := range attr.ExactlyOneOf {
-		if other := SnakeToKebab(name); other != field {
-			others = append(others, other)
+	names := attributeFields(s)
+	for name, own := range names {
+		if own != field {
+			continue
+		}
+		for _, other := range s[name].ExactlyOneOf {
+			if other != name {
+				others = append(others, names[other])
+			}
 		}
 	}
 	return others
@@ -981,6 +1001,7 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 			first[k] = v
 		}
 	}
+	settable := slices.Collect(maps.Values(attributeFields(s)))
 	// undo is what takes back the last write.
 	undo := MikrotikItem{}
 	write := func(item MikrotikItem) bool {
@@ -1046,7 +1067,7 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 				}
 				pairs++
 				accepted[field] = true
-				top, _, _ := strings.Cut(field, ".")
+				top := topField(field, settable)
 				shown := reports(u.read(), top)
 				// RouterOS sets one after the other, and the API client sends them in any
 				// order: once more with the word as the last one.
@@ -1109,7 +1130,7 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 		set = item
 		got := u.read()
 		for _, k := range slices.Sorted(maps.Keys(set)) {
-			if top, _, _ := strings.Cut(k, "."); fields[k] != nil && !reports(got, top) {
+			if top := topField(k, settable); fields[k] != nil && !reports(got, top) {
 				t.Errorf("hidden next to %s: %s %s", field, path, k)
 				delete(set, k)
 			}
@@ -1329,6 +1350,9 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 	if path == "/app" { // TestAccUnsettableContainerFields has it on a router with that mode.
 		testRequireDeviceMode(t, "container")
 	}
+	if path == "/routing/pimsm/igmp-interface-template" && !testCheckMinVersion(t, "7.25") {
+		t.Skip("7.24.8 has the menu without an add, and answers a print with an error of its own")
+	}
 	image := os.Getenv("ROS_TEST_CONTAINER_FILE")
 	items, err := ReadItems(nil, path, c)
 	if err != nil {
@@ -1451,12 +1475,13 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 	}
 
 	for _, field := range refusedUnset[path] {
-		if err := write(MikrotikItem{"!" + field: ""}); err == nil || !strings.Contains(err.Error(), "must be specified") {
+		if err := write(MikrotikItem{"!" + field: ""}); err == nil || !regexp.MustCompile("must be (specified|configured)").MatchString(err.Error()) {
 			t.Errorf("%s: RouterOS takes the unset of %s: %v", path, field, err)
 		}
 		delete(attributes, field)
 	}
 
+	settable := slices.Collect(maps.Values(attributeFields(s)))
 	fields := parseUnsettableFields(t, menu.fields)
 	// Of the attributes of ExactlyOneOf RouterOS wants one, so it takes the unset of one only with another.
 	withAnother := func(unset MikrotikItem, field string) {
@@ -1528,7 +1553,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		fields[KeyComment] = MikrotikItem{KeyComment: "t047"}
 	}
 	for _, field := range slices.Sorted(maps.Keys(fields)) {
-		top, _, _ := strings.Cut(field, ".")
+		top := topField(field, settable)
 		name, ok := attributes[top]
 		if !ok {
 			continue // a firewall matcher this menu does not have

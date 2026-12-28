@@ -65,6 +65,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_filter_community_ext_list":   ResourceRoutingFilterCommunityExtList,
 	"routeros_routing_filter_community_large_list": ResourceRoutingFilterCommunityLargeList,
 	"routeros_routing_filter_community_list":       ResourceRoutingFilterCommunityList,
+	"routeros_routing_filter_num_list":             ResourceRoutingFilterNumList,
 	"routeros_routing_filter_rule":                 ResourceRoutingFilterRule,
 	"routeros_routing_ospf_static_neighbor":        ResourceRoutingOspfStaticNeighbor,
 	"routeros_system_identity":                     ResourceSystemIdentity,

@@ -340,6 +340,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		communities=65001:1
 		regexp=^65001:`,
 	},
+	"/routing/filter/num-list": {
+		item: MikrotikItem{"disabled": "yes", "list": "lifecycle-1", "range": "1-10"},
+	},
 	"/routing/filter/rule": {
 		item: MikrotikItem{"chain": "lifecycle-1", "disabled": "yes", "rule": "accept"},
 	},

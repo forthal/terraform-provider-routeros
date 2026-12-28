@@ -164,7 +164,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"nexthop-choice", "output", "routing-table", "save-to", "templates", "use-bfd", "vrf",
 	},
 	"/routing/id":              {"id", "select-dynamic-id", "select-from-vrf"},
-	"/routing/ospf/area":       {"default-cost", "nssa-translator"},
 	"/routing/ospf/area/range": {"cost"},
 	"/routing/ospf/instance": {
 		"domain-id", "domain-tag", "in-filter-chain", "mpls-te-address", "mpls-te-area", "originate-default",

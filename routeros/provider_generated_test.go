@@ -294,6 +294,17 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/routing/filter/rule": {
 		item: MikrotikItem{"chain": "lifecycle-1", "disabled": "yes", "rule": "accept"},
 	},
+	"/routing/ospf/area": {
+		needs: []unsettableNeed{
+			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-a"}},
+			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"area-id": "0.0.0.1", "disabled": "yes", "instance": "lifecycle-a"},
+		fields: `
+		default-cost=1
+		no-summaries=yes
+		nssa-translator=candidate`,
+	},
 	"/routing/ospf/static-neighbor": {
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},
@@ -575,6 +586,16 @@ var generatedClearedMenus = []clearedMenu{
 		pick: MikrotikItem{"interface": "ether2"},
 		fields: `
 		queue=default-small | as default-queue`,
+	},
+	{path: "/routing/ospf/area",
+		needs: []unsettableNeed{
+			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-a"}},
+			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"area-id": "0.0.0.1", "disabled": "yes", "instance": "lifecycle-a"},
+		fields: `
+		area-id=192.0.2.1 | 0.0.0.0
+		type=nssa | default`,
 	},
 	{path: "/routing/ospf/static-neighbor",
 		needs: []unsettableNeed{

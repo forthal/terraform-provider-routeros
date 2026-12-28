@@ -187,6 +187,9 @@
 /routing/filter/rule rule accept reject # https://manual.mikrotik.com/docs/cli-reference/routing/filter/rule/
 /routing/igmp-proxy/interface alternative-subnets 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/routing/igmp-proxy/interface/
 
+# Flags: any value sets one, no as well, and RouterOS shows it without a value.
+/routing/ospf/area no-summaries yes # https://manual.mikrotik.com/docs/cli-reference/routing/ospf/area/
+
 # System and tools.
 /snmp/community denied-oids 1.3.6.1.2.1.1 1.3.6.1.2.1.2 # https://manual.mikrotik.com/docs/cli-reference/snmp/community/
 /system/scheduler start-date 2030-01-01 2030-01-02 # https://manual.mikrotik.com/docs/cli-reference/system/scheduler/

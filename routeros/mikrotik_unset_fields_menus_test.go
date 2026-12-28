@@ -1006,17 +1006,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/routing/igmp-proxy/interface": {
 		item: MikrotikItem{"interface": "ether4", "disabled": "yes"},
 	},
-	"/routing/ospf/area": {
-		needs: []unsettableNeed{
-			{"/routing/ospf/instance", MikrotikItem{"name": "t047", "version": "2", "disabled": "yes"}},
-		},
-		item: MikrotikItem{"name": "t047", "instance": "t047", "disabled": "yes"},
-		fields: `
-			default-cost=1
-			no-summaries=yes
-			nssa-translator=candidate
-		`,
-	},
 	"/routing/ospf/area/range": {
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "t047", "version": "2", "disabled": "yes"}},

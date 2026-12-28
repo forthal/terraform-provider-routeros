@@ -55,6 +55,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_bgp_evpn":             ResourceRoutingBgpEvpn,
 	"routeros_routing_bgp_vpn":              ResourceRoutingBgpVpn,
 	"routeros_routing_filter_rule":          ResourceRoutingFilterRule,
+	"routeros_routing_ospf_area":            ResourceRoutingOspfArea,
 	"routeros_routing_ospf_static_neighbor": ResourceRoutingOspfStaticNeighbor,
 	"routeros_system_identity":              ResourceSystemIdentity,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
@@ -78,6 +79,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/ppp/secret":              {"local-address", "remote-address", "remote-ipv6-prefix"},
 	"/routing/bgp/evpn":        {"export", "import", "name", "rd", "vni", "vrf"},
 	"/routing/bgp/vpn":         {"export", "import", "name"},
+	"/routing/ospf/area":       {"default-cost", "no-summaries", "nssa-translator"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.
@@ -213,6 +215,10 @@ var generatedClearingWays = map[string]map[string][]string{
 		"any":     {"service"},
 		"default": {"profile"},
 		"empty":   {"caller-id", "ipv6-routes", "password", "routes"},
+	},
+	"/routing/ospf/area": {
+		"0.0.0.0": {"area-id"},
+		"default": {"type"},
 	},
 	"/routing/ospf/static-neighbor": {
 		"0": {"instance-id"},

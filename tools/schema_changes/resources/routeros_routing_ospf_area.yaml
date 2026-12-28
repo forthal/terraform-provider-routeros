@@ -1,0 +1,109 @@
+resource: routeros_routing_ospf_area
+menu: /routing/ospf/area
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/ospf/area/
+existing: true
+replaced:
+  name: "RouterOS renames the item in place, but the provider has always replaced it."
+secrets: {}
+removal:
+  unset: [no_summaries]
+left_out:
+  dynamic: "Read only, and the resource has never had it."
+  transit_capable: "Read only, and the resource has never had it."
+rename:
+  nssa_translate: nssa-translator
+meta:
+  - {kind: old, set: MetaSetUnsetFields, to: PropSetUnsetFields("no_summaries"), why: "RouterOS sets the flag with any value, no as well: only an unset takes it away."}
+example: |-
+  resource "routeros_routing_ospf_instance" "test_routing_ospf_instance" {
+    name = "test_routing_ospf_instance"
+  }
+
+  resource "routeros_routing_ospf_area" "test_routing_ospf_area" {
+    name     = "test_routing_ospf_area"
+    instance = routeros_routing_ospf_instance.test_routing_ospf_instance.name
+  }
+setup:
+  needs:
+    - menu: /routing/ospf/instance
+      set:
+        name: lifecycle-a
+    - menu: /routing/ospf/instance
+      set:
+        name: lifecycle-b
+  set:
+    area-id: 0.0.0.1
+    instance: lifecycle-a
+  other:
+    area-id: 0.0.0.2
+    instance: lifecycle-b
+    type: stub
+test:
+  config:
+    why: OSPF instances that the values name.
+    hcl: |
+      resource "routeros_routing_ospf_instance" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_routing_ospf_instance" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    area_id:
+      - 192.0.2.1
+      - 192.0.2.2
+    comment:
+      - lifecycle
+      - lifecycle changed
+    default_cost:
+      - 10
+      - 20
+    disabled:
+      - false
+      - true
+    instance:
+      - {ref: routeros_routing_ospf_instance.a.name, is: lifecycle-a}
+      - {ref: routeros_routing_ospf_instance.b.name, is: lifecycle-b}
+    name:
+      - lifecycle
+      - lifecycle-changed
+    no_summaries:
+      - false
+      - true
+    nssa_translate:
+      - candidate
+      - "no"
+    type:
+      - nssa
+      - stub
+  replaced:
+    name: The schema has it so.
+attributes:
+  area_id:
+    description: OSPF area identifier.
+    habits: [unchecked]
+    default: 0.0.0.0
+  default_cost:
+    description: Default cost of injected LSAs into the area.
+    habits: [unchecked]
+  instance:
+    description: Name of the OSPF instance this area belongs to.
+    list: false
+  name:
+    description: |-
+      Changing the name of this resource will force it to be recreated.
+      	> The links of other configuration properties to this resource may be lost!
+      	> Changing the name of the resource outside of a Terraform will result in a loss of control integrity for that resource!
+  no_summaries:
+    description: If set then the area will not flood summary LSAs in the stub area. <em>The correct value of this attribute may not be displayed in Winbox. Please check the parameters in the console!</em>
+    list: false
+    own:
+      - {kind: old, set: Type, to: schema.TypeBool, why: "A flag. RouterOS reports it without a value, and only when it is set."}
+  nssa_translate:
+    description: The parameter indicates which ABR will be used as a translator from type7 to type5 LSA.
+    words: closed
+  type:
+    description: The area type.
+    default: default
+    own:
+      - {kind: old, set: ValidateFunc, to: 'validation.StringInSlice([]string{"default", "nssa", "stub"}, false)', why: "The words of the provider. No dump has default as a value to try."}

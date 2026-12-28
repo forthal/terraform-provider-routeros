@@ -327,6 +327,25 @@ func TestDatasourceFalse(t *testing.T) {
 	})
 }
 
+// A blackhole route that is disabled is one, too.
+func TestDatasourceDisabledBlackhole(t *testing.T) {
+	testMenuRouter(t, map[string]any{}, func(t *testing.T, r *menuRouter, c Client) {
+		r.set(func(r *menuRouter) {
+			r.menus["/ip/route"] = []MikrotikItem{
+				{".id": "*1", "blackhole": "", "comment": "a"}, {".id": "*2", "blackhole": "", "disabled": "true", "comment": "a"},
+				{".id": "*3", "comment": "a"}, {".id": "*4", "disabled": "true", "comment": "a"},
+			}
+		})
+		for value, want := range map[string][]string{"true": {"*1", "*2"}, "false": {"*3", "*4"}} {
+			for _, filter := range []map[string]any{{"blackhole": value}, {"blackhole": value, "comment": "a"}} {
+				if got := datasourceItems(t, c, "routeros_ip_routes", "routes", map[string]any{KeyFilter: filter}); !slices.Equal(got, want) {
+					t.Errorf("%v finds %q, want %q", filter, got, want)
+				}
+			}
+		}
+	})
+}
+
 // false finds the items that the data source shows with false, and true the others, for every bool, but for those of
 // exactFlag, whose descriptions say so. An item has a flag with a value, without one, or not at all.
 func TestDatasourceFlagWords(t *testing.T) {

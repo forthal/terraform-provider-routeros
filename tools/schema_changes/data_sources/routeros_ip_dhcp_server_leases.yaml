@@ -1,0 +1,29 @@
+data_source: routeros_ip_dhcp_server_leases
+menu: /ip/dhcp-server/lease
+existing: true
+list: data
+test: TestAccDatasourceIpDhcpServerLeasesTest_basic
+description: >-
+  Reads the DHCP server leases. The `reconfigure_key` of a lease, which the resource has, is left
+  out on purpose: it is a secret, and Terraform would show it here.
+attributes:
+  active_hostname: {why: "The data source has always had it, as the resource has, and no release that was measured does."}
+  address_lists: {type: String, why: It has always been the text that RouterOS shows.}
+  allow_dual_stack_queue: {description: =notSetIsNotFalse}
+  dhcp_option: {type: String, why: It has always been the text that RouterOS shows.}
+  radius: {type: Bool, why: "RouterOS shows yes or no, and the resource has it as a text."}
+example: |
+  data "routeros_ip_dhcp_server_leases" "data" {}
+
+  # The bound leases of two servers.
+  data "routeros_ip_dhcp_server_leases" "bound" {
+    match {
+      property = "server"
+      values   = ["lan", "guests"]
+    }
+
+    match {
+      property = "status"
+      values   = ["bound"]
+    }
+  }

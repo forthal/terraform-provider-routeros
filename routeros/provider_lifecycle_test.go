@@ -197,6 +197,9 @@ var lifecycleSteps = []lifecycleStep{stepMinimal, stepUpdate, stepDrift, stepSev
 // After each step the values on the router are compared, and the test framework
 // plans again, which has to be empty.
 //
+// The generated data source of the menu, if there is one, reads the item after each step, too,
+// and has to show what the router reports (provider_lifecycle_datasource_test.go).
+//
 // A request that RouterOS does not answer ends the test, which names it and tidies up
 // (provider_lifecycle_hang_test.go).
 //
@@ -1477,7 +1480,10 @@ func (r *lifecycleRun) checkRouter(want map[string]expected) resource.TestCheckF
 		if item := s.RootModule().Resources[r.address()]; item != nil && item.Primary != nil {
 			r.id, r.state = item.Primary.ID, item.Primary.Attributes
 		}
-		return check(s)
+		if err := check(s); err != nil {
+			return err
+		}
+		return r.checkDataSource(s)
 	}
 }
 

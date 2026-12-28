@@ -24,6 +24,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_ovpn_server":        ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":       ResourceInterfacePppoeServer,
 	"routeros_interface_vxlan_vteps":        ResourceInterfaceVxlanVteps,
+	"routeros_ip_address":                   ResourceIPAddress,
 	"routeros_ip_cloud_advanced":            ResourceIpCloudAdvanced,
 	"routeros_ip_dhcp_client_option":        ResourceDhcpClientOption,
 	"routeros_ip_dhcp_server_alert":         ResourceIpDhcpServerAlert,

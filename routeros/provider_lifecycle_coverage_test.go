@@ -50,7 +50,7 @@ const (
 	// list only gets shorter: a new resource does not belong here.
 	olderTest = "has an older test: move it to testLifecycle when you change the resource"
 	// olderTests is how many they are. It only gets smaller.
-	olderTests = 181
+	olderTests = 180
 	// noHardware is for the menus that no test router has.
 	noHardware = "no CHR and no test router has the hardware"
 )
@@ -123,7 +123,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_interface_wireless_cap",
 		"routeros_interface_wireless_connect_list",
 		"routeros_interface_wireless_security_profiles",
-		"routeros_ip_address",
 		"routeros_ip_arp",
 		"routeros_ip_cloud",
 		"routeros_ip_dhcp_client",

@@ -117,6 +117,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-vxlan-a", "remote-ip": "192.0.2.1"},
 	},
+	"/ip/address": {
+		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes", "interface": "bridge"},
+	},
 	"/ip/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},

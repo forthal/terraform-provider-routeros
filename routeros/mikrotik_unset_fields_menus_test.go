@@ -630,9 +630,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/interface/wireless/security-profiles": {
 		item: MikrotikItem{"name": "t047"},
 	},
-	"/ip/address": {
-		item: MikrotikItem{"address": "192.0.2.1/24", "interface": "ether4", "disabled": "yes"},
-	},
 	"/ip/arp": {
 		item: MikrotikItem{"address": "192.0.2.1", "interface": "ether4", "disabled": "yes"},
 	},

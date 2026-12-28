@@ -1,0 +1,56 @@
+resource: routeros_ip_address
+menu: /ip/address
+function: ResourceIPAddress
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/address/
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  old: [network]
+left_out:
+  broadcast: "RouterOS takes it and never shows it."
+  netmask: "RouterOS takes it and never shows it. The address has it."
+example: |-
+  resource "routeros_ip_address" "address" {
+    address   = "10.0.0.1/24"
+    interface = "bridge"
+    network   = "10.0.0.0"
+  }
+test:
+  values:
+    address:
+      - 192.0.2.1/32
+      - 192.0.2.2/32
+    disabled:
+      - false
+      - true
+    interface: {object: /interface/bridge}
+    network:
+      - 198.51.100.1
+      - 198.51.100.2
+attributes:
+  actual_interface:
+    description: Name of the actual interface the logical one is bound to.
+    read_only: String
+  address:
+    description: IP address with a prefix length, such as `192.0.2.1/24`. Without one a new address is a /32, and an existing one that is not a /32 is refused.
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: addressForm.suppress, why: "An address without a prefix length is a /32."}
+      - {kind: old, set: ValidateFunc, to: 'validation.All(validation.StringIsNotEmpty, ValidationIpAddress)', why: "An address with or without a prefix length."}
+  interface:
+    description: Name of the interface.
+  network:
+    description: 'IP address for the network. For point-to-point links it should be the address of the remote end. Starting from v5RC6 this parameter is configurable only for addresses with /32 netmask (point to point links). Left out, it follows the address, except for a /32 whose network is another address: that is taken for the remote end of a point-to-point link and stays as long as the address is a /32.'
+    habits: [computed]
+    own:
+      - {kind: old, set: ValidateFunc, to: validation.IsIPAddress, why: "An address without a prefix length."}
+  slave:
+    description: Whether address belongs to an interface which is a slave port to some other master interface
+    read_only: Bool
+  vrf:
+    description: The VRF table of the interface the address is on.
+    read_only: String
+extra:
+  - {kind: old, set: CreateContext, to: 'sendFull(map[string]shortForm{"address": addressForm}, DefaultCreate(resSchema))', why: "The provider sends the address with its prefix length, also where the configuration has none."}
+  - {kind: old, set: CustomizeDiff, to: ipAddressDiff(), why: "An address without a prefix length is refused where the router has another one than /32, and the network follows the address."}
+  - {kind: old, set: UpdateContext, to: 'sendFull(map[string]shortForm{"address": addressForm}, ipAddressUpdate(resSchema))', why: "The provider sends the address with its prefix length, also where the configuration has none. A new address gets its own network."}

@@ -366,7 +366,6 @@ func Provider() *schema.Provider {
 
 			// VPN
 			"routeros_ip_ipsec_identity":    ResourceIpIpsecIdentity(),
-			"routeros_ip_ipsec_key":         ResourceIpIpsecKey(),
 			"routeros_ip_ipsec_mode_config": ResourceIpIpsecModeConfig(),
 			"routeros_ip_ipsec_peer":        ResourceIpIpsecPeer(),
 			"routeros_ip_ipsec_policy":      ResourceIpIpsecPolicy(),

@@ -1,0 +1,38 @@
+resource: routeros_ip_ipsec_key
+menu: /ip/ipsec/key/rsa
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/key/rsa/
+description: RSA keys (/ip/ipsec/key/rsa).
+existing: true
+secrets: {}
+not_secrets:
+  key_size: "How long the key is, not the key."
+skipped:
+  private_key: "Whether the router has the private half. The resource has never shown it."
+  rsa: "Always yes in this menu."
+adopted:
+  by: name
+  why: The menu has no add. generate-key makes the item.
+example: |
+  resource "routeros_ip_ipsec_key" "test" {
+    name     = "test-key"
+    key_size = 2048
+  }
+test:
+  values:
+    key_size: [2048, 4096]
+attributes:
+  key_size:
+    description: Size of this key.
+    read_only: Int
+    habits: [required]
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: AlwaysPresentNotUserProvided, why: "generate-key takes the size, and nothing changes it later."}
+      - {kind: old, set: ForceNew, to: "true", why: "Another size is another key."}
+      - {kind: old, set: ValidateFunc, to: 'validation.IntInSlice([]int{2048, 4096, 8192})', why: "The sizes that generate-key takes. The dumps do not have its arguments."}
+      - {kind: old, set: Computed, why: "generate-key needs it."}
+  name:
+    use: PropName("")
+extra:
+  - {kind: old, set: CreateContext, to: generateIpsecKey(resSchema), why: "The menu has no add, and a new key takes a while."}
+  - {kind: old, set: DeleteContext, to: DefaultDelete(resSchema), why: "The resource makes the key, so it also removes it, and writes its name."}
+  - {kind: old, set: UpdateContext, to: DefaultUpdate(resSchema), why: "The resource makes the key, so it also removes it, and writes its name."}

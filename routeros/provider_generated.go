@@ -70,6 +70,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_filter_select_rule":          ResourceRoutingFilterSelectRule,
 	"routeros_routing_ospf_static_neighbor":        ResourceRoutingOspfStaticNeighbor,
 	"routeros_routing_rip_instance":                ResourceRoutingRipInstance,
+	"routeros_routing_rip_keys":                    ResourceRoutingRipKeys,
 	"routeros_system_identity":                     ResourceSystemIdentity,
 	"routeros_system_ntp_client_servers":           ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":                      ResourceSystemNtpKey,

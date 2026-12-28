@@ -734,6 +734,7 @@ var generatedClearedMenus = []clearedMenu{
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{
 	"/routing/rip/instance": "route-gc-timeout update-interval",
+	"/routing/rip/keys":     "valid-from valid-till",
 	"/tool/sms":             "port sim-pin",
 }
 

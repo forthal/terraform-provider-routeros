@@ -331,6 +331,15 @@
       name     = "lifecycle-@"
       disabled = true
     }
+/routing/rip/keys:
+  what: key chains of RIP
+  ref: routeros_routing_rip_keys.@.chain
+  hcl: |
+    resource "routeros_routing_rip_keys" "@" {
+      chain  = "lifecycle-@"
+      key_id = 1
+      key    = "lifecycle-key-@"
+    }
 /routing/ospf/instance:
   what: OSPF instances
   ref: routeros_routing_ospf_instance.@.name

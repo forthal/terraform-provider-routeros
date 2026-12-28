@@ -63,6 +63,8 @@ func secretItems() []secretItem {
 			shown: MikrotikItem{"send-cookie": testHexKey, "peer-cookie": testHexKey}},
 		{path: "/interface/lte/apn", item: MikrotikItem{"name": "t047", "apn": "t", "authentication": "chap", "user": "u"},
 			hidden: MikrotikItem{"password": "S3cret035"}},
+		{path: "/interface/macsec", item: MikrotikItem{"name": "t047", "interface": "ether4", "disabled": "yes"},
+			either: MikrotikItem{"cak": testHexKey + testHexKey}},
 		{path: "/interface/ovpn-client", item: MikrotikItem{"name": "t047", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},
 			hidden: MikrotikItem{"password": "S3cret035"}},
 		{path: "/interface/pppoe-client", item: MikrotikItem{"name": "t047", "interface": "ether4", "disabled": "yes"},

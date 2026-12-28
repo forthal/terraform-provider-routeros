@@ -80,6 +80,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/l2tp-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
 	},
+	"/interface/macsec": {
+		needs: []unsettableNeed{
+			{"/interface/macsec/profile", MikrotikItem{"ciphers": "aes-gcm-128", "name": "lifecycle-1"}},
+			{"/interface/macsec/profile", MikrotikItem{"ciphers": "aes-gcm-128", "name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "ether2"},
+	},
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},
@@ -361,6 +368,16 @@ var generatedClearedMenus = []clearedMenu{
 		esim-channel=at | auto
 		link-recovery-timer=86400 | 120`,
 	},
+	{path: "/interface/macsec",
+		needs: []unsettableNeed{
+			{"/interface/macsec/profile", MikrotikItem{"ciphers": "aes-gcm-128", "name": "lifecycle-1"}},
+			{"/interface/macsec/profile", MikrotikItem{"ciphers": "aes-gcm-128", "name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "ether2"},
+		fields: `
+		mtu=1400 | 1468
+		profile=lifecycle-1 | default`,
+	},
 	{path: "/interface/macsec/profile",
 		item: MikrotikItem{"ciphers": "aes-gcm-128", "name": "t012a"},
 		fields: `
@@ -557,6 +574,9 @@ var generatedUnmeasured = map[string]string{
 
 // What protects in another menu, and not here.
 var generatedHarmless = map[string]map[string]string{
+	"/interface/macsec": {
+		"profile": "Without it the interface has the profile default, which encrypts, too.",
+	},
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
 			"nobody else.",

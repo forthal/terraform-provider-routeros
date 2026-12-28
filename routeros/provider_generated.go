@@ -16,6 +16,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_eoipv6":              ResourceInterfaceEoipv6,
 	"routeros_interface_l2tp_server_binding": ResourceInterfaceL2tpServerBinding,
 	"routeros_interface_lte_settings":        ResourceInterfaceLteSettings,
+	"routeros_interface_macsec":              ResourceInterfaceMacsec,
 	"routeros_interface_macsec_profile":      ResourceInterfaceMacsecProfile,
 	"routeros_interface_ovpn_server":         ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":        ResourceInterfacePppoeServer,
@@ -132,6 +133,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/interface/lte/settings": {
 		"120":  {"link-recovery-timer"},
 		"auto": {"esim-channel"},
+	},
+	"/interface/macsec": {
+		"1468":    {"mtu"},
+		"default": {"profile"},
 	},
 	"/interface/macsec/profile": {
 		"10": {"server-priority"},

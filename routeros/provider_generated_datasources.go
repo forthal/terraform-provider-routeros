@@ -20,4 +20,5 @@ var generatedDataSources = map[string]func() *schema.Resource{
 	"routeros_ipv6_routes":            DatasourceIpv6Routes,
 	"routeros_ppp_secrets":            DatasourcePppSecrets,
 	"routeros_routing_ospf_areas":     DatasourceRoutingOspfAreas,
+	"routeros_routing_tables":         DatasourceRoutingTables,
 }

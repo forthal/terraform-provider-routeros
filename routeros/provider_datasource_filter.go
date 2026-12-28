@@ -224,6 +224,7 @@ var datasourceFlagWords = map[string]flagWords{
 	// name=true with #! is not: it also finds an area with no-summaries.
 	"/ipv6/route blackhole":           flagWithoutValue("blackhole"),
 	"/routing/ospf/area no_summaries": flagWithoutValue("no-summaries"),
+	"/routing/table fib":              flagWithoutValue("fib"),
 
 	// A rule without it matches both, and with no only what is no fragment
 	// (ADR-0005).

@@ -34,7 +34,12 @@ func TestXfrmReplacedForMtu(t *testing.T) {
 }
 
 // The parts of the example: an interface, the policy group that belongs to it, and what puts a policy there. Another MTU
-// replaces the interface, and the group then names one that is gone, until the next apply.
+// replaces the interface, and the group then names one that is gone, until the next apply. The policy goes with the
+// interface (replace_triggered_by): with a peer that is not passive, RouterOS 7.25.3 and 7.26rc4 refused to remove the
+// interface under the first such policy after a start (interface is currently in use).
+//
+// The peer is passive here. With one that connects, 9 of 12 routers stopped to answer for a minute in one of 16 rounds,
+// when the test removed the policy and the identity at the end, and none of 6 with a passive one.
 func TestAccInterfaceXfrmPolicyGroup(t *testing.T) {
 	const group, policy = "routeros_ip_ipsec_policy_group.test", "routeros_ip_ipsec_policy.test"
 	config := func(mtu int, of string) string {
@@ -53,6 +58,7 @@ resource "routeros_ip_ipsec_peer" "test" {
   name          = "lifecycle-xfrm"
   address       = "192.0.2.10/32"
   exchange_mode = "ike2"
+  passive       = true
 }
 
 resource "routeros_ip_ipsec_identity" "test" {
@@ -69,6 +75,9 @@ resource "routeros_ip_ipsec_policy" "test" {
   tunnel      = true
   src_address = "198.51.100.0/25"
   dst_address = "198.51.100.128/25"
+  lifecycle {
+    replace_triggered_by = [routeros_interface_xfrm.test.id]
+  }
 }
 
 resource "routeros_ip_route" "test" {

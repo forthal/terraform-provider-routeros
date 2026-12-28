@@ -180,6 +180,8 @@ var unmeasured = withGenerated(map[string]string{
 	"/interface/ethernet/switch/ingress-vlan-translation": "protocol",
 	// Its removal replaces the container.
 	"/container": "file",
+	// Its removal replaces the interface.
+	"/interface/xfrm": "mtu",
 }, generatedUnmeasured)
 
 // Every attribute whose removal a plan shows has a rule, or is in unmeasured.

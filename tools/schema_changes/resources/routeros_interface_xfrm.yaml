@@ -1,0 +1,24 @@
+resource: routeros_interface_xfrm
+menu: /interface/xfrm
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/xfrm/
+description: >-
+  An interface for IPsec by routes: what is routed into it is encrypted. A change of `mtu` replaces the interface, and what
+  uses it, such as its addresses, then needs `replace_triggered_by`.
+replaced:
+  mtu: >-
+    RouterOS 7.25.3 and 7.26rc4 take another MTU for an interface that has been on, and then refuse to turn it off or to
+    remove it (failure: interface is currently in use), also one that was off for the change.
+secrets: {}
+example: |
+  resource "routeros_interface_xfrm" "branch" {
+    name = "xfrm-branch"
+    mtu  = 1400
+  }
+setup: # nothing else tells two items apart: mtu is the only argument that can be cleared
+  set: {}
+  other: {comment: lifecycle}
+attributes:
+  mtu:
+    description: The largest packet of the interface. RouterOS has 1400 without it.
+  name:
+    description: Name of the interface.

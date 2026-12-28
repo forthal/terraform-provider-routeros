@@ -99,5 +99,5 @@ resource "routeros_interface_ovpn_server" "user1" {
 ## Import
 Import is supported using the following syntax:
 ```shell
-terraform import routeros_openvpn_server.server .
+terraform import routeros_ovpn_server.server .
 ```

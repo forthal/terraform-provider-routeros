@@ -12,7 +12,7 @@ const testInterfaceEthernetSwitchPortIsolation = "routeros_interface_ethernet_sw
 // Port isolation on the switch chip of a real router: ether2 forwards only
 // to the ports given. RouterOS keeps them as given (a list, see
 // tools/schema_changes/known_types.txt).
-func TestAccInterfaceEthernetSwitchPortIsolationTest_basic(t *testing.T) {
+func TestAccInterfaceEthernetSwitchPortIsolationOnHardware(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			testRequireHardware(t, "switch")

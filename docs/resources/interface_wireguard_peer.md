@@ -9,6 +9,7 @@ resource "routeros_interface_wireguard" "test_wg_interface" {
 }
 
 resource "routeros_interface_wireguard_peer" "wg_peer" {
+  name       = "branch"
   interface  = routeros_interface_wireguard.test_wg_interface.name
   public_key = "MY_BASE_64_PUBLIC_KEY"
   allowed_address = [
@@ -66,11 +67,20 @@ resource "routeros_interface_wireguard_peer" "phone" {
 - `tx` (String) The total amount of bytes transmitted to the peer.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_wireguard_peer.wg_peer
+  id = "name=branch"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_interface_wireguard_peer.wg_peer "name=branch"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/wireguard/peers get [print show-ids]]
 terraform import routeros_interface_wireguard_peer.wg_peer "*0"
-#Or you can import a resource using one of its attributes
-terraform import routeros_interface_wireguard_peer.wg_peer "name=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

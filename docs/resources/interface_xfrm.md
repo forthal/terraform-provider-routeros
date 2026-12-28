@@ -1,5 +1,5 @@
 # routeros_interface_xfrm (Resource)
-An interface for IPsec by routes: the router encrypts what a route sends into it. **It needs policies**: those of the `routeros_ip_ipsec_policy_group` with this interface in `interface`. The example has all the parts. A change of `mtu` replaces the interface. RouterOS can refuse to remove one that a policy works on, so **the policies of the group need `replace_triggered_by`**, as in the example, and so does what else uses the interface, such as its addresses. The policy group gets the new interface with the next apply. RouterOS 7.25+.
+An interface for IPsec by routes: the router encrypts what a route sends into it. **It needs policies**: those of the `routeros_ip_ipsec_policy_group` with this interface in `interface`. The example has all the parts. A change of `mtu` replaces the interface. RouterOS can refuse to remove one that a policy works on, so **the policies of the group need `replace_triggered_by`**, as in the example. **Then apply a second time**: what else names the interface, such as the policy group, an address, a route or a firewall rule, loses it with the old one, and gets the new one with the next apply. RouterOS 7.25+.
 
 ## Example Usage
 ```terraform
@@ -72,11 +72,20 @@ resource "routeros_ip_route" "branch" {
 - `running` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_xfrm.branch
+  id = "name=xfrm-branch"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_interface_xfrm.branch "name=xfrm-branch"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/xfrm get [print show-ids]]
 terraform import routeros_interface_xfrm.branch "*1"
-#Or you can import a resource using one of its attributes
-terraform import routeros_interface_xfrm.branch "name=xfrm-branch"
 ```
+
+The import fails if the ID fits no item, or more than one.

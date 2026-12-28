@@ -37,9 +37,19 @@ resource "routeros_system_ntp_client_servers" "second" {
 - `resolved_address` (String) The IP address that the domain name stands for.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_system_ntp_client_servers.first
+  id = "*1"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/system/ntp/client/servers get [print show-ids]]
 terraform import routeros_system_ntp_client_servers.first "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

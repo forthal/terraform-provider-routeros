@@ -42,7 +42,17 @@ resource "routeros_ipv6_settings" "settings" {
 - `ipv6_fasttrack_active` (Boolean) Indicates whether fasttrack is active.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ipv6_settings.settings
+  id = "."
+}
+```
+
+The command does the same:
 ```shell
 terraform import routeros_ipv6_settings.settings .
 ```
+
+The import fails if the ID fits no item, or more than one.

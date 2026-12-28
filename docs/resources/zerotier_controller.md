@@ -52,11 +52,20 @@ resource "routeros_zerotier_controller" "test" {
 - `inactive` (Boolean) A flag whether the ZeroTier network is inactive.
 
 ## Import
-Import is supported using the following syntax:
-```shell
-#The ID can be found via API or the terminal
-#The command for the terminal is -> :put [/zerotier/controller get [print show-ids]]
-terraform import routeros_zerotier_controller.test '*1'
-#Or you can import a resource using one of its attributes
-terraform import routeros_zerotier_controller.test "name=xxx"
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_zerotier_controller.test
+  id = "name=test"
+}
 ```
+
+The command does the same:
+```shell
+terraform import routeros_zerotier_controller.test "name=test"
+#Or with the ID of RouterOS, which can be found via API or the terminal
+#The command for the terminal is -> :put [/zerotier/controller get [print show-ids]]
+terraform import routeros_zerotier_controller.test "*1"
+```
+
+The import fails if the ID fits no item, or more than one.

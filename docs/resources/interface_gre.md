@@ -41,11 +41,20 @@ resource "routeros_interface_gre" "gre_hq" {
 - `running` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_gre.gre_hq
+  id = "name=gre-hq-1"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_interface_gre.gre_hq "name=gre-hq-1"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/gre get [print show-ids]]
 terraform import routeros_interface_gre.gre_hq "*1"
-#Or you can import a resource using one of its attributes
-terraform import routeros_interface_gre.gre_hq "name=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

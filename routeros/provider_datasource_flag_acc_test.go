@@ -114,8 +114,9 @@ func TestAccDatasourceFlagWords(t *testing.T) {
 	}
 }
 
-// Every flag of every data source finds with true the items that show it, and with false the others: also those that
-// only RouterOS sets, such as connect of a route.
+// Each flag of a data source finds with true the items that show it, and with false the others: also those that only
+// RouterOS sets, such as connect of a route. Not here are the firewall data sources, which have a filter in each section,
+// and the flags with exactFlag, such as allow_dual_stack_queue of a lease.
 func TestAccDatasourceFlags(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skip("asks a router")

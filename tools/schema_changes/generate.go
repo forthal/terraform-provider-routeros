@@ -2284,7 +2284,14 @@ func generateCmd(what string) error {
 		return err
 	}
 	data := func() ([]byte, error) { return f.testData(g) }
-	for _, part := range []func() ([]byte, error){g.source, data, g.importText} {
+	imports := func() ([]byte, error) {
+		e, err := g.importExample()
+		if err != nil {
+			return nil, err
+		}
+		return []byte(e.block() + e.command()), nil
+	}
+	for _, part := range []func() ([]byte, error){g.source, data, imports} {
 		b, err := part()
 		if err != nil {
 			return err

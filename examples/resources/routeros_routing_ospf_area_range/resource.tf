@@ -9,6 +9,7 @@ resource "routeros_routing_ospf_area" "ospf-area-1" {
 }
 
 resource "routeros_routing_ospf_area_range" "test" {
+  comment   = "branches"
   area      = routeros_routing_ospf_area.ospf-area-1.name
   advertise = true
   prefix    = "::/64"

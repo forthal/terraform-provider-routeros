@@ -4,6 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_routing_rule" "test" {
+  comment     = "lan"
   dst_address = "192.168.1.0/24"
   action      = "lookup-only-in-table"
   interface   = "ether1"
@@ -37,11 +38,21 @@ resource "routeros_routing_rule" "test" {
 - `inactive` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_routing_rule.test
+  id = "*3"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/routing/rule get [print show-ids]]
-terraform import routeros_routing_rule.test *3
+terraform import routeros_routing_rule.test "*3"
 #Or you can import a resource using one of its attributes
-terraform import routeros_routing_rule.test "name=xxx"
+terraform import routeros_routing_rule.test "comment=lan"
 ```
+
+The import fails if the ID fits no item, or more than one.

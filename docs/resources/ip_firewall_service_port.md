@@ -37,10 +37,20 @@ resource "routeros_ip_firewall_service_port" "disabled" {
 - `invalid` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_firewall_service_port.sip
+  id = "name=sip"
+}
+```
+
+The command does the same:
 ```shell
-#Import with the name of the helper
-terraform import routeros_ip_firewall_service_port.sip sip
-#Or with its ID (/ip/firewall/service-port/print show-ids)
+terraform import routeros_ip_firewall_service_port.sip "name=sip"
+#Or with the ID of RouterOS, which can be found via API or the terminal
+#The command for the terminal is -> :put [/ip/firewall/service-port get [print show-ids]]
 terraform import routeros_ip_firewall_service_port.sip "*5"
 ```
+
+The import fails if the ID fits no item, or more than one.

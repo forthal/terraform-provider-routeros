@@ -101,11 +101,20 @@ resource "routeros_dns_record" "txt_record" {
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_dns_record.name_record
+  id = "name=router.lan"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_ip_dns_record.name_record "name=router.lan"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/ip/dns/static get [print show-ids]]
 terraform import routeros_ip_dns_record.name_record "*0"
-#Or you can import a resource using one of its attributes
-terraform import routeros_ip_dns_record.name_record "name=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

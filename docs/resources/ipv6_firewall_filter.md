@@ -4,6 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_ipv6_firewall_filter" "rule" {
+  comment     = "web server"
   action      = "accept"
   chain       = "forward"
   src_address = "2001:DB8:1000::1"
@@ -87,11 +88,21 @@ resource "routeros_ipv6_firewall_filter" "rule" {
 - `invalid` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ipv6_firewall_filter.rule
+  id = "*0"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/ipv6/firewall/filter get [print show-ids]]
 terraform import routeros_ipv6_firewall_filter.rule "*0"
 #Or you can import a resource using one of its attributes
-terraform import routeros_ipv6_firewall_filter.rule "name=xxx"
+terraform import routeros_ipv6_firewall_filter.rule "comment=web server"
 ```
+
+The import fails if the ID fits no item, or more than one.

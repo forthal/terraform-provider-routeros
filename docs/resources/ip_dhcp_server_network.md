@@ -40,11 +40,21 @@ resource "routeros_ip_dhcp_server_network" "dhcp_server_network" {
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_dhcp_server_network.dhcp_server_network
+  id = "*0"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/ip/dhcp-server/network get [print show-ids]]
 terraform import routeros_ip_dhcp_server_network.dhcp_server_network "*0"
 #Or you can import a resource using one of its attributes
-terraform import routeros_ip_dhcp_server_network.dhcp_server_network "name=xxx"
+terraform import routeros_ip_dhcp_server_network.dhcp_server_network "address=10.0.0.0/24"
 ```
+
+The import fails if the ID fits no item, or more than one.

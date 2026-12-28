@@ -71,15 +71,23 @@ resource "routeros_ip_service" "enabled" {
 - `proto` (String)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_service.tls["www-ssl"]
+  id = "name=www-ssl"
+}
+```
+
+The command does the same:
 ```shell
-# Import with the name of the ip service in case of the example use www-ssl
-terraform import routeros_ip_service.www_ssl www-ssl
-# Or with its ID (/ip service print show-ids)
-terraform import routeros_ip_service.www_ssl '*6'
-#Or you can import a resource using one of its attributes
-terraform import routeros_ip_service.www_ssl "name=www-ssl"
+terraform import 'routeros_ip_service.tls["www-ssl"]' "name=www-ssl"
+#Or with the ID of RouterOS, which can be found via API or the terminal
+#The command for the terminal is -> :put [/ip/service get [print show-ids]]
+terraform import 'routeros_ip_service.tls["www-ssl"]' "*6"
 # Warning: set `address` in the configuration to the list the router has
 # (`available-from` on RouterOS 7.24+). Without it, the next apply sends an
 # empty list and the service accepts connections from any address.
 ```
+
+The import fails if the ID fits no item, or more than one.

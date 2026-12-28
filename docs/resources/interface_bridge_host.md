@@ -42,11 +42,21 @@ resource "routeros_interface_bridge_host" "printer" {
 - `remote_ip` (String) Remote end of the VXLAN tunnel the host is behind.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_bridge_host.printer
+  id = "*1"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
-#The command for the terminal is -> /interface/bridge/host/print show-ids
+#The command for the terminal is -> :put [/interface/bridge/host get [print show-ids]]
 terraform import routeros_interface_bridge_host.printer "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_interface_bridge_host.printer "mac-address=02:00:00:00:00:20"
 ```
+
+The import fails if the ID fits no item, or more than one.

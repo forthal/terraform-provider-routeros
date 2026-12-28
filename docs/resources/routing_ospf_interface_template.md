@@ -13,7 +13,8 @@ resource "routeros_routing_ospf_area" "test_routing_ospf_area" {
 }
 
 resource "routeros_routing_ospf_interface_template" "test_routing_ospf_interface_template" {
-  area = routeros_routing_ospf_area.test_routing_ospf_area.name
+  comment = "backbone"
+  area    = routeros_routing_ospf_area.test_routing_ospf_area.name
 }
 ```
 
@@ -51,11 +52,21 @@ resource "routeros_routing_ospf_interface_template" "test_routing_ospf_interface
 - `inactive` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_routing_ospf_interface_template.test_routing_ospf_interface_template
+  id = "*0"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
-#The command for the terminal is -> /routing/ospf/interface-template/print show-ids
+#The command for the terminal is -> :put [/routing/ospf/interface-template get [print show-ids]]
 terraform import routeros_routing_ospf_interface_template.test_routing_ospf_interface_template "*0"
 #Or you can import a resource using one of its attributes
-terraform import routeros_routing_ospf_interface_template.test_routing_ospf_interface_template "name=xxx"
+terraform import routeros_routing_ospf_interface_template.test_routing_ospf_interface_template "comment=backbone"
 ```
+
+The import fails if the ID fits no item, or more than one.

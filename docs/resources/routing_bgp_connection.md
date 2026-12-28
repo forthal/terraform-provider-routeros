@@ -143,9 +143,20 @@ Optional:
 - `ttl` (Number) Acceptable minimum Time To Live, the hop limit for this TCP connection. For example, if 'ttl=255' then only single-hop neighbors will be able to establish the connection. This property only affects EBGP peers.
 
 ## Import
-Import is supported using the following syntax:
-```shell
-#The ID can be found via API or the terminal
-#The command for the terminal is -> :put [/routing/bgp/connection get [print show-ids]]
-terraform import routeros_routing_bgp_connection.test *3
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_routing_bgp_connection.test
+  id = "name=neighbor-test"
+}
 ```
+
+The command does the same:
+```shell
+terraform import routeros_routing_bgp_connection.test "name=neighbor-test"
+#Or with the ID of RouterOS, which can be found via API or the terminal
+#The command for the terminal is -> :put [/routing/bgp/connection get [print show-ids]]
+terraform import routeros_routing_bgp_connection.test "*3"
+```
+
+The import fails if the ID fits no item, or more than one.

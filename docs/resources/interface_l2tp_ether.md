@@ -65,11 +65,20 @@ resource "routeros_interface_l2tp_ether" "site_c" {
 - `unmanaged` (Boolean) Whether the tunnel runs without the control protocol.
 
 ## Import
-Import is supported using the following syntax:
-```shell
-#The ID can be found via API or the terminal
-#The command for the terminal is -> /interface/l2tp-ether/print show-ids
-terraform import routeros_interface_l2tp_ether.site_b "*1"
-#Or you can import a resource using one of its attributes
-terraform import routeros_interface_l2tp_ether.site_b "name=l2tp-ether-site-b"
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_l2tp_ether.site_b
+  id = "name=l2tp-ether-site-b"
+}
 ```
+
+The command does the same:
+```shell
+terraform import routeros_interface_l2tp_ether.site_b "name=l2tp-ether-site-b"
+#Or with the ID of RouterOS, which can be found via API or the terminal
+#The command for the terminal is -> :put [/interface/l2tp-ether get [print show-ids]]
+terraform import routeros_interface_l2tp_ether.site_b "*1"
+```
+
+The import fails if the ID fits no item, or more than one.

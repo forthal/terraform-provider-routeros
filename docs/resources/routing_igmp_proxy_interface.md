@@ -38,11 +38,21 @@ resource "routeros_routing_igmp_proxy_interface" "test" {
 - `source_ip_address` (String) Source address of the IGMP packets the router sends on this interface.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_routing_igmp_proxy_interface.test
+  id = "*3"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
-#The command for the terminal is -> :put [/routing/igmp/proxy/interface get [print show-ids]]
-terraform import routeros_routing_igmp_proxy_interface.test *3
+#The command for the terminal is -> :put [/routing/igmp-proxy/interface get [print show-ids]]
+terraform import routeros_routing_igmp_proxy_interface.test "*3"
 #Or you can import a resource using one of its attributes
-terraform import routeros_routing_igmp_proxy_interface.test "interface=xxx"
+terraform import routeros_routing_igmp_proxy_interface.test "interface=lo"
 ```
+
+The import fails if the ID fits no item, or more than one.

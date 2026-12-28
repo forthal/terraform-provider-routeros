@@ -286,6 +286,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"address": "2001:db8::1", "disabled": "yes", "interface": "lifecycle-a", "mac-address": "02:00:00:00:01:11"},
 	},
+	"/ppp/l2tp-secret": {
+		item: MikrotikItem{},
+	},
 	"/routing/bgp/evpn": {
 		needs: []unsettableNeed{
 			{"/routing/bgp/instance", MikrotikItem{"as": "65001", "name": "lifecycle-a"}},
@@ -623,6 +626,12 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		address=2001:db8::1 | ::`,
 	},
+	{path: "/ppp/l2tp-secret",
+		item: MikrotikItem{},
+		fields: `
+		address=2001:db8:1::/64 | 0.0.0.0/0
+		secret=t012a | empty`,
+	},
 	{path: "/queue/interface",
 		needs: []unsettableNeed{
 			{"/queue/type", MikrotikItem{"kind": "pfifo", "name": "t012-extra1"}},
@@ -683,5 +692,8 @@ var generatedHarmless = map[string]map[string]string{
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
 			"nobody else.",
+	},
+	"/ppp/l2tp-secret": {
+		"address": "Without it the secret is for more clients, and each of them has to have it.",
 	},
 }

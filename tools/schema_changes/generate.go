@@ -1647,6 +1647,13 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		if out.presence && len(ways) == 0 { // The probe sees no value that a way could clear.
 			ways = []string{"unset"}
 		}
+		// Of these RouterOS wants one, and refuses to clear it alone: the update with another one unsets it.
+		if _, oneOf := sets("ExactlyOneOf"); oneOf && len(ways) == 0 && !own.Existing {
+			if since, offered := f.offersUnset(own.Menu, arg); offered && since == "" {
+				out.clear = clearRule{unset: true, value: f.clearedBy(own.Menu, arg).Value}
+				break
+			}
+		}
 		var err error
 		if out.clear, err = f.clearRuleOf(own.Menu, arg, ways, hiddenBy); err != nil {
 			if text, ok := strings.CutPrefix(err.Error(), "gap: "); ok {

@@ -88,3 +88,41 @@ func TestGeneratePresence(t *testing.T) {
 		t.Errorf("no %s in\n%s", want, g.body())
 	}
 }
+
+// Of the attributes of ExactlyOneOf RouterOS wants one, and refuses the unset that would clear it alone. The probe cannot measure it then.
+func TestGenerateClearOfOneOf(t *testing.T) {
+	const menu, arg = "/routing/gmp", "sources"
+	for _, offered := range []bool{true, false} {
+		f := presenceFacts(t, map[string]string{"7.25.3": ""}, "")
+		for v := range f.menus {
+			m := f.menus[v][menu]
+			m.Unset = slices.DeleteFunc(slices.Clone(m.Unset), func(a string) bool { return a == arg })
+			if offered {
+				m.Unset = append(m.Unset, arg)
+			}
+			f.menus[v][menu] = m
+		}
+		for v := range f.cleared {
+			f.cleared[v][menu+" "+arg] = clearBehavior{Obs: clearUnknown, Why: "failure: invalid matcher"}
+		}
+		own, err := readOwnPart("routeros_test", []byte(strings.Replace(gmpPart, "sources: {description: x,",
+			`sources: {own: [{kind: own, set: ExactlyOneOf, to: '[]string{"sources", "groups"}', why: x}], description: x,`, 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		g, err := f.generate(own)
+		if !offered {
+			if err == nil || !strings.Contains(err.Error(), "sources: removal: what clears it") {
+				t.Errorf("no unset, and nobody asked what clears it: %v", err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(g.attributes, func(a genAttribute) bool { return a.name == arg })
+		if a := g.attributes[i]; !a.clear.unset {
+			t.Errorf("the rule is %+v", a.clear)
+		}
+	}
+}

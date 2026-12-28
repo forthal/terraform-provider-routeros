@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
@@ -285,6 +286,12 @@ var notCleared = map[string]struct {
 	"/routing/table":      {"the resource reads this flag itself", []string{"fib"}},
 	"/system/leds": {"new in 7.26rc4 and not measured: a CHR has no LEDs, and no router with LEDs runs that release",
 		[]string{"color"}},
+}
+
+// refusedUnset are the fields that RouterOS offers to unset, and then says that they must be
+// specified: nobody can take them away on the router.
+var refusedUnset = map[string][]string{
+	"/routing/filter/select-rule": {"chain"},
 }
 
 // clearedAnyway are the fields a read clears on a release that does not offer
@@ -950,6 +957,20 @@ func hasPairs(deciding map[string][]string, item MikrotikItem) bool {
 	return false
 }
 
+// oneOfFields returns the other fields of an ExactlyOneOf: RouterOS takes one of them for the one before.
+func oneOfFields(s map[string]*schema.Schema, field string) (others []string) {
+	attr, ok := s[KebabToSnake(field)]
+	if !ok {
+		return nil
+	}
+	for _, name := range attr.ExactlyOneOf {
+		if other := SnakeToKebab(name); other != field {
+			others = append(others, other)
+		}
+	}
+	return others
+}
+
 func testDependingFields(t *testing.T, c Client, path string, menu unsettableMenu, s map[string]*schema.Schema) (pairs int) {
 	u := addUnsettableItem(t, c, path, menu)
 	fields := dependingFields(t, menu, s)
@@ -966,6 +987,10 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 		all := maps.Clone(undo)
 		for k := range item {
 			delete(all, "!"+k)
+			for _, other := range oneOfFields(s, k) { // It goes by itself, and RouterOS takes the two in any order.
+				delete(all, other)
+				delete(all, "!"+other)
+			}
 		}
 		maps.Copy(all, item)
 		if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(all), c); err != nil {
@@ -1073,7 +1098,7 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 		item := maps.Clone(set)
 		if slices.ContainsFunc(slices.Collect(maps.Keys(fields[field])), func(k string) bool {
 			v, ok := set[k]
-			return ok && v != fields[field][k]
+			return ok && v != fields[field][k] || slices.ContainsFunc(oneOfFields(s, k), func(other string) bool { return set[other] != "" })
 		}) {
 			continue
 		}
@@ -1425,7 +1450,23 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		attributes[field] = name
 	}
 
+	for _, field := range refusedUnset[path] {
+		if err := write(MikrotikItem{"!" + field: ""}); err == nil || !strings.Contains(err.Error(), "must be specified") {
+			t.Errorf("%s: RouterOS takes the unset of %s: %v", path, field, err)
+		}
+		delete(attributes, field)
+	}
+
 	fields := parseUnsettableFields(t, menu.fields)
+	// Of the attributes of ExactlyOneOf RouterOS wants one, so it takes the unset of one only with another.
+	withAnother := func(unset MikrotikItem, field string) {
+		for _, other := range oneOfFields(s, field) {
+			if v := cmp.Or(menu.item[other], fields[other][other]); v != "" {
+				unset[other] = v
+				return
+			}
+		}
+	}
 	if c.GetTransport() == TransportAPI { // both transports report the same fields
 		dumps := readSyntaxDumps(t)
 		for _, top := range slices.Sorted(maps.Keys(attributes)) {
@@ -1446,6 +1487,9 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 					if v, ok := menu.item[k[1:]]; ok {
 						base[k[1:]] = v
 					}
+				}
+				if field == top {
+					withAnother(unset, field)
 				}
 				taken := 0
 				values := sweepValues(t, dumps, path+" "+field)
@@ -1522,6 +1566,8 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		}
 		if field == KeyComment {
 			unset = MikrotikItem{KeyComment: ""}
+		} else if field == top {
+			withAnother(unset, field)
 		}
 		if err := write(unset); err != nil {
 			t.Errorf("%s: %v: %v", path, unset, err)

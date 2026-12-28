@@ -73,6 +73,39 @@ func TestGenerateKeys(t *testing.T) {
 	}
 }
 
+// A name of older releases that the provider translates: what the dumps say about the argument of
+// now holds for the attribute, and the schema does not translate it once more.
+func TestGenerateTranslatedName(t *testing.T) {
+	f := testFacts(t)
+	b, err := os.ReadFile(filepath.Join("resources", "routeros_container_envs.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := readOwnPart("routeros_container_envs", b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := f.generate(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if i := slices.IndexFunc(g.attributes, func(a genAttribute) bool { return a.name == "name" }); i < 0 || g.attributes[i].arg != "list" {
+		t.Errorf("name is not the argument list: %+v", g.attributes)
+	}
+	if len(g.refused) > 0 || !strings.Contains(g.body(), "KeyName: PropName(") {
+		t.Errorf("add refuses to go without list, so name is required: %q\n%s", g.refused, g.body())
+	}
+	if body := g.body(); strings.Contains(body, "MetaTransformSet") {
+		t.Errorf("the schema translates what the provider does:\n%s", body)
+	}
+
+	// 7.24.8 has the name of before, so one of now would be wrong there.
+	own = partWith(t, "routeros_ip_dhcp_server_alert", "menu: /interface/bridge\nrename: {last_member_interval: last-member-query-interval}")
+	if _, err := f.generate(own); err == nil || !strings.Contains(err.Error(), "rename: last_member_interval: older releases") {
+		t.Errorf("a name that not every release has: %v", err)
+	}
+}
+
 // An attribute that protects in another menu needs a decision for a new one.
 func TestGenerateProtection(t *testing.T) {
 	f := testFacts(t)
@@ -641,6 +674,18 @@ test:
 	}
 	if src := source(g.source()); !strings.Contains(src, "CreateContext: createQueueInterface(resSchema),") {
 		t.Error(src)
+	}
+	if test := source(f.testData(g)); !strings.Contains(test, "settings: true,") {
+		t.Errorf("the router still makes the item:\n%s", test)
+	}
+	// With one that removes it, the resource makes the item: two values, and a test as for others.
+	g, err = generate(strings.NewReplacer("only: [ether2]", "only: [ether2, ether3]", "[ether2, ether2]", "[ether2, ether3]").Replace(part) + "extra:\n  - {kind: own, set: CreateContext, to: make(resSchema), why: A test.}\n" +
+		"  - {kind: own, set: DeleteContext, to: remove(resSchema), why: A test.}\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if test := source(f.testData(g)); strings.Contains(test, "settings: true,") || strings.Contains(test, "by: ") || strings.Contains(test, "says which item") {
+		t.Errorf("a test of an item that the router makes:\n%s", test)
 	}
 	// Measured, it still has no rule: each item shows its own default.
 	before := f.cleared

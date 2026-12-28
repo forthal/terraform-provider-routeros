@@ -1108,6 +1108,7 @@
 /ip/ipsec/policy sa-src-address single values=192.0.2.1,192.0.2.2 hidden
 /ip/ipsec/policy src-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ip/ipsec/policy src-port single values=any
+/ip/ipsec/policy/group interface single values=lifecycle-1,lifecycle-2
 /ip/ipsec/profile dh-group list order=sorted dup=dropped values=ecp256,ecp384
 /ip/ipsec/profile enc-algorithm list order=sorted dup=dropped values=3des,aes-128
 /ip/ipsec/profile hash-algorithm single values=md5,sha1
@@ -1141,6 +1142,10 @@
 /ip/neighbor/discovery-settings protocol list order=sorted dup=dropped values=cdp,lldp
 /ip/pool next-pool single values=t012-extra1,t012-extra2
 /ip/pool ranges list order=kept dup=refused duperr=failure:%20pool%20has%20overlapping%20ranges values=192.0.2.1,192.0.2.2
+/ip/proxy max-cache-size single values=none,unlimited
+/ip/proxy parent-proxy single values=192.0.2.1,192.0.2.2
+/ip/proxy port list order=kept dup=kept values=1,2
+/ip/proxy src-address list order=refused dup=refused duperr=failure:%20Only%20one%20address%20in%20same%20address%20family%20allowed values=192.0.2.1,192.0.2.2
 /ip/proxy/access dst-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ip/proxy/access dst-port both order=kept dup=kept values=80,443
 /ip/proxy/access method both order=kept dup=kept values=CONNECT,DELETE
@@ -1176,6 +1181,8 @@
 /ip/smb/shares directory both order=other dup=other values=t012-share1,t012-share2 read=/t012-share1,/t012-share2
 /ip/smb/shares invalid-users list order=kept dup=kept values=t012-extra1,t012-extra2
 /ip/smb/shares valid-users list order=kept dup=kept values=t012-extra1,t012-extra2
+/ip/socks auth-method single values=none,password
+/ip/socks version single values=4,5
 /ip/socks vrf single values=t012-extra1,t012-extra2
 /ip/socks/access dst-address both order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/socks/access dst-port single values=80,443

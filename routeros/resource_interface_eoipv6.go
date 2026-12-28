@@ -136,7 +136,9 @@ func ResourceInterfaceEoipv6() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "An Ethernet tunnel over IPv6 to another router. The tunnel itself does not encrypt: without " +
-			"`ipsec_secret` everybody on the way can read and change the traffic.",
+			"`ipsec_secret` everybody on the way can read and change the traffic. A removal of `keepalive` " +
+			"or `arp_timeout` from the configuration changes nothing on the router: write the value that " +
+			"you want.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

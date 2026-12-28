@@ -218,15 +218,15 @@ more than fill `resSchema` and return the resource.
 | `replaced` | The attributes whose change needs a new item, each with why; or `{}` |
 | `secrets`, `not_secrets` | A secret that the name does not tell, and a name that only sounds like one, each with why |
 | `ordered` | Where the menu has `move`: whether the order of the items means something |
-| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing), `depends` (on another field: write the rule into `neededWith` or `defaultBy` of `routeros/mikrotik_clearing_rules.go`), `unknown` (the plan refuses the removal), or `unset` where RouterOS offers one and nobody has measured that it clears the value. In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
+| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing), `depends` (on another field: write the rule into `neededWith` or `defaultBy` of `routeros/mikrotik_clearing_rules.go`), `unknown` (the plan refuses the removal), or `unset` where RouterOS offers one and nobody has measured that it clears the value. In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule; for an attribute that is always replaced, where RouterOS offers an unset and the resource reads it itself) |
 | `skipped` | Read-only fields without an attribute: counters, with why |
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
 | `harmless` | Attributes that protect the router in another menu, and why they do not here. Without it the generator stops: the attribute goes into `protectiveAttributes`, and a rule with matchers into `noMatchers` (`routeros/provider_protective_attributes.go`). Each menu with `add` and an argument `action` counts as such a rule, also without `chain`; one that is none says so for `action` |
 | `not_shown` | Arguments that RouterOS takes and never shows, such as the comment of `/system/ntp/key`, with how that is known. The state keeps the value of the configuration, or the plan would show the same change after every apply; the documentation says that Terraform cannot see it on the router, and the test does not look for it there |
 | `in_use` | In a menu without `add`: attributes that name an item of another menu, and what RouterOS does when that item is removed while it is in use. A destroy leaves the name on the router, and Terraform then removes the item: `/queue/interface` points to a queue type that is gone. The generator stops where the dumps look like a reference, which they do not always (`default-profile` of a VPN server), or where `words` is `open`, and nobody has measured it (`reads/`, below). With an item for it in `setup` (`needs`, and its name in `other`) the probe finds the answer, and the entry goes: the generator writes the answer into the description, and into the example where it refers to such an item |
-| `rename` | Attribute and argument, where the name does not follow: `romon_id: id` |
+| `rename` | Attribute and argument, where the name does not follow: `romon_id: id`. Also a name of older releases that the provider translates on every release of the dumps (`routeros/mikrotik_resource_drift.yaml`): `name: list` of `/container/envs`. The schema then says nothing about it |
 | `blocks` | What `export.filter-chain` is in: `type` is `list` (a block, with `export.filter_chain` in `attributes`) or `map` |
-| `adopted` | A menu without `add`: `by` which attribute (`name`, `interface`) the resource takes over the item of the router, and `why`. The attribute is required, never sent, and another value is another item. The test has one value for it, twice, and `careful` for it says which items the probe may change |
+| `adopted` | A menu without `add`: `by` which attribute (`name`, `interface`) the resource takes over the item of the router, and `why`. The attribute is required, never sent, and another value is another item. The test has one value for it, twice, and `careful` for it says which items the probe may change. Where another command makes the items (`generate-key` of `/ip/ipsec/key/rsa`), write `CreateContext` and `DeleteContext` in `extra`: the resource then makes and removes them, `by` is what an import finds one by, and the test is that of other items |
 | `wrap` | A call around the resource, with `_` in its place: `firewallRule(_)` |
 | `meta` | Fields of the provider's own in the schema, such as `MetaSetUnsetFields` |
 | `existing` | `true`: the resource was there before the generator |
@@ -257,6 +257,15 @@ attributes:
 ```
 
 A resource with `existing` stays as it is: there a removal leaves the service as it was.
+
+What the documentation says is checked, too. A `routeros_...` in a description or in the example has to be a
+resource or a data source of the provider, or have an own part. In a new resource a text in the example that begins
+with a number, such as `10M`, has to be written like one of the values of the test or of the probe, unless the
+attribute has a check: RouterOS can refuse another form, or show it in another way.
+
+Some arguments take words and any other text (`method` of `/ip/proxy/access`): RouterOS then keeps `GE` for `GET` as
+a value of its own, and the rule never matches. The generator asks for a `ValidateFunc` in `own` that takes the full
+words only, or for `abbreviation=` in `known_types.txt` where the other text is the name of something, such as a chain.
 
 ### The values of the tests
 
@@ -1138,6 +1147,8 @@ manual.
   `/interface/bridge/mdb interface`, `/routing/gmp interfaces`, `/routing/igmp-proxy/mfc downstream_interfaces` and
   `/routing/rip/interface-template interfaces`, too.
 * A probe of 7.26, which takes a longer `/interface/macsec cak`.
+* A probe of an arm64 router and of 7.26rc2 with xfrm interfaces: `/ip/ipsec/policy/group interface`. A CHR with
+  7.25.3 and 7.26rc4 takes one value.
 * A probe that writes several words at once: `/interface/macsec/profile ciphers`, which the manual has as `multi`,
   and the test of the resource writes with two.
 * None: `/ip/ipsec/key/psk key`, as its menu has no `set`.

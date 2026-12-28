@@ -1,11 +1,50 @@
 # routeros_interface_xfrm (Resource)
-An interface for IPsec by routes: what is routed into it is encrypted. A change of `mtu` replaces the interface, and what uses it, such as its addresses, then needs `replace_triggered_by`. RouterOS 7.25+.
+An interface for IPsec by routes: the router encrypts what a route sends into it. **It needs policies**: those of the `routeros_ip_ipsec_policy_group` with this interface in `interface`. The example has all the parts. A change of `mtu` replaces the interface. What uses it, such as its addresses, then needs `replace_triggered_by`, and the policy group gets the new interface with the next apply. RouterOS 7.25+.
 
 ## Example Usage
 ```terraform
+variable "ipsec_secret" {
+  type      = string
+  sensitive = true
+}
+
 resource "routeros_interface_xfrm" "branch" {
   name = "xfrm-branch"
   mtu  = 1400
+}
+
+# The policies of this group encrypt what goes into the interface.
+resource "routeros_ip_ipsec_policy_group" "branch" {
+  name      = "branch"
+  interface = routeros_interface_xfrm.branch.name
+}
+
+resource "routeros_ip_ipsec_peer" "branch" {
+  name          = "branch"
+  address       = "203.0.113.2/32"
+  exchange_mode = "ike2"
+}
+
+resource "routeros_ip_ipsec_identity" "branch" {
+  peer                  = routeros_ip_ipsec_peer.branch.name
+  auth_method           = "pre-shared-key"
+  secret                = var.ipsec_secret
+  generate_policy       = "port-strict"
+  policy_template_group = routeros_ip_ipsec_policy_group.branch.name
+}
+
+resource "routeros_ip_ipsec_policy" "branch" {
+  peer        = routeros_ip_ipsec_peer.branch.name
+  group       = routeros_ip_ipsec_policy_group.branch.name
+  tunnel      = true
+  src_address = "192.168.51.0/24"
+  dst_address = "192.168.52.0/24"
+}
+
+# The network at the other end is behind the interface.
+resource "routeros_ip_route" "branch" {
+  dst_address = "192.168.52.0/24"
+  gateway     = routeros_interface_xfrm.branch.name
 }
 ```
 

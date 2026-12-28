@@ -126,7 +126,7 @@ var newItems = []struct {
 // The fields of settings, which have no items. The export of a router leaves the
 // default out, and none of these is there with a false.
 var newSettings = []string{
-	"/app/settings", "/interface/lte/settings", "/interface/wifi/cap", "/interface/wifi/capsman", "/ip/service/webserver", "/ip/socks",
+	"/app/settings", "/interface/lte/settings", "/interface/wifi/cap", "/interface/wifi/capsman", "/ip/proxy", "/ip/service/webserver", "/ip/socks",
 	"/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings",
 }
 

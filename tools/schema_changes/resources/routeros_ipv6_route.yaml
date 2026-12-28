@@ -1,0 +1,165 @@
+resource: routeros_ipv6_route
+menu: /ipv6/route
+function: ResourceIPv6Route
+docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/route/
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  "value no": [suppress_hw_offload] # As before; no router that was measured has it.
+  unset: [blackhole]
+left_out:
+  bgp: "Read only, and the resource has never had it."
+  bgp_mpls_vpn: "Read only, and the resource has never had it."
+  connect: "Read only, and the resource has never had it."
+  dhcp: "Read only, and the resource has never had it."
+  is_is: "Read only, and the resource has never had it."
+  modem: "Read only, and the resource has never had it."
+  ospf: "Read only, and the resource has never had it."
+  rip: "Read only, and the resource has never had it."
+  slaac: "Read only, and the resource has never had it."
+  vpn: "Read only, and the resource has never had it."
+meta:
+  - {kind: old, set: MetaSetUnsetFields, to: PropSetUnsetFields("blackhole"), why: "RouterOS sets the flag with any value, no as well: only an unset takes it away."}
+example: |-
+  resource "routeros_ipv6_route" "a_route" {
+    dst_address = "::/0"
+    gateway     = "2001:DB8:1000::1"
+  }
+setup:
+  needs:
+    - menu: /routing/table
+      set:
+        fib: ""
+        name: lifecycle-a
+    - menu: /routing/table
+      set:
+        fib: ""
+        name: lifecycle-b
+  set:
+    dst-address: 2001:db8:47::/64
+    gateway: 2001:db8::1
+  other:
+    distance: "30"
+    dst-address: 2001:db8:48::/64
+    gateway: 2001:db8::2
+    routing-table: lifecycle-a
+careful:
+  dst_address:
+    only: ['2001:db8:1::/64', '2001:db8:2::/64', '2001:db8:47::/64', '2001:db8:48::/64']
+    why: Another route can take the connection of the test; nobody has these addresses.
+test:
+  config:
+    why: Bridges and routing tables that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_routing_table" "a" {
+        name = "lifecycle-a"
+        fib  = true
+      }
+      resource "routeros_routing_table" "b" {
+        name = "lifecycle-b"
+        fib  = true
+      }
+  values:
+    blackhole:
+      - false
+      - true
+    check_gateway:
+      - arp
+      - bfd
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    distance:
+      - 5
+      - 35
+    dst_address:
+      - '2001:db8:1::/64'
+      - '2001:db8:2::/64'
+    gateway:
+      - '2001:db8::1'
+      - '2001:db8::2'
+    pref_src:
+      - '2001:db8::1'
+      - '2001:db8::2'
+    routing_table:
+      - {ref: routeros_routing_table.a.name, is: lifecycle-a}
+      - {ref: routeros_routing_table.b.name, is: lifecycle-b}
+    scope:
+      - 20
+      - 25
+    target_scope:
+      - 11
+      - 12
+  apart:
+    - why: Next to one, RouterOS reported the routing table main, not the one of the configuration.
+      values:
+        vrf_interface:
+          - {ref: routeros_interface_bridge.a.name, is: lifecycle-a}
+          - {ref: routeros_interface_bridge.b.name, is: lifecycle-b}
+  untested:
+    suppress_hw_offload: No router that was measured has it.
+attributes:
+  active:
+    description: A flag indicates whether the route is elected as Active and eligible to be added to the FIB.
+    read_only: Bool
+  blackhole:
+    description: 'Whether the route is a blackhole: packets that match it are dropped, also if it has a gateway. `false`, or removing the attribute, makes it a normal route again.'
+    list: false
+    own:
+      - {kind: old, set: Type, to: schema.TypeBool, why: "A flag. RouterOS reports it without a value, and only when it is set."}
+  check_gateway:
+    description: Currently used check-gateway option.
+    words: closed
+  distance:
+    description: Value used in route selection. Routes with smaller distance value are given preference.
+    default: "1"
+  dst_address:
+    description: IP prefix of route, specifies destination addresses that this route can be used for.
+    habits: [required]
+    own:
+      - {kind: old, set: ValidateFunc, to: validation.IsCIDR, why: "The provider asks for the prefix length, which RouterOS does not need."}
+  ecmp:
+    description: A flag indicates whether the route is added as an Equal-Cost Multi-Path route in the FIB.
+    read_only: Bool
+  gateway:
+    description: Array of IP addresses or interface names. Specifies which host or interface packets should be sent to (IP | interface | IP%interface | IP@table[, IP | string, [..]]).
+    habits: [required]
+  hw_offloaded:
+    description: Indicates whether the route is eligible to be hardware offloaded on supported hardware.
+    read_only: Bool
+  immediate_gw:
+    description: Shows actual (resolved) gateway and interface that will be used for packet forwarding.
+    read_only: String
+  pref_src:
+    description: Which of the local IP addresses to use for locally originated packets that are sent via this route. Value of this property has no effect on forwarded packets. If value of this property is set to IP address that is not local address of this router then the route will be inactive (in ROS v6, ROS v7 allows IP spoofing).
+  routing_table:
+    description: Routing table this route belongs to.
+    default: main
+  scope:
+    description: Used in nexthop resolution. Route can resolve nexthop only through routes that have scope less than or equal to the target-scope of this route.
+    default: "30"
+  static:
+    description: "Whether somebody has added the route by hand."
+    read_only: Bool
+    habits: [no_description]
+  suppress_hw_offload:
+    description: "Whether the route stays out of the hardware."
+    type: Bool
+    absent: "No router that was measured has it, and older releases did."
+    habits: [no_description]
+  target_scope:
+    description: Used in nexthop resolution. This is the maximum value of scope for a route through which a nexthop of this route can be resolved.
+    default: "10"
+  vrf_interface:
+    description: VRF interface name.
+    habits: [computed]

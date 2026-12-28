@@ -17,3 +17,19 @@ func validateProxyPort(i interface{}, k string) ([]string, []error) {
 	}
 	return nil, nil
 }
+
+// proxyMethods are the methods that RouterOS offers. It takes any other text, too, and keeps it as it is (7.24.8, 7.25.3
+// and 7.26rc4): a deny rule for get or GTE would let every request through.
+var proxyMethods = []string{"CONNECT", "DELETE", "GET", "HEAD", "OPTIONS", "POST", "PUT", "TRACE"}
+
+// validateProxyMethod is for method of the three lists of rules: one method or several with a comma, all of them after a !.
+func validateProxyMethod(i interface{}, k string) ([]string, []error) {
+	v, _ := i.(string)
+	for m := range strings.SplitSeq(strings.TrimPrefix(v, "!"), ",") {
+		if !slices.Contains(proxyMethods, m) {
+			return nil, []error{fmt.Errorf("%s = %q: %q is none of the methods %s. RouterOS would take it, and the rule would never match",
+				k, v, m, strings.Join(proxyMethods, ", "))}
+		}
+	}
+	return nil, nil
+}

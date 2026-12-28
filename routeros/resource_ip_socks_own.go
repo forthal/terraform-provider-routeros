@@ -10,9 +10,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-// deleteSocks turns the server off. The other values stay on the router, as those of
+// turnOffAndDelete turns the server off. The other values stay on the router, as those of
 // each menu of settings.
-func deleteSocks(s map[string]*schema.Schema) schema.DeleteContextFunc {
+func turnOffAndDelete(s map[string]*schema.Schema) schema.DeleteContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		path := s[MetaResourcePath].Default.(string)
 		if m.(Client).GetTransport() == TransportREST {

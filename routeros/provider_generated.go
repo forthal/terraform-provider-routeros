@@ -70,6 +70,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_system_user_settings":         ResourceSystemUserSettings,
 	"routeros_system_user_sshkeys":          ResourceUserSshKeys,
 	"routeros_tool_graphing":                ResourceToolGraphing,
+	"routeros_tool_mac_server":              ResourceToolMacServer,
 	"routeros_tool_mac_server_winbox":       ResourceToolMacServerWinBox,
 	"routeros_tool_sms":                     ResourceToolSms,
 	"routeros_user_manager_advanced":        ResourceUserManagerAdvanced,

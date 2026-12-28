@@ -7,37 +7,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-const testToolsMacServer = "routeros_tool_mac_server.test"
-
-func TestAccToolsMacServerTest_basic(t *testing.T) {
-	for _, name := range testNames {
-		t.Run(name, func(t *testing.T) {
-			resource.Test(t, resource.TestCase{
-				PreCheck: func() {
-					testAccPreCheck(t)
-					testSetTransportEnv(t, name)
-				},
-				ProtoV5ProviderFactories: testAccProviderFactories,
-				Steps: []resource.TestStep{
-					{
-						Config: testAccToolsMacServerConfig("none"),
-						Check: resource.ComposeTestCheckFunc(
-							testResourcePrimaryInstanceId(testToolsMacServer),
-							resource.TestCheckResourceAttr(testToolsMacServer, "allowed_interface_list", "none"),
-						),
-					},
-					{
-						Config: testAccToolsMacServerConfig("all"),
-						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr(testToolsMacServer, "allowed_interface_list", "all"),
-						),
-					},
-				},
-			})
-		})
-	}
-}
-
 const testToolsMacServerPing = "routeros_tool_mac_server_ping.test"
 
 func TestAccToolsMacServerPingTest_basic(t *testing.T) {
@@ -67,15 +36,6 @@ func TestAccToolsMacServerPingTest_basic(t *testing.T) {
 			})
 		})
 	}
-}
-
-func testAccToolsMacServerConfig(acl string) string {
-	return fmt.Sprintf(`%v
-
-resource "routeros_tool_mac_server" "test" {
-	allowed_interface_list  = "%v"
-}
-`, providerConfig, acl)
 }
 
 func testAccToolsMacServerPingConfig(enabled bool) string {

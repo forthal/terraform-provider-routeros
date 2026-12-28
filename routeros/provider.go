@@ -398,7 +398,6 @@ func Provider() *schema.Provider {
 			"routeros_tool_graphing_interface": ResourceToolGraphingInterface(),
 			"routeros_tool_graphing_queue":     ResourceToolGraphingQueue(),
 			"routeros_tool_graphing_resource":  ResourceToolGraphingResource(),
-			"routeros_tool_mac_server":         ResourceToolMacServer(),
 			"routeros_tool_mac_server_ping":    ResourceToolMacServerPing(),
 			"routeros_tool_netwatch":           ResourceToolNetwatch(),
 			"routeros_tool_romon":              ResourceToolRomon(),

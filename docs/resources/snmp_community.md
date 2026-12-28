@@ -50,16 +50,16 @@ An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newe
 ```terraform
 import {
   to = routeros_snmp_community.test
-  id = "name=private"
+  id = "*0"
 }
 ```
 
 The command does the same:
 ```shell
-terraform import routeros_snmp_community.test "name=private"
-#Or with the ID of RouterOS, which can be found via API or the terminal
+#The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/snmp/community get [print show-ids]]
 terraform import routeros_snmp_community.test "*0"
+#The name works, too. It is a secret, and Terraform shows the ID of an import in the plan.
 ```
 
 The import fails if the ID fits no item, or more than one.

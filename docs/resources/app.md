@@ -75,14 +75,13 @@ An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newe
 ```terraform
 import {
   to = routeros_app.editor
-  id = "name=xxx"
+  id = "*1"
 }
 ```
 
 The command does the same:
 ```shell
-terraform import routeros_app.editor "name=xxx"
-#Or with the ID of RouterOS, which can be found via API or the terminal
+#The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/app get [print show-ids]]
 terraform import routeros_app.editor "*1"
 ```

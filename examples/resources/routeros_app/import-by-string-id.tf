@@ -1,4 +1,4 @@
 import {
   to = routeros_app.editor
-  id = "name=xxx"
+  id = "*1"
 }

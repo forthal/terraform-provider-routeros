@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -63,6 +64,32 @@ terraform import routeros_ip_pool.lan "comment=xxx"
 		e, err := readImport("routeros_ip_pool", "/ip/pool", tt.command, tt.example)
 		if e != nil || (err == nil) != (tt.want == "") || err != nil && !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%s: %v %v, want %q", name, e, err, tt.want)
+		}
+	}
+}
+
+// A generated resource shows its name, unless that is a secret or the example does not have it.
+func TestImportExampleName(t *testing.T) {
+	info, ok := testFacts(t).info("/ip/pool")
+	if !ok {
+		t.Fatal("no dump has the menu")
+	}
+	for name, tt := range map[string]struct {
+		example string
+		fields  []field
+		ids     []string
+		notes   int
+	}{
+		"a name":                  {poolExample, nil, []string{"name=lan-pool", "*1"}, 0},
+		"a secret":                {poolExample, []field{{"Sensitive", "true"}}, []string{"*1"}, 1},
+		"none in the example":     {strings.Replace(poolExample, "name =", "text =", 1), nil, []string{"*1"}, 0},
+		"a reference in the text": {strings.Replace(poolExample, `"lan-pool"`, "local.name", 1), nil, []string{"*1"}, 0},
+	} {
+		g := &generated{own: &ownPart{Resource: "routeros_ip_pool", Menu: "/ip/pool", Example: tt.example}, info: info,
+			attributes: []genAttribute{{name: "name", fields: tt.fields}}}
+		e, err := g.importExample()
+		if err != nil || !slices.Equal(e.ids, tt.ids) || len(e.notes) != tt.notes {
+			t.Errorf("%s: %+v %v, want %q", name, e, err, tt.ids)
 		}
 	}
 }

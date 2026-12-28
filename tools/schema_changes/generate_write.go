@@ -306,8 +306,13 @@ func (g *generated) importExample() (*importExample, error) {
 		return e, nil
 	}
 	by := cmp.Or(g.own.Adopted.By, "name")
-	if slices.ContainsFunc(g.attributes, func(a genAttribute) bool { return a.name == by }) {
-		e.ids = append(e.ids, by+"="+cmp.Or(g.own.exampleValue(by), "xxx"))
+	i := slices.IndexFunc(g.attributes, func(a genAttribute) bool { return a.name == by })
+	switch value := g.own.exampleValue(by); {
+	case i < 0:
+	case slices.Contains(g.attributes[i].fields, field{"Sensitive", "true"}):
+		e.notes = append(e.notes, fmt.Sprintf(secretImportNote, by))
+	case value != "": // What the example does not have, such as a name inside of a text, the reader cannot copy.
+		e.ids = append(e.ids, by+"="+value)
 	}
 	e.sort()
 	return e, nil

@@ -22,6 +22,8 @@ const (
 	importCommandFile = "import.sh"
 	// tfplugindocs looks for this name.
 	importBlockFile = "import-by-string-id.tf"
+	// Of an attribute that would be the ID, if it was no secret.
+	secretImportNote = "#The %s works, too. It is a secret, and Terraform shows the ID of an import in the plan."
 )
 
 // importExample is what the documentation of a resource says about its import. The block and the first command have the

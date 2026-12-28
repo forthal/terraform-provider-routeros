@@ -6,7 +6,8 @@ import ()
 
 // What the generated data sources leave out, for the common test of the resource.
 var generatedDataSourcesLeaveOut = map[string][]string{
-	"routeros_ip_addresses":          {"broadcast", "netmask"},
-	"routeros_ip_arp":                {},
-	"routeros_ip_dhcp_server_leases": {"reconfigure_key"},
+	"routeros_interface_list_members": {},
+	"routeros_ip_addresses":           {"broadcast", "netmask"},
+	"routeros_ip_arp":                 {},
+	"routeros_ip_dhcp_server_leases":  {"reconfigure_key"},
 }

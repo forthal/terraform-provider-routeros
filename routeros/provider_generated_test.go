@@ -328,6 +328,12 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		communities=rt:65001:1
 		regexp=^rt:65001:`,
 	},
+	"/routing/filter/community-large-list": {
+		item: MikrotikItem{"communities": "65001:1:1", "disabled": "yes", "list": "lifecycle-1"},
+		fields: `
+		communities=65001:1:1
+		regexp=^65001:1:`,
+	},
 	"/routing/filter/community-list": {
 		item: MikrotikItem{"communities": "65001:1", "disabled": "yes", "list": "lifecycle-1"},
 		fields: `
@@ -696,6 +702,9 @@ var generatedHarmless = map[string]map[string]string{
 		"address": "Without it the secret is for more clients, and each of them has to have it.",
 	},
 	"/routing/filter/community-ext-list": {
+		"regexp": "An entry has communities or a regular expression, and never none of them.",
+	},
+	"/routing/filter/community-large-list": {
 		"regexp": "An entry has communities or a regular expression, and never none of them.",
 	},
 	"/routing/filter/community-list": {

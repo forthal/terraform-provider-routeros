@@ -1,0 +1,47 @@
+resource: routeros_routing_filter_community_large_list
+menu: /routing/filter/community-large-list
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/filter/community-large-list/
+description: >-
+  An entry of a list of large BGP communities, which the rules of the routing filters refer to by its name.
+replaced: {}
+ordered: false
+secrets: {}
+harmless:
+  regexp: An entry has communities or a regular expression, and never none of them.
+example: |
+  resource "routeros_routing_filter_community_large_list" "customers" {
+    list        = "customers"
+    communities = ["65551:1:100", "65551:1:200"]
+  }
+
+  resource "routeros_routing_filter_rule" "customers" {
+    chain = "bgp-in"
+    rule  = "if (bgp-large-communities includes-list ${routeros_routing_filter_community_large_list.customers.list}) { accept }"
+  }
+setup:
+  set: {list: lifecycle-1, communities: "65001:1:1"}
+  other: {list: lifecycle-2, regexp: "^1:"}
+attributes:
+  list:
+    description: Name of the list. All entries with the same name are one list.
+  communities:
+    order: nothing
+    description: >-
+      The communities, each as three numbers up to 4294967295, such as `65551:0:100`. The first one is the AS that gives the other two their meaning.
+    own:
+      - &one {kind: own, set: ExactlyOneOf, to: '[]string{"communities", "regexp"}', why: "RouterOS refuses an entry with neither (failure: invalid matcher), and of both it keeps only regexp, without a word."}
+      - {kind: own, set: MinItems, to: "1", why: "An entry without a community matches nothing."}
+      - {kind: own, set: Elem, to: ListElemFunc(validateCommunity), why: "RouterOS shows a number with a 0 in front as another one, and the dumps do not have the form."}
+  regexp:
+    description: >-
+      A regular expression in place of the communities, such as `^65001:1:`. Filters use it only to match and to remove
+      communities: `append` and `set` take those of `communities`.
+    own:
+      - *one
+      - {kind: own, set: ValidateFunc, to: validation.StringIsNotEmpty, why: "RouterOS takes an empty one."}
+test:
+  values:
+    communities: [["65001:1:1"], ["65001:1:1", "65551:0:100"]]
+  apart:
+    - why: An entry has communities or a regular expression.
+      values: {regexp: ["^65001:1:", "^65002:1:"]}

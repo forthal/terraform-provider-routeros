@@ -251,6 +251,8 @@
 /routing/bgp/vpn export.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
 /routing/bgp/vpn import.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
 /routing/filter/community-ext-list communities set-order               # ok: the order means nothing (communities); a set fits
+/routing/filter/community-large-list communities not-number            # ok: three numbers with a colon between them; the syntax shows the first
+/routing/filter/community-large-list communities set-order             # ok: the order means nothing (communities); a set fits
 /routing/filter/community-list communities set-order                   # ok: the order means nothing (communities); a set fits
 /routing/filter/rule rule not-required                                 # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /routing/igmp-proxy/interface alternative_subnets set-order            # ok: the order means nothing (addresses or prefixes); a set fits

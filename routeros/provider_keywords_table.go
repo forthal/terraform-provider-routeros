@@ -272,6 +272,9 @@ var keywordTable = []keywordSet{
 		"/interface/wireless frequency",
 		"/ip/neighbor/discovery-settings cdp_version",
 	}},
+	{"default|off|on", false, []string{
+		"/interface/eoipv6 loop_protect",
+	}},
 	{"100G-baseCR2|100G-baseCR4|100G-baseSR2-LR2|100G-baseSR4-LR4|100M-baseFX-full|100M-baseFX-half|" +
 		"100M-baseT-full|100M-baseT-half|10G-baseCR|10G-baseSR-LR|10G-baseT|10M-baseT-full|10M-baseT-half|" +
 		"1G-baseT-full|1G-baseT-half|1G-baseX|2.5G-baseT|2.5G-baseX|200G-baseCR4|200G-baseSR4-LR4|25G-baseCR|" +

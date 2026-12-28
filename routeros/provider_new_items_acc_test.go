@@ -40,6 +40,8 @@ var newItems = []struct {
 		MikrotikItem{"bridge": "t075", "interface": "t075v", "group": "239.192.0.75", "disabled": "yes"}, []MikrotikItem{{}, {"group": "ff15::75"}}},
 	{"/interface/dot1x/server", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"},
 		[]MikrotikItem{{}, {"auth-types": "dot1x"}, {"auth-types": "mac-auth"}, {"auth-types": "dot1x,mac-auth"}}},
+	{"/interface/eoipv6", nil, MikrotikItem{"name": "t075", "tunnel-id": "75", "remote-address": "2001:db8::75", "disabled": "yes"},
+		[]MikrotikItem{{}, {"mtu": "1400"}, {"local-address": "2001:db8::76"}}},
 	{"/interface/ethernet/switch/rule", nil, MikrotikItem{"switch": "switch1", "ports": "ether3", "disabled": "yes"},
 		[]MikrotikItem{{}, {"mac-protocol": "ip"}, {"mac-protocol": "ipv6"}, {"vlan-id": "7"}, {"redirect-to-cpu": "yes"}}},
 	{"/interface/l2tp-client", nil, MikrotikItem{"name": "t075", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},

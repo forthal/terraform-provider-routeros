@@ -32,6 +32,7 @@ var protectiveAttributes = map[string][]string{
 	"/interface/ethernet/switch":                {"drop_if_no_vlan_assignment_on_ports"},
 	"/interface/ethernet/switch/host":           {"drop"},
 	"/interface/ethernet/switch/port-isolation": {"forwarding_override"},
+	"/interface/eoipv6":                         {"ipsec_secret"},
 	"/interface/l2tp-client":                    {"ipsec_secret", "use_ipsec"},
 	"/interface/list":                           {"exclude"},
 	"/interface/ovpn-server/server":             {"default_profile", "require_client_certificate", "tls_version"},

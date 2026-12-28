@@ -71,6 +71,12 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vlan-id=10 mac-protocol=vlan
 		vlan-priority=1 mac-protocol=vlan`,
 	},
+	"/interface/eoipv6": {
+		item: MikrotikItem{"disabled": "yes", "remote-address": "2001:db8::11", "tunnel-id": "11"},
+		fields: `
+		ipsec-secret=lifecycle-secret
+		keepalive=20s,5`,
+	},
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},
@@ -329,6 +335,20 @@ var generatedClearedMenus = []clearedMenu{
 		use-ip-firewall=yes | no
 		use-ip-firewall-for-pppoe=yes | no
 		use-ip-firewall-for-vlan=yes | no`,
+	},
+	{path: "/interface/eoipv6",
+		item: MikrotikItem{"disabled": "yes", "remote-address": "2001:db8::11", "tunnel-id": "11"},
+		fields: `
+		arp=disabled | enabled
+		arp-accept=yes | no
+		clamp-tcp-mss=no | yes
+		dont-fragment=inherit | no
+		dscp=10 | inherit
+		local-address=2001:db8::3 | ::
+		loop-protect=off | default
+		loop-protect-disable-time=10s | 5m
+		loop-protect-send-interval=10s | 5s
+		mtu=1400 | auto`,
 	},
 	{path: "/interface/lte/settings",
 		fields: `

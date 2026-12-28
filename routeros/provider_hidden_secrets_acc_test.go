@@ -138,7 +138,8 @@ func secretItems() []secretItem {
 		either: MikrotikItem{"raw-value": ""}})
 	for menu, more := range map[string]MikrotikItem{
 		"/interface/6to4": {}, "/interface/eoip": {"tunnel-id": "47", "allow-fast-path": "no"},
-		"/interface/gre": {"allow-fast-path": "no"}, "/interface/ipip": {"allow-fast-path": "no"},
+		"/interface/eoipv6": {"tunnel-id": "47", "remote-address": "2001:db8::1", "local-address": "2001:db8::2"},
+		"/interface/gre":    {"allow-fast-path": "no"}, "/interface/ipip": {"allow-fast-path": "no"},
 		"/interface/gre6":   {"remote-address": "2001:db8::1", "local-address": "2001:db8::2"},
 		"/interface/ipipv6": {"remote-address": "2001:db8::1", "local-address": "2001:db8::2"},
 	} {

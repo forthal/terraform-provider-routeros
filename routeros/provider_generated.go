@@ -13,6 +13,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_bridge_mdb":         ResourceInterfaceBridgeMdb,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
+	"routeros_interface_eoipv6":             ResourceInterfaceEoipv6,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
 	"routeros_interface_ovpn_server":        ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":       ResourceInterfacePppoeServer,
@@ -63,6 +64,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/app":                     {"auto-update"},
 	"/interface/bridge/mdb":    {"vid"},
 	"/interface/bridge/nat":    {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/interface/eoipv6":        {"ipsec-secret", "keepalive"},
 	"/interface/wifi/aaa":      {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
 	"/interface/wifi/steering": {"neighbor-group", "rrm", "wnm"},
 	"/ip/socks/access":         {"dst-address", "dst-port", "src-address", "src-port"},
@@ -111,6 +113,17 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/interface/bridge/settings": {
 		"no":  {"use-ip-firewall", "use-ip-firewall-for-pppoe", "use-ip-firewall-for-vlan"},
 		"yes": {"allow-fast-path"},
+	},
+	"/interface/eoipv6": {
+		"5m":      {"loop-protect-disable-time"},
+		"5s":      {"loop-protect-send-interval"},
+		"::":      {"local-address"},
+		"auto":    {"mtu"},
+		"default": {"loop-protect"},
+		"enabled": {"arp"},
+		"inherit": {"dscp"},
+		"no":      {"arp-accept", "dont-fragment"},
+		"yes":     {"clamp-tcp-mss"},
 	},
 	"/interface/lte/settings": {
 		"120":  {"link-recovery-timer"},
@@ -246,4 +259,8 @@ var generatedAssumedWays = map[string]map[string][]string{
 
 var generatedNeverCleared = map[string]map[string]string{}
 
-var generatedMinVersions = map[string]map[string]string{}
+var generatedMinVersions = map[string]map[string]string{
+	"/interface/eoipv6": {
+		"arp_accept": "7.25",
+	},
+}

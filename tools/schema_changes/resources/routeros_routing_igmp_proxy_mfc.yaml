@@ -1,0 +1,58 @@
+resource: routeros_routing_igmp_proxy_mfc
+menu: /routing/igmp-proxy/mfc
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/igmp-proxy/mfc/
+description: >-
+  A fixed rule of the IGMP proxy: where a multicast stream comes in, and to which interfaces it goes, whether a host has
+  asked for it or not. It takes the place of the rules that the proxy makes for the group by itself. It works only while the
+  proxy has an upstream and a downstream interface, `routeros_routing_igmp_proxy_interface`.
+replaced: {}
+secrets: {}
+skipped:
+  active: It changes with the state of the interfaces.
+  active_downstream_interfaces: The same.
+  bytes: A counter.
+  packets: A counter.
+  wrong_packets: A counter.
+example: |
+  resource "routeros_routing_igmp_proxy_interface" "wan" {
+    interface = "ether1"
+    upstream  = true
+  }
+
+  resource "routeros_routing_igmp_proxy_interface" "lan" {
+    interface = "bridge"
+  }
+
+  resource "routeros_routing_igmp_proxy_mfc" "stream" {
+    group                 = "239.192.0.1"
+    source                = "192.0.2.10"
+    upstream_interface    = routeros_routing_igmp_proxy_interface.wan.interface
+    downstream_interfaces = [routeros_routing_igmp_proxy_interface.lan.interface]
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {group: 239.192.0.1, source: 192.0.2.1, upstream-interface: lifecycle-a}
+  other: {group: 239.192.0.2, source: 192.0.2.2, upstream-interface: lifecycle-a, downstream-interfaces: lifecycle-b}
+attributes:
+  downstream_interfaces:
+    order: nothing
+    description: The interfaces that the stream goes to, and no others. Without it the stream goes nowhere.
+  group:
+    list: false
+    description: Address of the multicast group.
+    own:
+      - {kind: own, set: ValidateFunc, to: "validation.All(validation.IsIPv4Address, validateMulticast)", despite: validation.IsIPv4Address, why: "RouterOS takes every IPv4 address, and only a multicast group has such a stream."}
+  source:
+    list: false
+    description: Address of the sender.
+  upstream_interface:
+    list: false
+    description: The interface that the stream comes in on.
+test:
+  values:
+    downstream_interfaces: {object: /interface/bridge}
+    group: [239.192.0.3, 239.192.0.4]
+    source: [192.0.2.3, 192.0.2.4]
+    upstream_interface: {object: /interface/bridge}

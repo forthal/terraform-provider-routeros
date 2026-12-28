@@ -334,7 +334,8 @@ func TestValidationsHaveNoSecret(t *testing.T) {
 			if block, ok := s.Elem.(*schema.Resource); ok {
 				walk(name+"."+n, block.Schema)
 			}
-			if !s.Sensitive && !reShownText.MatchString(name+"."+n) {
+			// The source of a multicast stream is an address, and no script.
+			if !s.Sensitive && (!reShownText.MatchString(name+"."+n) || n == "source" && name == "resource routeros_routing_igmp_proxy_mfc") {
 				continue
 			}
 			for _, v := range values {

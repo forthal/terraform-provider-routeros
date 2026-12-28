@@ -710,6 +710,15 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		queue=default-small | as default-queue`,
 	},
+	{path: "/routing/igmp-proxy/mfc",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "group": "239.192.0.1", "source": "192.0.2.1", "upstream-interface": "lifecycle-a"},
+		fields: `
+		downstream-interfaces=lifecycle-b | empty`,
+	},
 	{path: "/routing/ospf/static-neighbor",
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},

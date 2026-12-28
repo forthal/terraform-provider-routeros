@@ -268,6 +268,9 @@
 /routing/gmp sources set-order                                         # ok: the order means nothing (addresses); a set fits
 /routing/igmp-proxy/interface alternative_subnets set-order            # ok: the order means nothing (addresses or prefixes); a set fits
 /routing/igmp-proxy/interface interface not-required                   # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
+/routing/igmp-proxy/mfc downstream_interfaces not-probed               # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/igmp-proxy/mfc downstream_interfaces set-order                # ok: the order means nothing (interfaces); a set fits
+/routing/igmp-proxy/mfc upstream_interface not-probed                  # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /routing/ospf/instance use_dn bool                                     # ok: three states on purpose (unset, yes, no), PR #21
 /routing/ospf/interface area not-required                              # ok: an interface without an area runs no OSPF
 /routing/ospf/interface-template interfaces set-order                  # ok: the order means nothing (interfaces); a set fits

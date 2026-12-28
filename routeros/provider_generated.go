@@ -69,6 +69,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_filter_rule":                 ResourceRoutingFilterRule,
 	"routeros_routing_filter_select_rule":          ResourceRoutingFilterSelectRule,
 	"routeros_routing_gmp":                         ResourceRoutingGmp,
+	"routeros_routing_igmp_proxy_mfc":              ResourceRoutingIgmpProxyMfc,
 	"routeros_routing_ospf_static_neighbor":        ResourceRoutingOspfStaticNeighbor,
 	"routeros_routing_rip_instance":                ResourceRoutingRipInstance,
 	"routeros_routing_rip_interface_template":      ResourceRoutingRipInterfaceTemplate,
@@ -125,6 +126,7 @@ var generatedQuietLists = map[string][]string{
 	"/routing/filter/community-large-list": {"communities"},
 	"/routing/filter/community-list":       {"communities"},
 	"/routing/gmp":                         {"groups", "interfaces", "sources"},
+	"/routing/igmp-proxy/mfc":              {"downstream-interfaces"},
 	"/routing/rip/instance":                {"redistribute"},
 	"/routing/rip/interface-template":      {"interfaces", "source-addresses"},
 }
@@ -262,6 +264,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/ppp/l2tp-secret": {
 		"0.0.0.0/0": {"address"},
+	},
+	"/routing/igmp-proxy/mfc": {
+		"empty": {"downstream-interfaces"},
 	},
 	"/routing/ospf/static-neighbor": {
 		"0": {"instance-id"},

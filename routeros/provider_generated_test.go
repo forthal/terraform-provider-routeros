@@ -322,6 +322,12 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		import.route-targets=65000:1
 		name=t012a`,
 	},
+	"/routing/filter/community-list": {
+		item: MikrotikItem{"communities": "65001:1", "disabled": "yes", "list": "lifecycle-1"},
+		fields: `
+		communities=65001:1
+		regexp=^65001:`,
+	},
 	"/routing/filter/rule": {
 		item: MikrotikItem{"chain": "lifecycle-1", "disabled": "yes", "rule": "accept"},
 	},
@@ -682,5 +688,8 @@ var generatedHarmless = map[string]map[string]string{
 	},
 	"/ppp/l2tp-secret": {
 		"address": "Without it the secret is for more clients, and each of them has to have it.",
+	},
+	"/routing/filter/community-list": {
+		"regexp": "An entry has communities or a regular expression, and never none of them.",
 	},
 }

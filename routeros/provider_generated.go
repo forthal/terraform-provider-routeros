@@ -62,6 +62,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_queue_interface":               ResourceQueueInterface,
 	"routeros_routing_bgp_evpn":              ResourceRoutingBgpEvpn,
 	"routeros_routing_bgp_vpn":               ResourceRoutingBgpVpn,
+	"routeros_routing_filter_community_list": ResourceRoutingFilterCommunityList,
 	"routeros_routing_filter_rule":           ResourceRoutingFilterRule,
 	"routeros_routing_ospf_static_neighbor":  ResourceRoutingOspfStaticNeighbor,
 	"routeros_system_identity":               ResourceSystemIdentity,
@@ -77,31 +78,33 @@ var generatedResources = map[string]func() *schema.Resource{
 }
 
 var generatedUnsettableFields = map[string][]string{
-	"/app":                     {"auto-update"},
-	"/interface/bridge/mdb":    {"vid"},
-	"/interface/bridge/nat":    {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
-	"/interface/eoipv6":        {"ipsec-secret", "keepalive"},
-	"/interface/wifi/aaa":      {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
-	"/interface/wifi/steering": {"neighbor-group", "rrm", "wnm"},
-	"/ip/proxy/access":         {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
-	"/ip/proxy/cache":          {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
-	"/ip/proxy/direct":         {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
-	"/ip/socks/access":         {"dst-address", "dst-port", "src-address", "src-port"},
-	"/ipv6/firewall/raw":       {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
-	"/routing/bgp/evpn":        {"export", "import", "name", "rd", "vni", "vrf"},
-	"/routing/bgp/vpn":         {"export", "import", "name"},
+	"/app":                           {"auto-update"},
+	"/interface/bridge/mdb":          {"vid"},
+	"/interface/bridge/nat":          {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/interface/eoipv6":              {"ipsec-secret", "keepalive"},
+	"/interface/wifi/aaa":            {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
+	"/interface/wifi/steering":       {"neighbor-group", "rrm", "wnm"},
+	"/ip/proxy/access":               {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
+	"/ip/proxy/cache":                {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
+	"/ip/proxy/direct":               {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
+	"/ip/socks/access":               {"dst-address", "dst-port", "src-address", "src-port"},
+	"/ipv6/firewall/raw":             {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+	"/routing/bgp/evpn":              {"export", "import", "name", "rd", "vni", "vrf"},
+	"/routing/bgp/vpn":               {"export", "import", "name"},
+	"/routing/filter/community-list": {"communities", "regexp"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.
 var generatedQuietLists = map[string][]string{
-	"/app":                      {"environment"},
-	"/interface/bridge/mdb":     {"interface"},
-	"/interface/macsec/profile": {"ciphers"},
-	"/ip/dhcp-server/alert":     {"valid-server"},
-	"/ip/kid-control":           {"tur-fri", "tur-mon", "tur-sat", "tur-sun", "tur-thu", "tur-tue", "tur-wed"},
-	"/ip/smb/shares":            {"invalid-users", "valid-users"},
-	"/ipv6/dhcp-relay":          {"dhcp-server"},
-	"/ipv6/firewall/raw":        {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
+	"/app":                           {"environment"},
+	"/interface/bridge/mdb":          {"interface"},
+	"/interface/macsec/profile":      {"ciphers"},
+	"/ip/dhcp-server/alert":          {"valid-server"},
+	"/ip/kid-control":                {"tur-fri", "tur-mon", "tur-sat", "tur-sun", "tur-thu", "tur-tue", "tur-wed"},
+	"/ip/smb/shares":                 {"invalid-users", "valid-users"},
+	"/ipv6/dhcp-relay":               {"dhcp-server"},
+	"/ipv6/firewall/raw":             {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
+	"/routing/filter/community-list": {"communities"},
 }
 
 var generatedUnsettableSince = map[string]map[string]string{}

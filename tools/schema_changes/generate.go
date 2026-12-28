@@ -302,6 +302,7 @@ type generated struct {
 	unstable   []string              // read-only fields that the resource leaves out by itself
 	quiet      []string              // lists that an add leaves out when they are empty
 	refused    []string              // optional attributes that add refuses to go without
+	translated []string              // attributes in rename that the provider translates by itself
 	used       map[string]usedAnswer // attributes whose item was removed while in use
 }
 
@@ -474,6 +475,14 @@ func (f *facts) menuSince(menu string) string {
 		}
 	}
 	return since
+}
+
+// translated are the attributes that the provider itself gives the name that RouterOS uses now
+// (mikrotik_resource_drift.yaml): on every release of the dumps, and on the newest one.
+func (f *facts) translated(menu string) (always, now map[string]string) {
+	versions := sortedVersions(f.syntax)
+	name := func(v string) map[string]string { return routeros.AttributeDrift(reNumeric.FindString(v), menu) }
+	return name(versions[0]), name(versions[len(versions)-1])
 }
 
 // typeOf joins the types that the releases give an argument.
@@ -703,7 +712,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		gap("required: which arguments add refuses to go without; the probe has not added an item to %s: %s", own.Menu, cmp.Or(fresh.Why, noAnswer))
 	}
 	for _, arg := range fresh.Required {
-		required[snake(arg)] = true
+		required[own.nameOf(arg)] = true
 	}
 	var err error
 	if g.late, err = f.lateOf(own.Menu); err != nil {
@@ -782,6 +791,13 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	for name, arg := range own.Rename {
 		if attributes[name] != arg && read[name] != arg {
 			wrong("rename: %s has no %s", own.Menu, arg)
+		}
+		always, now := f.translated(own.Menu)
+		if now[name] == arg && always[name] != arg {
+			wrong("rename: %s: older releases do not call it %s, and the provider sends them the other name", name, arg)
+		}
+		if always[name] == arg {
+			g.translated = append(g.translated, name)
 		}
 	}
 	if own.Adopted.By != "" { // The name is not sent: it picks the item.
@@ -1926,10 +1942,12 @@ func (g *generated) body() string {
 			pairs = append(pairs, a.name+".config: "+a.arg)
 		}
 	}
-	if len(o.Rename)+len(pairs) > 0 {
-		for _, name := range slices.Sorted(maps.Keys(o.Rename)) {
+	for _, name := range slices.Sorted(maps.Keys(o.Rename)) {
+		if !slices.Contains(g.translated, name) {
 			pairs = append(pairs, name+": "+o.Rename[name])
 		}
+	}
+	if len(pairs) > 0 {
 		fmt.Fprintf(&b, "MetaTransformSet: PropTransformSet(%s),\n", goWords(pairs))
 	}
 	b.WriteString("\n")

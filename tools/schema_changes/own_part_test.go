@@ -39,6 +39,8 @@ func TestOwnPartOfExisting(t *testing.T) {
 		"routeros_ip_address": {"set: CustomizeDiff, to: resourceIPAddressCustomizeDiff()", "func resourceIPAddressCustomizeDiff() schema.CustomizeDiffFunc {",
 			"broadcast: TODO why the resource does not have it",
 			"to: 'validation.All(validation.StringIsNotEmpty, ValidationIpAddress)'"},
+		// A name that the provider translates.
+		"routeros_ip_dhcp_server": {"rename:\n  src_address: server-address\n"},
 		// Validations that take more, or less, than the dump has.
 		"routeros_interface_l2tp_client": {`"l2tpv2", "l2tpv3-ip", "l2tpv3-udp", "l2tpv"`},
 		"routeros_ip_route":              {"set: ValidateFunc, to: validation.IsCIDR"},

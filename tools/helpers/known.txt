@@ -174,7 +174,6 @@ number-regexp resource_ip_firewall_mangle.go new_mss
 number-regexp resource_ipv6_firewall_mangle.go new_mss
 port-range resource_ip_firewall_service_port.go ports
 port-range resource_zerotier.go port
-shared-field resource_container_envs.go name
 shared-field resource_container_mounts.go name
 shared-field resource_interface_ethernet_switch_rule.go new_vlan_id
 shared-field resource_interface_list_member.go dynamic

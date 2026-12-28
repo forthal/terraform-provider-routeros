@@ -73,6 +73,39 @@ func TestGenerateKeys(t *testing.T) {
 	}
 }
 
+// A name of older releases that the provider translates: what the dumps say about the argument of
+// now holds for the attribute, and the schema does not translate it once more.
+func TestGenerateTranslatedName(t *testing.T) {
+	f := testFacts(t)
+	b, err := os.ReadFile(filepath.Join("resources", "routeros_container_envs.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := readOwnPart("routeros_container_envs", b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := f.generate(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if i := slices.IndexFunc(g.attributes, func(a genAttribute) bool { return a.name == "name" }); i < 0 || g.attributes[i].arg != "list" {
+		t.Errorf("name is not the argument list: %+v", g.attributes)
+	}
+	if len(g.refused) > 0 || !strings.Contains(g.body(), "KeyName: PropName(") {
+		t.Errorf("add refuses to go without list, so name is required: %q\n%s", g.refused, g.body())
+	}
+	if body := g.body(); strings.Contains(body, "MetaTransformSet") {
+		t.Errorf("the schema translates what the provider does:\n%s", body)
+	}
+
+	// 7.24.8 has the name of before, so one of now would be wrong there.
+	own = partWith(t, "routeros_ip_dhcp_server_alert", "menu: /interface/bridge\nrename: {last_member_interval: last-member-query-interval}")
+	if _, err := f.generate(own); err == nil || !strings.Contains(err.Error(), "rename: last_member_interval: older releases") {
+		t.Errorf("a name that not every release has: %v", err)
+	}
+}
+
 // An attribute that protects in another menu needs a decision for a new one.
 func TestGenerateProtection(t *testing.T) {
 	f := testFacts(t)

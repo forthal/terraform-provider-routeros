@@ -7,8 +7,7 @@ secrets:
   value: "Containers get their passwords and keys in such variables."
 not_secrets:
   key: "The name of the variable."
-left_out:
-  list: "The attribute name has it."
+rename: {name: list} # RouterOS 7.20 and later call it list, and the provider translates it.
 example: |
   resource "routeros_container_envs" "test_envs" {
     name  = "test_envs"
@@ -49,8 +48,5 @@ attributes:
     description: Key of the environment variable.
   name:
     description: Name of the environment variables list.
-    type: String
-    absent: "RouterOS 7.20 and later call it list. The provider translates it (mikrotik_resource_drift.yaml)."
-    habits: [required]
   value:
     description: Value of the environment variable.

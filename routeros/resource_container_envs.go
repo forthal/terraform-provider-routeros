@@ -19,12 +19,7 @@ func ResourceContainerEnvs() *schema.Resource {
 			Required:    true,
 			Description: "Key of the environment variable.",
 		},
-		// Old: required (tools/schema_changes/habits.go).
-		KeyName: {
-			Type:        schema.TypeString,
-			Description: "Name of the environment variables list.",
-			Required:    true,
-		},
+		KeyName: PropName("Name of the environment variables list."),
 		"value": {
 			Type:        schema.TypeString,
 			Required:    true,

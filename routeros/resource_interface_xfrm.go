@@ -29,11 +29,14 @@ func ResourceInterfaceXfrm() *schema.Resource {
 	return &schema.Resource{
 		Description: "An interface for IPsec by routes: the router encrypts what a route sends into it. **It needs " +
 			"policies**: those of the `routeros_ip_ipsec_policy_group` with this interface in `interface`. " +
-			"The example has all the parts. A change of `mtu` replaces the interface. RouterOS can refuse " +
-			"to remove one that a policy works on, so **the policies of the group need " +
-			"`replace_triggered_by`**, as in the example. **Then apply a second time**: what else names the " +
-			"interface, such as the policy group, an address, a route or a firewall rule, loses it with the " +
-			"old one, and gets the new one with the next apply. RouterOS 7.25+.",
+			"The example has all the parts. **A change of `mtu` replaces the interface, and so does turning " +
+			"it on again** (`disabled` from `true` to `false`). RouterOS can refuse to remove one that a " +
+			"policy works on, so **the policies of the group need `replace_triggered_by`**, as in the " +
+			"example. **Then apply a second time**: what else names the interface, such as the policy " +
+			"group, an address, a route or a firewall rule, loses it with the old one, and gets the new one " +
+			"with the next apply. RouterOS does not turn off or remove an interface that was turned on " +
+			"again, or got another MTU, by hand on the router (`interface is currently in use`): restart " +
+			"the router first. RouterOS 7.25+.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -44,5 +47,7 @@ func ResourceInterfaceXfrm() *schema.Resource {
 		},
 
 		Schema: resSchema,
+		// CustomizeDiff (own): RouterOS does not turn off or remove an interface that was turned on a second time.
+		CustomizeDiff: xfrmTurnOnDiff,
 	}
 }

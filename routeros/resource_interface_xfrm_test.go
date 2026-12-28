@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -30,6 +31,84 @@ func TestXfrmReplacedForMtu(t *testing.T) {
 		if err != nil || diff == nil || diff.RequiresNew() != tt.want {
 			t.Errorf("%s: the plan is %v with error %v, want a new interface: %v", name, diff, err, tt.want)
 		}
+	}
+}
+
+// Turning an interface on again is a new one, turning it off is not.
+func TestXfrmReplacedToTurnOn(t *testing.T) {
+	staticTestSetVersion(t)
+	for name, tt := range map[string]struct {
+		off      string // in the state
+		disabled cty.Value
+		comment  string
+		want     bool
+	}{
+		"turned on":            {"true", cty.False, "a", true},
+		"perhaps turned on":    {"true", cty.UnknownVal(cty.Bool), "a", true},
+		"turned off":           {"false", cty.True, "a", false},
+		"perhaps turned off":   {"false", cty.UnknownVal(cty.Bool), "b", false},
+		"off, another comment": {"true", cty.True, "b", false},
+		"off, without a line":  {"true", cty.NullVal(cty.Bool), "b", false},
+		"on, another comment":  {"false", cty.False, "b", false},
+	} {
+		diff, err := staticTestDiff(ResourceInterfaceXfrm(), &sdkterraform.InstanceState{ID: "*1", Attributes: map[string]string{
+			"id": "*1", "name": "a", "disabled": tt.off, "comment": "a"}},
+			map[string]cty.Value{"name": cty.StringVal("a"), "disabled": tt.disabled, "comment": cty.StringVal(tt.comment)})
+		if err != nil || diff == nil || diff.RequiresNew() != tt.want {
+			t.Errorf("%s: the plan is %v with error %v, want a new interface: %v", name, diff, err, tt.want)
+		}
+	}
+}
+
+// RouterOS lets go of an interface that went off and on, twice and with a policy group, also at the end. In place it would
+// refuse the second time to turn it off, and to remove it.
+func TestAccInterfaceXfrmTurnedOn(t *testing.T) {
+	const xfrm = "routeros_interface_xfrm.test"
+	step := func(disabled bool, action plancheck.ResourceActionType) resource.TestStep {
+		return resource.TestStep{
+			Config: providerConfig + fmt.Sprintf(`
+resource "routeros_interface_xfrm" "test" {
+  name     = "lifecycle-xfrm"
+  disabled = %v
+}
+
+resource "routeros_ip_ipsec_policy_group" "test" {
+  name = "lifecycle-xfrm"
+  # The name of the interface stays, and RouterOS shows a number for one that was replaced.
+  interface = routeros_interface_xfrm.test.name
+  lifecycle {
+    replace_triggered_by = [routeros_interface_xfrm.test.id]
+  }
+}
+`, disabled),
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(xfrm, action)}},
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(xfrm, "disabled", strconv.FormatBool(disabled)),
+				resource.TestCheckResourceAttr("routeros_ip_ipsec_policy_group.test", "interface", "lifecycle-xfrm"),
+			),
+		}
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+					if !testCheckMinVersion(t, "7.25") {
+						t.Skip("no /interface/xfrm before RouterOS 7.25")
+					}
+				},
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/xfrm", "routeros_interface_xfrm"),
+				Steps: []resource.TestStep{
+					step(false, plancheck.ResourceActionCreate),
+					step(true, plancheck.ResourceActionUpdate),
+					step(false, plancheck.ResourceActionDestroyBeforeCreate),
+					step(true, plancheck.ResourceActionUpdate),
+					step(false, plancheck.ResourceActionDestroyBeforeCreate),
+				},
+			})
+		})
 	}
 }
 

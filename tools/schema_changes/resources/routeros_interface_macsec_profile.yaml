@@ -1,0 +1,34 @@
+resource: routeros_interface_macsec_profile
+menu: /interface/macsec/profile
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/macsec/profile/
+description: The ciphers and the priority for a MACsec interface, for `profile` of `routeros_interface_macsec`.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_interface_macsec_profile" "xpn" {
+    name            = "xpn"
+    ciphers         = ["aes-gcm-xpn-128", "aes-gcm-128"]
+    server_priority = 5
+  }
+setup:
+  set: {ciphers: aes-gcm-128}
+  other: {ciphers: aes-gcm-xpn-128}
+attributes:
+  ciphers:
+    list: true
+    words: closed
+    order: matters
+    description: >-
+      The ciphers for the link, the one to prefer first: `aes-gcm-128`, `aes-gcm-xpn-128` (with a longer packet number,
+      for fast links), and from RouterOS 7.26 on `aes-gcm-256` and `aes-gcm-xpn-256`.
+  default_name:
+    read_only: String
+    description: Name of the profile that RouterOS has from the start.
+  name:
+    description: Name of the profile.
+  server_priority:
+    description: >-
+      Which end makes the keys of the link: that with the lower number, 0 to 255.
+test:
+  values:
+    ciphers: [[aes-gcm-128], [aes-gcm-xpn-128, aes-gcm-128]]

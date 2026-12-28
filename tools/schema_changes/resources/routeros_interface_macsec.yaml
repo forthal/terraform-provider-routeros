@@ -1,0 +1,101 @@
+resource: routeros_interface_macsec
+menu: /interface/macsec
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/macsec/
+description: >-
+  An encrypted Ethernet link (MACsec) to the device at the other end of the cable. Both ends need the same `cak` and
+  `ckn`. On a router without a WiFi radio, RouterOS can stop to show `owe_transition_interface` of
+  `routeros_wifi_security` once it has had a MACsec interface, until it starts again. A plan then shows that
+  value as a change, each time.
+replaced: {}
+secrets:
+  cak: The key that the two ends derive the encryption keys from.
+example: |
+  variable "macsec_cak" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_interface_macsec" "uplink" {
+    name      = "macsec-uplink"
+    interface = "ether2"
+    cak       = var.macsec_cak
+    ckn       = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+  }
+setup:
+  needs:
+    - {menu: /interface/macsec/profile, set: {name: lifecycle-1, ciphers: aes-gcm-128}}
+    - {menu: /interface/macsec/profile, set: {name: lifecycle-2, ciphers: aes-gcm-128}}
+  set: {interface: ether2}
+  other: {interface: ether3}
+skipped:
+  status: It changes with the other end of the cable.
+  rx_bad_tag: A counter.
+  rx_no_sci: A counter.
+  rx_no_tag: A counter.
+  rx_overrun: A counter.
+  rx_sa_invalid: A counter.
+  rx_sa_not_using_sa: A counter.
+  rx_sa_not_valid: A counter.
+  rx_sa_ok: A counter.
+  rx_sa_unused_sa: A counter.
+  rx_sc_decrypted_byte: A counter.
+  rx_sc_delayed: A counter.
+  rx_sc_invalid: A counter.
+  rx_sc_late: A counter.
+  rx_sc_not_using_sa: A counter.
+  rx_sc_not_valid: A counter.
+  rx_sc_ok: A counter.
+  rx_sc_unchecked: A counter.
+  rx_sc_unused_sa: A counter.
+  rx_sc_validated_byte: A counter.
+  rx_unknown_sci: A counter.
+  rx_untagged: A counter.
+  tx_sa_encrypted: A counter.
+  tx_sa_protected: A counter.
+  tx_sc_encrypted_byte: A counter.
+  tx_sc_encrypted_packet: A counter.
+  tx_sc_protected_byte: A counter.
+  tx_sc_protected_packet: A counter.
+  tx_too_long: A counter.
+  tx_untagged: A counter.
+harmless:
+  profile: Without it the interface has the profile default, which encrypts, too.
+removal:
+  keep: [cak, ckn]
+attributes:
+  cak:
+    description: >-
+      The secret key of the link, 32 hexadecimal digits, or 64 with a cipher of 256 bits (RouterOS 7.26+). Without it
+      RouterOS makes a random one, which the other end has to get: it is in the state, and an attribute that you remove
+      keeps its value.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateMacsecKey, why: "The dumps have only the greatest length, and a message of the standard check has the value in it."}
+      - {kind: own, set: DiffSuppressFunc, to: NotUserProvidedOr(sameHexDigits), why: RouterOS writes it in capitals.}
+  ckn:
+    description: >-
+      The name of the key, up to 64 hexadecimal digits in pairs. It is no secret, and both ends need the same. Without it
+      RouterOS makes a random one.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateMacsecKeyName, why: The dumps have only the greatest length.}
+      - {kind: own, set: DiffSuppressFunc, to: NotUserProvidedOr(sameHexDigits), why: RouterOS writes it in capitals.}
+  hw_offloaded:
+    read_only: Bool
+    description: Whether the switch chip encrypts, and not the processor.
+  interface:
+    description: >-
+      The Ethernet interface with the cable. It takes one MACsec interface, and may not be a port of a bridge.
+  mtu:
+    description: The largest packet of the interface. MACsec needs 32 bytes of the frame for itself.
+  name:
+    description: Name of the interface.
+  profile:
+    description: The profile (`routeros_interface_macsec_profile`) with the ciphers.
+test:
+  values:
+    cak: [00112233445566778899AABBCCDDEEFF, FFEEDDCCBBAA99887766554433221100]
+    ckn: [00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF, FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100]
+    interface: [ether2, ether3]
+    profile: {object: /interface/macsec/profile}
+  spelled:
+    cak: {as: ffeeddccbbaa99887766554433221100, why: RouterOS writes it in capitals.}
+    ckn: {as: ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100, why: RouterOS writes it in capitals.}

@@ -3,8 +3,11 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"go/ast"
+	"go/parser"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -24,6 +27,64 @@ type clearRule struct {
 	never      bool
 	unmeasured bool   // the probe has tried, and the plan refuses the removal
 	value      string // of the measurement
+	refill     string // what RouterOS makes of an empty list, when that is no empty list
+}
+
+// meansNothing are the values that say there is none. That a removal brings one of them back is no news.
+var meansNothing = []string{"", "empty", "unset", "0", "none", "no", "disabled", "::", "0.0.0.0"}
+
+// backTo is the sentence of the documentation about the value that a removal brings back. It is what the probe has
+// measured, so nobody has to write it, and no plan shows it.
+func (c clearRule) backTo(kind string) string {
+	if !c.measured || slices.Contains(meansNothing, c.way) {
+		return ""
+	}
+	v := c.way
+	switch kind {
+	case "Bool":
+		v = "true"
+	case "List", "Set":
+		if v = strconv.Quote(v); !strings.ContainsFunc(c.way, func(r rune) bool { return r < '0' || r > '9' }) {
+			v = c.way
+		}
+		v = "[" + v + "]"
+	}
+	return " Removing the line sets it back to `" + v + "`."
+}
+
+// hidesRemoval tells whether a comparison takes an attribute that is not in the configuration any more for no change:
+// it is AlwaysPresentNotUserProvided, or calls it somewhere, as TimeEqual and HexEqual do. Such a removal does nothing.
+// The functions of the provider are not all exported, so this follows their source and does not call them;
+// TestRemovalSentence in routeros asks a plan for every attribute that has the sentence.
+func (f *facts) hidesRemoval(comparison string) (bool, error) {
+	if comparison == "" {
+		return false, nil
+	}
+	e, err := parser.ParseExpr(comparison)
+	if err != nil {
+		return false, err
+	}
+	src, err := f.source()
+	if err != nil {
+		return false, err
+	}
+	hides, seen := false, map[string]bool{}
+	var follow func(ast.Node) bool
+	follow = func(n ast.Node) bool {
+		if x, ok := n.(*ast.Ident); ok && !seen[x.Name] {
+			seen[x.Name] = true
+			hides = hides || x.Name == "AlwaysPresentNotUserProvided" || x.Name == "BlockAttributeNotUserProvided"
+			if fn := src.functions[x.Name]; fn != nil && fn.Body != nil {
+				ast.Inspect(fn.Body, follow)
+			}
+			if v := src.variables[x.Name]; v != nil {
+				ast.Inspect(v, follow)
+			}
+		}
+		return !hides
+	}
+	ast.Inspect(e, follow)
+	return hides, nil
 }
 
 // clearedBy joins the measurements of the releases: the ways that cleared the
@@ -138,6 +199,12 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 	switch {
 	case b.Obs == clearDone && len(b.Ways) > 0:
 		rule.way, rule.measured = b.Ways[0], true
+		if i := slices.IndexFunc(b.Ways, func(w string) bool { return slices.Contains(b.New, w) }); i > 0 && (rule.way == "0" || rule.way == "empty") {
+			rule.way = b.Ways[i] // what RouterOS shows then: it reads 0 back as auto, and an empty port as its default
+		}
+		if i := slices.IndexFunc(b.New, func(v string) bool { return v != "" && v != "-" }); i >= 0 && slices.Contains(b.Ways, "empty") {
+			rule.refill = b.New[i]
+		}
 	case b.Obs == clearNever:
 		rule.never, rule.measured = true, true
 	case len(ways) == 1 && ways[0] == "unknown":

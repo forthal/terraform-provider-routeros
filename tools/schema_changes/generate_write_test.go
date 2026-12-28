@@ -101,6 +101,11 @@ func TestClearRuleOf(t *testing.T) {
 	done := func(ways ...string) clearBehavior {
 		return clearBehavior{Obs: clearDone, Ways: ways, Value: "v", Items: []string{"needed", "full"}, New: []string{"-", "-"}}
 	}
+	shown := func(value string, ways ...string) clearBehavior {
+		b := done(ways...)
+		b.New = []string{value, value}
+		return b
+	}
 	for name, tt := range map[string]struct {
 		old, new clearBehavior // on 7.24.8 and 7.25.3
 		unset    string        // the releases that offer an unset
@@ -110,6 +115,9 @@ func TestClearRuleOf(t *testing.T) {
 		err      string
 	}{
 		"measured":                       {old: done("empty", "none"), new: done("none", "empty"), want: clearRule{way: "empty", measured: true, value: "v"}},
+		"0, which RouterOS shows as 0s":  {old: shown("0s", "0", "0s"), new: shown("0s", "0", "0s"), want: clearRule{way: "0s", measured: true, value: "v"}},
+		"empty, shown as the default":    {old: shown("8080", "empty", "8080"), new: shown("8080", "empty", "8080"), want: clearRule{way: "8080", measured: true, value: "v", refill: "8080"}},
+		"0, and no word shown for it":    {old: done("0", "none"), want: clearRule{way: "0", measured: true, value: "v"}},
 		"another way on another release": {old: done("empty"), new: done("none"), err: "gap: removal: what clears it"},
 		"cleared on one release only":    {old: done("empty"), new: clearBehavior{Obs: clearNever}, err: "cleared on one release, never on 7.25.3"},
 		"depends on another field":       {old: clearBehavior{Obs: clearDiffers, Why: "the prefix"}, err: "the prefix"},
@@ -162,6 +170,30 @@ func TestClearRuleOf(t *testing.T) {
 				t.Errorf("got %+v, want %+v (%v)", got, tt.want, err)
 			}
 		})
+	}
+}
+
+// A shared attribute whose comparison hides a removal: no update clears it, and a read still has
+// to see that somebody took it away on the router.
+func TestUnsetOfSharedAttribute(t *testing.T) {
+	const menu, arg = "/ip/dhcp-server/alert", "alert-timeout"
+	for _, offered := range []bool{true, false} {
+		f := testFacts(t)
+		for v := range f.menus {
+			m := f.menus[v][menu]
+			if m.Unset = nil; offered {
+				m.Unset = []string{arg}
+			}
+			f.menus[v][menu] = m
+		}
+		g, err := f.generate(partWith(t, "routeros_ip_dhcp_server_alert", "attributes: {alert_timeout: {use: PropKeepaliveRw}}"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(g.attributes, func(a genAttribute) bool { return a.arg == arg })
+		if got := g.attributes[i].clear; got.onRouter != offered || got.unset {
+			t.Errorf("RouterOS offers an unset: %v, and the rule is %+v", offered, got)
+		}
 	}
 }
 
@@ -335,6 +367,83 @@ attributes:
 		want := "routeros_test: " + strings.ReplaceAll(arg, "-", "_") + ": RouterOS can unset it since 7.25"
 		if _, err := since(arg); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("want %q, got %v", want, err)
+		}
+	}
+}
+
+// A comparison hides a removal when it calls AlwaysPresentNotUserProvided, whatever its name is.
+func TestHidesRemoval(t *testing.T) {
+	f := testFacts(t)
+	for comparison, want := range map[string]bool{
+		"":                                  false,
+		"AlwaysPresentNotUserProvided":      true,
+		"BlockAttributeNotUserProvided":     true,
+		"TimeEqual":                         true, // timeEqual calls it
+		"TimeEqualU(time.Minute)":           true,
+		"HexEqual":                          true,
+		"BitsEqual":                         true,
+		"BytesEqual":                        true,
+		"NotUserProvidedOr(TimeValueEqual)": true,
+		"defaultThenKept(TimeValueEqual)":   true,
+		`leftOutOrUnset("none")`:            true,
+		"queueTimesEqual":                   true,
+		"TimeValueEqual":                    false,
+		"MacAddressEqual":                   false,
+		"hoursEqual":                        false,
+		`zeroReadAs("auto")`:                false,
+		"ListEqual(normalizeAddress)":       false,
+	} {
+		if got, err := f.hidesRemoval(comparison); err != nil || got != want {
+			t.Errorf("%q: %t, %v, want %t", comparison, got, err, want)
+		}
+	}
+	if _, err := f.hidesRemoval("HexEqual("); err == nil {
+		t.Error("a comparison that is no Go passes")
+	}
+}
+
+func TestGenerateBackTo(t *testing.T) {
+	f := testFacts(t)
+	order := ownAttribute{Description: "A test.", Order: "nothing"}
+	compared := func(by string) ownAttribute {
+		return ownAttribute{Own: []ownChange{{Kind: "own", Set: "DiffSuppressFunc", To: by, Why: "A test."}}}
+	}
+	for _, tt := range []struct {
+		menu, arg string
+		a         ownAttribute
+		existing  bool
+		says      string
+		atLeast   string // MinItems
+	}{
+		{menu: "/ip/proxy", arg: "port", a: ownAttribute{Order: "nothing", List: new(true)}, says: "`[8080]`", atLeast: "1"},
+		{menu: "/ip/proxy", arg: "src-address", a: ownAttribute{Order: "nothing", List: new(true)}, atLeast: "1"},
+		{menu: "/ip/proxy", arg: "port", a: ownAttribute{Order: "nothing", List: new(true)}, existing: true},
+		{menu: "/ip/kid-control", arg: "mon", a: order, says: "`[\"7h-21h\"]`"}, // [] stays empty: no hour at all
+		{menu: "/ip/kid-control", arg: "tur-mon", a: order},
+		{menu: "/ip/proxy", arg: "max-cache-object-size", says: "`2048`"},
+		{menu: "/ip/proxy", arg: "always-from-cache"},
+		{menu: "/ip/service/webserver", arg: "webfig-plain", says: "`true`"},
+		{menu: "/ip/proxy/access", arg: "action", a: ownAttribute{Own: []ownChange{{Kind: "own", Set: "Required", To: "true", Why: "A test."}}}},
+		{menu: "/ip/proxy", arg: "max-cache-object-size", a: compared("AlwaysPresentNotUserProvided")},
+		{menu: "/ip/proxy", arg: "max-cache-object-size", a: compared("NotUserProvidedOr(TimeValueEqual)")},
+		{menu: "/ip/proxy", arg: "max-cache-object-size", a: compared("HexEqual")}, // calls the first
+		{menu: "/ip/proxy", arg: "max-cache-object-size", a: compared("TimeValueEqual"), says: "`2048`"},
+	} {
+		tt.a.Description = "A test."
+		name := snake(tt.arg)
+		own := &ownPart{Resource: "routeros_test", Menu: tt.menu, Existing: tt.existing, Attributes: map[string]ownAttribute{name: tt.a}}
+		info, _ := f.info(tt.menu)
+		a, _ := f.argument(own, info, name, tt.arg, "", false) // what else it asks for does not matter here
+		got := map[string]string{}
+		for _, x := range a.fields {
+			got[x.name] = x.value
+		}
+		want := "A test."
+		if tt.says != "" {
+			want += " Removing the line sets it back to " + tt.says + "."
+		}
+		if got["Description"] != goText(want) || got["MinItems"] != tt.atLeast {
+			t.Errorf("%s %s, existing %t: got %s and MinItems %q, want %s and %q", tt.menu, tt.arg, tt.existing, got["Description"], got["MinItems"], goText(want), tt.atLeast)
 		}
 	}
 }

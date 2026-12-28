@@ -125,7 +125,7 @@ func TestPortListsChecked(t *testing.T) {
 			if refuses(r, attr, "443") {
 				t.Errorf("%s: %s = [\"443\"] is refused", name, attr)
 			}
-			if zero := strings.Contains(name, "walled_garden"); refuses(r, attr, "0") != zero {
+			if zero := strings.Contains(name, "walled_garden") || name == "routeros_ip_proxy"; refuses(r, attr, "0") != zero {
 				t.Errorf("%s: %s = [\"0\"] refused: %v, want %v", name, attr, !zero, zero)
 			}
 		}

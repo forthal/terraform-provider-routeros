@@ -26,9 +26,9 @@ resource "routeros_system_ntp_client_servers" "second" {
 - `auth_key` (String) The `key_id` of the `routeros_system_ntp_key` that both sides know, or `none`. RouterOS removes a key that is in use here, and the server then names a key that does not exist. Nobody has measured whether the client then still takes the time of this server, without authentication: write another key and apply that before you remove the old one. After `terraform apply -replace` of the key apply once more, which gives the server the new one.
 - `comment` (String)
 - `disabled` (Boolean)
-- `iburst` (Boolean) Send several requests at the start, so that the clock is set sooner.
-- `max_poll` (Number) The longest time between two requests, as a power of 2 in seconds, `10` for 1024 seconds.
-- `min_poll` (Number) The shortest time between two requests, as a power of 2 in seconds, `6` for 64 seconds. RouterOS refuses more than `max_poll`.
+- `iburst` (Boolean) Send several requests at the start, so that the clock is set sooner. Removing the line sets it back to `true`.
+- `max_poll` (Number) The longest time between two requests, as a power of 2 in seconds, `10` for 1024 seconds. Removing the line sets it back to `10`.
+- `min_poll` (Number) The shortest time between two requests, as a power of 2 in seconds, `6` for 64 seconds. RouterOS refuses more than `max_poll`. Removing the line sets it back to `6`.
 
 ### Read-Only
 

@@ -1,0 +1,65 @@
+resource: routeros_ip_ssh_known_hosts
+menu: /ip/ssh/known-hosts
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/ssh/known-hosts/
+description: >-
+  The public key of an SSH server that the router, as a client, trusts. It counts while
+  `known_hosts_validation` of `routeros_ip_ssh_server` is on. RouterOS cannot change such an item: every change removes it and adds a new one.
+replaced:
+  comment: The menu has no set.
+  host: The menu has no set.
+  key: The menu has no set.
+secrets: {}
+not_secrets:
+  key: A public key.
+  key_type: The kind of the key, such as ed25519.
+example: |
+  # The text of the .pub file of the server, such as /etc/ssh/ssh_host_ed25519_key.pub.
+  variable "server_host_key" {
+    type = string
+  }
+
+  resource "routeros_ip_ssh_known_hosts" "server" {
+    host = "192.0.2.22"
+    key  = var.server_host_key
+  }
+setup:
+  set: {host: 192.0.2.3, key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG}
+attributes:
+  comment:
+    description: Comment of the item.
+    own:
+      - {kind: own, set: ForceNew, to: "true", why: "The menu has no set."}
+  fingerprint:
+    read_only: String
+    description: SHA256 fingerprint of the key.
+  host:
+    list: false
+    description: IP address of the server, for all of its ports. There can be one key for an address.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS adds an item without it, for the address ::, which no server has."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+      - {kind: dump, set: ValidateFunc, to: validation.IsIPAddress, why: "The manual says IP address; the dumps have no type (see documentation)."}  # until the standard has it: an IP address or network
+      - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}  # until the standard has it: an IP address or network
+  key:
+    reads: {"?": "The menu has no set, so the probe cannot ask. The test on a router writes it and finds no change in the plan."}
+    description: >-
+      The text of the `.pub` file of the server, such as `ssh-ed25519 AAAA... root@server`. Only the type and the key count:
+      another comment behind them, or a line break at the end, is no change.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS refuses an item without it (key import failed), and does not name the argument."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+      - {kind: own, set: ValidateFunc, to: validateHostKey, why: "RouterOS refuses two spaces, or one in front, with key import failed. It takes a type that is not that of the key."}
+      - {kind: own, set: DiffSuppressFunc, to: hostKeyEqual, why: "RouterOS keeps the comment and the line break of a .pub file (7.25.3 and 7.26rc4). They are no part of the key."}
+  key_type:
+    read_only: String
+    description: Type of the key, `rsa`, `ed25519`, `secp256r1`, `secp384r1` or `secp521r1`.
+test:
+  # Two public keys made for this test. The private halves are gone.
+  values:
+    comment: [lifecycle, lifecycle changed]
+    host: [192.0.2.1, "2001:db8::1"]
+    key: [ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG, ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFtunioSbWUyw11NNTUijcyfeco9dYLLVdnrUF1UHb1a]
+  spelled:
+    key: {as: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFtunioSbWUyw11NNTUijcyfeco9dYLLVdnrUF1UHb1a root@server\n", why: The text of a .pub file.}
+probe:
+  host: Is an IPv4 address taken (the manual has the type ip6Addr) and read back as such, and not as ::ffff:192.0.2.1?

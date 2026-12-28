@@ -23,7 +23,7 @@ resource "routeros_app_settings" "settings" {
 - `media_path` (String) Directory for the media files of the apps.
 - `registry_mirrors` (List of String) Mirrors for images, as `registry:mirror`, such as `*:mirror.example.com` for all registries. RouterOS keeps the order.
 - `router_ip` (String) The address of the router for those who use the apps. It is in the addresses of the apps and in their port forwarding. Without any an app does not start.
-- `show_in_webfig` (Boolean) Show links to the enabled apps on the login page of WebFig.
+- `show_in_webfig` (Boolean) Show links to the enabled apps on the login page of WebFig. Removing the line sets it back to `true`.
 
 ### Read-Only
 

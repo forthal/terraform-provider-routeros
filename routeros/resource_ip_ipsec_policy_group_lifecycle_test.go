@@ -15,6 +15,10 @@ var lifecycleIpIpsecPolicyGroup = lifecycle{
 
 func TestAccIpIpsecPolicyGroupTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleIpIpsecPolicyGroup, lifecycleOwn{
+		untested: why{
+			"It names an xfrm interface, which RouterOS 7.24.8 does not have. " +
+				"TestAccInterfaceXfrmPolicyGroup has it.": {"interface"},
+		},
 		notReported: why{
 			"RouterOS takes a comment and shows none (7.24.8, 7.25.3 and 7.26rc4).": {"comment"},
 		},

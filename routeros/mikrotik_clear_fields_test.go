@@ -254,11 +254,21 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 	}
 	for _, field := range slices.Sorted(maps.Keys(fields)) {
 		t.Run(field, func(t *testing.T) {
-			if min := minVersionAttributes[menu.path][strings.ReplaceAll(field, "-", "_")]; min != "" && !testCheckMinVersion(t, min) {
+			if min := minVersionAttributes[menu.path][KebabToSnake(field)]; min != "" && !testCheckMinVersion(t, min) {
 				t.Skipf("only RouterOS %s and later have it", min)
 			}
 			if menu.item != nil {
-				id = testAddItem(t, c, menu.path, menu.item)
+				item := maps.Clone(menu.item)
+				// Only an item without the field shows the value that RouterOS gives, where the provider asks for one.
+				if _, ok := item[field]; ok && !slices.Contains(clearWays, clears[field]) && !slices.Contains(clearNothing, clears[field]) {
+					delete(item, field)
+					if res, err := CreateItem(t.Context(), maps.Clone(item), menu.path, c); err != nil {
+						item = menu.item
+					} else if err := DeleteItem(&ItemId{Id, res.GetID(Id)}, menu.path, c); err != nil {
+						t.Fatalf("removing %s: %v", menu.path, err)
+					}
+				}
+				id = testAddItem(t, c, menu.path, item)
 			} else {
 				t.Cleanup(func() { restore(t, found, field) })
 			}

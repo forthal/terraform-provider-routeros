@@ -258,6 +258,21 @@ attributes:
 
 A resource with `existing` stays as it is: there a removal leaves the service as it was.
 
+Which value a removal brings back, the generator writes into the description, from `cleared/`: "Removing the line sets
+it back to `1468`." Leave it out of the text. It says nothing where that is no value (`0`, `none`, `no`, an empty
+text), where the own part makes the attribute required, or where the comparison of the attribute hides the removal, as
+`AlwaysPresentNotUserProvided` and all that call it do (`TimeEqual`, `HexEqual`): then a removal does nothing. A list that RouterOS never leaves empty, such as `port` of
+`/ip/proxy`, where it shows 8080 then, gets `MinItems: 1`: an empty one would be a change in every plan.
+
+What the documentation says is checked, too. A `routeros_...` in a description or in the example has to be a
+resource or a data source of the provider, or have an own part. In a new resource a text in the example that begins
+with a number, such as `10M`, has to be written like one of the values of the test or of the probe, unless the
+attribute has a check: RouterOS can refuse another form, or show it in another way.
+
+Some arguments take words and any other text (`method` of `/ip/proxy/access`): RouterOS then keeps `GE` for `GET` as
+a value of its own, and the rule never matches. The generator asks for a `ValidateFunc` in `own` that takes the full
+words only, or for `abbreviation=` in `known_types.txt` where the other text is the name of something, such as a chain.
+
 ### The values of the tests
 
 The generator makes up two values from the syntax and from `samples.txt`: words that
@@ -1169,7 +1184,15 @@ manual.
   `/interface/bridge/nat in_interface`,
   `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
   `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port`,
-  `/ipv6/firewall/raw out_interface` and `/ipv6/nd/proxy interface`.
+  `/ipv6/firewall/raw out_interface`, `/ipv6/nd/proxy interface`, `/interface/eoipv6 remote_address`,
+  `/interface/macsec interface`, `/ipv6/neighbor interface` and `/tool/traffic-monitor interface`. A CHR takes a list for
+  `/interface/bridge/mdb interface`, too.
+* A probe of 7.26, which takes a longer `/interface/macsec cak`.
+* A probe of an arm64 router and of 7.26rc2 with xfrm interfaces: `/ip/ipsec/policy/group interface`. A CHR with
+  7.25.3 and 7.26rc4 takes one value.
+* A probe that writes several words at once: `/interface/macsec/profile ciphers`, which the manual has as `multi`,
+  and the test of the resource writes with two.
+* None: `/ip/ipsec/key/psk key`, as its menu has no `set`.
 * None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of
   its own there, one at a time. Nor for `/tool/sms port`, where it writes only `none`: another
   port can be the console of the router or a modem.

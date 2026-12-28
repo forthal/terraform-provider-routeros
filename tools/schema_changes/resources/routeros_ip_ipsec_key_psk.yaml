@@ -1,0 +1,61 @@
+resource: routeros_ip_ipsec_key_psk
+menu: /ip/ipsec/key/psk
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/key/psk/
+description: >-
+  A long shared key for an IPsec peer. The router at the other end needs one with the same `key_id` and
+  the same `key`. RouterOS cannot change such an item: every change removes it and adds a new one.
+rename:
+  key_id: id # Terraform has an id of its own.
+replaced:
+  key_id: The menu has no set.
+  key: The same.
+  peer: The same.
+secrets: {}
+not_secrets:
+  key_id: The name of the key, by which the two ends find it.
+example: |
+  variable "ipsec_key" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_ip_ipsec_peer" "branch" {
+    name          = "branch"
+    address       = "192.0.2.10/32"
+    exchange_mode = "ike2"
+  }
+
+  resource "routeros_ip_ipsec_key_psk" "branch" {
+    peer   = routeros_ip_ipsec_peer.branch.name
+    key_id = "branch-office-2027"
+    key    = var.ipsec_key # 256 hexadecimal digits or more, such as from "openssl rand -hex 128"
+  }
+setup:
+  needs:
+    - {menu: /ip/ipsec/peer, set: {name: lifecycle-1, address: 192.0.2.101/32, exchange-mode: ike2, disabled: "yes"}}
+    - {menu: /ip/ipsec/peer, set: {name: lifecycle-2, address: 192.0.2.102/32, exchange-mode: ike2, disabled: "yes"}}
+  set: {peer: lifecycle-1}
+attributes:
+  key_id:
+    reads: {"?": "The menu has no set, so the probe cannot ask. The test on a router writes it and finds no change in the plan."}
+    description: Name of the key (`id` in RouterOS), at least 16 characters. No two keys can have the same.
+    own:
+      - {kind: own, set: ValidateFunc, to: "validation.StringLenBetween(16, 1<<16)", why: "RouterOS refuses a shorter one, and the dumps have only the least length."}
+  key:
+    list: false
+    reads: {"?": "The menu has no set, so the probe cannot ask. The test on a router writes it and finds no change in the plan."}
+    description: The key, at least 256 hexadecimal digits (128 bytes).
+    own:
+      - {kind: own, set: ValidateFunc, to: validatePsk, why: "RouterOS refuses a shorter one (value of key should not be shorter than 128 bytes), and a message of the standard check has the value in it."}
+      - {kind: own, set: DiffSuppressFunc, to: sameHexDigits, why: "RouterOS writes such digits in capitals in /interface/macsec."}
+  peer:
+    list: false
+    reads: {"?": "The menu has no set, so the probe cannot ask. The test on a router writes it and finds no change in the plan."}
+    description: Name of the peer (`routeros_ip_ipsec_peer`).
+test:
+  values:
+    key_id: [lifecycle-identity-1, lifecycle-identity-2]
+    key: [00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF, FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100]
+    peer: {object: /ip/ipsec/peer}
+  spelled:
+    key: {as: ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100, why: The digits are the same.}

@@ -37,6 +37,19 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/container/mounts": {
 		item: MikrotikItem{"disabled": "yes", "dst": "t012a", "list": "t012a"},
 	},
+	"/interface/bridge/mdb": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"igmp-snooping": "yes", "name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"igmp-snooping": "yes", "name": "lifecycle-b"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-b", "vni": "102"}},
+			{"/interface/bridge/port", MikrotikItem{"bridge": "lifecycle-a", "interface": "lifecycle-vxlan-a"}},
+			{"/interface/bridge/port", MikrotikItem{"bridge": "lifecycle-a", "interface": "lifecycle-vxlan-b"}},
+		},
+		item: MikrotikItem{"bridge": "lifecycle-a", "disabled": "yes", "group": "239.192.0.3", "interface": "lifecycle-vxlan-a"},
+		fields: `
+		vid=10`,
+	},
 	"/interface/bridge/nat": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
@@ -90,6 +103,15 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/dot1x/client": {
 		item: MikrotikItem{"disabled": "yes", "eap-methods": "eap-peap", "identity": "lifecycle", "interface": "ether3"},
 	},
+	"/interface/eoipv6": {
+		item: MikrotikItem{"disabled": "yes", "remote-address": "2001:db8::11", "tunnel-id": "11"},
+		fields: `
+		ipsec-secret=lifecycle-secret
+		keepalive=20s,5`,
+	},
+	"/interface/l2tp-server": {
+		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
+	},
 	"/interface/list": {
 		item: MikrotikItem{"name": "t012a"},
 	},
@@ -100,11 +122,21 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "ether2", "list": "lifecycle-list-a"},
 	},
+	"/interface/macsec": {
+		needs: []unsettableNeed{
+			{"/interface/macsec/profile", MikrotikItem{"ciphers": "aes-gcm-128", "name": "lifecycle-1"}},
+			{"/interface/macsec/profile", MikrotikItem{"ciphers": "aes-gcm-128", "name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "ether2"},
+	},
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},
 	"/interface/pppoe-server": {
 		item: MikrotikItem{"disabled": "yes", "service": "lifecycle-1", "user": "lifecycle-1"},
+	},
+	"/interface/sstp-server": {
+		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
 	},
 	"/interface/vxlan/vteps": {
 		needs: []unsettableNeed{
@@ -112,6 +144,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-b", "vni": "102"}},
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-vxlan-a", "remote-ip": "192.0.2.1"},
+	},
+	"/interface/xfrm": {
+		item: MikrotikItem{"disabled": "yes"},
 	},
 	"/ip/address": {
 		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes", "interface": "bridge"},
@@ -143,7 +178,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		item: MikrotikItem{"regexp": "a"},
 	},
 	"/ip/ipsec/policy/group": {
-		item: MikrotikItem{"name": "t012a"},
+		needs: []unsettableNeed{
+			{"/interface/xfrm", MikrotikItem{"name": "lifecycle-1"}},
+			{"/interface/xfrm", MikrotikItem{"name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"interface": "lifecycle-1", "name": "t012a"},
+		fields: `
+		interface=lifecycle-1`,
 	},
 	"/ip/pool": {
 		needs: []unsettableNeed{
@@ -151,6 +192,39 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 			{"/ip/pool", MikrotikItem{"name": "lifecycle-b", "ranges": "198.51.100.21-198.51.100.29"}},
 		},
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
+	},
+	"/ip/proxy/access": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		dst-address=2001:db8:1::/64
+		dst-host=a.example.com
+		dst-port=80
+		local-port=8080
+		method=CONNECT
+		path=/a.html
+		src-address=2001:db8:1::/64`,
+	},
+	"/ip/proxy/cache": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		dst-address=2001:db8:1::/64
+		dst-host=a.example.com
+		dst-port=80
+		local-port=8080
+		method=CONNECT
+		path=/a.html
+		src-address=2001:db8:1::/64`,
+	},
+	"/ip/proxy/direct": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		dst-address=2001:db8:1::/64
+		dst-host=a.example.com
+		dst-port=80
+		local-port=8080
+		method=CONNECT
+		path=/a.html
+		src-address=2001:db8:1::/64`,
 	},
 	"/ip/reverse-proxy": {
 		needs: []unsettableNeed{
@@ -176,6 +250,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		dst-port=80
 		src-address=2001:db8:1::/64
 		src-port=1024`,
+	},
+	"/ip/socksify": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 	},
 	"/ip/vrf": {
 		item: MikrotikItem{"disabled": "yes", "interfaces": "none", "name": "t012a"},
@@ -253,6 +330,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 	},
+	"/ipv6/neighbor": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"address": "2001:db8::1", "disabled": "yes", "interface": "lifecycle-a", "mac-address": "02:00:00:00:01:11"},
+	},
 	"/ipv6/route": {
 		needs: []unsettableNeed{
 			{"/routing/table", MikrotikItem{"fib": "", "name": "lifecycle-a"}},
@@ -268,6 +352,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		scope=1
 		target-scope=1
 		vrf-interface=bridge`,
+	},
+	"/ppp/l2tp-secret": {
+		item: MikrotikItem{},
 	},
 	"/ppp/secret": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
@@ -358,6 +445,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		item: MikrotikItem{},
 		fields: `
 		policy=ftp`,
+	},
+	"/tool/traffic-monitor": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
 	},
 	"/interface/wifi/aaa": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
@@ -483,6 +577,20 @@ var generatedClearedMenus = []clearedMenu{
 		check-certificate=no | yes
 		password=t012a | empty`,
 	},
+	{path: "/interface/eoipv6",
+		item: MikrotikItem{"disabled": "yes", "remote-address": "2001:db8::11", "tunnel-id": "11"},
+		fields: `
+		arp=disabled | enabled
+		arp-accept=yes | no
+		clamp-tcp-mss=no | yes
+		dont-fragment=inherit | no
+		dscp=10 | inherit
+		local-address=2001:db8::3 | ::
+		loop-protect=off | default
+		loop-protect-disable-time=10s | 5m
+		loop-protect-send-interval=10s | 5s
+		mtu=1400 | auto`,
+	},
 	{path: "/interface/list",
 		item: MikrotikItem{"name": "t012a"},
 		fields: `
@@ -493,6 +601,21 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		esim-channel=at | auto
 		link-recovery-timer=86400 | 120`,
+	},
+	{path: "/interface/macsec",
+		needs: []unsettableNeed{
+			{"/interface/macsec/profile", MikrotikItem{"ciphers": "aes-gcm-128", "name": "lifecycle-1"}},
+			{"/interface/macsec/profile", MikrotikItem{"ciphers": "aes-gcm-128", "name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "ether2"},
+		fields: `
+		mtu=1400 | 1468
+		profile=lifecycle-1 | default`,
+	},
+	{path: "/interface/macsec/profile",
+		item: MikrotikItem{"ciphers": "aes-gcm-128", "name": "t012a"},
+		fields: `
+		server-priority=1 | 10`,
 	},
 	{path: "/ip/dhcp-server/alert",
 		needs: []unsettableNeed{
@@ -515,6 +638,25 @@ var generatedClearedMenus = []clearedMenu{
 		doh-servers=https://192.0.2.1/dns-query | empty
 		verify-doh-cert=no | yes`,
 	},
+	{path: "/ip/kid-control",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		fri=8h-20h | 7h-22h
+		mon=8h-20h | 7h-21h
+		rate-limit=10M | empty
+		sat=8h-20h | 6h-22h
+		sun=8h-20h | 6h-21h
+		thu=8h-20h | 7h-21h
+		tue=8h-20h | 7h-21h
+		tur-fri=8h-20h | empty
+		tur-mon=8h-20h | empty
+		tur-sat=8h-20h | empty
+		tur-sun=8h-20h | empty
+		tur-thu=8h-20h | empty
+		tur-tue=8h-20h | empty
+		tur-wed=8h-20h | empty
+		wed=8h-20h | 7h-21h`,
+	},
 	{path: "/ip/pool",
 		needs: []unsettableNeed{
 			{"/ip/pool", MikrotikItem{"name": "lifecycle-a", "ranges": "198.51.100.11-198.51.100.19"}},
@@ -523,6 +665,39 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
 		fields: `
 		next-pool=lifecycle-a | none`,
+	},
+	{path: "/ip/proxy",
+		fields: `
+		always-from-cache=yes | no
+		anonymous=yes | no
+		cache-administrator=t012a | webmaster
+		cache-on-disk=yes | no
+		max-cache-object-size=1 | 2048
+		max-cache-size=none | unlimited
+		max-client-connections=1 | 600
+		max-fresh-time=10s | 3d
+		max-server-connections=1 | 600
+		parent-proxy=192.0.2.1 | ::
+		parent-proxy-port=1 | 0
+		port=1 | 8080
+		serialize-connections=yes | no
+		src-address=192.0.2.1 | ::`,
+	},
+	{path: "/ip/proxy/access",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		action=deny | allow
+		action-data=https://a.example.com/ action=redirect | empty`,
+	},
+	{path: "/ip/proxy/cache",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		action=deny | allow`,
+	},
+	{path: "/ip/proxy/direct",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		action=deny | allow`,
 	},
 	{path: "/ip/reverse-proxy",
 		needs: []unsettableNeed{
@@ -589,6 +764,16 @@ var generatedClearedMenus = []clearedMenu{
 		only-one=yes | no
 		rate-limit=64000 | empty`,
 	},
+	{path: "/ip/socksify",
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		connection-timeout=1 | 60
+		port=1 | 952
+		socks5-password=t012a | empty
+		socks5-port=1 | 1080
+		socks5-server=192.0.2.1 | 0.0.0.0
+		socks5-user=t012a | empty`,
+	},
 	{path: "/ip/upnp",
 		fields: `
 		allow-disable-external-interface=yes | no
@@ -637,6 +822,15 @@ var generatedClearedMenus = []clearedMenu{
 		router-advertisement-ignored-options=dns | empty
 		router-advertisement-route-distance=2 | 1`,
 	},
+	{path: "/ipv6/neighbor",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"address": "2001:db8::1", "disabled": "yes", "interface": "lifecycle-a", "mac-address": "02:00:00:00:01:11"},
+		fields: `
+		address=2001:db8::1 | ::`,
+	},
 	{path: "/ipv6/route",
 		needs: []unsettableNeed{
 			{"/routing/table", MikrotikItem{"fib": "", "name": "lifecycle-a"}},
@@ -645,6 +839,12 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"disabled": "yes", "dst-address": "2001:db8:47::/64", "gateway": "2001:db8::1"},
 		fields: `
 		routing-table=main | never`,
+	},
+	{path: "/ppp/l2tp-secret",
+		item: MikrotikItem{},
+		fields: `
+		address=2001:db8:1::/64 | 0.0.0.0/0
+		secret=t012a | empty`,
 	},
 	{path: "/ppp/secret",
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
@@ -725,6 +925,18 @@ var generatedClearedMenus = []clearedMenu{
 		secret=t012a | empty
 		sms-storage=modem | sim`,
 	},
+	{path: "/tool/traffic-monitor",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		on-event=:log%20info%20lifecycle-1 | empty
+		threshold=1 | 1000000
+		traffic=received | transmitted
+		trigger=always | above`,
+	},
 	{path: "/user-manager/advanced",
 		fields: `
 		paypal-allow=yes | no
@@ -740,8 +952,14 @@ var generatedUnmeasured = map[string]string{
 
 // What protects in another menu, and not here.
 var generatedHarmless = map[string]map[string]string{
+	"/interface/macsec": {
+		"profile": "Without it the interface has the profile default, which encrypts, too.",
+	},
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
 			"nobody else.",
+	},
+	"/ppp/l2tp-secret": {
+		"address": "Without it the secret is for more clients, and each of them has to have it.",
 	},
 }

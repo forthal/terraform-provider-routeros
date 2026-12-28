@@ -35,12 +35,19 @@ var newItems = []struct {
 		[]MikrotikItem{{}, {"action": "accept"}, {"action": "drop"}, {"action": "jump", "jump-target": "t074"}, {"action": "log"},
 			{"action": "mark-packet", "new-packet-mark": "t074"}, {"action": "passthrough"}, {"action": "return", "chain": "t074"}, // Not in a chain of RouterOS itself.
 			{"action": "set-priority", "new-priority": "1"}}},
+	{"/interface/bridge/mdb", []unsettableNeed{{"/interface/bridge", MikrotikItem{"name": "t075", "igmp-snooping": "yes"}},
+		{"/interface/vxlan", MikrotikItem{"name": "t075v", "vni": "75"}}, {"/interface/bridge/port", MikrotikItem{"bridge": "t075", "interface": "t075v"}}},
+		MikrotikItem{"bridge": "t075", "interface": "t075v", "group": "239.192.0.75", "disabled": "yes"}, []MikrotikItem{{}, {"group": "ff15::75"}}},
 	{"/interface/dot1x/server", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"},
 		[]MikrotikItem{{}, {"auth-types": "dot1x"}, {"auth-types": "mac-auth"}, {"auth-types": "dot1x,mac-auth"}}},
+	{"/interface/eoipv6", nil, MikrotikItem{"name": "t075", "tunnel-id": "75", "remote-address": "2001:db8::75", "disabled": "yes"},
+		[]MikrotikItem{{}, {"mtu": "1400"}, {"local-address": "2001:db8::76"}}},
 	{"/interface/ethernet/switch/rule", nil, MikrotikItem{"switch": "switch1", "ports": "ether3", "disabled": "yes"},
 		[]MikrotikItem{{}, {"mac-protocol": "ip"}, {"mac-protocol": "ipv6"}, {"vlan-id": "7"}, {"redirect-to-cpu": "yes"}}},
 	{"/interface/l2tp-client", nil, MikrotikItem{"name": "t075", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},
 		[]MikrotikItem{{}, {"add-default-route": "yes"}, {"l2tp-proto-version": "l2tpv3-udp", "l2tpv3-circuit-id": "t075"}, {"dial-on-demand": "yes"}}},
+	{"/interface/macsec", nil, MikrotikItem{"name": "t075", "interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"profile": "default"}}},
+	{"/interface/macsec/profile", nil, MikrotikItem{"name": "t075", "ciphers": "aes-gcm-128"}, []MikrotikItem{{}, {"ciphers": "aes-gcm-xpn-128"}}},
 	{"/interface/wifi/access-list", nil, MikrotikItem{"disabled": "yes"},
 		[]MikrotikItem{{}, {"action": "accept"}, {"action": "reject"}, {"action": "query-radius"}, {"mac-address": "02:00:00:00:00:75"}}},
 	{"/interface/wifi/configuration", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
@@ -62,6 +69,7 @@ var newItems = []struct {
 	{"/ip/dns/forwarders", nil, MikrotikItem{"name": "t075", "dns-servers": "192.0.2.1", "disabled": "yes"},
 		[]MikrotikItem{{}, {"doh-servers": "https://192.0.2.1/dns-query"}, {"dns-servers": "", "doh-servers": "https://192.0.2.1/dns-query"}}},
 	{"/ip/hotspot/user/profile", nil, MikrotikItem{"name": "t075"}, []MikrotikItem{{}, {"transparent-proxy": "yes"}, {"shared-users": "2"}, {"open-status-page": "http-login"}}},
+	{"/ip/socksify", nil, MikrotikItem{"name": "t075", "disabled": "yes"}, []MikrotikItem{{}, {"socks5-server": "192.0.2.1"}}},
 	{"/ipv6/address", []unsettableNeed{
 		{"/ipv6/pool", MikrotikItem{"name": "t075", "prefix": "2001:db8:47::/48", "prefix-length": "64"}},
 		{"/ipv6/pool", MikrotikItem{"name": "t075w", "prefix": "2001:db8:56::/48", "prefix-length": "56"}},
@@ -107,12 +115,14 @@ var newItems = []struct {
 	{"/system/ntp/client/servers", nil, MikrotikItem{"address": "192.0.2.75", "disabled": "yes"}, []MikrotikItem{{}, {"address": "2001:db8:75::1"}}},
 	{"/tool/netwatch", nil, MikrotikItem{"host": "192.0.2.1", "type": "simple", "disabled": "yes"},
 		[]MikrotikItem{{}, {"type": "icmp"}, {"type": "tcp-conn", "port": "80"}, {"type": "http-get"}, {"type": "https-get"}, {"type": "dns", "host": "t075.example"}}},
+	{"/tool/traffic-monitor", nil, MikrotikItem{"name": "t075", "interface": "ether4", "disabled": "yes"},
+		[]MikrotikItem{{}, {"traffic": "received"}, {"traffic": "transmitted"}, {"trigger": "below"}, {"trigger": "always"}}},
 }
 
 // The fields of settings, which have no items. The export of a router leaves the
 // default out, and none of these is there with a false.
 var newSettings = []string{
-	"/app/settings", "/interface/lte/settings", "/interface/wifi/cap", "/interface/wifi/capsman", "/ip/service/webserver", "/ip/socks",
+	"/app/settings", "/interface/lte/settings", "/interface/wifi/cap", "/interface/wifi/capsman", "/ip/proxy", "/ip/service/webserver", "/ip/socks",
 	"/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings",
 }
 

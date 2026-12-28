@@ -63,6 +63,8 @@ func secretItems() []secretItem {
 			shown: MikrotikItem{"send-cookie": testHexKey, "peer-cookie": testHexKey}},
 		{path: "/interface/lte/apn", item: MikrotikItem{"name": "t047", "apn": "t", "authentication": "chap", "user": "u"},
 			hidden: MikrotikItem{"password": "S3cret035"}},
+		{path: "/interface/macsec", item: MikrotikItem{"name": "t047", "interface": "ether4", "disabled": "yes"},
+			either: MikrotikItem{"cak": testHexKey + testHexKey}},
 		{path: "/interface/ovpn-client", item: MikrotikItem{"name": "t047", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},
 			hidden: MikrotikItem{"password": "S3cret035"}},
 		{path: "/interface/pppoe-client", item: MikrotikItem{"name": "t047", "interface": "ether4", "disabled": "yes"},
@@ -100,8 +102,13 @@ func secretItems() []secretItem {
 			hidden: MikrotikItem{"secret": "S3cret035", "password": "S3cret036"}},
 		{path: "/ip/ipsec/peer", item: MikrotikItem{"name": "t047", "address": "192.0.2.1/32", "exchange-mode": "ike2", "disabled": "yes"},
 			hidden: MikrotikItem{"ppk-secret": testHexKey + testHexKey}},
+		{path: "/ip/ipsec/key/psk", needs: []unsettableNeed{{"/ip/ipsec/peer", MikrotikItem{"name": "t047", "address": "192.0.2.1/32",
+			"exchange-mode": "ike2", "disabled": "yes"}}},
+			item: MikrotikItem{"peer": "t047", "id": "t047-identity-0001"}, either: MikrotikItem{"key": strings.Repeat("0A", 128)}},
 		{path: "/ip/smb/users", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
 		{path: "/ip/socks/users", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
+		{path: "/ip/socksify", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"socks5-password": "S3cret035"}},
+		{path: "/ppp/l2tp-secret", item: MikrotikItem{"address": "192.0.2.47/32"}, either: MikrotikItem{"secret": "S3cret035"}},
 		{path: "/ppp/secret", item: MikrotikItem{"name": "t047", "disabled": "yes"}, hidden: MikrotikItem{"password": "S3cret035"}},
 		{path: "/radius", item: MikrotikItem{"address": "192.0.2.1", "service": "login", "disabled": "yes"},
 			hidden: MikrotikItem{"secret": "S3cret035"}},
@@ -138,7 +145,8 @@ func secretItems() []secretItem {
 		either: MikrotikItem{"raw-value": ""}})
 	for menu, more := range map[string]MikrotikItem{
 		"/interface/6to4": {}, "/interface/eoip": {"tunnel-id": "47", "allow-fast-path": "no"},
-		"/interface/gre": {"allow-fast-path": "no"}, "/interface/ipip": {"allow-fast-path": "no"},
+		"/interface/eoipv6": {"tunnel-id": "47", "remote-address": "2001:db8::1", "local-address": "2001:db8::2"},
+		"/interface/gre":    {"allow-fast-path": "no"}, "/interface/ipip": {"allow-fast-path": "no"},
 		"/interface/gre6":   {"remote-address": "2001:db8::1", "local-address": "2001:db8::2"},
 		"/interface/ipipv6": {"remote-address": "2001:db8::1", "local-address": "2001:db8::2"},
 	} {

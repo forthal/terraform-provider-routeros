@@ -1,0 +1,147 @@
+resource: routeros_ip_kid_control
+menu: /ip/kid-control
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/
+description: >-
+  A profile of Kid Control: when the devices of a child may use the internet, and how fast. **An enabled profile blocks
+  its devices outside these hours**, also with the hours that RouterOS gives a profile by itself. The devices are
+  `routeros_ip_kid_control_device`.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_ip_kid_control" "anna" {
+    name       = "anna"
+    mon        = ["7h-20h"]
+    tue        = ["7h-20h"]
+    wed        = ["7h-20h"]
+    thu        = ["7h-20h"]
+    fri        = ["7h-22h"]
+    sat        = ["8h-22h"]
+    sun        = ["8h-20h"]
+    rate_limit = "10M"
+  }
+skipped:
+  blocked: It changes with the time of day.
+  pause_left: It changes with the time.
+  pause_till: It comes from a command, `/ip/kid-control/pause`.
+  paused: The same.
+  rate_limited: It changes with the time of day.
+attributes:
+  mon:
+    order: nothing
+    description: >-
+      When the devices may use the internet on Monday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  tur_mon:
+    order: nothing
+    description: When `rate_limit` does not count on Monday. It gives no access by itself.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  tue:
+    order: nothing
+    description: >-
+      When the devices may use the internet on Tuesday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  tur_tue:
+    order: nothing
+    description: When `rate_limit` does not count on Tuesday. It gives no access by itself.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  wed:
+    order: nothing
+    description: >-
+      When the devices may use the internet on Wednesday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  tur_wed:
+    order: nothing
+    description: When `rate_limit` does not count on Wednesday. It gives no access by itself.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  thu:
+    order: nothing
+    description: >-
+      When the devices may use the internet on Thursday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  tur_thu:
+    order: nothing
+    description: When `rate_limit` does not count on Thursday. It gives no access by itself.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  fri:
+    order: nothing
+    description: >-
+      When the devices may use the internet on Friday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  tur_fri:
+    order: nothing
+    description: When `rate_limit` does not count on Friday. It gives no access by itself.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  sat:
+    order: nothing
+    description: >-
+      When the devices may use the internet on Saturday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  tur_sat:
+    order: nothing
+    description: When `rate_limit` does not count on Saturday. It gives no access by itself.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  sun:
+    order: nothing
+    description: >-
+      When the devices may use the internet on Sunday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  tur_sun:
+    order: nothing
+    description: When `rate_limit` does not count on Sunday. It gives no access by itself.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateHours), why: The dumps have only the time in front.}
+      - {kind: own, set: DiffSuppressFunc, to: hoursEqual, why: The same.}
+  name:
+    description: Name of the profile, such as that of the child.
+  # RouterOS gives each value back as it was written, also 3000000, 1000k and 1000000/2M. The first is the upload: with
+  # 2M/1M the queue that it adds for the device has max-limit 2000000/1000000, and that is upload and download (measured
+  # on 7.24.8, 7.25.3 and 7.26rc4).
+  rate_limit:
+    description: >-
+      The most that each device may use, in bits per second: `3M` for upload and for download, each, or `2M/1M` for 2M of
+      upload and 1M of download. RouterOS takes whole numbers, also with `k` or `M`. Without it there is no limit.
+test:
+  values:
+    mon: [[8h-20h], [8h-12h, 13h30m-20h]]
+    tur_mon: [[8h-20h], [8h-12h, 13h30m-20h]]
+    tue: [[8h-20h], [8h-12h, 13h30m-20h]]
+    tur_tue: [[8h-20h], [8h-12h, 13h30m-20h]]
+    wed: [[8h-20h], [8h-12h, 13h30m-20h]]
+    tur_wed: [[8h-20h], [8h-12h, 13h30m-20h]]
+    thu: [[8h-20h], [8h-12h, 13h30m-20h]]
+    tur_thu: [[8h-20h], [8h-12h, 13h30m-20h]]
+    fri: [[8h-20h], [8h-12h, 13h30m-20h]]
+    tur_fri: [[8h-20h], [8h-12h, 13h30m-20h]]
+    sat: [[8h-20h], [8h-12h, 13h30m-20h]]
+    tur_sat: [[8h-20h], [8h-12h, 13h30m-20h]]
+    sun: [[8h-20h], [8h-12h, 13h30m-20h]]
+    tur_sun: [[8h-20h], [8h-12h, 13h30m-20h]]
+    rate_limit: [1000k, 3000000/2M]
+  spelled:
+    mon: {as: ["13:30:00-20:00:00", "08:00:00-12:00:00"], why: RouterOS writes the hours in one form.}

@@ -1,0 +1,90 @@
+resource: routeros_ip_proxy_direct
+menu: /ip/proxy/direct
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/proxy/direct/
+description: >-
+  A rule for which requests the web proxy (`routeros_ip_proxy`) sends to the server itself, and not through its parent
+  proxy. The first rule that matches decides, and what no rule matches goes through the parent proxy. Without
+  `parent_proxy` the rules do nothing. `routeros_move_items` sets the order of the rules.
+replaced: {}
+ordered: true
+secrets: {}
+skipped:
+  hits: A counter.
+example: |
+  # The servers of the company, without the archive, which goes through the parent proxy.
+  resource "routeros_ip_proxy_direct" "archive" {
+    action   = "deny"
+    dst_host = "archive.example.com"
+  }
+
+  resource "routeros_ip_proxy_direct" "company" {
+    action   = "allow"
+    dst_host = "*.example.com"
+  }
+
+  resource "routeros_move_items" "proxy_direct" {
+    resource_path = "/ip/proxy/direct"
+    sequence = [
+      routeros_ip_proxy_direct.archive.id,
+      routeros_ip_proxy_direct.company.id,
+    ]
+  }
+attributes:
+  action:
+    words: closed
+    description: >-
+      `allow` sends the request to the server itself, `deny` through the parent proxy. It is required here, as RouterOS has
+      `allow` without it: a rule that lost it would go past the parent proxy.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS has allow without it: a rule that is meant for the parent proxy would go past it."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+  dst_address:
+    list: false
+    description: >-
+      Address of the server, which the proxy has looked up: an IPv4 address, network or range, or an IPv6 network. With
+      `!` in front, all others.
+  dst_host:
+    list: false
+    description: >-
+      Name of the server in the request. It has to match as a whole, with `*` for any text and `?` for one character; a
+      `:` in front makes it a regular expression. With `!` in front, all others.
+  dst_port:
+    list: false
+    description: >-
+      Port of the server, a range, or several with a comma, such as `80,8000-8999`. With `!` in front, all others.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateProxyPort, why: RouterOS takes 0 for no port.}
+  local_port:
+    list: false
+    description: Port of the proxy that the request came to, one of `port` of `routeros_ip_proxy`. With `!` in front, all others.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateProxyPort, why: RouterOS takes 0 for no port.}
+    reads: {"0": "RouterOS takes it as no port. validateProxyPort refuses it."}
+  method:
+    list: false
+    words: open
+    description: >-
+      Method of the request, or several with a comma: `CONNECT`, which HTTPS comes as, `DELETE`, `GET`, `HEAD`, `OPTIONS`, `POST`, `PUT` or `TRACE`. With `!` in front, all
+      others.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateProxyMethod, why: "RouterOS takes any text, so a rule with a mistake in it, or with get for GET, would never match."}
+  path:
+    list: false
+    description: >-
+      Path of the request from the first `/` on, with what follows a `?`, and with the same signs as in `dst_host`. The
+      proxy does not see the path of HTTPS, so such a rule never matches it. With `!` in front, all others.
+  src_address:
+    list: false
+    description: >-
+      Address of the client: an IPv4 address, network or range, or an IPv6 network. With `!` in front, all others.
+test:
+  fixed:
+    local_port: "RouterOS takes only a port that the proxy has, and it has one (failure: invalid local port)."
+  values:
+    dst_address: [192.0.2.0/24, "!2001:db8::/64"]
+    dst_host: ["*.example.org", "!a.example.com"]
+    dst_port: ["80,443", "!8000-8999"]
+    local_port: ["8080", "8080"]
+    method: ["GET,HEAD", "!CONNECT"]
+    path: [/a.html, "!/b/*"]
+    src_address: [192.0.2.1-192.0.2.9, "2001:db8::/64"]

@@ -1,0 +1,112 @@
+resource: routeros_interface_eoipv6
+menu: /interface/eoipv6
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/eoipv6/
+description: >-
+  An Ethernet tunnel over IPv6 to another router. The tunnel itself does not encrypt: without `ipsec_secret` everybody on
+  the way can read and change the traffic. A removal of `keepalive` or `arp_timeout` from the configuration changes nothing
+  on the router: write the value that you want.
+replaced: {}
+secrets: {}
+example: |
+  variable "tunnel_secret" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_interface_eoipv6" "branch" {
+    name           = "eoipv6-branch"
+    remote_address = "2001:db8::2"
+    tunnel_id      = 10
+    ipsec_secret   = var.tunnel_secret
+  }
+setup:
+  set: {remote-address: "2001:db8::11", tunnel-id: "11"}
+  other: {remote-address: "2001:db8::12", tunnel-id: "12", ipsec-secret: lifecycle-secret}
+attributes:
+  actual_mtu:
+    read_only: Int
+    description: The MTU that the tunnel has, for `mtu = "auto"` too.
+  arp:
+    words: closed
+    description: >-
+      How the interface answers ARP requests: `enabled`, `disabled`, `reply-only` (only with the static entries of
+      the ARP table), `proxy-arp` (for the addresses behind other interfaces), or `local-proxy-arp` (for those behind
+      this one).
+  arp_accept:
+    since: "7.25"
+    description: Learn a neighbor from an ARP message that nobody asked for.
+  arp_timeout:
+    use: PropArpTimeoutRw
+  clamp_tcp_mss:
+    description: Lower the segment size of new TCP connections to what fits into the tunnel.
+  current_remote_address:
+    read_only: String
+    description: The address that a name in `remote_address` stands for now.
+  dont_fragment:
+    words: closed
+    description: >-
+      The bit of the outer packets that forbids fragments: `no` leaves it off, `inherit` takes it from the packet inside.
+  dscp:
+    words: open
+    description: DSCP value of the outer packets, 0 to 63, or `inherit` for that of the packet inside.
+    own:
+      - {kind: own, set: ValidateFunc, to: 'validateNumberOrWord("inherit", 0, 63)', why: The dumps have only the word.}
+  ipsec_secret:
+    description: >-
+      A shared secret that turns on IPsec for the tunnel: the router then makes a peer and a policy for the remote address
+      by itself. The other end needs the same one.
+  keepalive:
+    use: PropKeepaliveRw
+  l2mtu:
+    read_only: Int
+    description: The largest frame that the interface takes.
+  local_address:
+    description: The address of this router that the tunnel comes from. Without it the route decides.
+  loop_protect:
+    description: >-
+      Look for a loop on the interface and switch it off when there is one: `on`, `off` or `default`.
+  loop_protect_disable_time:
+    description: How long the interface stays off after a loop; 0 for ever.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
+  loop_protect_send_interval:
+    description: How often the router sends a frame that finds a loop.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
+  loop_protect_status:
+    read_only: String
+    description: Whether the interface is on, or off because of a loop.
+  mac_address:
+    use: PropMacAddressRw("MAC address of the interface. RouterOS picks one without it. The two ends need different ones.", false)
+  mtu:
+    words: open
+    description: The largest packet of the interface, or `auto`.
+    own:
+      - {kind: own, set: ValidateFunc, to: 'validateNumberOrWord("auto", 0, 65535)', why: The dumps have only the word.}
+      - {kind: own, set: DiffSuppressFunc, to: 'zeroReadAs("auto")', why: RouterOS reads 0 back as auto.}
+  name:
+    description: Name of the interface.
+  remote_address:
+    description: The other end of the tunnel, an IPv6 address or a DNS name, also with a VRF (`2001:db8::1@vrf1`).
+    own:
+      - {kind: own, set: ValidateFunc, to: validateTunnelRemoteAddress, why: The other tunnels have the same check.}
+      - {kind: own, set: DiffSuppressFunc, to: tunnelRemoteAddressEqual, why: RouterOS writes an IPv6 address in its short form.}
+  tunnel_id:
+    description: Number of the tunnel, 0 to 4095, the same at both ends.
+test:
+  values:
+    arp_timeout: [10s, 1m30s]
+    keepalive: ["20s,5", "1m,6"]
+    local_address: ["2001:db8::3", "2001:db8::4"]
+    loop_protect_disable_time: [10s, 1m30s]
+    loop_protect_send_interval: [10s, 1m30s]
+    mtu: ["1400", "1450"]
+    dscp: ["10", "20"]
+    remote_address: ["2001:db8::1", "2001:db8::2"]
+  spelled:
+    arp_timeout: {as: 90s, why: RouterOS writes it in minutes.}
+    keepalive: {as: "60s,6", why: The same.}
+    loop_protect_disable_time: {as: 90s, why: The same.}
+    loop_protect_send_interval: {as: 90s, why: The same.}
+    local_address: {as: "2001:DB8:0:0::4", why: RouterOS writes the short form.}
+    remote_address: {as: "2001:DB8:0:0::2", why: RouterOS writes the short form.}

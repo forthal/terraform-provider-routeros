@@ -28,6 +28,8 @@
 /interface/bridge/filter arp_gratuitous bool                           # ok: measured on 7.25.3: left out, the rule has none, yes and no read back as true and false, and only an unset removes it; the SDK hides the removal of a false bool, so it stays a string that takes true and false (ADR-0005)
 /interface/bridge/filter ip_protocol rejects=4294967295                # ok: RouterOS stores 2147483647 for a larger number (7.25.3), a change in every plan
 /interface/bridge/filter limit not-number                              # ok: a compound value (count/time,burst); the syntax shows its first part
+/interface/bridge/mdb interface not-probed                             # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/interface/bridge/mdb interface set-order                              # ok: the order means nothing (ports of the group); a set fits
 /interface/bridge/msti priority rejects=0xffff                         # ok: RouterOS takes only steps of 4096 (manual, interface/bridge/msti); 0xffff is the end of the range in the syntax
 /interface/bridge/nat action not-required                              # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /interface/bridge/nat arp_gratuitous bool                              # ok: as in the bridge filter: only an unset removes it, and the SDK hides the removal of a false bool, so it is a string
@@ -38,6 +40,7 @@
 /interface/bridge/vlan tagged set-order                                # ok: the order means nothing (interfaces); a set fits
 /interface/bridge/vlan untagged set-order                              # ok: the order means nothing (interfaces); a set fits
 /interface/dot1x/client eap_methods set-order                          # ok: RouterOS documents no meaning of the order; a set fits
+/interface/eoipv6 remote_address not-probed                            # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it
 /interface/ethernet/switch bypass_ingress_port_policing_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
 /interface/ethernet/switch bypass_l2_security_check_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
 /interface/ethernet/switch bypass_vlan_ingress_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
@@ -53,6 +56,9 @@
 /interface/ethernet/switch/vlan ports set-order                        # ok: the order means nothing (ports); a set fits
 /interface/list exclude set-order                                      # ok: the order means nothing (interface lists); a set fits
 /interface/list include set-order                                      # ok: the order means nothing (interface lists); a set fits
+/interface/macsec cak not-probed                                       # todo: one value on a CHR (7.24.8, 7.25.3); 7.26 takes a longer one, which the probe has not tried
+/interface/macsec interface not-probed                                 # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/interface/macsec/profile ciphers not-probed                           # todo: the manual has it as several values, and the test on a router writes two; the probe has not
 /interface/macvlan interface not-required                              # ok: RouterOS fills a placeholder (*0); the provider asks for a value that does something
 /interface/ovpn-server/server push_routes set-order                    # ok: the order means nothing (routes to push); a set fits
 /interface/ovpn-server/server push_routes_ipv6 set-order               # ok: the order means nothing (routes to push); a set fits
@@ -136,8 +142,37 @@
 /ip/firewall/service-port ports set-order                              # ok: the order means nothing (ports of a helper); a set fits
 /ip/hotspot/user/profile address_list set-order                        # ok: the order means nothing (address lists); a set fits
 /ip/ipsec/identity mode_config enum=none,request-only                  # ok: also takes mode-config names; the completion lists only the default ones
+/ip/ipsec/key/psk key not-probed                                       # todo: one key; the menu has no set, so the probe cannot write a second value
 /ip/ipsec/mode-config split_dns set-order                              # ok: the order means nothing (domain names); a set fits
 /ip/ipsec/mode-config split_include set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
+/ip/ipsec/policy/group interface not-probed                              # todo: one value on a CHR (7.25.3, 7.26rc4); the arm64 router and 7.26rc2 have not tried it
+/ip/kid-control fri set-order                                          # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control mon set-order                                          # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control sat set-order                                          # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control sun set-order                                          # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control thu set-order                                          # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control tue set-order                                          # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control tur_fri set-order                                      # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control tur_mon set-order                                      # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control tur_sat set-order                                      # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control tur_sun set-order                                      # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control tur_thu set-order                                      # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control tur_tue set-order                                      # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control tur_wed set-order                                      # ok: the order means nothing (times of a day); a set fits
+/ip/kid-control wed set-order                                          # ok: the order means nothing (times of a day); a set fits
+/ip/proxy port set-order                                                 # ok: the order means nothing (ports that the proxy listens on); a set fits
+/ip/proxy/access action not-required                                   # ok: RouterOS fills allow; a rule that is meant to refuse the rest would let everybody in, so the provider asks for it
+/ip/proxy/access dst_port list                                         # ok: ports and ranges, with one ! for all of them, are one text, as in the firewall
+/ip/proxy/access local_port not-number                                 # ok: it takes a ! in front, too
+/ip/proxy/access local_port rejects=0                                  # ok: 0 is a rule without a port, which matches every request
+/ip/proxy/cache action not-required                                    # ok: RouterOS fills allow; a rule that is meant to exclude something would keep it, so the provider asks for it
+/ip/proxy/cache dst_port list                                          # ok: ports and ranges, with one ! for all of them, are one text, as in the firewall
+/ip/proxy/cache local_port not-number                                  # ok: it takes a ! in front, too
+/ip/proxy/cache local_port rejects=0                                   # ok: 0 is a rule without a port, which matches every request
+/ip/proxy/direct action not-required                                   # ok: RouterOS fills allow; a rule that is meant for the parent proxy would go past it, so the provider asks for it
+/ip/proxy/direct dst_port list                                         # ok: ports and ranges, with one ! for all of them, are one text, as in the firewall
+/ip/proxy/direct local_port not-number                                 # ok: it takes a ! in front, too
+/ip/proxy/direct local_port rejects=0                                  # ok: 0 is a rule without a port, which matches every request
 /ip/route gateway not-required                                         # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/service address set-order                                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/smb interfaces set-order                                           # ok: the order means nothing (interfaces); a set fits
@@ -145,6 +180,7 @@
 /ip/smb/shares valid_users set-order                                   # ok: the order means nothing (SMB users); a set fits
 /ip/socks/access action not-required                                   # ok: RouterOS fills allow; a rule that is meant to refuse the rest would let everybody in, so the provider asks for it
 /ip/ssh known_hosts_trusted_subnets set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
+/ip/ssh/known-hosts host not-required                                  # ok: RouterOS fills a placeholder (::); the provider asks for a value that does something
 /ip/tftp ip_addresses set-order                                        # ok: the order means nothing (addresses or prefixes); a set fits
 /ipv6/dhcp-client prefix_address_lists set-order                       # ok: the order means nothing (address lists); a set fits
 /ipv6/dhcp-relay dhcp_options set-order                                # ok: the order means nothing (options to add); a set fits
@@ -195,9 +231,11 @@
 /ipv6/nd/proxy address not-required                                    # ok: RouterOS fills a placeholder (::); the provider asks for a value that does something
 /ipv6/nd/proxy interface not-probed                                    # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /ipv6/nd/proxy interface not-required                                  # ok: RouterOS fills a placeholder (*0); the provider asks for a value that does something
+/ipv6/neighbor interface not-probed                                    # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /ipv6/pool address_lists set-order                                     # ok: the order means nothing (address lists); a set fits
 /ipv6/route dst_address not-required                                   # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ipv6/route gateway not-required                                       # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
+/ppp/l2tp-secret secret not-required                                   # ok: RouterOS takes an empty secret, which proves nothing
 /ppp/profile address_list set-order                                    # ok: the order means nothing (address lists); a set fits
 /ppp/profile insert_queue_before enum=bottom,first                     # ok: also takes queue names; the completion lists only the keywords
 /ppp/secret ipv6_routes set-order                                      # ok: the order means nothing (addresses or prefixes); a set fits
@@ -259,6 +297,7 @@
 /tool/sniffer filter_src_mac_address set-order                         # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/sniffer filter_src_port set-order                                # ok: the order means nothing (values to match); a set fits
 /tool/sniffer filter_vlan set-order                                    # ok: the order means nothing (values to match); a set fits
+/tool/traffic-monitor interface not-probed                             # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /user address set-order                                                # ok: the order means nothing (addresses or prefixes); a set fits
 /user/aaa exclude_groups set-order                                     # ok: the order means nothing (user groups); a set fits
 /user/group policy normalised                                          # ok: compared policy by policy: one RouterOS reads back negated (!local) and the configuration leaves out is no change

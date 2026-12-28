@@ -160,6 +160,7 @@
 /ip/kid-control tur_tue set-order                                      # ok: the order means nothing (times of a day); a set fits
 /ip/kid-control tur_wed set-order                                      # ok: the order means nothing (times of a day); a set fits
 /ip/kid-control wed set-order                                          # ok: the order means nothing (times of a day); a set fits
+/ip/proxy port not-probed                                                # todo: several values on a CHR (7.24.8, 7.25.3, 7.26rc4), and the test on a router writes two; the list probe skips it, as the syntax has only one number
 /ip/proxy/access action not-required                                   # ok: RouterOS fills allow; a rule that is meant to refuse the rest would let everybody in, so the provider asks for it
 /ip/proxy/access dst_port list                                         # ok: ports and ranges, with one ! for all of them, are one text, as in the firewall
 /ip/proxy/access local_port not-number                                 # ok: it takes a ! in front, too

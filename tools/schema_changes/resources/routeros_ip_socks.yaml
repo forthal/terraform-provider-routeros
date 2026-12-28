@@ -26,7 +26,7 @@ removal:
   keep: [connection_idle_timeout]
 extra:
   - {kind: own, set: CustomizeDiff, to: socksDiff, why: "RouterOS takes a password with version 4, which has none, and a line that is removed can take the password from a server that runs."}
-  - {kind: own, set: DeleteContext, to: deleteSocks(resSchema), why: "The access rules and the users go with a destroy. A server that stays on would then let everybody through."}
+  - {kind: own, set: DeleteContext, to: turnOffAndDelete(resSchema), why: "The access rules and the users go with a destroy. A server that stays on would then let everybody through."}
 example: |
   variable "socks_password" {
     type      = string

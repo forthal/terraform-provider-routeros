@@ -1,0 +1,131 @@
+resource: routeros_ip_proxy
+menu: /ip/proxy
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/proxy/
+description: >-
+  The web proxy of the router. **An enabled proxy without rules in `routeros_ip_proxy_access` that refuse the rest is open
+  to everybody who reaches its port**, on every address of the router, also from the internet: they can use its
+  connection, and open what only the router reaches. The proxy asks nobody for a password. So write those rules, close
+  the port in the firewall for all others, and give this resource a `depends_on` with the rules: only then does the proxy
+  start after them, and stop before them in a `terraform destroy`, which turns it off. Every change here empties the cache.
+secrets: {}
+careful:
+  enabled:
+    only: [false]
+    why: >-
+      A proxy that is on without rules is open to everybody who reaches its port. The probe changes one field at a time,
+      so it would run like that for a while.
+removal:
+  "4": [cache_hit_dscp] # Without a cache nothing shows it. RouterOS has 4 in a new configuration on 7.24.8, 7.25.3 and 7.26rc4.
+  keep: [cache_path]
+extra:
+  - {kind: own, set: DeleteContext, to: turnOffAndDelete(resSchema), why: "The access rules go with a destroy. A proxy that stays on would then let everybody through."}
+example: |
+  resource "routeros_ip_proxy_access" "lan" {
+    action      = "allow"
+    src_address = "192.168.88.0/24"
+  }
+
+  # What no rule matches is allowed, so the last rule refuses the rest.
+  resource "routeros_ip_proxy_access" "rest" {
+    action = "deny"
+
+    depends_on = [routeros_ip_proxy_access.lan]
+  }
+
+  # The proxy listens on every address of the router, so the firewall lets in only the clients.
+  resource "routeros_ip_firewall_filter" "proxy" {
+    chain             = "input"
+    action            = "drop"
+    protocol          = "tcp"
+    dst_port          = ["8080"]
+    in_interface_list = "!LAN"
+  }
+
+  resource "routeros_ip_proxy" "proxy" {
+    enabled = true
+    port    = [8080]
+
+    # The proxy starts after its rules, and a destroy stops it before them.
+    depends_on = [routeros_ip_proxy_access.rest, routeros_ip_firewall_filter.proxy]
+  }
+attributes:
+  always_from_cache:
+    description: Answer from the cache also where the client asks for a new copy.
+  anonymous:
+    description: >-
+      Leave out the headers `Via`, `X-Forwarded-For` and `X-Proxy-ID`. Without it, the server sees the address of the client.
+  cache_administrator:
+    description: Address for the visitors, on the error pages of the proxy.
+  cache_hit_dscp:
+    description: DSCP value of what comes from the cache.
+  cache_on_disk:
+    description: Keep the cache in the storage of the router, in `cache_path`, and not in the memory.
+  cache_path:
+    description: >-
+      Where the cache is, such as `usb1/web-proxy`, for `cache_on_disk`. A line that is removed from the configuration
+      leaves the path on the router, as RouterOS refuses one with other files in it, also its own default `web-proxy`.
+  enabled:
+    description: >-
+      Run the proxy. A line that is removed from the configuration turns the proxy off. One that was never there leaves
+      it as it is on the router, except that the first apply after an import turns off what is on, with a warning.
+  max_cache_object_size:
+    description: The largest answer that goes into the cache, in KiB.
+  max_cache_size:
+    description: The size of the cache in KiB, `none` for no cache, or `unlimited`.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateCacheSize, why: "RouterOS reads 1000KiB back as 1000, and refuses other units."}
+      - {kind: own, set: DiffSuppressFunc, to: cacheSizeEqual, why: "RouterOS reads 0 back as none."}
+  max_client_connections:
+    description: How many connections of clients can be open at a time.
+  max_fresh_time:
+    description: How long an answer counts as new when the server does not say it.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "A line that is removed brings back the default."}
+  max_server_connections:
+    description: How many connections to servers can be open at a time.
+  parent_proxy:
+    list: false
+    description: >-
+      Address of another proxy that gets the requests. It needs `parent_proxy_port`. `::` for none.
+      When it does not answer, the proxy does not connect by itself.
+    own:
+      - {kind: own, set: ValidateFunc, to: validation.IsIPAddress, why: "RouterOS takes an IPv4 or an IPv6 address."}
+      - {kind: own, set: DiffSuppressFunc, to: ipTextEqual, why: "RouterOS writes an IPv6 address in its short form, and keeps 0.0.0.0 apart from ::."}
+  parent_proxy_port:
+    description: Port of the other proxy. With 0 there is none.
+  port:
+    list: true
+    order: nothing
+    description: The TCP ports of the proxy.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validatePortNumber), why: "The syntax has only one number, and RouterOS takes several (7.24.8, 7.25.3 and 7.26rc4)."}
+  serialize_connections:
+    description: Send the requests of several clients to a server over one connection, one after the other.
+  src_address:
+    list: true
+    order: nothing
+    description: >-
+      The addresses of the router that the proxy connects from, one for IPv4 and one for IPv6. Without it the route
+      decides.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validation.IsIPAddress), why: "RouterOS takes one IPv4 and one IPv6 address."}
+      - {kind: own, set: DiffSuppressFunc, to: ListEqual(normalizeAddress), why: "RouterOS writes an IPv6 address in its short form."}
+test:
+  values:
+    cache_administrator: [admin@example.com, web@example.com]
+    cache_hit_dscp: [10, 20]
+    cache_path: [web-proxy-a, web-proxy-b]
+    max_cache_object_size: [1024, 4096]
+    max_cache_size: ["1000", none]
+    max_client_connections: [100, 300]
+    max_fresh_time: [1h, 2h]
+    max_server_connections: [100, 300]
+    parent_proxy: [192.0.2.7, "2001:db8::7"]
+    parent_proxy_port: [8081, 8082]
+    port: [[8080], [3128, 8081]]
+    src_address: [[192.0.2.1], [192.0.2.2, "2001:db8::2"]]
+  spelled:
+    max_cache_size: {as: "0", why: RouterOS writes none.}
+    max_fresh_time: {as: 120m, why: RouterOS writes 2h.}
+    parent_proxy: {as: "2001:DB8:0::7", why: RouterOS writes the short form.}
+    src_address: {as: [192.0.2.2, "2001:DB8:0::2"], why: RouterOS writes the short form.}

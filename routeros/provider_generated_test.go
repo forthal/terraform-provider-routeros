@@ -666,6 +666,24 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		next-pool=lifecycle-a | none`,
 	},
+	{path: "/ip/proxy",
+		fields: `
+		always-from-cache=yes | no
+		anonymous=yes | no
+		cache-administrator=t012a | webmaster
+		cache-on-disk=yes | no
+		enabled=false | no
+		max-cache-object-size=1 | 2048
+		max-cache-size=none | unlimited
+		max-client-connections=1 | 600
+		max-fresh-time=10s | 3d
+		max-server-connections=1 | 600
+		parent-proxy=192.0.2.1 | ::
+		parent-proxy-port=1 | 0
+		port=1 | empty
+		serialize-connections=yes | no
+		src-address=192.0.2.1 | empty`,
+	},
 	{path: "/ip/proxy/access",
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `

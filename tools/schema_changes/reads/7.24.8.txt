@@ -294,6 +294,23 @@
 /ip/neighbor/discovery-settings lldp-vlan-info no=false yes=true by@*=(kept)
 /ip/neighbor/discovery-settings mode rx-only=rx-only tx-and-rx=tx-and-rx by@*=(kept)
 /ip/neighbor/discovery-settings protocol cdp=cdp lldp=lldp by@*=(kept)
+/ip/proxy always-from-cache no=false yes=true by@*=(kept)
+/ip/proxy anonymous no=false yes=true by@*=(kept)
+/ip/proxy cache-administrator t012a=t012a t012b=t012b by@*=(kept)
+/ip/proxy cache-hit-dscp 1=1 2=2 by@*=(kept)
+/ip/proxy cache-on-disk no=false yes=true by@*=(kept)
+/ip/proxy cache-path t012a=t012a t012b=t012b by@*=(kept)
+/ip/proxy enabled no=false yes=true by@*=(kept)
+/ip/proxy max-cache-object-size 1=1 2=2 by@*=(kept)
+/ip/proxy max-cache-size 0=none no=none none=none unlimited=unlimited by@*=(kept)
+/ip/proxy max-client-connections 1=1 2=2 by@*=(kept)
+/ip/proxy max-fresh-time 0=0s 10s=10s 20s=20s by@*=(kept)
+/ip/proxy max-server-connections 1=1 2=2 by@*=(kept)
+/ip/proxy parent-proxy 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
+/ip/proxy parent-proxy-port 1=1 2=2 by@*=(kept)
+/ip/proxy port 1=1 2=2 by@*=(kept)
+/ip/proxy serialize-connections no=false yes=true by@*=(kept)
+/ip/proxy src-address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
 /ip/proxy/access action allow=allow deny=deny
 /ip/proxy/access action-data https://a.example.com/=https://a.example.com/ https://b.example.com/=https://b.example.com/
 /ip/proxy/access dst-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64

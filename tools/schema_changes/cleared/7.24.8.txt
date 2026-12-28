@@ -2107,6 +2107,23 @@
 /ip/neighbor/discovery-settings mode cleared ways=tx-and-rx value=rx-only items=as%20found,others%20changed new=tx-and-rx,tx-and-rx
 /ip/neighbor/discovery-settings protocol cleared ways=cdp%2Clldp%2Cmndp value=cdp items=as%20found,others%20changed new=cdp%2Clldp%2Cmndp,cdp%2Clldp%2Cmndp
 /ip/pool next-pool cleared ways=none,no value=t012-extra1 items=needed,other new=-,-
+/ip/proxy always-from-cache cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ip/proxy anonymous cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ip/proxy cache-administrator cleared ways=webmaster value=t012a items=as%20found,others%20changed new=webmaster,webmaster
+/ip/proxy cache-hit-dscp unknown # measured on 0 item(s), and it takes two: as found: 1 written, and nothing shows it, 2 written, and nothing shows it
+/ip/proxy cache-on-disk cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ip/proxy cache-path differs value=t012a items=as%20found,others%20changed new=web-proxy,web-proxy # what clears it depends on the item: as found web-proxy, others changed nothing
+/ip/proxy enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ip/proxy max-cache-object-size cleared ways=2048 value=1 items=as%20found,others%20changed new=2048,2048
+/ip/proxy max-cache-size cleared ways=unlimited value=none items=as%20found,others%20changed new=unlimited,unlimited
+/ip/proxy max-client-connections cleared ways=600 value=1 items=as%20found,others%20changed new=600,600
+/ip/proxy max-fresh-time cleared ways=3d value=10s items=as%20found,others%20changed new=3d,3d
+/ip/proxy max-server-connections cleared ways=600 value=1 items=as%20found,others%20changed new=600,600
+/ip/proxy parent-proxy cleared ways=:: value=192.0.2.1 items=as%20found,others%20changed new=::,::
+/ip/proxy parent-proxy-port cleared ways=0 value=1 items=as%20found,others%20changed new=0,0
+/ip/proxy port cleared ways=empty,8080 value=1 items=as%20found,others%20changed new=8080,8080
+/ip/proxy serialize-connections cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ip/proxy src-address cleared ways=empty,:: value=192.0.2.1 items=as%20found,others%20changed new=::,::
 /ip/proxy/access action cleared ways=allow value=deny items=needed,full new=allow,allow
 /ip/proxy/access action-data cleared ways=empty value=https://a.example.com/ items=needed,full new=,
 /ip/proxy/access disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/proxy/access disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/proxy/access disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)

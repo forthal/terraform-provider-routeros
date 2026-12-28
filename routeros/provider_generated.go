@@ -47,6 +47,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_kid_control":                           ResourceIpKidControl,
 	"routeros_ip_kid_control_device":                    ResourceIpKidControlDevice,
 	"routeros_ip_pool":                                  ResourceIPPool,
+	"routeros_ip_proxy":                                 ResourceIpProxy,
 	"routeros_ip_proxy_access":                          ResourceIpProxyAccess,
 	"routeros_ip_proxy_cache":                           ResourceIpProxyCache,
 	"routeros_ip_proxy_direct":                          ResourceIpProxyDirect,
@@ -233,6 +234,17 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ip/pool": {
 		"none": {"next-pool"},
 	},
+	"/ip/proxy": {
+		"0":         {"parent-proxy-port"},
+		"2048":      {"max-cache-object-size"},
+		"3d":        {"max-fresh-time"},
+		"600":       {"max-client-connections", "max-server-connections"},
+		"::":        {"parent-proxy"},
+		"empty":     {"port", "src-address"},
+		"no":        {"always-from-cache", "anonymous", "cache-on-disk", "enabled", "serialize-connections"},
+		"unlimited": {"max-cache-size"},
+		"webmaster": {"cache-administrator"},
+	},
 	"/ip/proxy/access": {
 		"allow": {"action"},
 		"empty": {"action-data"},
@@ -387,6 +399,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ip/firewall/layer7-protocol": {
 		"empty": {"name", "regexp"},
+	},
+	"/ip/proxy": {
+		"4": {"cache-hit-dscp"},
 	},
 	"/ip/service/webserver": {
 		"yes": {"rest-plain", "rest-secure"},

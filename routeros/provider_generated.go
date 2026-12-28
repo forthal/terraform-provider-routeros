@@ -68,6 +68,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_filter_num_list":             ResourceRoutingFilterNumList,
 	"routeros_routing_filter_rule":                 ResourceRoutingFilterRule,
 	"routeros_routing_filter_select_rule":          ResourceRoutingFilterSelectRule,
+	"routeros_routing_gmp":                         ResourceRoutingGmp,
 	"routeros_routing_ospf_static_neighbor":        ResourceRoutingOspfStaticNeighbor,
 	"routeros_routing_rip_instance":                ResourceRoutingRipInstance,
 	"routeros_routing_rip_interface_template":      ResourceRoutingRipInterfaceTemplate,
@@ -104,6 +105,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/routing/filter/community-large-list": {"communities", "regexp"},
 	"/routing/filter/community-list":       {"communities", "regexp"},
 	"/routing/filter/select-rule":          {"chain", "do-group-num", "do-group-prfx", "do-jump", "do-select-num", "do-select-prfx", "do-take", "do-where"},
+	"/routing/gmp":                         {"exclude", "sources"},
 	"/routing/rip/instance":                {"in-filter-chain", "originate-default", "out-filter-chain", "out-filter-select", "redistribute", "routing-table"},
 	"/routing/rip/interface-template":      {"interfaces", "key-chain", "mode", "password", "source-addresses", "use-bfd"},
 	"/routing/rpki":                        {"expire-interval", "preference", "refresh-interval", "retry-interval", "vrf"},
@@ -122,6 +124,7 @@ var generatedQuietLists = map[string][]string{
 	"/routing/filter/community-ext-list":   {"communities"},
 	"/routing/filter/community-large-list": {"communities"},
 	"/routing/filter/community-list":       {"communities"},
+	"/routing/gmp":                         {"groups", "interfaces", "sources"},
 	"/routing/rip/instance":                {"redistribute"},
 	"/routing/rip/interface-template":      {"interfaces", "source-addresses"},
 }

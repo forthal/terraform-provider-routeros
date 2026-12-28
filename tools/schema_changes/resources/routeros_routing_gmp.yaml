@@ -1,0 +1,51 @@
+resource: routeros_routing_gmp
+menu: /routing/gmp
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/gmp/
+description: >-
+  Multicast groups that the router joins on its interfaces, as a host does, with IGMP for IPv4 and MLD for IPv6. The
+  traffic then comes to the router, for example to try out multicast routing or snooping.
+replaced: {}
+secrets: {}
+harmless:
+  exclude: Without it the router asks for the groups from the sources, or from all. It asks for traffic, and lets nobody in.
+  sources: Without it the router asks for the groups from all sources. That is only more of the traffic that it has asked for.
+example: |
+  resource "routeros_routing_gmp" "stream" {
+    interfaces = ["ether2"]
+    groups     = ["239.192.0.1"]
+    sources    = ["192.0.2.10"]
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interfaces: lifecycle-a, groups: 239.192.0.1}
+  other: {interfaces: lifecycle-b, groups: 239.192.0.2}
+attributes:
+  exclude:
+    description: >-
+      Take the groups from all sources but those in `sources`. Without it, or with `false`, only from those in `sources`,
+      or from all where that is empty.
+  groups:
+    order: nothing
+    description: Addresses of the multicast groups.
+    own:
+      - &must {kind: own, set: Required, to: "true", why: "RouterOS takes an item without it, which joins nothing."}
+      - &not {kind: own, set: Optional, to: "", why: The same.}
+      - &some {kind: own, set: MinItems, to: "1", why: The same for an empty list.}
+      - {kind: own, set: Elem, to: ListElemFunc(validateMulticast), why: "RouterOS takes every address, and only a multicast group can be joined."}
+  interfaces:
+    order: nothing
+    description: The interfaces, and interface lists.
+    own:
+      - *must
+      - *not
+      - *some
+  sources:
+    order: nothing
+    description: Addresses of the senders. They count only with IGMPv3 and MLDv2, which RouterOS uses by itself.
+test:
+  values:
+    groups: [[239.192.0.1], [239.192.0.1, 239.192.0.2]]
+    interfaces: {object: /interface/bridge}
+    sources: [[192.0.2.1], [192.0.2.1, 192.0.2.2]]

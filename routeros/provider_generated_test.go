@@ -362,6 +362,16 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		do-take=1
 		do-where=lifecycle-1`,
 	},
+	"/routing/gmp": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "groups": "239.192.0.1", "interfaces": "lifecycle-a"},
+		fields: `
+		exclude=yes
+		sources=192.0.2.1`,
+	},
 	"/routing/ospf/static-neighbor": {
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},
@@ -794,6 +804,12 @@ var generatedHarmless = map[string]map[string]string{
 	},
 	"/routing/filter/community-list": {
 		"regexp": "An entry has communities or a regular expression, and never none of them.",
+	},
+	"/routing/gmp": {
+		"exclude": "Without it the router asks for the groups from the sources, or from all. It asks for traffic, " +
+			"and lets nobody in.",
+		"sources": "Without it the router asks for the groups from all sources. That is only more of the traffic " +
+			"that it has asked for.",
 	},
 	"/routing/rpki": {
 		"vrf": "It is where the router looks for the server. Without it that is the main table.",

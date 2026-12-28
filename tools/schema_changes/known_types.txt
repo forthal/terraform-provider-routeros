@@ -281,6 +281,9 @@
 /routing/ospf/interface-template interfaces set-order                  # ok: the order means nothing (interfaces); a set fits
 /routing/ospf/interface-template networks set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
 /routing/ospf/static-neighbor address not-probed                       # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/pimsm/interface-template interfaces not-probed                # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/pimsm/interface-template interfaces set-order                 # ok: the order means nothing (interfaces); a set fits
+/routing/pimsm/interface-template source_addresses set-order           # ok: the order means nothing (addresses); a set fits
 /routing/rip/interface-template interfaces not-probed                  # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /routing/rip/interface-template interfaces set-order                   # ok: the order means nothing (interfaces); a set fits
 /routing/rip/interface-template source_addresses set-order             # ok: the order means nothing (addresses); a set fits

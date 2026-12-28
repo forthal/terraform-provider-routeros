@@ -1648,6 +1648,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 				errs = append(errs, fmt.Errorf("%s: %s: %w", own.Resource, name, err))
 			}
 		}
+		if a.Use != "" && out.clear == (clearRule{}) { // The helper hides a removal, but not that somebody took it away on the router.
+			out.clear = f.onRouter(own.Menu, arg)
+		}
 	}
 
 	switch {

@@ -101,6 +101,11 @@ func TestClearRuleOf(t *testing.T) {
 	done := func(ways ...string) clearBehavior {
 		return clearBehavior{Obs: clearDone, Ways: ways, Value: "v", Items: []string{"needed", "full"}, New: []string{"-", "-"}}
 	}
+	shown := func(value string, ways ...string) clearBehavior {
+		b := done(ways...)
+		b.New = []string{value, value}
+		return b
+	}
 	for name, tt := range map[string]struct {
 		old, new clearBehavior // on 7.24.8 and 7.25.3
 		unset    string        // the releases that offer an unset
@@ -110,6 +115,8 @@ func TestClearRuleOf(t *testing.T) {
 		err      string
 	}{
 		"measured":                       {old: done("empty", "none"), new: done("none", "empty"), want: clearRule{way: "empty", measured: true, value: "v"}},
+		"0, which RouterOS shows as 0s":  {old: shown("0s", "0", "0s"), new: shown("0s", "0", "0s"), want: clearRule{way: "0s", measured: true, value: "v"}},
+		"0, and no word shown for it":    {old: done("0", "none"), want: clearRule{way: "0", measured: true, value: "v"}},
 		"another way on another release": {old: done("empty"), new: done("none"), err: "gap: removal: what clears it"},
 		"cleared on one release only":    {old: done("empty"), new: clearBehavior{Obs: clearNever}, err: "cleared on one release, never on 7.25.3"},
 		"depends on another field":       {old: clearBehavior{Obs: clearDiffers, Why: "the prefix"}, err: "the prefix"},
@@ -162,6 +169,30 @@ func TestClearRuleOf(t *testing.T) {
 				t.Errorf("got %+v, want %+v (%v)", got, tt.want, err)
 			}
 		})
+	}
+}
+
+// A shared attribute whose comparison hides a removal: no update clears it, and a read still has
+// to see that somebody took it away on the router.
+func TestUnsetOfSharedAttribute(t *testing.T) {
+	const menu, arg = "/ip/dhcp-server/alert", "alert-timeout"
+	for _, offered := range []bool{true, false} {
+		f := testFacts(t)
+		for v := range f.menus {
+			m := f.menus[v][menu]
+			if m.Unset = nil; offered {
+				m.Unset = []string{arg}
+			}
+			f.menus[v][menu] = m
+		}
+		g, err := f.generate(partWith(t, "routeros_ip_dhcp_server_alert", "attributes: {alert_timeout: {use: PropKeepaliveRw}}"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(g.attributes, func(a genAttribute) bool { return a.arg == arg })
+		if got := g.attributes[i].clear; got.onRouter != offered || got.unset {
+			t.Errorf("RouterOS offers an unset: %v, and the rule is %+v", offered, got)
+		}
 	}
 }
 

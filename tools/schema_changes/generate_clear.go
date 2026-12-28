@@ -138,8 +138,8 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 	switch {
 	case b.Obs == clearDone && len(b.Ways) > 0:
 		rule.way, rule.measured = b.Ways[0], true
-		if i := slices.IndexFunc(b.Ways, func(w string) bool { return slices.Contains(b.New, w) }); i > 0 && rule.way == "0" {
-			rule.way = b.Ways[i] // what RouterOS shows then: it reads 0 back as auto
+		if i := slices.IndexFunc(b.Ways, func(w string) bool { return slices.Contains(b.New, w) }); i > 0 && (rule.way == "0" || rule.way == "empty") {
+			rule.way = b.Ways[i] // what RouterOS shows then: it reads 0 back as auto, and an empty port as its default
 		}
 	case b.Obs == clearNever:
 		rule.never, rule.measured = true, true

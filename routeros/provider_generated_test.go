@@ -679,9 +679,9 @@ var generatedClearedMenus = []clearedMenu{
 		max-server-connections=1 | 600
 		parent-proxy=192.0.2.1 | ::
 		parent-proxy-port=1 | 0
-		port=1 | empty
+		port=1 | 8080
 		serialize-connections=yes | no
-		src-address=192.0.2.1 | empty`,
+		src-address=192.0.2.1 | ::`,
 	},
 	{path: "/ip/proxy/access",
 		item: MikrotikItem{"disabled": "yes"},

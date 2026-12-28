@@ -116,6 +116,7 @@ func TestClearRuleOf(t *testing.T) {
 	}{
 		"measured":                       {old: done("empty", "none"), new: done("none", "empty"), want: clearRule{way: "empty", measured: true, value: "v"}},
 		"0, which RouterOS shows as 0s":  {old: shown("0s", "0", "0s"), new: shown("0s", "0", "0s"), want: clearRule{way: "0s", measured: true, value: "v"}},
+		"empty, shown as the default":    {old: shown("8080", "empty", "8080"), new: shown("8080", "empty", "8080"), want: clearRule{way: "8080", measured: true, value: "v"}},
 		"0, and no word shown for it":    {old: done("0", "none"), want: clearRule{way: "0", measured: true, value: "v"}},
 		"another way on another release": {old: done("empty"), new: done("none"), err: "gap: removal: what clears it"},
 		"cleared on one release only":    {old: done("empty"), new: clearBehavior{Obs: clearNever}, err: "cleared on one release, never on 7.25.3"},

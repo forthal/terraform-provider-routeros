@@ -36,7 +36,7 @@ variable "rip_key" {
 
 ### Optional
 
-- `afi` (String) `ip` for RIPv2, which RouterOS has without it, or `ipv6` for RIPng.
+- `afi` (String) `ip` for RIPv2, or `ipv6` for RIPng. Removing the line sets it back to `ip`.
 - `disabled` (Boolean)
 - `in_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that the neighbors send. Without it all of them are taken.
 - `originate_default` (String) Whether to advertise a default route: `always`, `never`, or `if-installed`, only while the router has an active one.
@@ -44,7 +44,7 @@ variable "rip_key" {
 - `out_filter_select` (String) Chain of `routeros_routing_filter_select_rule` that selects the routes for `out_filter_chain`.
 - `redistribute` (Set of String) The kinds of routes to advertise next to those of RIP, such as `connected` or `static`. The networks of the router's own interfaces are advertised only with `connected`.
 - `route_gc_timeout` (Number) How many seconds a route that has timed out is still advertised as unreachable, 5 to 1800 by the manual. Nothing brings back the default: to remove it from the configuration, replace the instance.
-- `route_timeout` (Number) After how many seconds without an update a route is taken as gone, 5 to 1800 by the manual. RouterOS has 180 without it.
+- `route_timeout` (Number) After how many seconds without an update a route is taken as gone, 5 to 1800 by the manual. Removing the line sets it back to `180`.
 - `routing_table` (String) Name of the routing table for the routes of the instance.
 - `update_interval` (Number) How many seconds lie between two updates, 1 to 1800 by the manual, and about 30 without it. Nothing brings back the default: to remove it from the configuration, replace the instance.
 - `vrf` (String) Name of the VRF that the instance runs in. RouterOS has `main` without it, and cannot clear it: write `main` to go back.

@@ -31,10 +31,10 @@ type clearRule struct {
 // meansNothing are the values that say there is none. That a removal brings one of them back is no news.
 var meansNothing = []string{"", "empty", "unset", "0", "none", "no", "disabled", "::", "0.0.0.0"}
 
-// backTo is the sentence of the documentation about the value that a removal brings back. It is what the probe has
-// measured, so nobody has to write it, and no plan shows it.
+// backTo is the sentence of the documentation about the value that a removal brings back, measured or from the own
+// part. An update sends it, so nobody has to write it, and no plan shows it.
 func (c clearRule) backTo(kind string) string {
-	if !c.measured || slices.Contains(meansNothing, c.way) {
+	if slices.Contains(meansNothing, c.way) {
 		return ""
 	}
 	v := c.way

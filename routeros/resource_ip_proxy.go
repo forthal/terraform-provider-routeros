@@ -33,7 +33,7 @@ func ResourceIpProxy() *schema.Resource {
 		"cache_hit_dscp": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "DSCP value of what comes from the cache.",
+			Description:  "DSCP value of what comes from the cache. Removing the line sets it back to `4`.",
 			ValidateFunc: validation.IntBetween(0, 63),
 		},
 		"cache_on_disk": {

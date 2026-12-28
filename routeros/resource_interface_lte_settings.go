@@ -22,9 +22,10 @@ func ResourceInterfaceLteSettings() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"at", "auto"}, false),
 		},
 		"firmware_path": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Directory on the router with the firmware for modems that load it from there (Gobi).",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Directory on the router with the firmware for modems that load it from there (Gobi). Removing " +
+				"the line sets it back to `firmware`.",
 		},
 		"link_recovery_timer": {
 			Type:     schema.TypeInt,
@@ -38,7 +39,7 @@ func ResourceInterfaceLteSettings() *schema.Resource {
 			Optional: true,
 			Description: "How to use the modem: `auto`, `mbim` (switches it to MBIM, if it can), `serial` (only serial " +
 				"ports, for `/interface/ppp-client`; the LTE interface goes away) or `user` (RouterOS does not " +
-				"switch it). A change needs a restart of the router.",
+				"switch it). A change needs a restart of the router. Removing the line sets it back to `auto`.",
 			ValidateFunc: validation.StringInSlice([]string{"auto", "mbim", "serial", "user"}, false),
 		},
 	}

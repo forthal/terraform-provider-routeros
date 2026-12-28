@@ -50,14 +50,16 @@ func ResourceIpServiceWebserver() *schema.Resource {
 				"Removing the line sets it back to `true`.",
 		},
 		"rest_plain": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "The REST API, over HTTP. `false` locks out a provider with an `http://` address.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "The REST API, over HTTP. `false` locks out a provider with an `http://` address. Removing the " +
+				"line sets it back to `true`.",
 		},
 		"rest_secure": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "The REST API, over HTTPS. `false` locks out a provider with an `https://` address.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "The REST API, over HTTPS. `false` locks out a provider with an `https://` address. Removing " +
+				"the line sets it back to `true`.",
 		},
 		"scep_plain": {
 			Type:        schema.TypeBool,

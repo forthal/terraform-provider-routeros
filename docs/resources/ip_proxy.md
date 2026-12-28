@@ -41,7 +41,7 @@ resource "routeros_ip_proxy" "proxy" {
 - `always_from_cache` (Boolean) Answer from the cache also where the client asks for a new copy.
 - `anonymous` (Boolean) Leave out the headers `Via`, `X-Forwarded-For` and `X-Proxy-ID`. Without it, the server sees the address of the client.
 - `cache_administrator` (String) Address for the visitors, on the error pages of the proxy. Removing the line sets it back to `webmaster`.
-- `cache_hit_dscp` (Number) DSCP value of what comes from the cache.
+- `cache_hit_dscp` (Number) DSCP value of what comes from the cache. Removing the line sets it back to `4`.
 - `cache_on_disk` (Boolean) Keep the cache in the storage of the router, in `cache_path`, and not in the memory.
 - `cache_path` (String) Where the cache is, such as `usb1/web-proxy`, for `cache_on_disk`. A line that is removed from the configuration leaves the path on the router, as RouterOS refuses one with other files in it, also its own default `web-proxy`.
 - `enabled` (Boolean) Run the proxy. A line that is removed from the configuration turns the proxy off. One that was never there leaves it as it is on the router, except that the first apply after an import turns off what is on, with a warning.

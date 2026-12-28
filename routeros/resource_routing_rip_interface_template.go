@@ -14,9 +14,10 @@ func ResourceRoutingRipInterfaceTemplate() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"cost": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "What is added to the metric of the routes that come in here. RouterOS has 1 without it.",
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "What is added to the metric of the routes that come in here. Removing the line sets it back to " +
+				"`1`.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		KeyDisabled: PropDisabledRw,
@@ -61,7 +62,7 @@ func ResourceRoutingRipInterfaceTemplate() *schema.Resource {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Whether to advertise the routes of an interface there as unreachable. With `false` they are " +
-				"not advertised there at all. RouterOS has `true` without it.",
+				"not advertised there at all. Removing the line sets it back to `true`.",
 		},
 		"source_addresses": {
 			Type:             schema.TypeSet,

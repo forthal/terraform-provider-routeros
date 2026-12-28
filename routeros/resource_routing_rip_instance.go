@@ -16,7 +16,7 @@ func ResourceRoutingRipInstance() *schema.Resource {
 		"afi": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "`ip` for RIPv2, which RouterOS has without it, or `ipv6` for RIPng.",
+			Description:  "`ip` for RIPv2, or `ipv6` for RIPng. Removing the line sets it back to `ip`.",
 			ValidateFunc: validation.StringInSlice([]string{"ip", "ipv6"}, false),
 		},
 		KeyDisabled: PropDisabledRw,
@@ -64,7 +64,7 @@ func ResourceRoutingRipInstance() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "After how many seconds without an update a route is taken as gone, 5 to 1800 by the manual. " +
-				"RouterOS has 180 without it.",
+				"Removing the line sets it back to `180`.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		"routing_table": {

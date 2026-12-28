@@ -69,6 +69,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_system_ntp_key":                ResourceSystemNtpKey,
 	"routeros_tool_graphing":                 ResourceToolGraphing,
 	"routeros_tool_sms":                      ResourceToolSms,
+	"routeros_tool_traffic_monitor":          ResourceToolTrafficMonitor,
 	"routeros_user_manager_database":         ResourceUserManagerDatabase,
 	"routeros_user_manager_user_profile":     ResourceUserManagerUserProfile,
 	"routeros_wifi_aaa":                      ResourceWifiAaa,
@@ -273,6 +274,12 @@ var generatedClearingWays = map[string]map[string][]string{
 		"no":    {"polling", "receive-enabled", "remove-sent-sms-after-send"},
 		"sim":   {"sms-storage"},
 		"unset": {"allowed-number"},
+	},
+	"/tool/traffic-monitor": {
+		"1000000":     {"threshold"},
+		"above":       {"trigger"},
+		"empty":       {"on-event"},
+		"transmitted": {"traffic"},
 	},
 }
 

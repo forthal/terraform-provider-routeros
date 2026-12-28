@@ -343,6 +343,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/system/ntp/key": {
 		item: MikrotikItem{"key-id": "1", "key-val": "t012a"},
 	},
+	"/tool/traffic-monitor": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+	},
 	"/interface/wifi/aaa": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 		fields: `
@@ -676,6 +683,18 @@ var generatedClearedMenus = []clearedMenu{
 		remove-sent-sms-after-send=yes | no
 		secret=t012a | empty
 		sms-storage=modem | sim`,
+	},
+	{path: "/tool/traffic-monitor",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		on-event=:log%20info%20lifecycle-1 | empty
+		threshold=1 | 1000000
+		traffic=received | transmitted
+		trigger=always | above`,
 	},
 }
 

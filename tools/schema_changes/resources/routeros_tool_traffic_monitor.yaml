@@ -1,0 +1,43 @@
+resource: routeros_tool_traffic_monitor
+menu: /tool/traffic-monitor
+docs: https://manual.mikrotik.com/docs/cli-reference/tool/traffic-monitor/
+description: >-
+  Runs a script when the traffic of an interface goes over a rate or below it.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_tool_traffic_monitor" "uplink" {
+    name      = "uplink-busy"
+    interface = "ether1"
+    traffic   = "received"
+    trigger   = "above"
+    threshold = 900000000
+    on_event  = ":log warning \"the uplink is busy\""
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a}
+  other: {interface: lifecycle-b}
+attributes:
+  interface:
+    description: The interface to watch.
+  name:
+    description: Name of the monitor.
+  on_event:
+    list: false
+    description: The script to run, as text or as the name of a script of the router.
+  threshold:
+    description: The rate, in bits per second.
+  traffic:
+    words: closed
+    description: Which traffic to watch, `transmitted` or `received`.
+  trigger:
+    words: closed
+    description: >-
+      When to run the script: once the rate goes `above` the threshold or `below` it, or `always`, each time the router
+      looks.
+test:
+  values:
+    interface: {object: /interface/bridge}

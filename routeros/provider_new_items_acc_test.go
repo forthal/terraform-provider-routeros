@@ -115,6 +115,8 @@ var newItems = []struct {
 	{"/system/ntp/client/servers", nil, MikrotikItem{"address": "192.0.2.75", "disabled": "yes"}, []MikrotikItem{{}, {"address": "2001:db8:75::1"}}},
 	{"/tool/netwatch", nil, MikrotikItem{"host": "192.0.2.1", "type": "simple", "disabled": "yes"},
 		[]MikrotikItem{{}, {"type": "icmp"}, {"type": "tcp-conn", "port": "80"}, {"type": "http-get"}, {"type": "https-get"}, {"type": "dns", "host": "t075.example"}}},
+	{"/tool/traffic-monitor", nil, MikrotikItem{"name": "t075", "interface": "ether4", "disabled": "yes"},
+		[]MikrotikItem{{}, {"traffic": "received"}, {"traffic": "transmitted"}, {"trigger": "below"}, {"trigger": "always"}}},
 }
 
 // The fields of settings, which have no items. The export of a router leaves the

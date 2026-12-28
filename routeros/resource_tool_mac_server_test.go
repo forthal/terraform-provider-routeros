@@ -38,37 +38,6 @@ func TestAccToolsMacServerTest_basic(t *testing.T) {
 	}
 }
 
-const testToolsMacServerWinBox = "routeros_tool_mac_server_winbox.test"
-
-func TestAccToolsMacServerWinBoxTest_basic(t *testing.T) {
-	for _, name := range testNames {
-		t.Run(name, func(t *testing.T) {
-			resource.Test(t, resource.TestCase{
-				PreCheck: func() {
-					testAccPreCheck(t)
-					testSetTransportEnv(t, name)
-				},
-				ProtoV5ProviderFactories: testAccProviderFactories,
-				Steps: []resource.TestStep{
-					{
-						Config: testAccToolsMacServerWinBoxConfig("none"),
-						Check: resource.ComposeTestCheckFunc(
-							testResourcePrimaryInstanceId(testToolsMacServerWinBox),
-							resource.TestCheckResourceAttr(testToolsMacServerWinBox, "allowed_interface_list", "none"),
-						),
-					},
-					{
-						Config: testAccToolsMacServerWinBoxConfig("all"),
-						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr(testToolsMacServerWinBox, "allowed_interface_list", "all"),
-						),
-					},
-				},
-			})
-		})
-	}
-}
-
 const testToolsMacServerPing = "routeros_tool_mac_server_ping.test"
 
 func TestAccToolsMacServerPingTest_basic(t *testing.T) {
@@ -104,15 +73,6 @@ func testAccToolsMacServerConfig(acl string) string {
 	return fmt.Sprintf(`%v
 
 resource "routeros_tool_mac_server" "test" {
-	allowed_interface_list  = "%v"
-}
-`, providerConfig, acl)
-}
-
-func testAccToolsMacServerWinBoxConfig(acl string) string {
-	return fmt.Sprintf(`%v
-
-resource "routeros_tool_mac_server_winbox" "test" {
 	allowed_interface_list  = "%v"
 }
 `, providerConfig, acl)

@@ -353,7 +353,6 @@ func Provider() *schema.Provider {
 			"routeros_routing_bgp_connection":       ResourceRoutingBgpConnection(),
 			"routeros_routing_bgp_instance":         ResourceRoutingBgpInstance(),
 			"routeros_routing_bgp_template":         ResourceRoutingBgpTemplate(),
-			"routeros_routing_id":                   ResourceRoutingId(),
 			"routeros_routing_igmp_proxy_interface": ResourceRoutingIgmpProxyInterface(),
 			"routeros_routing_rule":                 ResourceRoutingRule(),
 

@@ -316,6 +316,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/routing/filter/rule": {
 		item: MikrotikItem{"chain": "lifecycle-1", "disabled": "yes", "rule": "accept"},
 	},
+	"/routing/id": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		id=192.0.2.1
+		select-dynamic-id=any
+		select-from-vrf=main`,
+	},
 	"/routing/ospf/area": {
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-a"}},

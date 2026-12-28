@@ -153,7 +153,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"afi", "as", "cisco-vpls-nlri-len-fmt", "hold-time", "input", "keepalive-time", "multihop",
 		"nexthop-choice", "output", "routing-table", "save-to", "templates", "use-bfd", "vrf",
 	},
-	"/routing/id":              {"id", "select-dynamic-id", "select-from-vrf"},
 	"/routing/ospf/area/range": {"cost"},
 	"/routing/ospf/instance": {
 		"domain-id", "domain-tag", "in-filter-chain", "mpls-te-address", "mpls-te-area", "originate-default",

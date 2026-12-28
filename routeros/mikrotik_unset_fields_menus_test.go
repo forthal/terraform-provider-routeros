@@ -942,14 +942,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vrf=main
 		`,
 	},
-	"/routing/id": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-		fields: `
-			id=192.0.2.1
-			select-dynamic-id=any
-			select-from-vrf=main
-		`,
-	},
 	"/routing/igmp-proxy/interface": {
 		item: MikrotikItem{"interface": "ether4", "disabled": "yes"},
 	},

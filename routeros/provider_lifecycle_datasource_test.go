@@ -250,3 +250,53 @@ func TestExistingDataSourceFlag(t *testing.T) {
 		t.Errorf("dynamic = %v, complete = %v", dynamic, complete)
 	}
 }
+
+// RouterOS would find nothing for a wrong name, and not say why.
+func TestGeneratedDataSourceFilterName(t *testing.T) {
+	staticTestSetVersion(t)
+	d := Provider().DataSourcesMap["routeros_ppp_secrets"]
+	for name, want := range map[string]bool{"name": false, "nmae": true, "password": true} {
+		data := schema.TestResourceDataRaw(t, d.Schema, map[string]any{KeyFilter: map[string]any{name: "x"}})
+		c := &printClient{}
+		diags := d.ReadContext(t.Context(), data, c)
+		if diags.HasError() != want || want && (len(c.args) != 0 || !strings.Contains(diags[0].Summary, name)) {
+			t.Errorf("filter by %s: %v, %d request(s)", name, diags, len(c.args))
+		}
+	}
+}
+
+// The check of the common test finds each kind of mistake.
+func TestDataSourceShows(t *testing.T) {
+	testMenuRouter(t, map[string]any{}, func(t *testing.T, r *menuRouter, c Client) {
+		const path = "/ppp/secret"
+		good := MikrotikItem{".id": "*1", "name": "a", "disabled": "true", "routes": "a,b", "service": "any", "password": "x"}
+		r.set(func(r *menuRouter) { r.menus[path] = []MikrotikItem{good, {".id": "*2", "name": "b"}} })
+		source := func(change func(items map[string]*schema.Schema)) *schema.Resource {
+			d := DatasourcePppSecrets()
+			d.Schema[KeyMatch] = propMatch([]string{"id"})
+			change(d.Schema["secrets"].Elem.(*schema.Resource).Schema)
+			return d
+		}
+		for name, tt := range map[string]struct {
+			change  func(items map[string]*schema.Schema)
+			leftOut []string
+			want    string
+		}{
+			"right":         {func(map[string]*schema.Schema) {}, []string{"password"}, ""},
+			"another field": {func(map[string]*schema.Schema) {}, nil, "RouterOS reports password"},
+			"no such field": {func(s map[string]*schema.Schema) { delete(s, "disabled") }, []string{"password"}, "RouterOS reports disabled"},
+			"wrong type": {func(s map[string]*schema.Schema) {
+				s["service"] = &schema.Schema{Type: schema.TypeBool, Computed: true}
+			},
+				[]string{"password"}, "service = false"},
+		} {
+			err := dataSourceShows(source(tt.change), tt.leftOut, path, "*1", c)
+			if (err != nil) != (tt.want != "") || err != nil && !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("%s: %v", name, err)
+			}
+		}
+		if err := dataSourceShows(source(func(map[string]*schema.Schema) {}), nil, path, "*3", c); err == nil {
+			t.Error("an item that is not there: no error")
+		}
+	})
+}

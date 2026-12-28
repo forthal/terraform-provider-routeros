@@ -626,7 +626,7 @@ func (r *lifecycleRun) run(t *testing.T) {
 		if r.offline {
 			testUnitTest(t, c)
 		} else {
-			resource.Test(t, c)
+			testWithUsed(t, c)
 		}
 		if t.Failed() {
 			t.FailNow()

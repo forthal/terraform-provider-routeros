@@ -2077,7 +2077,7 @@
 /ip/kid-control disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/kid-control disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/kid-control disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /ip/kid-control fri cleared ways=7h-22h value=8h-20h items=needed,full new=7h-22h,7h-22h
 /ip/kid-control mon cleared ways=7h-21h value=8h-20h items=needed,full new=7h-21h,7h-21h
-/ip/kid-control rate-limit cleared ways=empty value=2M/1M items=needed,full new=,
+/ip/kid-control rate-limit cleared ways=empty value=10M items=needed,full new=,
 /ip/kid-control sat cleared ways=6h-22h value=8h-20h items=needed,full new=6h-22h,6h-22h
 /ip/kid-control sun cleared ways=6h-21h value=8h-20h items=needed,full new=6h-21h,6h-21h
 /ip/kid-control thu cleared ways=7h-21h value=8h-20h items=needed,full new=7h-21h,7h-21h

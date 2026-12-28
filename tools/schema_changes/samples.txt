@@ -369,7 +369,7 @@
 /ip/kid-control tur-fri 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
 /ip/kid-control tur-sat 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
 /ip/kid-control tur-sun 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
-/ip/kid-control rate-limit 2M/1M 4M/3M # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control rate-limit 10M 2M/1M # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
 /ip/kid-control/device user lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/device/, not tried
 /ip/proxy/access dst-host a.example.com *.example.org # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/access/, not tried
 /ip/proxy/access path /a.html /b/* # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/access/, not tried

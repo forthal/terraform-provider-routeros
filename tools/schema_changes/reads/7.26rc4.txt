@@ -270,7 +270,7 @@
 /ip/ipsec/settings xauth-use-radius no=false yes=true by@*=(kept)
 /ip/kid-control fri 8h-20h=8h-20h 9h-18h=9h-18h
 /ip/kid-control mon 8h-20h=8h-20h 9h-18h=9h-18h
-/ip/kid-control rate-limit 2M/1M=2M/1M 4M/3M=4M/3M
+/ip/kid-control rate-limit 10M=10M 2M/1M=2M/1M
 /ip/kid-control sat 8h-20h=8h-20h 9h-18h=9h-18h
 /ip/kid-control sun 8h-20h=8h-20h 9h-18h=9h-18h
 /ip/kid-control thu 8h-20h=8h-20h 9h-18h=9h-18h

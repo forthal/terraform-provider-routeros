@@ -38,8 +38,9 @@ func ResourceIpKidControl() *schema.Resource {
 		"rate_limit": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "The most that each device may use, in bits per second, such as `3M`, or `2M/1M` for upload and " +
-				"download. Without it there is no limit.",
+			Description: "The most that each device may use, in bits per second: `3M` for upload and for download, each, " +
+				"or `2M/1M` for 2M of upload and 1M of download. RouterOS takes whole numbers, also with `k` or " +
+				"`M`. Without it there is no limit.",
 		},
 		// Elem (own): The dumps have only the time in front.
 		// DiffSuppressFunc (own): The same.

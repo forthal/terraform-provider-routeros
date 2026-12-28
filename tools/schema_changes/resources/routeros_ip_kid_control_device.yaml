@@ -36,7 +36,9 @@ attributes:
   mac_address:
     use: PropMacAddressRw("MAC address of the device.", true)
   name:
-    description: Name of the device. RouterOS takes the MAC address without it.
+    description: >-
+      Name of the device. It is required here, as RouterOS otherwise makes one up from the MAC address, which is hard to
+      find again in the list of devices.
   user:
     description: The profile (`routeros_ip_kid_control`) of the child.
 test:

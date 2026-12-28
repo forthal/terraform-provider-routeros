@@ -20,7 +20,7 @@ resource "routeros_ip_kid_control_device" "tablet" {
 ### Required
 
 - `mac_address` (String) MAC address of the device.
-- `name` (String) Name of the device. RouterOS takes the MAC address without it.
+- `name` (String) Name of the device. It is required here, as RouterOS otherwise makes one up from the MAC address, which is hard to find again in the list of devices.
 - `user` (String) The profile (`routeros_ip_kid_control`) of the child.
 
 ### Optional

@@ -643,7 +643,7 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		fri=8h-20h | 7h-22h
 		mon=8h-20h | 7h-21h
-		rate-limit=2M/1M | empty
+		rate-limit=10M | empty
 		sat=8h-20h | 6h-22h
 		sun=8h-20h | 6h-21h
 		thu=8h-20h | 7h-21h

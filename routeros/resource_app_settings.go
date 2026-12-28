@@ -97,9 +97,10 @@ func ResourceAppSettings() *schema.Resource {
 			ValidateFunc: validation.IsIPv4Address,
 		},
 		"show_in_webfig": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Show links to the enabled apps on the login page of WebFig.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Show links to the enabled apps on the login page of WebFig. Removing the line sets it back to " +
+				"`true`.",
 		},
 	}
 

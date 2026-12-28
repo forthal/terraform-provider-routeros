@@ -13,9 +13,10 @@ func ResourceIpv6NdPrefixDefault() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"autonomous": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Let hosts make an address of their own from the prefix (SLAAC).",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Let hosts make an address of their own from the prefix (SLAAC). Removing the line sets it back " +
+				"to `true`.",
 		},
 		"dhcp6_pd_preferred": {
 			Type:        schema.TypeBool,

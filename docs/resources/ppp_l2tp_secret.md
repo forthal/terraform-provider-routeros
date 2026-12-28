@@ -23,7 +23,7 @@ resource "routeros_ppp_l2tp_secret" "branch" {
 
 ### Optional
 
-- `address` (String) Address or network of the clients. Without it the secret is for every client of IPv4, `0.0.0.0/0`.
+- `address` (String) Address or network of the clients. Without it the secret is for every client of IPv4. Removing the line sets it back to `0.0.0.0/0`.
 - `comment` (String)
 
 ### Read-Only

@@ -29,9 +29,10 @@ func ResourceInterfaceMacsecProfile() *schema.Resource {
 		},
 		KeyName: PropName("Name of the profile."),
 		"server_priority": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Which end makes the keys of the link: that with the lower number, 0 to 255.",
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "Which end makes the keys of the link: that with the lower number, 0 to 255. Removing the line " +
+				"sets it back to `10`.",
 			ValidateFunc: validation.IntBetween(0, 255),
 		},
 	}

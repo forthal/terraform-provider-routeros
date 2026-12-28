@@ -20,7 +20,7 @@ func ResourceIpKidControl() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "When the devices may use the internet on Friday, such as `[\"7h-12h\", \"14h-20h\"]`. `[]` is not " +
-				"at all, and without the attribute RouterOS has `7h-22h`.",
+				"at all. Removing the line sets it back to `[\"7h-22h\"]`.",
 			Elem:             ListElemFunc(validateHours),
 			DiffSuppressFunc: hoursEqual,
 		},
@@ -30,7 +30,7 @@ func ResourceIpKidControl() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "When the devices may use the internet on Monday, such as `[\"7h-12h\", \"14h-20h\"]`. `[]` is not " +
-				"at all, and without the attribute RouterOS has `7h-21h`.",
+				"at all. Removing the line sets it back to `[\"7h-21h\"]`.",
 			Elem:             ListElemFunc(validateHours),
 			DiffSuppressFunc: hoursEqual,
 		},
@@ -48,7 +48,7 @@ func ResourceIpKidControl() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "When the devices may use the internet on Saturday, such as `[\"7h-12h\", \"14h-20h\"]`. `[]` is " +
-				"not at all, and without the attribute RouterOS has `6h-22h`.",
+				"not at all. Removing the line sets it back to `[\"6h-22h\"]`.",
 			Elem:             ListElemFunc(validateHours),
 			DiffSuppressFunc: hoursEqual,
 		},
@@ -58,7 +58,7 @@ func ResourceIpKidControl() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "When the devices may use the internet on Sunday, such as `[\"7h-12h\", \"14h-20h\"]`. `[]` is not " +
-				"at all, and without the attribute RouterOS has `6h-21h`.",
+				"at all. Removing the line sets it back to `[\"6h-21h\"]`.",
 			Elem:             ListElemFunc(validateHours),
 			DiffSuppressFunc: hoursEqual,
 		},
@@ -68,7 +68,7 @@ func ResourceIpKidControl() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "When the devices may use the internet on Thursday, such as `[\"7h-12h\", \"14h-20h\"]`. `[]` is " +
-				"not at all, and without the attribute RouterOS has `7h-21h`.",
+				"not at all. Removing the line sets it back to `[\"7h-21h\"]`.",
 			Elem:             ListElemFunc(validateHours),
 			DiffSuppressFunc: hoursEqual,
 		},
@@ -78,7 +78,7 @@ func ResourceIpKidControl() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "When the devices may use the internet on Tuesday, such as `[\"7h-12h\", \"14h-20h\"]`. `[]` is not " +
-				"at all, and without the attribute RouterOS has `7h-21h`.",
+				"at all. Removing the line sets it back to `[\"7h-21h\"]`.",
 			Elem:             ListElemFunc(validateHours),
 			DiffSuppressFunc: hoursEqual,
 		},
@@ -151,7 +151,7 @@ func ResourceIpKidControl() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "When the devices may use the internet on Wednesday, such as `[\"7h-12h\", \"14h-20h\"]`. `[]` is " +
-				"not at all, and without the attribute RouterOS has `7h-21h`.",
+				"not at all. Removing the line sets it back to `[\"7h-21h\"]`.",
 			Elem:             ListElemFunc(validateHours),
 			DiffSuppressFunc: hoursEqual,
 		},

@@ -181,8 +181,7 @@ attributes:
       the one in the YAML text, or the name of a bridge.
   network_outgoing_access:
     description: >-
-      The app can open connections to the outside, which is the default. `false` adds a rule to `/ip/firewall/mangle` that
-      drops them. When the line is removed from the configuration, the app can open them again.
+      The app can open connections to the outside. `false` adds a rule to `/ip/firewall/mangle` that drops them.
   network_pvid:
     description: VLAN of the app on the bridge.
   project_page:
@@ -196,9 +195,8 @@ attributes:
     description: The address of the web page of the app.
   use_https:
     description: >-
-      Reach the app over HTTPS and the reverse proxy of the router, with the certificate of `routeros_app_settings`. This
-      is the default, also when a line with `false` is removed, and without such a certificate the app does not start. The
-      router then listens on the port of the `reverse-proxy` service in `/ip/service`, which is 443 on a new router. With
+      Reach the app over HTTPS and the reverse proxy of the router, with the certificate of `routeros_app_settings`.
+      Without such a certificate the app does not start. The router then listens on the port of the `reverse-proxy` service in `/ip/service`, which is 443 on a new router. With
       `false` the app has plain HTTP on a port of the router.
   yaml:
     description: >-

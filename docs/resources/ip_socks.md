@@ -43,10 +43,10 @@ resource "routeros_ip_socks" "socks" {
 - `auth_method` (String) `password` asks for a user of `routeros_ip_socks_users` and needs `version = "5"`, which is not the default: a plan with version 4 is refused, also while the server is off. Without any user the server then refuses everybody. `none` asks for nothing. A plan that removes `password` while the server stays on is refused, too: write `none` for a server without passwords.
 - `connection_idle_timeout` (String) How long a connection without traffic stays open.
 - `enabled` (Boolean) Run the SOCKS server. A line that is removed from the configuration turns the server off. One that was never there leaves it as it is on the router, except that the first apply after an import turns off what is on, with a warning.
-- `max_connections` (Number) How many connections can be open at a time.
-- `port` (Number) TCP port of the server.
-- `version` (String) The version of SOCKS that clients have to use, `4` or `5`; the server refuses the other one. Version 4 knows no password.
-- `vrf` (String) Name of the VRF that clients come from. RouterOS removes an item of `/ip/vrf` that is in use here, and this then names nothing: write another value and apply that before you remove the item, also before a `terraform destroy` of both.
+- `max_connections` (Number) How many connections can be open at a time. Removing the line sets it back to `200`.
+- `port` (Number) TCP port of the server. Removing the line sets it back to `1080`.
+- `version` (String) The version of SOCKS that clients have to use, `4` or `5`; the server refuses the other one. Version 4 knows no password. Removing the line sets it back to `4`.
+- `vrf` (String) Name of the VRF that clients come from. RouterOS removes an item of `/ip/vrf` that is in use here, and this then names nothing: write another value and apply that before you remove the item, also before a `terraform destroy` of both. Removing the line sets it back to `main`.
 
 ### Read-Only
 

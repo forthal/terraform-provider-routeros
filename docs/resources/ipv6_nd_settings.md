@@ -15,7 +15,7 @@ resource "routeros_ipv6_nd_settings" "settings" {
 ### Optional
 
 - `router_advertisement_ignored_options` (Set of String) What to ignore in router advertisements, `dns` the DNS servers and `mtu` the MTU.
-- `router_advertisement_route_distance` (Number) Distance of the default route from router advertisements.
+- `router_advertisement_route_distance` (Number) Distance of the default route from router advertisements. Removing the line sets it back to `1`.
 
 ### Read-Only
 

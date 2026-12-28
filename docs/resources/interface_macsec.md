@@ -30,8 +30,8 @@ resource "routeros_interface_macsec" "uplink" {
 - `ckn` (String) The name of the key, up to 64 hexadecimal digits in pairs. It is no secret, and both ends need the same. Without it RouterOS makes a random one.
 - `comment` (String)
 - `disabled` (Boolean)
-- `mtu` (Number) The largest packet of the interface. MACsec needs 32 bytes of the frame for itself.
-- `profile` (String) The profile (`routeros_interface_macsec_profile`) with the ciphers.
+- `mtu` (Number) The largest packet of the interface. MACsec needs 32 bytes of the frame for itself. Removing the line sets it back to `1468`.
+- `profile` (String) The profile (`routeros_interface_macsec_profile`) with the ciphers. Removing the line sets it back to `default`.
 
 ### Read-Only
 

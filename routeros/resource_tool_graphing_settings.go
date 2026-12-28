@@ -16,16 +16,18 @@ func ResourceToolGraphing() *schema.Resource {
 		// ValidateFunc (dump): The dumps have only the word.
 		// DiffSuppressFunc (dump): The same.
 		"page_refresh": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "After how many seconds a page with graphs loads again, or `never`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "After how many seconds a page with graphs loads again, or `never`. Removing the line sets it " +
+				"back to `300`.",
 			ValidateFunc:     ValidationWholeNumber(1, 4294967295, "never"),
 			DiffSuppressFunc: HexEqual,
 		},
 		"store_every": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "How often to write the data of the graphs to the disk. A crash loses what is newer.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "How often to write the data of the graphs to the disk. A crash loses what is newer. Removing " +
+				"the line sets it back to `5min`.",
 			ValidateFunc: validation.StringInSlice([]string{"24hours", "5min", "hour"}, false),
 		},
 	}

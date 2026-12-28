@@ -20,7 +20,7 @@ resource "routeros_interface_macsec_profile" "xpn" {
 
 ### Optional
 
-- `server_priority` (Number) Which end makes the keys of the link: that with the lower number, 0 to 255.
+- `server_priority` (Number) Which end makes the keys of the link: that with the lower number, 0 to 255. Removing the line sets it back to `10`.
 
 ### Read-Only
 

@@ -18,7 +18,7 @@ func ResourceInterfaceLteSettings() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The channel to manage an eSIM over, `at` for AT commands or `auto`. It has no effect on the " +
-				"connection.",
+				"connection. Removing the line sets it back to `auto`.",
 			ValidateFunc: validation.StringInSlice([]string{"at", "auto"}, false),
 		},
 		"firmware_path": {
@@ -30,7 +30,7 @@ func ResourceInterfaceLteSettings() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "After how many seconds the router sets up an LTE interface again that does not get a " +
-				"connection.",
+				"connection. Removing the line sets it back to `120`.",
 			ValidateFunc: ValidationInt(120, 4294967295),
 		},
 		"mode": {

@@ -1726,6 +1726,10 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 			add("Sensitive", "true")
 		}
 		description := a.Description
+		_, demanded := sets("Required") // no line of it can be removed
+		if to, _ := sets("DiffSuppressFunc"); !own.Existing && !demanded && !strings.Contains(to, "NotUserProvided") {
+			description += out.clear.backTo(kind)
+		}
 		if since != "" {
 			description += " RouterOS " + since + "+."
 		}
@@ -1736,6 +1740,10 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		}
 		if elem != "" {
 			add("Elem", elem)
+		}
+		// The plan would show the empty list again and again, as RouterOS has another value then.
+		if (kind == "List" || kind == "Set") && out.clear.refill != "" && !own.Existing {
+			add("MinItems", "1")
 		}
 		if validate != "" {
 			add("ValidateFunc", validate)

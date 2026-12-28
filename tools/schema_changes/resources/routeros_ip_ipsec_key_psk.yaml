@@ -2,7 +2,8 @@ resource: routeros_ip_ipsec_key_psk
 menu: /ip/ipsec/key/psk
 docs: https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/key/psk/
 description: >-
-  A long shared key for an IPsec peer. RouterOS cannot change such an item: every change removes it and adds a new one.
+  A long shared key for an IPsec peer. The router at the other end needs one with the same `key_id` and
+  the same `key`. RouterOS cannot change such an item: every change removes it and adds a new one.
 rename:
   key_id: id # Terraform has an id of its own.
 replaced:

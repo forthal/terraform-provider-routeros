@@ -42,8 +42,9 @@ func ResourceIpIpsecKeyPsk() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description: "A long shared key for an IPsec peer. RouterOS cannot change such an item: every change removes " +
-			"it and adds a new one.",
+		Description: "A long shared key for an IPsec peer. The router at the other end needs one with the same " +
+			"`key_id` and the same `key`. RouterOS cannot change such an item: every change removes it and " +
+			"adds a new one.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

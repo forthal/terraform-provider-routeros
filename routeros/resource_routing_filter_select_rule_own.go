@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // selectActions are what a rule of a select chain does: one of them.
@@ -27,7 +25,7 @@ var (
 )
 
 // validateSelectGroup takes one of the properties and a name.
-func validateSelectGroup(properties []string) schema.SchemaValidateFunc {
+func validateSelectGroup(properties []string) func(interface{}, string) ([]string, []error) {
 	return func(i interface{}, k string) ([]string, []error) {
 		v, _ := i.(string)
 		property, name, _ := strings.Cut(v, ">")
@@ -40,7 +38,7 @@ func validateSelectGroup(properties []string) schema.SchemaValidateFunc {
 }
 
 // validateSelectCompare takes one of the properties and how to choose by it.
-func validateSelectCompare(properties []string) schema.SchemaValidateFunc {
+func validateSelectCompare(properties []string) func(interface{}, string) ([]string, []error) {
 	return func(i interface{}, k string) ([]string, []error) {
 		v, _ := i.(string)
 		property, choice, _ := strings.Cut(v, ">")

@@ -46,9 +46,9 @@ func TestValidateNumList(t *testing.T) {
 }
 
 // testOneOf has one item and changes from each attribute to the next one: RouterOS wants one of them, so the update has to
-// clear the old one together with the new one. head is what stays, with lifecycle for key, and needs are the resources that
-// it refers to. lines are the attributes with their values, and items what RouterOS shows then.
-func testOneOf(t *testing.T, name, path, key, needs, head string, lines []string, items []MikrotikItem) {
+// clear the old one together with the new one. head is what stays, find is how to find the item on the router, and
+// needs are the resources that it refers to. lines are the attributes with their values, and items what RouterOS shows then.
+func testOneOf(t *testing.T, name, path, find, needs, head string, lines []string, items []MikrotikItem) {
 	for _, transport := range testNames {
 		t.Run(transport, func(t *testing.T) {
 			var steps []resource.TestStep
@@ -56,14 +56,14 @@ func testOneOf(t *testing.T, name, path, key, needs, head string, lines []string
 			for i, line := range append(lines, lines[0]) {
 				want := items[i%len(items)]
 				steps = append(steps, resource.TestStep{
-					Config: providerConfig + needs + fmt.Sprintf("\nresource %q \"test\" {\n  %s = \"lifecycle\"\n  %s\n  %s\n}\n", name, key, head, line),
+					Config: providerConfig + needs + fmt.Sprintf("\nresource %q \"test\" {\n  %s\n  %s\n}\n", name, head, line),
 					Check: func(s *terraform.State) error {
 						now := s.RootModule().Resources[name+".test"].Primary.ID
 						if id != "" && now != id {
 							return fmt.Errorf("a new item: %s, and it was %s", now, id)
 						}
 						id = now
-						item, err := testReadItem(path, []string{key + "=lifecycle"})
+						item, err := testReadItem(path, []string{find})
 						if err != nil {
 							return err
 						}
@@ -92,7 +92,7 @@ func testOneOf(t *testing.T, name, path, key, needs, head string, lines []string
 }
 
 func TestAccRoutingFilterCommunityListOneOf(t *testing.T) {
-	testOneOf(t, "routeros_routing_filter_community_list", "/routing/filter/community-list", "list", "", "disabled = true",
+	testOneOf(t, "routeros_routing_filter_community_list", "/routing/filter/community-list", "list=lifecycle", "", "list = \"lifecycle\"\n  disabled = true",
 		[]string{`communities = ["65001:1"]`, `regexp = "^65001:"`},
 		[]MikrotikItem{{"communities": "65001:1"}, {"regexp": "^65001:"}})
 }

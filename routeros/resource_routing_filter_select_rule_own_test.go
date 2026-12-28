@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -19,7 +18,7 @@ func TestValidateSelect(t *testing.T) {
 		"bgp-med>smallest": {true, false, false, false},
 	} {
 		got := [4]bool{}
-		for i, validate := range []schema.SchemaValidateFunc{
+		for i, validate := range []func(interface{}, string) ([]string, []error){
 			validateSelectGroup(selectNumbers), validateSelectCompare(selectNumbers), validateSelectGroup(selectAddresses), validateSelectCompare(selectAddresses),
 		} {
 			_, errs := validate(v, "do")
@@ -32,7 +31,7 @@ func TestValidateSelect(t *testing.T) {
 }
 
 func TestAccRoutingFilterSelectRuleOneOf(t *testing.T) {
-	testOneOf(t, "routeros_routing_filter_select_rule", "/routing/filter/select-rule", "chain", "", "disabled = true",
+	testOneOf(t, "routeros_routing_filter_select_rule", "/routing/filter/select-rule", "chain=lifecycle", "", "chain = \"lifecycle\"\n  disabled = true",
 		[]string{`do_take = 2`, `do_where = "lifecycle-1"`, `do_jump = "lifecycle-1"`, `do_group_num = "bgp-med>lifecycle-1"`,
 			`do_select_prfx = "gw>largest-none-best"`},
 		[]MikrotikItem{{"do-take": "2"}, {"do-where": "lifecycle-1"}, {"do-jump": "lifecycle-1"}, {"do-group-num": "bgp-med>lifecycle-1"},

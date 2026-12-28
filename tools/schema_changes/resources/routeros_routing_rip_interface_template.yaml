@@ -1,0 +1,83 @@
+resource: routeros_routing_rip_interface_template
+menu: /routing/rip/interface-template
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/rip/interface-template/
+description: >-
+  Which interfaces an instance of RIP uses, and how. **Without `key_chain` everybody on the network can send the router
+  routes**, and with `password` everybody who listens there.
+replaced: {}
+secrets: {}
+not_secrets:
+  key_chain: The name of a key chain.
+example: |
+  resource "routeros_routing_rip_interface_template" "lan" {
+    instance   = "rip-lan"
+    interfaces = ["bridge"]
+    key_chain  = "rip-lan"
+  }
+setup:
+  needs:
+    - {menu: /routing/rip/instance, set: {name: lifecycle-1}}
+    - {menu: /routing/rip/instance, set: {name: lifecycle-2}}
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+    - {menu: /routing/rip/keys, set: {chain: lifecycle-1, key-id: "1", key: lifecycle-key-1}}
+    - {menu: /routing/rip/keys, set: {chain: lifecycle-2, key-id: "1", key: lifecycle-key-2}}
+  set: {instance: lifecycle-1}
+  other: {instance: lifecycle-2, interfaces: lifecycle-a}
+removal:
+  # A new template does not show what it uses. The manual has these two as the default.
+  "1": [cost]
+  "yes": [poison_reverse]
+  keep: [split_horizon] # The manual has no default.
+attributes:
+  cost:
+    description: What is added to the metric of the routes that come in here. RouterOS has 1 without it.
+  instance:
+    list: false
+    description: Name of the instance, a `routeros_routing_rip_instance`.
+  interfaces:
+    order: nothing
+    description: >-
+      The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
+  key_chain:
+    list: false
+    description: >-
+      The `chain` of the keys, `routeros_routing_rip_keys`, that sign the updates with MD5. The neighbors need the same key
+      with the same number.
+  mode:
+    words: closed
+    description: >-
+      `passive` takes updates and sends none. `strict` sends them only to the neighbors of `routeros_routing_rip_static_neighbor`,
+      and takes none that come to all. Without it they go to all routers of the network.
+  password:
+    description: >-
+      A password for the updates. **Each update has it as plain text**: use `key_chain`, which RouterOS prefers where it has
+      both.
+    own:
+      - {kind: own, set: ConflictsWith, to: '[]string{"key_chain"}', why: "RouterOS takes both, and does not use the password then."}
+      - {kind: own, set: ValidateFunc, to: "ValidationSecretLen(1, 16)", why: "An empty one is none: leave the attribute out."}
+  poison_reverse:
+    description: >-
+      Whether to advertise the routes of an interface there as unreachable. With `false` they are not advertised there at all.
+      RouterOS has `true` without it.
+  source_addresses:
+    order: nothing
+    description: Addresses of the router. The manual of RouterOS has only the name of the argument.
+  split_horizon:
+    description: >-
+      Whether to use split horizon. The manual of RouterOS has only the name of the argument, and
+      no default: an attribute that you remove keeps its value.
+  use_bfd:
+    description: >-
+      Whether to use BFD for the neighbors. It needs a `routeros_routing_bfd_configuration` that allows the interface.
+test:
+  values:
+    cost: [2, 3]
+    instance: {object: /routing/rip/instance}
+    interfaces: {object: /interface/bridge}
+    mode: [passive, strict]
+    password: [lifecycle-1, lifecycle-2]
+    source_addresses: [[192.0.2.1], [192.0.2.1, 192.0.2.2]]
+  apart:
+    - why: A template has a password or a key chain.
+      values: {key_chain: {object: /routing/rip/keys}}

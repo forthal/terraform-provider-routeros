@@ -388,6 +388,24 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		redistribute=bgp
 		routing-table=lifecycle-1`,
 	},
+	"/routing/rip/interface-template": {
+		needs: []unsettableNeed{
+			{"/routing/rip/instance", MikrotikItem{"name": "lifecycle-1"}},
+			{"/routing/rip/instance", MikrotikItem{"name": "lifecycle-2"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+			{"/routing/rip/keys", MikrotikItem{"chain": "lifecycle-1", "key": "lifecycle-key-1", "key-id": "1"}},
+			{"/routing/rip/keys", MikrotikItem{"chain": "lifecycle-2", "key": "lifecycle-key-2", "key-id": "1"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "instance": "lifecycle-1"},
+		fields: `
+		interfaces=lifecycle-a
+		key-chain=lifecycle-1
+		mode=passive
+		password=t012a
+		source-addresses=192.0.2.1
+		use-bfd=yes`,
+	},
 	"/system/ntp/client/servers": {
 		needs: []unsettableNeed{
 			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},

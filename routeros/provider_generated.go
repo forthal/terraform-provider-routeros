@@ -70,6 +70,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_filter_select_rule":          ResourceRoutingFilterSelectRule,
 	"routeros_routing_ospf_static_neighbor":        ResourceRoutingOspfStaticNeighbor,
 	"routeros_routing_rip_instance":                ResourceRoutingRipInstance,
+	"routeros_routing_rip_interface_template":      ResourceRoutingRipInterfaceTemplate,
 	"routeros_routing_rip_keys":                    ResourceRoutingRipKeys,
 	"routeros_system_identity":                     ResourceSystemIdentity,
 	"routeros_system_ntp_client_servers":           ResourceSystemNtpClientServers,
@@ -102,6 +103,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/routing/filter/community-list":       {"communities", "regexp"},
 	"/routing/filter/select-rule":          {"chain", "do-group-num", "do-group-prfx", "do-jump", "do-select-num", "do-select-prfx", "do-take", "do-where"},
 	"/routing/rip/instance":                {"in-filter-chain", "originate-default", "out-filter-chain", "out-filter-select", "redistribute", "routing-table"},
+	"/routing/rip/interface-template":      {"interfaces", "key-chain", "mode", "password", "source-addresses", "use-bfd"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.
@@ -118,6 +120,7 @@ var generatedQuietLists = map[string][]string{
 	"/routing/filter/community-large-list": {"communities"},
 	"/routing/filter/community-list":       {"communities"},
 	"/routing/rip/instance":                {"redistribute"},
+	"/routing/rip/interface-template":      {"interfaces", "source-addresses"},
 }
 
 var generatedUnsettableSince = map[string]map[string]string{}
@@ -325,6 +328,10 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/routing/rip/instance": {
 		"180": {"route-timeout"},
 		"ip":  {"afi"},
+	},
+	"/routing/rip/interface-template": {
+		"1":   {"cost"},
+		"yes": {"poison-reverse"},
 	},
 }
 

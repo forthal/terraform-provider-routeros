@@ -332,7 +332,6 @@ func Provider() *schema.Provider {
 			"routeros_system_user_sshkeys":             ResourceUserSshKeys(),
 			"routeros_system_user_aaa":                 ResourceUserAaa(),
 			"routeros_system_user_group":               ResourceUserGroup(),
-			"routeros_system_user_settings":            ResourceSystemUserSettings(),
 
 			// Aliases for system objects to retain compatibility between original and fork
 			"routeros_identity":  ResourceSystemIdentity(),

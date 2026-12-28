@@ -73,6 +73,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_rip_interface_template":      ResourceRoutingRipInterfaceTemplate,
 	"routeros_routing_rip_keys":                    ResourceRoutingRipKeys,
 	"routeros_routing_rip_static_neighbor":         ResourceRoutingRipStaticNeighbor,
+	"routeros_routing_rpki":                        ResourceRoutingRpki,
 	"routeros_system_identity":                     ResourceSystemIdentity,
 	"routeros_system_ntp_client_servers":           ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":                      ResourceSystemNtpKey,
@@ -105,6 +106,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/routing/filter/select-rule":          {"chain", "do-group-num", "do-group-prfx", "do-jump", "do-select-num", "do-select-prfx", "do-take", "do-where"},
 	"/routing/rip/instance":                {"in-filter-chain", "originate-default", "out-filter-chain", "out-filter-select", "redistribute", "routing-table"},
 	"/routing/rip/interface-template":      {"interfaces", "key-chain", "mode", "password", "source-addresses", "use-bfd"},
+	"/routing/rpki":                        {"expire-interval", "preference", "refresh-interval", "retry-interval", "vrf"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.

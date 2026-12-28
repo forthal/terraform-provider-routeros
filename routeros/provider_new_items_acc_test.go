@@ -96,6 +96,7 @@ var newItems = []struct {
 	{"/routing/filter/select-rule", nil, MikrotikItem{"chain": "t075", "do-take": "2", "disabled": "yes"}, []MikrotikItem{{}, {"do-take": "1"}}},
 	{"/routing/rip/interface-template", []unsettableNeed{{"/routing/rip/instance", MikrotikItem{"name": "t075", "disabled": "yes"}}},
 		MikrotikItem{"instance": "t075", "disabled": "yes"}, []MikrotikItem{{}, {"mode": "passive"}, {"mode": "strict"}}},
+	{"/routing/rpki", nil, MikrotikItem{"group": "t075", "address": "192.0.2.75", "port": "3323", "disabled": "yes"}, []MikrotikItem{{}, {"preference": "1"}}},
 	{"/routing/ospf/area", []unsettableNeed{{"/routing/ospf/instance", MikrotikItem{"name": "t075", "version": "2", "disabled": "yes"}}},
 		MikrotikItem{"name": "t075", "instance": "t075", "area-id": "0.0.0.75", "disabled": "yes"}, []MikrotikItem{{}, {"type": "default"}, {"type": "stub"}, {"type": "nssa"}}},
 	{"/routing/ospf/area/range", []unsettableNeed{

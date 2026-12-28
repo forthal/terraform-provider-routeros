@@ -406,6 +406,21 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		source-addresses=192.0.2.1
 		use-bfd=yes`,
 	},
+	"/routing/rpki": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes", "group": "lifecycle-1", "port": "3323"},
+		fields: `
+		expire-interval=600
+		preference=1
+		refresh-interval=1
+		retry-interval=1
+		vrf=lifecycle-vrf-a`,
+	},
 	"/system/ntp/client/servers": {
 		needs: []unsettableNeed{
 			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
@@ -779,5 +794,8 @@ var generatedHarmless = map[string]map[string]string{
 	},
 	"/routing/filter/community-list": {
 		"regexp": "An entry has communities or a regular expression, and never none of them.",
+	},
+	"/routing/rpki": {
+		"vrf": "It is where the router looks for the server. Without it that is the main table.",
 	},
 }

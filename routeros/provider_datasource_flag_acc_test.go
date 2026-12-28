@@ -58,6 +58,8 @@ func TestAccDatasourceFlagWords(t *testing.T) {
 				key             string
 				values          [4]string
 			}{
+				{"/ip/route", "blackhole", MikrotikItem{"gateway": "192.0.2.1"}, "dst-address",
+					[4]string{"198.51.100.0/26", "198.51.100.64/26", "198.51.100.128/26", "198.51.100.192/26"}},
 				{"/ipv6/route", "blackhole", MikrotikItem{"gateway": "2001:db8::1"}, "dst-address",
 					[4]string{"2001:db8:62::/64", "2001:db8:63::/64", "2001:db8:64::/64", "2001:db8:65::/64"}},
 				{"/routing/table", "fib", nil, "name", [4]string{"t062-a", "t062-b", "t062-c", "t062-d"}},

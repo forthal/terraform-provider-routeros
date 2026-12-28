@@ -214,14 +214,10 @@ type flagWords struct{ yes, no []string }
 // datasourceFlagWords are the bools of data sources that do not follow the rule
 // of valueWords, by menu and attribute.
 var datasourceFlagWords = map[string]flagWords{
-	// RouterOS reports this flag without a value, and only for a blackhole route.
-	// blackhole=true finds these alone, but not next to another condition; the
-	// word without a value asks whether the item has the flag. The negation of
-	// blackhole=true is right in both cases (RouterOS 7.24.8 to 7.26rc4).
-	"/ip/route blackhole": {[]string{"blackhole"}, []string{"blackhole=true", "#!"}},
-	// Other flags without a value: the syntax dumps have none for them. -name asks
-	// whether the item lacks the flag, and is right next to every other word.
-	// name=true with #! is not: it also finds an area with no-summaries.
+	// Flags without a value: the syntax dumps have none for them. name=true finds
+	// these alone, but not next to every other word, and its negation also finds a
+	// blackhole route that is disabled and an area with no-summaries.
+	"/ip/route blackhole":             flagWithoutValue("blackhole"),
 	"/ipv6/route blackhole":           flagWithoutValue("blackhole"),
 	"/routing/ospf/area no_summaries": flagWithoutValue("no-summaries"),
 	"/routing/table fib":              flagWithoutValue("fib"),
@@ -243,7 +239,8 @@ var datasourceFlagWords = map[string]flagWords{
 }
 
 // flagWithoutValue is for a flag that RouterOS reports without a value, and only
-// where it is set (TestAccDatasourceFlagWords).
+// where it is set. name asks whether the item has the flag, -name whether it lacks
+// it, and both are right next to every other word (TestAccDatasourceFlagWords).
 func flagWithoutValue(name string) flagWords {
 	return flagWords{[]string{name}, []string{"-" + name}}
 }

@@ -24,7 +24,7 @@ resource "routeros_system_script" "script" {
 
 - `comment` (String)
 - `dont_require_permissions` (Boolean) Bypass permissions check when the script is being executed, useful when scripts are being executed from services that have limited permissions, such as Netwatch.
-- `launch_trigger` (String) Changing the attribute value causes the script to run.
+- `launch_trigger` (String) Changing the attribute value causes the script to run, also when it is set for the first time. Any other change does not run it: to run the script when it changes, use `sha256()` of its source here. The apply waits for the script. If the script fails, or does not end in time, the apply fails, and the next one runs the script again; after a failed create Terraform replaces the script. A script has `rest_timeout`, over REST at most 60 seconds, and with `safe_mode` at most `safe_mode_timeout` minus 16.5 seconds. RouterOS stops one that takes longer: over the API when the connection ends, over REST after 60 seconds. Start work that takes longer, restarts the router or cuts the connection in the background, such as `:execute {:delay 10s; /system/reboot}`: the apply does not wait for it, and does not show its errors.
 - `policy` (Set of String) List of applicable policies:
 	* ftp - Policy that grants full rights to log in remotely via FTP, to read/write/erase files and to transfer files from/to the router. Should be used together with read/write policies.  
 	* password - Policy that grants rights to change the password.  

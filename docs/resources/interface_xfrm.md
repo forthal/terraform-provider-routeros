@@ -1,5 +1,5 @@
 # routeros_interface_xfrm (Resource)
-An interface for IPsec by routes: the router encrypts what a route sends into it. **It needs policies**: those of the `routeros_ip_ipsec_policy_group` with this interface in `interface`. The example has all the parts. A change of `mtu` replaces the interface. What uses it, such as its addresses, then needs `replace_triggered_by`, and the policy group gets the new interface with the next apply. RouterOS 7.25+.
+An interface for IPsec by routes: the router encrypts what a route sends into it. **It needs policies**: those of the `routeros_ip_ipsec_policy_group` with this interface in `interface`. The example has all the parts. A change of `mtu` replaces the interface. RouterOS can refuse to remove one that a policy works on, so **the policies of the group need `replace_triggered_by`**, as in the example, and so does what else uses the interface, such as its addresses. The policy group gets the new interface with the next apply. RouterOS 7.25+.
 
 ## Example Usage
 ```terraform
@@ -39,6 +39,11 @@ resource "routeros_ip_ipsec_policy" "branch" {
   tunnel      = true
   src_address = "192.168.51.0/24"
   dst_address = "192.168.52.0/24"
+
+  # Another mtu replaces the interface, and RouterOS can refuse that while the policy works on it.
+  lifecycle {
+    replace_triggered_by = [routeros_interface_xfrm.branch.id]
+  }
 }
 
 # The network at the other end is behind the interface.

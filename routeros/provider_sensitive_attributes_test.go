@@ -91,6 +91,9 @@ var notSecret = map[string][]string{
 	"a certificate, which is public, without the rest of the text it came from": {
 		"data routeros_x509.pem",
 	},
+	"the items of /ppp/secret, without their passwords": {
+		"data routeros_ppp_secrets.secrets",
+	},
 	"the name or the number of a key, a file or a group on the router": {
 		"resource routeros_container_envs.key", // the name of the variable
 		"resource routeros_ip_ipsec_identity.key",

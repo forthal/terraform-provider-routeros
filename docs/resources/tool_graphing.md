@@ -14,7 +14,7 @@ resource "routeros_tool_graphing" "graphing" {
 
 ### Optional
 
-- `page_refresh` (String) After how many seconds a page with graphs loads again, or `never`. Removing the line sets it back to `300`.
+- `page_refresh` (String) After how many seconds a page with graphs loads again, or `never`.
 - `store_every` (String) How often to write the data of the graphs to the disk. A crash loses what is newer. Removing the line sets it back to `5min`.
 
 ### Read-Only

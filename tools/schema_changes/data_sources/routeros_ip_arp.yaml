@@ -1,0 +1,10 @@
+data_source: routeros_ip_arp
+menu: /ip/arp
+existing: true
+list: data
+test: TestAccDatasourceIpArpTest_basic
+attributes:
+  status: {description: ARP entry status.}
+  vrf: {description: VRF of the ARP entry.}
+example: |-
+  data "routeros_ip_arp" "data" {}

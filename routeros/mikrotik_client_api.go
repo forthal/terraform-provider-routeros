@@ -54,6 +54,7 @@ var (
 		crudMove:        "/move",
 		crudStart:       "/start",
 		crudStop:        "/stop",
+		crudRun:         "/run",
 		crudGenerateKey: "/generate-key",
 	}
 )

@@ -49,6 +49,7 @@ resource "routeros_ip_ipsec_policy" "policy" {
 ### Read-Only
 
 - `active` (Boolean)
+- `active_interface` (String) The xfrm interface that the policy works on: the `interface` of its `group`. RouterOS reports none for a disabled policy, and not always one for an enabled policy. RouterOS 7.25+.
 - `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
 - `id` (String) The ID of this resource.
 - `invalid` (Boolean)

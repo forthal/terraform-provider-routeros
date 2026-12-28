@@ -448,9 +448,6 @@ func Provider() *schema.Provider {
 			"routeros_files":                   DatasourceFiles(),
 			"routeros_interfaces":              DatasourceInterfaces(),
 			"routeros_interface_bridge_filter": DatasourceInterfaceBridgeFilter(),
-			"routeros_ip_addresses":            DatasourceIPAddresses(),
-			"routeros_ip_arp":                  DatasourceIpArp(),
-			"routeros_ip_dhcp_server_leases":   DatasourceIpDhcpServerLeases(),
 			"routeros_ip_firewall":             DatasourceIPFirewall(),
 			"routeros_ip_routes":               DatasourceIPRoutes(),
 			"routeros_ip_services":             DatasourceIPServices(),
@@ -468,6 +465,9 @@ func Provider() *schema.Provider {
 	}
 	for name, r := range generatedResources {
 		p.ResourcesMap[name] = r()
+	}
+	for name, d := range generatedDataSources {
+		p.DataSourcesMap[name] = d()
 	}
 	addKeywordChecks(p.ResourcesMap)
 	addMinVersionDiffs(p.ResourcesMap)

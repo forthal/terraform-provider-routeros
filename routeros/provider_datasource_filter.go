@@ -1,11 +1,13 @@
 package routeros
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -89,10 +91,65 @@ func propMatch(attributes []string) *schema.Schema {
 	}
 }
 
+// DatasourceRead reads the items of a data source into the attribute list. It asks the
+// router only for the fields that the items have there: a large menu costs less, and what
+// is left out, such as a secret, stays on the router.
+func DatasourceRead(s map[string]*schema.Schema, list string) schema.ReadContextFunc {
+	return datasourceRead(s, list, true)
+}
+
+// DatasourceReadAllFields is for the data sources that ask for no fields and get all of them.
+func DatasourceReadAllFields(s map[string]*schema.Schema, list string) schema.ReadContextFunc {
+	return datasourceRead(s, list, false)
+}
+
+func datasourceRead(s map[string]*schema.Schema, list string, onlyFields bool) schema.ReadContextFunc {
+	return func(_ context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		path := s[MetaResourcePath].Default.(string)
+		var args MikrotikItem
+		attributes := s[list].Elem.(*schema.Resource).Schema
+		if onlyFields {
+			for name := range d.Get(KeyFilter).(map[string]any) {
+				if attributes[name] == nil {
+					return diag.Errorf("filter: %q is no attribute of the returned items", name)
+				}
+			}
+			args = MikrotikItem{".proplist": strings.Join(datasourceProperties(attributes, path), ",")}
+		}
+		res, err := readDatasourceFields(d.Get(KeyFilter), d.Get(KeyMatch), s[list], path, args, m.(Client))
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		for _, item := range *res {
+			for name, a := range attributes {
+				// RouterOS reports a flag that is set, and nothing else, without a value.
+				if v, ok := item[routerPropertyName(path, name)]; ok && v == "" && onlyFields && a.Type == schema.TypeBool {
+					item[routerPropertyName(path, name)] = "true"
+				}
+			}
+		}
+		return MikrotikResourceDataToTerraformDatasource(res, list, s, d)
+	}
+}
+
+// datasourceProperties are the names that RouterOS has for the attributes of the items.
+func datasourceProperties(attributes map[string]*schema.Schema, path string) (names []string) {
+	for name := range attributes {
+		names = append(names, routerPropertyName(path, name))
+	}
+	slices.Sort(names)
+	return names
+}
+
 // readDatasourceItems reads the items of the menu at path that the 'filter' and
 // the blocks KeyMatch of a data source find. list is the attribute that the
 // items go into.
 func readDatasourceItems(filter, match any, list *schema.Schema, path string, c Client) (*[]MikrotikItem, error) {
+	return readDatasourceFields(filter, match, list, path, nil, c)
+}
+
+// readDatasourceFields is the same with arguments for print (.proplist).
+func readDatasourceFields(filter, match any, list *schema.Schema, path string, args MikrotikItem, c Client) (*[]MikrotikItem, error) {
 	attributes := list.Elem.(*schema.Resource).Schema
 	var query []string
 	found := map[string][][]string{} // the values an item may have, by property
@@ -108,7 +165,7 @@ func readDatasourceItems(filter, match any, list *schema.Schema, path string, c 
 		found[property] = append(found[property], []string{v})
 	}
 	blocks, _ := match.([]any)
-	if len(blocks) == 0 && plain {
+	if len(blocks) == 0 && plain && len(args) == 0 {
 		return ReadItemsFiltered(query, path, c)
 	}
 
@@ -136,7 +193,7 @@ func readDatasourceItems(filter, match any, list *schema.Schema, path string, c 
 		found[name] = append(found[name], values)
 	}
 
-	items, err := PrintItems(path, query, nil, c)
+	items, err := PrintItems(path, query, args, c)
 	if err != nil {
 		return &[]MikrotikItem{}, err
 	}
@@ -157,11 +214,13 @@ type flagWords struct{ yes, no []string }
 // datasourceFlagWords are the bools of data sources that do not follow the rule
 // of valueWords, by menu and attribute.
 var datasourceFlagWords = map[string]flagWords{
-	// RouterOS reports this flag without a value, and only for a blackhole route.
-	// blackhole=true finds these alone, but not next to another condition; the
-	// word without a value asks whether the item has the flag. The negation of
-	// blackhole=true is right in both cases (RouterOS 7.24.8 to 7.26rc4).
-	"/ip/route blackhole": {[]string{"blackhole"}, []string{"blackhole=true", "#!"}},
+	// Flags without a value: the syntax dumps have none for them. name=true finds
+	// these alone, but not next to every other word, and its negation also finds a
+	// blackhole route that is disabled and an area with no-summaries.
+	"/ip/route blackhole":             flagWithoutValue("blackhole"),
+	"/ipv6/route blackhole":           flagWithoutValue("blackhole"),
+	"/routing/ospf/area no_summaries": flagWithoutValue("no-summaries"),
+	"/routing/table fib":              flagWithoutValue("fib"),
 
 	// A rule without it matches both, and with no only what is no fragment
 	// (ADR-0005).
@@ -177,6 +236,13 @@ var datasourceFlagWords = map[string]flagWords{
 	// Always reported. Without '#!', a data source without conditions sends a
 	// plain GET.
 	"/ip/service dynamic": exactFlag("dynamic"),
+}
+
+// flagWithoutValue is for a flag that RouterOS reports without a value, and only
+// where it is set. name asks whether the item has the flag, -name whether it lacks
+// it, and both are right next to every other word (TestAccDatasourceFlagWords).
+func flagWithoutValue(name string) flagWords {
+	return flagWords{[]string{name}, []string{"-" + name}}
 }
 
 // exactFlag is for a flag where "not set" is something else than no.

@@ -1,0 +1,15 @@
+data_source: routeros_ip_dhcp_server_options
+menu: /ip/dhcp-server/option
+left_out:
+  raw_value: "It repeats `value`, and the resource hides it."
+description: >-
+  **Every plan shows `value`**, also where the resource has it from a sensitive variable: do not read options with a
+  secret in them. `raw_value`, which the resource hides, is left out, as it repeats `value`.
+example: |
+  # The options for a boot server and its file.
+  data "routeros_ip_dhcp_server_options" "boot" {
+    match {
+      property = "code"
+      values   = ["66", "67"]
+    }
+  }

@@ -52,6 +52,7 @@ var (
 		crudMove:        "POST",
 		crudStart:       "POST",
 		crudStop:        "POST",
+		crudRun:         "POST",
 		crudGenerateKey: "POST",
 	}
 )

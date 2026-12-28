@@ -383,17 +383,9 @@ var (
 		Description: "Configuration item created by software, not by management interface. It is not exported, " +
 			"and cannot be directly modified.",
 	}
-	PropFilterRw = &schema.Schema{
-		Type:     schema.TypeMap,
-		Optional: true,
-		Elem:     schema.TypeString,
-		Description: "Additional request filtering options: names of attributes of the returned items (RouterOS property " +
-			"names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs " +
-			"URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data " +
-			"source shows with `false`, also where RouterOS leaves the property out, unless the description of the " +
-			"attribute says otherwise. To look for one of several values, use `" + KeyMatch + "`.",
-		ValidateDiagFunc: ValidationMapKeyNames,
-	}
+	PropFilterRw = propFilter("")
+	// PropFilterNamesRw is for a data source that takes only the names of its attributes (DatasourceRead).
+	PropFilterNamesRw = propFilter("Another name is an error. ")
 	PropHwOffloadedRo = &schema.Schema{
 		Type:        schema.TypeBool,
 		Computed:    true,
@@ -1185,3 +1177,18 @@ var DeleteSystemObject = []diag.Diagnostic{{
 		"This action will remove the object from the Terraform state. " +
 		"See also: 'terraform state rm' https://developer.hashicorp.com/terraform/cli/commands/state/rm",
 }}
+
+// propFilter is the argument 'filter' of a data source. names says what it does with a name that no item has.
+func propFilter(names string) *schema.Schema {
+	return &schema.Schema{
+		Type:     schema.TypeMap,
+		Optional: true,
+		Elem:     schema.TypeString,
+		Description: "Additional request filtering options: names of attributes of the returned items (RouterOS property " +
+			"names, with `_` for `-`), and the values to look for. " + names + "A comma is part of the value, and no " +
+			"character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data " +
+			"source shows with `false`, also where RouterOS leaves the property out, unless the description of the " +
+			"attribute says otherwise. To look for one of several values, use `" + KeyMatch + "`.",
+		ValidateDiagFunc: ValidationMapKeyNames,
+	}
+}

@@ -54,10 +54,17 @@ var reRouterOSType = regexp.MustCompile(`\brouteros_\w+`)
 // (brokenLifecycles) sets it, in a process of its own.
 var testBreakProvider func(p *schema.Provider)
 
-// testUnitTest is resource.UnitTest with a provider that has only what the steps
-// name. Terraform reads the schema of the whole provider with each of its commands,
-// ten in a step, and that takes nearly half of the time.
+// testUnitTest is resource.UnitTest with a provider that has only what the steps name.
 func testUnitTest(t *testing.T, c resource.TestCase) {
+	t.Helper()
+	c.IsUnitTest = true
+	testWithUsed(t, c)
+}
+
+// testWithUsed runs a test with a provider that has only what the steps name.
+// Terraform reads the schema of the whole provider with each of its commands, ten in
+// a step, and that takes nearly half of the time.
+func testWithUsed(t *testing.T, c resource.TestCase) {
 	t.Helper()
 	whole := testAccProvider
 	defer func() { testAccProvider = whole }()
@@ -65,7 +72,7 @@ func testUnitTest(t *testing.T, c resource.TestCase) {
 	if testBreakProvider != nil {
 		testBreakProvider(testAccProvider)
 	}
-	resource.UnitTest(t, c)
+	resource.Test(t, c)
 }
 
 // testOnlyUsed removes from a provider what the steps do not name.

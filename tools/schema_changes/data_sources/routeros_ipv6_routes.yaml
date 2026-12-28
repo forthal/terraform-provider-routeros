@@ -1,0 +1,22 @@
+data_source: routeros_ipv6_routes
+menu: /ipv6/route
+attributes:
+  suppress_hw_offload: {why: "The resource has it, and routeros_ip_routes, too; no release that was measured does."}
+  bgp: {type: Bool, description: "a route from BGP"}
+  bgp_mpls_vpn: {type: Bool, description: "a route from BGP, for an MPLS VPN"}
+  connect: {type: Bool, description: "a route to the network of an address of the router"}
+  dhcp: {type: Bool, description: "a route from DHCP"}
+  is_is: {type: Bool, description: "a route from IS-IS"}
+  modem: {type: Bool, description: "a route from a modem"}
+  ospf: {type: Bool, description: "a route from OSPF"}
+  rip: {type: Bool, description: "a route from RIP"}
+  slaac: {type: Bool, description: "a route from a router advertisement"}
+  vpn: {type: Bool, description: "a route from a VPN"}
+example: |
+  # The default routes that are in use.
+  data "routeros_ipv6_routes" "default" {
+    filter = {
+      dst_address = "::/0"
+      active      = true
+    }
+  }

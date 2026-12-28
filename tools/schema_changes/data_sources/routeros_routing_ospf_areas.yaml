@@ -1,0 +1,8 @@
+data_source: routeros_routing_ospf_areas
+menu: /routing/ospf/area
+attributes:
+  transit_capable: {type: Bool, description: a virtual link can go through it}
+example: |
+  data "routeros_routing_ospf_areas" "backbone" {
+    filter = { area_id = "0.0.0.0" }
+  }

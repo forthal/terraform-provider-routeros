@@ -1,10 +1,14 @@
 # routeros_routing_pimsm_interface_template (Resource)
-Which interfaces an instance of PIM-SM uses, and how. The other routers are found there; the hosts need `routeros_routing_pimsm_igmp_interface_template`, too.
+Which interfaces an instance of PIM-SM uses, and how. The other routers are found there; the hosts need `routeros_routing_pimsm_igmp_interface_template`, too. **Every router on such an interface can take part**, also in the election of the rendezvous points: RouterOS has nothing here that checks who it is. Use it only on networks that you trust.
 
 ## Example Usage
 ```terraform
+resource "routeros_routing_pimsm_instance" "lan" {
+  name = "pimsm-lan"
+}
+
 resource "routeros_routing_pimsm_interface_template" "lan" {
-  instance   = "pimsm-lan"
+  instance   = routeros_routing_pimsm_instance.lan.name
   interfaces = ["bridge", "ether2"]
   priority   = 10
 }

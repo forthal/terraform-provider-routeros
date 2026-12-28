@@ -91,7 +91,9 @@ func ResourceRoutingPimsmInterfaceTemplate() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "Which interfaces an instance of PIM-SM uses, and how. The other routers are found there; the " +
-			"hosts need `routeros_routing_pimsm_igmp_interface_template`, too.",
+			"hosts need `routeros_routing_pimsm_igmp_interface_template`, too. **Every router on such an " +
+			"interface can take part**, also in the election of the rendezvous points: RouterOS has nothing " +
+			"here that checks who it is. Use it only on networks that you trust.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),

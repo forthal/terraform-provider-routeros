@@ -3,8 +3,12 @@ On which interfaces an instance of PIM-SM asks the hosts for the groups that the
 
 ## Example Usage
 ```terraform
+resource "routeros_routing_pimsm_instance" "lan" {
+  name = "pimsm-lan"
+}
+
 resource "routeros_routing_pimsm_igmp_interface_template" "lan" {
-  instance   = "pimsm-lan"
+  instance   = routeros_routing_pimsm_instance.lan.name
   interfaces = ["bridge"]
 }
 ```

@@ -3,10 +3,25 @@ Which interfaces an instance of RIP uses, and how. **Without `key_chain` everybo
 
 ## Example Usage
 ```terraform
+resource "routeros_routing_rip_instance" "lan" {
+  name = "rip-lan"
+}
+
+variable "rip_key" {
+  type      = string
+  sensitive = true
+}
+
+resource "routeros_routing_rip_keys" "lan" {
+  chain  = "rip-lan"
+  key_id = 1
+  key    = var.rip_key
+}
+
 resource "routeros_routing_rip_interface_template" "lan" {
-  instance   = "rip-lan"
+  instance   = routeros_routing_rip_instance.lan.name
   interfaces = ["bridge"]
-  key_chain  = "rip-lan"
+  key_chain  = routeros_routing_rip_keys.lan.chain
 }
 ```
 

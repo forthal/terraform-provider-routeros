@@ -1,5 +1,5 @@
 # routeros_routing_rpki (Resource)
-A server that tells the router which AS may announce a prefix, by the RPKI-to-router protocol. A rule of `routeros_routing_filter_rule` checks a route with `rpki-verify` and the name of the group. **The connection is plain TCP**, without a signature or encryption: the server belongs on a network that you trust.
+A server that tells the router which AS may announce a prefix, by the RPKI-to-router protocol. A rule of `routeros_routing_filter_rule` checks a route with `rpki-verify` and the name of the group. **The connection is plain TCP**, without a signature or encryption: the server belongs on a network that you trust. While no server of the group answers, a route is `unverified` and not `invalid`: the example, which refuses only what is `invalid`, then accepts every route.
 
 ## Example Usage
 ```terraform

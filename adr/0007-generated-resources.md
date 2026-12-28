@@ -222,13 +222,7 @@ apart again.
 
 Not built. What each one needs from the format, and what stands in its way:
 
-- **A data source for a menu.** The menu, the names, the types, the descriptions and
-  what is a secret are all there. One key says that a menu gets one
-  (`data_source:`, with its name, as the plural is not a rule). In the way:
-  `resource` is required today, and a menu that the router alone fills would have
-  only a data source. It becomes one of the two, and the questions about writing
-  (`required`, `replaced`, `removal`, `example`) go with `resource`. Nothing in an own
-  part that exists has to change.
+- **A data source for a menu.** Built: see the amendment of 2026-12-28.
 - **A write-only twin of a secret (`*_wo`).** The generator knows every secret, so it can
   write the twin, its version attribute and the `ConflictsWith` for all of them at
   once: a part of the standard and no entry in the own parts, but for a secret that has
@@ -281,3 +275,41 @@ standard now.
 7. [x] A command that writes the own part of a resource that exists, and proves it.
 8. [ ] The clearing values that have no source, measured on the three releases.
 9. [ ] The resources that exist, in batches with the same schema before and after.
+
+## Amendment 2026-12-28: data sources
+
+A data source reads the items of one menu. The provider had 17 of them, written by hand, each a copy
+of the names that RouterOS had on the day it was written, with types that a person chose.
+
+1. **An own part of its own**, `tools/schema_changes/data_sources/<data source>.yaml`, and
+   not a key in the one of the resource. Most menus with a data source have a resource by
+   hand, and some have none: neither has a file in `resources/`.
+2. **The fields come from `syntax/` and `menus/`**: every argument, and every field that only
+   reading shows. The type is the one of the resource, so that a value fits where the resource
+   takes it. A whole number is an `Int` only where RouterOS shows nothing else there, as one
+   text would fail the whole read. The elements of a list are texts. A field that the resource
+   lacks, such as a counter, is a gap until the own part has its type and a description. Another
+   type than the resource has needs a reason.
+3. **The name** is the one of the resource in the plural, written by a person, and the list
+   in it has the last word of the name: `pools` in `routeros_ip_pools`, as `addresses` in
+   `routeros_ip_addresses`. Names that exist stay.
+4. **`filter` and `match`** are those of the other data sources, and RouterOS applies them.
+5. **Secrets are left out**, and the description names them. Terraform cannot mark an attribute
+   inside a computed list as sensitive, and would show it in every plan. The way out would be to mark
+   the whole list, and then nobody sees the names either. A secret is what is one in the resource,
+   and what sounds like one. The own part cannot bring one back.
+6. **Only the fields of the data source are read** (`.proplist`). A large menu costs less, a
+   secret does not leave the router, and a field that a later RouterOS adds is no warning for the user.
+   A name in `filter` that is no attribute is an error: RouterOS would find nothing and not say why.
+   The ones that exist read all fields and take any name, as before.
+7. **The test is part of the common test of the resource**, on the fake router and on
+   RouterOS, over both transports. After each step it finds the item by `match` and by `filter`, also
+   with each flag, finds none for another ID or the other value of a flag, and compares each
+   value with the reply of the router. A field in that reply that the data source neither has nor
+   leaves out is an error. So a data source needs a generated resource, or names a test by hand.
+8. **What each attribute means is in the resource.** Terraform does not show the descriptions
+   inside a computed list, so there are none, but a link to the resource, except for the fields
+   that the resource does not have: the description of the data source says what each of them is.
+
+Not in it: menus with settings and no items, attributes in blocks, and menus that only show a state
+(their fields are in no dump). The generator refuses them.

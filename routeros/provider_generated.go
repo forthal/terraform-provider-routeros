@@ -35,6 +35,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_kid_control_device":         ResourceIpKidControlDevice,
 	"routeros_ip_pool":                       ResourceIPPool,
 	"routeros_ip_proxy_access":               ResourceIpProxyAccess,
+	"routeros_ip_proxy_cache":                ResourceIpProxyCache,
 	"routeros_ip_reverse_proxy":              ResourceIpReverseProxy,
 	"routeros_ip_service_webserver":          ResourceIpServiceWebserver,
 	"routeros_ip_smb_shares":                 ResourceIpSmbShares,
@@ -77,6 +78,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/interface/wifi/aaa":      {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
 	"/interface/wifi/steering": {"neighbor-group", "rrm", "wnm"},
 	"/ip/proxy/access":         {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
+	"/ip/proxy/cache":          {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
 	"/ip/socks/access":         {"dst-address", "dst-port", "src-address", "src-port"},
 	"/ipv6/firewall/raw":       {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
 	"/routing/bgp/evpn":        {"export", "import", "name", "rd", "vni", "vrf"},
@@ -167,6 +169,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ip/proxy/access": {
 		"allow": {"action"},
 		"empty": {"action-data"},
+	},
+	"/ip/proxy/cache": {
+		"allow": {"action"},
 	},
 	"/ip/reverse-proxy": {
 		"none": {"certificate"},

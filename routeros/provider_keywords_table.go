@@ -567,6 +567,7 @@ var keywordTable = []keywordSet{
 	}},
 	{"CONNECT|DELETE|GET|HEAD|OPTIONS|POST|PUT|TRACE", false, []string{
 		"/ip/proxy/access method",
+		"/ip/proxy/cache method",
 	}},
 	{"l3|l3-inner|l4", false, []string{
 		"/ip/settings ipv4_multipath_hash_policy",

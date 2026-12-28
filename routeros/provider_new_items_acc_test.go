@@ -99,6 +99,8 @@ var newItems = []struct {
 	{"/routing/isis/interface-template", []unsettableNeed{{"/routing/isis/instance",
 		MikrotikItem{"name": "t075", "areas": "49.0075", "system-id": "0000.0000.0075", "disabled": "yes"}}},
 		MikrotikItem{"instance": "t075", "interfaces": "ether4", "levels": "l1,l2", "disabled": "yes"}, []MikrotikItem{{}, {"ptp": "yes"}, {"passive": "yes"}}},
+	{"/routing/pimsm/bsr/candidate", []unsettableNeed{{"/routing/pimsm/instance", MikrotikItem{"name": "t075", "disabled": "yes"}}},
+		MikrotikItem{"instance": "t075", "address": "192.0.2.75%ether4", "disabled": "yes"}, []MikrotikItem{{}, {"scope4": "239.192.0.0/16"}}},
 	{"/routing/rip/interface-template", []unsettableNeed{{"/routing/rip/instance", MikrotikItem{"name": "t075", "disabled": "yes"}}},
 		MikrotikItem{"instance": "t075", "disabled": "yes"}, []MikrotikItem{{}, {"mode": "passive"}, {"mode": "strict"}}},
 	{"/routing/rpki", nil, MikrotikItem{"group": "t075", "address": "192.0.2.75", "port": "3323", "disabled": "yes"}, []MikrotikItem{{}, {"preference": "1"}}},

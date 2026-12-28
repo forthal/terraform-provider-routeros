@@ -444,6 +444,20 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"address": "192.0.2.1%bridge", "area": "lifecycle-1", "disabled": "yes"},
 	},
+	"/routing/pimsm/bsr/candidate": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/routing/pimsm/instance", MikrotikItem{"name": "lifecycle-1"}},
+			{"/routing/pimsm/instance", MikrotikItem{"name": "lifecycle-2", "vrf": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1%lifecycle-a", "disabled": "yes", "instance": "lifecycle-1"},
+		fields: `
+		scope4=239.192.0.0/16
+		scope6=5`,
+	},
 	"/routing/pimsm/igmp-interface-template": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},

@@ -32,6 +32,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_ipsec_key_psk":              ResourceIpIpsecKeyPsk,
 	"routeros_ip_ipsec_policy_group":         ResourceIpIpsecPolicyGroup,
 	"routeros_ip_kid_control":                ResourceIpKidControl,
+	"routeros_ip_kid_control_device":         ResourceIpKidControlDevice,
 	"routeros_ip_pool":                       ResourceIPPool,
 	"routeros_ip_reverse_proxy":              ResourceIpReverseProxy,
 	"routeros_ip_service_webserver":          ResourceIpServiceWebserver,

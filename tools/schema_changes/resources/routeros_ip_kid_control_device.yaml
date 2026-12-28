@@ -1,0 +1,44 @@
+resource: routeros_ip_kid_control_device
+menu: /ip/kid-control/device
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/device/
+description: >-
+  A device of a child, by its MAC address, for a profile of Kid Control. The router then blocks it outside the hours of
+  the profile. Many phones change their MAC address for each network, and then the profile does not reach them.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_ip_kid_control" "anna" {
+    name = "anna"
+  }
+
+  resource "routeros_ip_kid_control_device" "tablet" {
+    name        = "tablet"
+    mac_address = "02:00:00:00:00:01"
+    user        = routeros_ip_kid_control.anna.name
+  }
+setup:
+  needs:
+    - {menu: /ip/kid-control, set: {name: lifecycle-1, disabled: "yes"}}
+    - {menu: /ip/kid-control, set: {name: lifecycle-2, disabled: "yes"}}
+  set: {user: lifecycle-1, mac-address: "02:00:00:00:01:11"}
+  other: {user: lifecycle-2, mac-address: "02:00:00:00:01:12"}
+skipped:
+  activity: What the device does now.
+  blocked: It changes with the time of day.
+  bytes_down: A counter.
+  bytes_up: A counter.
+  idle_time: It grows.
+  ip_address: The address of now, from the ARP table.
+  limited: It changes with the time of day.
+  rate_down: A measurement.
+  rate_up: A measurement.
+attributes:
+  mac_address:
+    use: PropMacAddressRw("MAC address of the device.", true)
+  name:
+    description: Name of the device. RouterOS takes the MAC address without it.
+  user:
+    description: The profile (`routeros_ip_kid_control`) of the child.
+test:
+  values:
+    user: {object: /ip/kid-control}

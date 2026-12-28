@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net"
 	"reflect"
 	"slices"
 	"strconv"
@@ -181,10 +182,11 @@ resource "routeros_ip_socksify" "test" {
 	}
 }
 
-// socksifyRouter keeps what the writes set, but for the one that it refuses. Of one it takes, and the answer is lost.
+// socksifyRouter keeps what the writes set, but for the one that it refuses, and the one that does not reach it. Of one it
+// takes, and the answer is lost.
 type socksifyRouter struct {
 	staticTestClient
-	refuses, loses int
+	refuses, misses, loses int
 }
 
 func (c *socksifyRouter) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
@@ -193,6 +195,9 @@ func (c *socksifyRouter) SendRequest(method crudMethod, url *URL, item MikrotikI
 	}
 	if len(c.writes) == c.refuses {
 		return errors.New("failure: refused")
+	}
+	if len(c.writes) == c.misses {
+		return &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
 	}
 	switch method {
 	case crudCreate:
@@ -221,8 +226,9 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 		port                int64
 		comment             string
 		refuses, loses      int
+		misses              int
 		want                []string // what is new in each write, and disabled
-		message, detail     string
+		message, detail     string   // one that begins with "failure" is the whole message
 		plan                []string // what the plan after it changes
 	}{
 		"another port":            {port: 1953, comment: "a", want: []string{port + "yes", on}},
@@ -232,6 +238,8 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 		"turned off":              {off: true, port: 1953, comment: "a", want: []string{port + "yes"}},
 		"refused":                 {port: 1953, comment: "a", refuses: 1, want: []string{port + "yes"}, message: "failure: refused", plan: []string{"port"}},
 		"refused with a comment": {port: 1953, comment: "b", refuses: 1, want: []string{port + "yes"}, message: "failure: refused",
+			plan: []string{"comment", "port"}},
+		"refused with a comment, while off": {wasOff: true, off: true, port: 1953, comment: "b", refuses: 1, want: []string{port + "yes"}, message: "failure: refused",
 			plan: []string{"comment", "port"}},
 		"not turned on again": {port: 1953, comment: "a", refuses: 2, want: []string{port + "yes", on},
 			message: "the service a has its new values and is off now", detail: "disabled = false", plan: []string{"disabled"}},
@@ -243,14 +251,22 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 			message: "may have its new values and be off now", detail: "/ip/socksify/enable"},
 		"the second answer lost": {port: 1953, comment: "a", loses: 2, want: []string{port + "yes", on},
 			message: "has its new values and may be off now", detail: "/ip/socksify/enable"},
-		"another name":                {name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", " yes", "b yes", on}},
-		"another name and port":       {name: "b", port: 1953, comment: "a", want: []string{"+b yes", "-", " yes", "b 1953 yes", on}},
-		"another name while off":      {wasOff: true, off: true, name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", "b yes"}},
-		"another name, turned on":     {wasOff: true, name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", "b yes", on}},
-		"another name, turned off":    {off: true, name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", " yes", "b yes"}},
-		"another name, first refused": {name: "b", port: 1952, comment: "a", refuses: 3, want: []string{"+b yes", "-", " yes"}, message: "failure: refused", plan: []string{"name"}},
+		"not sent": {port: 1953, comment: "a", misses: 1, want: []string{port + "yes"}, message: "dial tcp: connection refused", plan: []string{"port"}},
+		"the router gone after the first write": {port: 1953, comment: "a", misses: 2, want: []string{port + "yes", on},
+			message: "has its new values and is off now", detail: "disabled = false", plan: []string{"disabled"}},
+		"another name":             {name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", " yes", "b yes", on}},
+		"another name and port":    {name: "b", port: 1953, comment: "a", want: []string{"+b yes", "-", " yes", "b 1953 yes", on}},
+		"another name while off":   {wasOff: true, off: true, name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", "b yes"}},
+		"another name, turned on":  {wasOff: true, name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", "b yes", on}},
+		"another name, turned off": {off: true, name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", " yes", "b yes"}},
+		"another name, first refused": {name: "b", port: 1952, comment: "b", refuses: 3, want: []string{"+b yes", "-", " yes"}, message: "failure: refused",
+			plan: []string{"comment", "name"}},
+		"another name, first not sent": {name: "b", port: 1952, comment: "b", misses: 3, want: []string{"+b yes", "-", " yes"}, message: "dial tcp: connection refused",
+			plan: []string{"comment", "name"}},
 		"another name, first answer lost": {name: "b", port: 1952, comment: "a", loses: 3, want: []string{"+b yes", "-", " yes"},
 			message: "the service a still has its old values and may be off now", detail: "disabled = false", plan: []string{"disabled", "name"}},
+		"another name, turned off, first answer lost": {off: true, name: "b", port: 1952, comment: "b", loses: 3, want: []string{"+b yes", "-", " yes"},
+			message: "the service a still has its old values and may be off now", plan: []string{"comment", "name"}},
 		"another name refused": {name: "b", port: 1952, comment: "a", refuses: 4, want: []string{"+b yes", "-", " yes", "b yes"},
 			message: "the service a is off now, as it was turned off for its new name, and still has its old values", detail: "disabled = false",
 			plan: []string{"disabled", "name"}},
@@ -260,15 +276,28 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 			message: "the service a is off now, as it was turned off for its new name, and may have its new values", detail: "disabled = false", plan: []string{"disabled"}},
 		"another name, not turned on again": {name: "b", port: 1952, comment: "a", refuses: 5, want: []string{"+b yes", "-", " yes", "b yes", on},
 			message: "the service b has its new values and is off now", detail: "disabled = false", plan: []string{"disabled"}},
-		"the new name is taken": {name: "b", port: 1952, comment: "a", refuses: 1, want: []string{"+b yes"}, message: "failure: refused", plan: []string{"name"}},
+		"another name, last answer lost": {name: "b", port: 1952, comment: "a", loses: 5, want: []string{"+b yes", "-", " yes", "b yes", on},
+			message: "the service b has its new values and may be off now", detail: "disabled = false"},
+		"another name, turned on, refused": {wasOff: true, name: "b", port: 1952, comment: "b", refuses: 3, want: []string{"+b yes", "-", "b yes"},
+			message: "failure: refused", plan: []string{"comment", "disabled", "name"}},
+		"another name, turned on, answer lost": {wasOff: true, name: "b", port: 1952, comment: "a", loses: 3, want: []string{"+b yes", "-", "b yes"},
+			message: "the service b may have its new values and be off now", detail: "disabled = false", plan: []string{"disabled"}},
+		"another name, not turned on": {wasOff: true, name: "b", port: 1952, comment: "a", refuses: 4, want: []string{"+b yes", "-", "b yes", on},
+			message: "the service b has its new values and is off now", detail: "disabled = false", plan: []string{"disabled"}},
+		"the new name is taken":       {name: "b", port: 1952, comment: "b", refuses: 1, want: []string{"+b yes"}, message: "failure: refused", plan: []string{"comment", "name"}},
+		"the second service not sent": {name: "b", port: 1952, comment: "a", misses: 1, want: []string{"+b yes"}, message: "dial tcp: connection refused", plan: []string{"name"}},
 		"the answer to the add lost": {name: "b", port: 1952, comment: "a", loses: 1, want: []string{"+b yes"},
 			message: "a second service with the name b, which is off, may be left", detail: "Remove it by hand", plan: []string{"name"}},
 		"the second service is left": {name: "b", port: 1952, comment: "a", refuses: 2, want: []string{"+b yes", "-"},
-			message: "a second service with the name b, which is off, may be left", detail: "has not changed", plan: []string{"name"}},
-		"another name, turned off, refused": {off: true, name: "b", port: 1952, comment: "a", refuses: 4, want: []string{"+b yes", "-", " yes", "b yes"},
-			message: "failure: refused", plan: []string{"name"}},
+			message: "a second service with the name b, which is off, may be left", detail: "have not changed", plan: []string{"name"}},
+		"the answer to the removal of the second service lost": {name: "b", port: 1952, comment: "a", loses: 2, want: []string{"+b yes", "-"},
+			message: "a second service with the name b, which is off, may be left", detail: "Remove it by hand", plan: []string{"name"}},
+		"another name, turned off, refused": {off: true, name: "b", port: 1952, comment: "b", refuses: 4, want: []string{"+b yes", "-", " yes", "b yes"},
+			message: "failure: refused", plan: []string{"comment", "name"}},
+		"another name, turned off, second answer lost": {off: true, name: "b", port: 1952, comment: "b", loses: 4, want: []string{"+b yes", "-", " yes", "b yes"},
+			message: "unexpected EOF"}, // The router has all of it.
 	} {
-		c := &socksifyRouter{refuses: tt.refuses, loses: tt.loses, staticTestClient: staticTestClient{items: []MikrotikItem{
+		c := &socksifyRouter{refuses: tt.refuses, misses: tt.misses, loses: tt.loses, staticTestClient: staticTestClient{items: []MikrotikItem{
 			{".id": "*1", "name": "a", "port": "1952", "disabled": fmt.Sprint(tt.wasOff)}}}}
 		config := map[string]cty.Value{"name": cty.StringVal(cmp.Or(tt.name, "a")), "port": cty.NumberIntVal(tt.port), "comment": cty.StringVal(tt.comment), "disabled": cty.BoolVal(tt.off)}
 		if tt.noLine {
@@ -284,7 +313,8 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 		} else if got := state.Attributes["disabled"]; got != fmt.Sprint(tt.off) { // what the apply leaves, before any read
 			t.Errorf("%s: the state has disabled = %s after the apply, want %t", name, got, tt.off)
 		}
-		if (message == "") != (tt.message == "") || !strings.Contains(message, tt.message) || !strings.Contains(detail, tt.detail) {
+		if (message == "") != (tt.message == "") || !strings.Contains(message, tt.message) || strings.HasPrefix(tt.message, "failure") && message != tt.message ||
+			(detail == "") != (tt.detail == "") || !strings.Contains(detail, tt.detail) {
 			t.Errorf("%s: the error is %q (%q), want %q (%q)", name, message, detail, tt.message, tt.detail)
 		}
 		var got []string

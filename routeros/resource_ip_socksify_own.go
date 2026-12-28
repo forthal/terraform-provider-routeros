@@ -60,7 +60,7 @@ func updateSocksify(s map[string]*schema.Schema) schema.UpdateContextFunc {
 		}
 		if staysOff || !renamed && (d.HasChange(KeyDisabled) || !d.HasChangesExcept(KeyComment)) {
 			diags := ResourceUpdate(ctx, s, d, m)
-			if turnedOff && diags.HasError() {
+			if diags.HasError() {
 				d.Partial(true)
 			}
 			return diags
@@ -111,7 +111,7 @@ func closeSocksify(ctx context.Context, path, name string, c Client) diag.Diagno
 			Severity: diag.Error,
 			Summary:  fmt.Sprintf("a second service with the name %s, which is off, may be left on the router: %v", name, err),
 			Detail: "The provider adds one for a moment before a service gets this name, as RouterOS closes a port that is left open under " +
-				"the name then. Remove it by hand in /ip/socksify, and apply again. The service itself has not changed.",
+				"the name then. Remove it by hand in /ip/socksify, and apply again. The settings of the service have not changed, but its port can be closed until the next apply.",
 		}}
 	}
 	res, err := CreateItem(ctx, MikrotikItem{KeyName: name, KeyDisabled: BoolToMikrotikJSON(true)}, path, c)

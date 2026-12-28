@@ -88,6 +88,7 @@
 /interface/bridge vlan-filtering default=false
 /interface/bridge/filter * required=chain compared
 /interface/bridge/host * required=bridge,interface,mac-address
+/interface/bridge/mdb * required=bridge,group,interface
 /interface/bridge/msti * required=bridge,identifier,vlan-mapping
 /interface/bridge/msti priority default=0x8000
 /interface/bridge/nat * required=chain compared
@@ -141,6 +142,20 @@
 /interface/eoip mac-address picked=redacted-mac
 /interface/eoip mtu default=auto
 /interface/eoip name picked=eoip1
+/interface/eoipv6 * required=remote-address,tunnel-id
+/interface/eoipv6 arp default=enabled
+/interface/eoipv6 arp-timeout default=auto
+/interface/eoipv6 clamp-tcp-mss default=true
+/interface/eoipv6 dont-fragment default=no
+/interface/eoipv6 dscp default=inherit
+/interface/eoipv6 keepalive default=10s%2C10
+/interface/eoipv6 local-address default=::
+/interface/eoipv6 loop-protect default=default
+/interface/eoipv6 loop-protect-disable-time default=5m
+/interface/eoipv6 loop-protect-send-interval default=5s
+/interface/eoipv6 mac-address default=redacted-mac
+/interface/eoipv6 mtu default=auto
+/interface/eoipv6 name default=eoipv6-1
 /interface/ethernet * unknown # from RouterOS device: no such command
 /interface/gre * required=remote-address compared
 /interface/gre allow-fast-path default=true
@@ -201,6 +216,8 @@
 /interface/l2tp-ether name picked=l2tp-ether2
 /interface/l2tp-ether use-ipsec default=false
 /interface/l2tp-ether use-l2-specific-sublayer default=false
+/interface/l2tp-server * required=user compared
+/interface/l2tp-server name picked=l2tp-in1
 /interface/list * required=name compared
 /interface/list/member * required=interface,list compared
 /interface/lte * unknown # from RouterOS device: no such command
@@ -212,6 +229,14 @@
 /interface/lte/apn name picked=t012a
 /interface/lte/apn use-network-apn default=false
 /interface/lte/apn use-peer-dns default=true
+/interface/macsec * required=interface compared
+/interface/macsec cak picked=redacted
+/interface/macsec ckn picked=redacted
+/interface/macsec mtu default=1468
+/interface/macsec name picked=macsec1
+/interface/macsec profile default=default
+/interface/macsec/profile * required=ciphers,name compared
+/interface/macsec/profile server-priority default=10
 /interface/macvlan * required= compared
 /interface/macvlan arp default=enabled
 /interface/macvlan arp-timeout default=auto
@@ -306,6 +331,8 @@
 /interface/sstp-client tls-version default=any
 /interface/sstp-client verify-server-address-from-certificate default=true
 /interface/sstp-client verify-server-certificate default=false
+/interface/sstp-server * required=user compared
+/interface/sstp-server name picked=sstp-in1
 /interface/veth * required= compared
 /interface/veth container-mac-address default=00:00:00:00:00:00
 /interface/veth dhcp default=false
@@ -415,6 +442,7 @@
 /interface/wireless/security-profiles tls-certificate default=none
 /interface/wireless/security-profiles tls-mode default=no-certificates
 /interface/wireless/security-profiles unicast-ciphers default=aes-ccm
+/interface/xfrm * unknown # the syntax dump of RouterOS 7.24.8 has no such menu
 /ip/address * required=address,interface compared
 /ip/address network picked=192.0.2.1
 /ip/arp * required=interface compared
@@ -510,6 +538,7 @@
 /ip/ipsec/identity * required=peer filled=secret
 /ip/ipsec/identity auth-method default=pre-shared-key
 /ip/ipsec/identity generate-policy default=no
+/ip/ipsec/key/psk * required=id,key,peer compared
 /ip/ipsec/key/rsa * unknown # from RouterOS device: no such command
 /ip/ipsec/mode-config * required=name compared
 /ip/ipsec/mode-config responder default=true
@@ -549,9 +578,26 @@
 /ip/ipsec/proposal lifetime default=30m
 /ip/ipsec/proposal name picked=proposal1
 /ip/ipsec/proposal pfs-group default=modp1024
+/ip/kid-control * required= compared
+/ip/kid-control fri default=7h-22h
+/ip/kid-control mon default=7h-21h
+/ip/kid-control name picked=kid1
+/ip/kid-control sat default=6h-22h
+/ip/kid-control sun default=6h-21h
+/ip/kid-control thu default=7h-21h
+/ip/kid-control tue default=7h-21h
+/ip/kid-control wed default=7h-21h
+/ip/kid-control/device * required=mac-address,user
+/ip/kid-control/device name default=02:00:00:00:01:11
 /ip/nat-pmp/interfaces * required=interface,type compared
 /ip/pool * required=ranges compared
 /ip/pool name picked=pool7
+/ip/proxy/access * required= compared
+/ip/proxy/access action default=allow
+/ip/proxy/cache * required= compared
+/ip/proxy/cache action default=allow
+/ip/proxy/direct * required= compared
+/ip/proxy/direct action default=allow
 /ip/reverse-proxy * required=ip-address,port,sni compared
 /ip/reverse-proxy certificate default=none
 /ip/route * required= compared
@@ -564,6 +610,12 @@
 /ip/socks/access action default=allow
 /ip/socks/users * required=name,password compared
 /ip/socks/users only-one default=false
+/ip/socksify * required= filled=name
+/ip/socksify connection-timeout default=60
+/ip/socksify port default=952
+/ip/socksify socks5-port default=1080
+/ip/socksify socks5-server default=0.0.0.0
+/ip/ssh/known-hosts * unknown # the syntax dump of RouterOS 7.24.8 has no such menu
 /ip/tftp * required= compared
 /ip/tftp allow default=true
 /ip/tftp allow-overwrite default=false
@@ -648,8 +700,11 @@
 /ipv6/nd/proxy * required=
 /ipv6/nd/proxy address default=::
 /ipv6/nd/proxy interface default=*0
+/ipv6/neighbor * required= filled=address,interface,mac-address
 /ipv6/pool * required=name,prefix-length filled=prefix
 /ipv6/route * required= compared
+/ppp/l2tp-secret * required=
+/ppp/l2tp-secret address default=0.0.0.0/0
 /ppp/profile * required=name compared
 /ppp/profile bridge-learning default=default
 /ppp/profile change-tcp-mss default=default
@@ -804,6 +859,11 @@
 /tool/romon/port * required=interface compared
 /tool/romon/port cost default=100
 /tool/romon/port forbid default=false
+/tool/traffic-monitor * required=interface compared
+/tool/traffic-monitor name picked=traf1
+/tool/traffic-monitor threshold default=1000000
+/tool/traffic-monitor traffic default=transmitted
+/tool/traffic-monitor trigger default=above
 /user-manager/attribute * required=name,type-id,value-type compared
 /user-manager/attribute packet-types default=access-accept
 /user-manager/attribute vendor-id default=standard

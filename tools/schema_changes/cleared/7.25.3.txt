@@ -402,6 +402,8 @@
 /interface/bridge/filter vlan-priority cleared ways=unset value=1 items=needed,other,full new=-,-,-
 /interface/bridge/host disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/host disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/bridge/host disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/bridge/host vid unknown # measured on 1 item(s), and it takes two: full: no other argument has a value to try
+/interface/bridge/mdb disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/mdb disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/bridge/mdb disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/bridge/mdb disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/interface/bridge/mdb vid cleared ways=unset value=10 items=needed,other new=-,-
 /interface/bridge/msti disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/msti disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/bridge/msti disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/bridge/msti priority unknown # measured on 1 item(s), and it takes two: full: no other argument has a value to try
 /interface/bridge/nat 802.3-sap cleared ways=unset value=0x5 items=needed,other,full new=-,-,-
@@ -540,6 +542,21 @@
 /interface/eoip loop-protect-send-interval cleared ways=5s value=10s items=needed,other,full new=5s,5s,5s
 /interface/eoip mac-address differs value=02:00:00:00:01:01 items=needed,other,full new=redacted-mac,redacted-mac,redacted-mac # what clears it depends on the item: needed redacted-mac, other redacted-mac, full redacted-mac
 /interface/eoip mtu unknown # measured on 0 item(s), and it takes two: needed: auto is what a new item has; other: auto is what a new item has; full: auto is what a new item has
+/interface/eoipv6 arp cleared ways=enabled value=disabled items=needed,other,full new=enabled,enabled,enabled
+/interface/eoipv6 arp-accept cleared ways=no value=yes items=needed,other,full new=false,false,false
+/interface/eoipv6 arp-timeout cleared ways=empty,0,auto value=10s items=needed,other,full new=auto,auto,auto
+/interface/eoipv6 clamp-tcp-mss cleared ways=yes value=no items=needed,other,full new=true,true,true
+/interface/eoipv6 disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/eoipv6 disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/eoipv6 disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/eoipv6 disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/interface/eoipv6 dont-fragment cleared ways=no value=inherit items=needed,other,full new=no,no,no
+/interface/eoipv6 dscp cleared ways=inherit value=10 items=needed,other,full new=inherit,inherit,inherit
+/interface/eoipv6 ipsec-secret cleared ways=unset,empty value=t012-secret-a items=needed,other,full new=-,-,-
+/interface/eoipv6 keepalive cleared ways=10s%2C10 value=20s%2C5 items=needed,other,full new=10s%2C10,10s%2C10,10s%2C10
+/interface/eoipv6 local-address cleared ways=:: value=2001:db8::3 items=needed,other,full new=::,::,::
+/interface/eoipv6 loop-protect cleared ways=default value=off items=needed,other,full new=default,default,default
+/interface/eoipv6 loop-protect-disable-time cleared ways=5m value=10s items=needed,other,full new=5m,5m,5m
+/interface/eoipv6 loop-protect-send-interval cleared ways=5s value=10s items=needed,other,full new=5s,5s,5s
+/interface/eoipv6 mac-address differs value=02:00:00:00:01:01 items=needed,other,full new=redacted-mac,redacted-mac,redacted-mac # what clears it depends on the item: needed redacted-mac, other redacted-mac, full redacted-mac
+/interface/eoipv6 mtu cleared ways=0,auto value=1400 items=needed,other,full new=auto,auto,auto
 /interface/ethernet advertise unknown # the menu has no add, and no own part says which of its items the probe may change (adopted, and careful for that attribute)
 /interface/ethernet arp unknown # the menu has no add, and no own part says which of its items the probe may change (adopted, and careful for that attribute)
 /interface/ethernet arp-accept unknown # the menu has no add, and no own part says which of its items the probe may change (adopted, and careful for that attribute)
@@ -639,6 +656,7 @@
 /interface/l2tp-ether unmanaged-mode unknown # measured on 0 item(s), and it takes two: needed: yes refused: from RouterOS device: failure: to enable unmanaged tunnel please set local and remote tunnel/session IDs and local and remote IP addresses, no written, and nothing shows it; full: yes refused: from RouterOS device: failure: static tunnels over ipsec are not supported, no written, and nothing shows it
 /interface/l2tp-ether use-ipsec unknown # measured on 1 item(s), and it takes two: full: yes refused: from RouterOS device: failure: static tunnels over ipsec are not supported, no is what a new item has
 /interface/l2tp-ether use-l2-specific-sublayer unknown # measured on 1 item(s), and it takes two: full: yes refused: from RouterOS device: failure: static tunnels over ipsec are not supported, no is what a new item has
+/interface/l2tp-server disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/l2tp-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/l2tp-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/l2tp-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/l2tp-server/server accept-proto-version cleared ways=all value=l2tpv2 items=as%20found,others%20changed new=all,all
 /interface/l2tp-server/server accept-pseudowire-type cleared ways=all value=ether items=as%20found,others%20changed new=all,all
 /interface/l2tp-server/server allow-fast-path cleared ways=no value=yes items=as%20found,others%20changed new=false,false
@@ -690,6 +708,12 @@
 /interface/lte/settings info-polling-interval unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /interface/lte/settings link-recovery-timer cleared ways=120 value=86400 items=as%20found,others%20changed new=120,120
 /interface/lte/settings mode unknown # measured on 0 item(s), and it takes two: as found: auto is what a new item has, mbim not written: the probe does not write /interface/lte/settings mode=mbim: Another mode switches the modem over: with serial its LTE interface is gone, and the connection with it. The way back needs a restart of the router.
+/interface/macsec cak differs value=00112233445566778899aabbccddeeff items=needed,other,full new=redacted,redacted,redacted # what clears it depends on the item: RouterOS makes a new one for each
+/interface/macsec ckn differs value=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff items=needed,other,full new=redacted,redacted,redacted # what clears it depends on the item: RouterOS makes a new one for each
+/interface/macsec disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/macsec disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/macsec disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/macsec disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/interface/macsec mtu cleared ways=1468 value=1400 items=needed,other,full new=1468,1468,1468
+/interface/macsec profile cleared ways=default value=lifecycle-1 items=needed,other,full new=default,default,default
+/interface/macsec/profile server-priority cleared ways=10 value=1 items=needed,other new=10,10
 /interface/macvlan arp cleared ways=enabled value=disabled items=needed,full new=enabled,enabled
 /interface/macvlan arp-accept cleared ways=no value=yes items=needed,full new=false,false
 /interface/macvlan arp-timeout cleared ways=empty,0,auto value=10s items=needed,full new=auto,auto
@@ -795,6 +819,7 @@
 /interface/sstp-client tls-version cleared ways=any value=only-1.2 items=needed,other,full new=any,any,any
 /interface/sstp-client verify-server-address-from-certificate cleared ways=yes value=no items=needed,other,full new=true,true,true
 /interface/sstp-client verify-server-certificate cleared ways=no value=yes items=needed,other,full new=false,false,false
+/interface/sstp-server disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/sstp-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/sstp-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/sstp-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/sstp-server/server authentication cleared ways=pap%2Cchap%2Cmschap1%2Cmschap2 value=chap items=as%20found,others%20changed new=pap%2Cchap%2Cmschap1%2Cmschap2,pap%2Cchap%2Cmschap1%2Cmschap2
 /interface/sstp-server/server certificate unknown # measured on 0 item(s), and it takes two: as found: none is what a new item has
 /interface/sstp-server/server ciphers cleared ways=aes256-sha%2Caes256-gcm-sha384 value=aes256-gcm-sha384 items=as%20found,others%20changed new=aes256-sha%2Caes256-gcm-sha384,aes256-sha%2Caes256-gcm-sha384
@@ -1474,6 +1499,8 @@
 /interface/wireless/security-profiles unicast-ciphers cleared ways=aes-ccm value=tkip items=needed,other,full new=aes-ccm,aes-ccm,aes-ccm
 /interface/wireless/security-profiles wpa-pre-shared-key cleared ways=empty value=t012a items=needed,other,full new=,,
 /interface/wireless/security-profiles wpa2-pre-shared-key cleared ways=empty value=t012a items=needed,other,full new=,,
+/interface/xfrm disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/xfrm disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/xfrm disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/xfrm disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/interface/xfrm mtu cleared ways=1400 value=1280 items=needed,other new=1400,1400
 /ip/address broadcast unknown # measured on 0 item(s), and it takes two: needed: 192.0.2.1 written, and nothing shows it, 192.0.2.2 written, and nothing shows it; other: 192.0.2.1 written, and nothing shows it, 192.0.2.2 written, and nothing shows it; full: 192.0.2.1 written, and nothing shows it, 192.0.2.2 written, and nothing shows it
 /ip/address disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/address disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/address disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/address disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /ip/address netmask unknown # measured on 0 item(s), and it takes two: needed: 192.0.2.1 written, and nothing shows it, 192.0.2.2 written, and nothing shows it; other: 192.0.2.1 written, and nothing shows it, 192.0.2.2 written, and nothing shows it; full: 192.0.2.1 written, and nothing shows it, 192.0.2.2 written, and nothing shows it
@@ -2007,6 +2034,9 @@
 /ip/ipsec/identity remote-key unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /ip/ipsec/identity secret unknown # measured on 0 item(s), and it takes two: needed: no item without it: failure: secret not set; other: no item without it: failure: secret not set; full: no item without it: failure: secret not set
 /ip/ipsec/identity username unknown # measured on 0 item(s), and it takes two: needed: t012a written, and nothing shows it, t012b written, and nothing shows it; other: t012a written, and nothing shows it, t012b written, and nothing shows it; full: t012a written, and nothing shows it, t012b written, and nothing shows it
+/ip/ipsec/key/psk id unknown # the menu has no set, so every change needs a new item, and nothing clears an argument
+/ip/ipsec/key/psk key unknown # the menu has no set, so every change needs a new item, and nothing clears an argument
+/ip/ipsec/key/psk peer unknown # the menu has no set, so every change needs a new item, and nothing clears an argument
 /ip/ipsec/mode-config address cleared ways=0.0.0.0 value=192.0.2.1 items=needed,other new=-,-
 /ip/ipsec/mode-config address-pool cleared ways=none,no value=t012-extra1 items=needed,other new=-,-
 /ip/ipsec/mode-config address-prefix-length unknown # measured on 0 item(s), and it takes two: needed: 1 written, and nothing shows it, 2 written, and nothing shows it; other: 1 written, and nothing shows it, 2 written, and nothing shows it; full: 1 written, and nothing shows it, 2 written, and nothing shows it
@@ -2064,6 +2094,23 @@
 /ip/ipsec/settings ddos-cookie-threshold cleared ways=20 value=1 items=as%20found,others%20changed new=20,20
 /ip/ipsec/settings interim-update cleared ways=0,0s value=10s items=as%20found,others%20changed new=0s,0s
 /ip/ipsec/settings xauth-use-radius cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ip/kid-control disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/kid-control disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/kid-control disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/kid-control fri cleared ways=7h-22h value=8h-20h items=needed,full new=7h-22h,7h-22h
+/ip/kid-control mon cleared ways=7h-21h value=8h-20h items=needed,full new=7h-21h,7h-21h
+/ip/kid-control rate-limit cleared ways=empty value=2M/1M items=needed,full new=,
+/ip/kid-control sat cleared ways=6h-22h value=8h-20h items=needed,full new=6h-22h,6h-22h
+/ip/kid-control sun cleared ways=6h-21h value=8h-20h items=needed,full new=6h-21h,6h-21h
+/ip/kid-control thu cleared ways=7h-21h value=8h-20h items=needed,full new=7h-21h,7h-21h
+/ip/kid-control tue cleared ways=7h-21h value=8h-20h items=needed,full new=7h-21h,7h-21h
+/ip/kid-control tur-fri cleared ways=empty value=8h-20h items=needed,full new=,
+/ip/kid-control tur-mon cleared ways=empty value=8h-20h items=needed,full new=,
+/ip/kid-control tur-sat cleared ways=empty value=8h-20h items=needed,full new=,
+/ip/kid-control tur-sun cleared ways=empty value=8h-20h items=needed,full new=,
+/ip/kid-control tur-thu cleared ways=empty value=8h-20h items=needed,full new=,
+/ip/kid-control tur-tue cleared ways=empty value=8h-20h items=needed,full new=,
+/ip/kid-control tur-wed cleared ways=empty value=8h-20h items=needed,full new=,
+/ip/kid-control wed cleared ways=7h-21h value=8h-20h items=needed,full new=7h-21h,7h-21h
+/ip/kid-control/device disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/kid-control/device disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/kid-control/device disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/kid-control/device disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /ip/nat-pmp enabled unknown # measured on 1 item(s), and it takes two: others changed: no other argument has a value to try
 /ip/nat-pmp/interfaces disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/nat-pmp/interfaces disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/nat-pmp/interfaces disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/nat-pmp/interfaces disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /ip/nat-pmp/interfaces forced-ip cleared ways=unset value=192.0.2.1 items=needed,other new=-,-
@@ -2080,6 +2127,34 @@
 /ip/neighbor/discovery-settings mode cleared ways=tx-and-rx value=rx-only items=as%20found,others%20changed new=tx-and-rx,tx-and-rx
 /ip/neighbor/discovery-settings protocol cleared ways=cdp%2Clldp%2Cmndp value=cdp items=as%20found,others%20changed new=cdp%2Clldp%2Cmndp,cdp%2Clldp%2Cmndp
 /ip/pool next-pool cleared ways=none,no value=t012-extra1 items=needed,other new=-,-
+/ip/proxy/access action cleared ways=allow value=deny items=needed,full new=allow,allow
+/ip/proxy/access action-data cleared ways=empty value=https://a.example.com/ items=needed,full new=,
+/ip/proxy/access disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/proxy/access disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/proxy/access disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/proxy/access dst-address cleared ways=unset value=2001:db8:1::/64 items=needed,full new=-,-
+/ip/proxy/access dst-host cleared ways=unset,empty value=a.example.com items=needed,full new=-,-
+/ip/proxy/access dst-port cleared ways=unset,empty,0 value=80 items=needed,full new=-,-
+/ip/proxy/access local-port cleared ways=unset,0 value=8080 items=needed,full new=-,-
+/ip/proxy/access method cleared ways=unset,empty value=CONNECT items=needed,full new=-,-
+/ip/proxy/access path cleared ways=unset,empty value=/a.html items=needed,full new=-,-
+/ip/proxy/access src-address cleared ways=unset value=2001:db8:1::/64 items=needed,full new=-,-
+/ip/proxy/cache action cleared ways=allow value=deny items=needed,full new=allow,allow
+/ip/proxy/cache disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/proxy/cache disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/proxy/cache disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/proxy/cache dst-address cleared ways=unset value=2001:db8:1::/64 items=needed,full new=-,-
+/ip/proxy/cache dst-host cleared ways=unset,empty value=a.example.com items=needed,full new=-,-
+/ip/proxy/cache dst-port cleared ways=unset,empty,0 value=80 items=needed,full new=-,-
+/ip/proxy/cache local-port cleared ways=unset,0 value=8080 items=needed,full new=-,-
+/ip/proxy/cache method cleared ways=unset,empty value=CONNECT items=needed,full new=-,-
+/ip/proxy/cache path cleared ways=unset,empty value=/a.html items=needed,full new=-,-
+/ip/proxy/cache src-address cleared ways=unset value=2001:db8:1::/64 items=needed,full new=-,-
+/ip/proxy/direct action cleared ways=allow value=deny items=needed,full new=allow,allow
+/ip/proxy/direct disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/proxy/direct disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/proxy/direct disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/proxy/direct dst-address cleared ways=unset value=2001:db8:1::/64 items=needed,full new=-,-
+/ip/proxy/direct dst-host cleared ways=unset,empty value=a.example.com items=needed,full new=-,-
+/ip/proxy/direct dst-port cleared ways=unset,empty,0 value=80 items=needed,full new=-,-
+/ip/proxy/direct local-port cleared ways=unset,0 value=8080 items=needed,full new=-,-
+/ip/proxy/direct method cleared ways=unset,empty value=CONNECT items=needed,full new=-,-
+/ip/proxy/direct path cleared ways=unset,empty value=/a.html items=needed,full new=-,-
+/ip/proxy/direct src-address cleared ways=unset value=2001:db8:1::/64 items=needed,full new=-,-
 /ip/reverse-proxy certificate cleared ways=none,no value=t012-cert1 items=needed,other,full new=none,none,none
 /ip/reverse-proxy disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/reverse-proxy disabled=no: The first rule that is on opens the port of the reverse-proxy service, which a router can have on 443 as www-ssl does. One of the two then cannot listen, and REST over https:// may be the one.; other: no item without it: the probe does not write /ip/reverse-proxy disabled=no: The first rule that is on opens the port of the reverse-proxy service, which a router can have on 443 as www-ssl does. One of the two then cannot listen, and REST over https:// may be the one.; full: no item without it: the probe does not write /ip/reverse-proxy disabled=no: The first rule that is on opens the port of the reverse-proxy service, which a router can have on 443 as www-ssl does. One of the two then cannot listen, and REST over https:// may be the one.
 /ip/reverse-proxy vrf unknown # measured on 0 item(s), and it takes two: needed: t012-extra1 written, and nothing shows it, t012-extra2 written, and nothing shows it; other: t012-extra1 written, and nothing shows it, t012-extra2 written, and nothing shows it; full: t012-extra1 written, and nothing shows it, t012-extra2 written, and nothing shows it
@@ -2150,6 +2225,15 @@
 /ip/socks/users disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/socks/users disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/socks/users disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/socks/users disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /ip/socks/users only-one cleared ways=no value=yes items=needed,other,full new=false,false,false
 /ip/socks/users rate-limit cleared ways=empty,0 value=64000 items=needed,other,full new=-,-,-
+/ip/socksify connection-timeout cleared ways=60 value=1 items=needed,other,full new=60,60,60
+/ip/socksify disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/socksify disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/socksify disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/socksify disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/socksify port cleared ways=952 value=1 items=needed,other,full new=952,952,952
+/ip/socksify socks5-password cleared ways=empty value=t012a items=needed,other,full new=,,
+/ip/socksify socks5-port cleared ways=1080 value=1 items=needed,other,full new=1080,1080,1080
+/ip/socksify socks5-server cleared ways=0.0.0.0 value=192.0.2.1 items=needed,other,full new=0.0.0.0,0.0.0.0,0.0.0.0
+/ip/socksify socks5-user cleared ways=empty value=t012a items=needed,other,full new=,,
+/ip/ssh/known-hosts host unknown # the menu has no set, so every change needs a new item, and nothing clears an argument
+/ip/ssh/known-hosts key unknown # the menu has no set, so every change needs a new item, and nothing clears an argument
 /ip/tftp allow cleared ways=yes value=no items=needed,full new=true,true
 /ip/tftp allow-overwrite cleared ways=no value=yes items=needed,full new=false,false
 /ip/tftp allow-rollover cleared ways=no value=yes items=needed,full new=false,false
@@ -2545,6 +2629,10 @@
 /ipv6/nd/proxy interface unknown # measured on 0 item(s), and it takes two: needed: a new item has *0, a number that RouterOS gives, and nothing else cleared it; full: a new item has *0, a number that RouterOS gives, and nothing else cleared it
 /ipv6/nd/settings router-advertisement-ignored-options cleared ways=empty value=dns items=as%20found,others%20changed new=,
 /ipv6/nd/settings router-advertisement-route-distance cleared ways=1 value=2 items=as%20found,others%20changed new=1,1
+/ipv6/neighbor address cleared ways=:: value=2001:db8::1 items=needed,other new=::,::
+/ipv6/neighbor disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ipv6/neighbor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ipv6/neighbor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ipv6/neighbor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ipv6/neighbor interface unknown # measured on 0 item(s), and it takes two: needed: a new item has *0, a number that RouterOS gives, and nothing else cleared it; other: a new item has *0, a number that RouterOS gives, and nothing else cleared it; full: no other argument has a value to try
+/ipv6/neighbor mac-address unknown # measured on 0 item(s), and it takes two: needed: no item without it: failure: mac address is not set; other: no item without it: failure: mac address is not set; full: no item without it: failure: mac address is not set
 /ipv6/pool from-pool cleared ways=empty value=t012b items=needed,other new=-,-
 /ipv6/pool prefix unknown # measured on 0 item(s), and it takes two: needed: no item without it: failure: prefix and/or parent pool name must be specified; other: no item without it: failure: prefix and/or parent pool name must be specified; full: no item without it: failure: prefix and/or parent pool name must be specified
 /ipv6/route blackhole unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
@@ -2576,6 +2664,8 @@
 /ppp/aaa interim-update cleared ways=0,0s value=10s items=as%20found,others%20changed new=0s,0s
 /ppp/aaa use-circuit-id-in-nas-port-id cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ppp/aaa use-radius cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ppp/l2tp-secret address cleared ways=0.0.0.0/0 value=2001:db8:1::/64 items=needed,other,full new=0.0.0.0/0,0.0.0.0/0,0.0.0.0/0
+/ppp/l2tp-secret secret cleared ways=empty value=t012a items=needed,other,full new=,,
 /ppp/profile address-list cleared ways=empty value=t012a items=needed,other,full new=,,
 /ppp/profile bridge cleared ways=unset value=bridge items=needed,other,full new=-,-,-
 /ppp/profile bridge-horizon cleared ways=unset value=1 items=needed,other,full new=-,-,-
@@ -3145,6 +3235,11 @@
 /tool/sniffer quick-show-frame cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /tool/sniffer streaming-enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /tool/sniffer streaming-server cleared ways=0.0.0.0:37008 value=192.0.2.1 items=as%20found,others%20changed new=0.0.0.0:37008,0.0.0.0:37008
+/tool/traffic-monitor disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /tool/traffic-monitor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /tool/traffic-monitor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /tool/traffic-monitor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/tool/traffic-monitor on-event cleared ways=empty value=:log%20info%20lifecycle-1 items=needed,other,full new=,,
+/tool/traffic-monitor threshold cleared ways=1000000 value=1 items=needed,other,full new=1000000,1000000,1000000
+/tool/traffic-monitor traffic cleared ways=transmitted value=received items=needed,other,full new=transmitted,transmitted,transmitted
+/tool/traffic-monitor trigger cleared ways=above value=always items=needed,other,full new=above,above,above
 /user-manager accounting-port cleared ways=1813 value=1 items=as%20found,others%20changed new=1813,1813
 /user-manager authentication-port cleared ways=1812 value=1 items=as%20found,others%20changed new=1812,1812
 /user-manager certificate unknown # measured on 0 item(s), and it takes two: as found: none is what a new item has

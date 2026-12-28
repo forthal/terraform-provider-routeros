@@ -19,6 +19,14 @@
       name = "lifecycle-vxlan-@"
       vni  = 10%
     }
+/interface/macsec/profile:
+  what: MACsec profiles
+  ref: routeros_interface_macsec_profile.@.name
+  hcl: |
+    resource "routeros_interface_macsec_profile" "@" {
+      name    = "lifecycle-@"
+      ciphers = ["aes-gcm-128"]
+    }
 /interface/list:
   what: interface lists
   ref: routeros_interface_list.@.name
@@ -38,6 +46,14 @@
     resource "routeros_ip_vrf" "@" {
       name       = "lifecycle-vrf-@"
       interfaces = [routeros_interface_bridge.vrf_@.name]
+    }
+/ip/kid-control:
+  what: profiles of Kid Control
+  ref: routeros_ip_kid_control.@.name
+  hcl: |
+    resource "routeros_ip_kid_control" "@" {
+      name     = "lifecycle-@"
+      disabled = true
     }
 /routing/table:
   what: routing tables

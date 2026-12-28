@@ -327,3 +327,60 @@
 /ip/settings max-neighbor-entries 8000 9000 # https://manual.mikrotik.com/docs/cli-reference/ip/settings/, not tried; no fewer (risky.go)
 /ipv6/settings max-neighbor-entries 8000 9000 # https://manual.mikrotik.com/docs/cli-reference/ipv6/settings/, not tried; no fewer (risky.go)
 /ip/tftp/settings vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/tftp/settings/
+
+# For the second group of new menus.
+/interface/bridge/mdb bridge lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/mdb/, not tried
+/interface/bridge/mdb interface lifecycle-vxlan-a lifecycle-vxlan-b # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/mdb/, not tried
+/interface/bridge/mdb group 239.192.0.1 239.192.0.2 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/mdb/, not tried
+/interface/bridge/mdb vid 10 20 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/mdb/, not tried
+/interface/eoipv6 remote-address 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/interface/eoipv6/, not tried
+/interface/eoipv6 local-address 2001:db8::3 2001:db8::4 # https://manual.mikrotik.com/docs/cli-reference/interface/eoipv6/, not tried
+/interface/eoipv6 keepalive 20s,5 30s,6 # https://manual.mikrotik.com/docs/cli-reference/interface/eoipv6/, not tried
+/interface/eoipv6 dscp 10 20 # https://manual.mikrotik.com/docs/cli-reference/interface/eoipv6/, not tried
+/interface/eoipv6 mtu 1400 1450 # https://manual.mikrotik.com/docs/cli-reference/interface/eoipv6/, not tried
+/interface/eoipv6 tunnel-id 101 102 # https://manual.mikrotik.com/docs/cli-reference/interface/eoipv6/, not tried
+/interface/eoipv6 ipsec-secret t012-secret-a t012-secret-b # https://manual.mikrotik.com/docs/cli-reference/interface/eoipv6/, not tried
+/interface/macsec interface ether2 ether3 # https://manual.mikrotik.com/docs/cli-reference/interface/macsec/, not tried
+/interface/macsec cak 00112233445566778899aabbccddeeff ffeeddccbbaa99887766554433221100 # https://manual.mikrotik.com/docs/cli-reference/interface/macsec/, not tried
+/interface/macsec ckn 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100 # https://manual.mikrotik.com/docs/cli-reference/interface/macsec/, not tried
+/interface/macsec profile lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/interface/macsec/, not tried
+/interface/macsec mtu 1400 1450 # https://manual.mikrotik.com/docs/cli-reference/interface/macsec/, not tried
+/interface/macsec/profile ciphers aes-gcm-128 aes-gcm-xpn-128 # https://manual.mikrotik.com/docs/cli-reference/interface/macsec/profile/, not tried
+/ip/ipsec/key/psk peer lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/key/psk/, not tried
+/ip/ipsec/key/psk id lifecycle-identity-1 lifecycle-identity-2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/key/psk/, not tried
+/ip/ipsec/key/psk key 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/key/psk/, not tried
+/ip/kid-control mon 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control tue 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control wed 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control thu 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control fri 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control sat 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control sun 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control tur-mon 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control tur-tue 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control tur-wed 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control tur-thu 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control tur-fri 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control tur-sat 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control tur-sun 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control rate-limit 2M/1M 4M/3M # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
+/ip/kid-control/device user lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/device/, not tried
+/ip/proxy/access dst-host a.example.com *.example.org # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/access/, not tried
+/ip/proxy/access path /a.html /b/* # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/access/, not tried
+/ip/proxy/access dst-port 80 443 # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/access/, not tried
+/ip/proxy/access local-port 8080 3128 # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/access/, not tried
+/ip/proxy/cache dst-host a.example.com *.example.org # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/cache/, not tried
+/ip/proxy/cache path /a.html /b/* # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/cache/, not tried
+/ip/proxy/cache dst-port 80 443 # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/cache/, not tried
+/ip/proxy/cache local-port 8080 3128 # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/cache/, not tried
+/ip/proxy/direct dst-host a.example.com *.example.org # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/direct/, not tried
+/ip/proxy/direct path /a.html /b/* # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/direct/, not tried
+/ip/proxy/direct dst-port 80 443 # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/direct/, not tried
+/ip/proxy/direct local-port 8080 3128 # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/direct/, not tried
+/ip/proxy/access action-data https://a.example.com/ https://b.example.com/ with=action=redirect # https://manual.mikrotik.com/docs/cli-reference/ip/proxy/access/, not tried
+/ip/socksify socks5-server 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/ip/socksify/, not tried
+/ipv6/neighbor address 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/neighbor/, not tried
+/ipv6/neighbor interface lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/ipv6/neighbor/, not tried
+/tool/traffic-monitor interface lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/tool/traffic-monitor/, not tried
+/tool/traffic-monitor on-event :log%20info%20lifecycle-1 :log%20info%20lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/tool/traffic-monitor/, not tried
+/ip/ssh/known-hosts key ssh-ed25519%20AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG ssh-ed25519%20AAAAC3NzaC1lZDI1NTE5AAAAIFtunioSbWUyw11NNTUijcyfeco9dYLLVdnrUF1UHb1a # https://manual.mikrotik.com/docs/cli-reference/ip/ssh/known-hosts/, not tried

@@ -1310,6 +1310,11 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 		if strings.Contains(err.Error(), "no such command") {
 			t.Skip("not on this router")
 		}
+		// REST of 7.24.8 answers so for /ip/ssh/known-hosts, which that release does not have. The API says what it is.
+		if c.GetTransport() == TransportREST && strings.Contains(err.Error(), "Internal Server Error") {
+			testSetTransportEnv(t, "API")
+			testSkipWithoutMenu(t, path)
+		}
 		t.Fatal(err)
 	}
 	// A virtual router has the WiFi menus, but no radio.
@@ -1487,7 +1492,10 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		if min := minVersionAttributes[path][name]; min != "" && !testCheckMinVersion(t, min) {
 			continue
 		}
-		if err := write(fields[field]); err != nil {
+		if err := write(fields[field]); err != nil && strings.Contains(err.Error(), "no such command") {
+			t.Logf("%s: RouterOS cannot change an item, so nobody can clear %s on the router", path, field)
+			continue
+		} else if err != nil {
 			t.Errorf("%s: setting %v: %v", path, fields[field], err)
 			continue
 		}
@@ -1499,8 +1507,10 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		} else if !reports((*res)[0], field) {
 			t.Errorf("%s: RouterOS does not report %s to a user without the policy sensitive", path, field)
 		}
-		if v, ok := d.GetOk(name); !ok || hasNoValue(v) {
-			t.Errorf("%s: %s is %v after setting %v", path, name, v, fields[field])
+		if v, ok := d.GetOk(name); path == "/interface/wifi/security" && field == "owe-transition-interface" && !ok && testTransitionInterfaceLost(t, c) {
+			t.Logf("%s: RouterOS does not show %s any more, see testTransitionInterfaceLost", path, field)
+		} else if !ok || hasNoValue(v) {
+			t.Errorf("%s: %s is %v after setting %v, and RouterOS has %q", path, name, v, fields[field], read()[top])
 		}
 
 		unset, base := MikrotikItem{}, MikrotikItem{}

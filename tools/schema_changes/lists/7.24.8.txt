@@ -212,6 +212,9 @@
 /interface/bridge/host bridge single values=bridge
 /interface/bridge/host interface single values=ether2,ether3
 /interface/bridge/host mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/bridge/mdb bridge single values=lifecycle-a,lifecycle-b
+/interface/bridge/mdb group single values=239.192.0.1,239.192.0.2
+/interface/bridge/mdb interface list order=kept dup=kept values=lifecycle-vxlan-a,lifecycle-vxlan-b
 /interface/bridge/msti bridge single values=t012-extra1,t012-extra2
 /interface/bridge/msti priority single values=0x1000,0x2000
 /interface/bridge/msti vlan-mapping list order=other dup=dropped values=200,201
@@ -303,6 +306,11 @@
 /interface/eoip mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/eoip mtu single values=auto
 /interface/eoip remote-address single values=192.0.2.1,192.0.2.2
+/interface/eoipv6 keepalive single values=20s%2C5,30s%2C6
+/interface/eoipv6 local-address single values=2001:db8::3,2001:db8::4
+/interface/eoipv6 loop-protect single values=off,on
+/interface/eoipv6 mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/eoipv6 remote-address single values=2001:db8::1,2001:db8::2
 /interface/ethernet advertise list order=sorted dup=dropped values=100G-baseCR2,100G-baseCR4
 /interface/ethernet arp single values=disabled,enabled
 /interface/ethernet cable-settings single values=short,standard
@@ -385,6 +393,10 @@
 /interface/lte/apn passthrough-mac single values=auto,02:00:00:00:01:01
 /interface/lte/settings esim-channel single values=at,auto
 /interface/lte/settings mode unknown values=auto # mbim not written: the probe does not write /interface/lte/settings mode=mbim: Another mode switches the modem over: with serial its LTE interface is gone, and the connection with it. The way back needs a restart of the router.
+/interface/macsec cak single values=00112233445566778899aabbccddeeff,ffeeddccbbaa99887766554433221100 read=00112233445566778899AABBCCDDEEFF,FFEEDDCCBBAA99887766554433221100
+/interface/macsec ckn single values=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff,ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100 read=00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF,FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100
+/interface/macsec interface single values=ether2,ether3
+/interface/macsec profile single values=lifecycle-1,lifecycle-2
 /interface/macvlan arp single values=disabled,enabled
 /interface/macvlan interface single values=bridge,ether2
 /interface/macvlan loop-protect single values=off,on
@@ -1069,6 +1081,8 @@
 /ip/ipsec/identity remote-certificate single values=t012-extra1,t012-extra2
 /ip/ipsec/identity remote-id both order=kept dup=kept values=fqdn:a.example,fqdn:b.example
 /ip/ipsec/identity remote-key unknown # no sample value
+/ip/ipsec/key/psk key unknown fixed # 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff refused: from RouterOS device: no such command; a new item with 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff refused: from RouterOS device: failure: every key needs a unique id
+/ip/ipsec/key/psk peer unknown fixed # lifecycle-1 refused: from RouterOS device: no such command; a new item with lifecycle-1 refused: from RouterOS device: failure: every key needs a unique id
 /ip/ipsec/mode-config address single values=192.0.2.1,192.0.2.2
 /ip/ipsec/mode-config address-pool single values=t012-extra1,t012-extra2
 /ip/ipsec/mode-config connection-mark unknown values=no-mark hidden # one sample value only, not shown when read back
@@ -1102,6 +1116,21 @@
 /ip/ipsec/proposal auth-algorithms list order=sorted dup=dropped values=md5,null
 /ip/ipsec/proposal enc-algorithms list order=sorted dup=dropped values=3des,aes-128-cbc
 /ip/ipsec/proposal pfs-group single values=ecp256,ecp384
+/ip/kid-control fri list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control mon list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control sat list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control sun list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control thu list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control tue list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control tur-fri list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control tur-mon list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control tur-sat list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control tur-sun list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control tur-thu list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control tur-tue list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control tur-wed list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control wed list order=kept dup=kept values=8h-20h,9h-18h
+/ip/kid-control/device mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /ip/nat-pmp/interfaces forced-ip single values=192.0.2.1,192.0.2.2
 /ip/nat-pmp/interfaces interface single values=bridge,ether2
 /ip/nat-pmp/interfaces type single values=external,internal
@@ -1111,6 +1140,18 @@
 /ip/neighbor/discovery-settings protocol list order=sorted dup=dropped values=cdp,lldp
 /ip/pool next-pool single values=t012-extra1,t012-extra2
 /ip/pool ranges list order=kept dup=refused duperr=failure:%20pool%20has%20overlapping%20ranges values=192.0.2.1,192.0.2.2
+/ip/proxy/access dst-address single values=2001:db8:1::/64,2001:db8:2::/64
+/ip/proxy/access dst-port both order=kept dup=kept values=80,443
+/ip/proxy/access method both order=kept dup=kept values=CONNECT,DELETE
+/ip/proxy/access src-address single values=2001:db8:1::/64,2001:db8:2::/64
+/ip/proxy/cache dst-address single values=2001:db8:1::/64,2001:db8:2::/64
+/ip/proxy/cache dst-port both order=kept dup=kept values=80,443
+/ip/proxy/cache method both order=kept dup=kept values=CONNECT,DELETE
+/ip/proxy/cache src-address single values=2001:db8:1::/64,2001:db8:2::/64
+/ip/proxy/direct dst-address single values=2001:db8:1::/64,2001:db8:2::/64
+/ip/proxy/direct dst-port both order=kept dup=kept values=80,443
+/ip/proxy/direct method both order=kept dup=kept values=CONNECT,DELETE
+/ip/proxy/direct src-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ip/reverse-proxy certificate single values=t012-cert1,t012-cert2
 /ip/reverse-proxy ip-address single values=192.0.2.1,192.0.2.2
 /ip/reverse-proxy vrf single values=t012-extra1,t012-extra2 hidden
@@ -1139,6 +1180,7 @@
 /ip/socks/access dst-port single values=80,443
 /ip/socks/access src-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ip/socks/access src-port single values=1024,2048
+/ip/socksify socks5-server single values=192.0.2.1,192.0.2.2
 /ip/ssh ciphers list order=kept dup=refused duperr=failure:%20cipher%20name%20can't%20repeat values=3des-cbc,aes-cbc
 /ip/ssh forwarding-enabled single values=both,no
 /ip/ssh host-key-type single values=ed25519,rsa
@@ -1369,6 +1411,9 @@
 /ipv6/nd/proxy address single values=2001:db8::1,2001:db8::2
 /ipv6/nd/proxy interface single values=t012-extra1,t012-extra2
 /ipv6/nd/settings router-advertisement-ignored-options list order=sorted dup=dropped values=dns,mtu
+/ipv6/neighbor address single values=2001:db8::1,2001:db8::2
+/ipv6/neighbor interface single values=lifecycle-a,lifecycle-b
+/ipv6/neighbor mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /ipv6/pool prefix single values=2001:db8::/48,2001:db8:1::/48
 /ipv6/route blackhole unknown # no sample value
 /ipv6/route check-gateway single values=arp,bfd
@@ -1383,6 +1428,7 @@
 /ipv6/settings multipath-hash-policy single values=l3,l3-inner
 /ipv6/settings stale-neighbor-detect-interval single values=1,2
 /ipv6/settings stale-neighbor-timeout single values=1,2
+/ppp/l2tp-secret address single values=2001:db8:1::/64,2001:db8:2::/64
 /ppp/profile bridge single values=bridge
 /ppp/profile bridge-learning single values=no,yes
 /ppp/profile change-tcp-mss single values=no,yes
@@ -1647,6 +1693,8 @@
 /tool/sniffer filter-src-port list order=kept dup=kept values=acap,activision
 /tool/sniffer filter-vlan list order=kept dup=kept values=1,2
 /tool/sniffer streaming-server single values=192.0.2.1,192.0.2.2 read=192.0.2.1:37008,192.0.2.2:37008
+/tool/traffic-monitor interface single values=lifecycle-a,lifecycle-b
+/tool/traffic-monitor on-event both order=kept dup=kept values=:log%20info%20lifecycle-1,:log%20info%20lifecycle-2
 /user address list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
 /user group single values=full,read
 /user inactivity-policy single values=lockscreen,logout

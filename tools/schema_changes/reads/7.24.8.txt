@@ -55,6 +55,10 @@
 /disk/settings auto-smb-sharing no=false yes=true by@*=(kept)
 /disk/settings auto-smb-user by@?=guest%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"guest"
 /disk/settings default-mount-point-template t012a=t012a t012b=t012b by@*=(kept)
+/interface/bridge/mdb bridge lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b # in use: another item of the setup needs lifecycle-a, too
+/interface/bridge/mdb group 239.192.0.1=239.192.0.1 239.192.0.2=239.192.0.2 239.192.0.3=239.192.0.3
+/interface/bridge/mdb interface lifecycle-vxlan-a=lifecycle-vxlan-a lifecycle-vxlan-b=lifecycle-vxlan-b # in use: another item of the setup needs lifecycle-vxlan-a, too
+/interface/bridge/mdb vid 10=10 20=20
 /interface/bridge/nat 802.3-sap 0x5=0x5 0x6=0x6
 /interface/bridge/nat 802.3-type 0x809b=0x809B 0x809c=0x809C
 /interface/bridge/nat action accept=accept
@@ -123,6 +127,22 @@
 /interface/detect-internet lan-interface-list all=all dynamic=dynamic no=none by@*=(kept)
 /interface/detect-internet request-interval 2m=2m 3m=3m by@*=(kept)
 /interface/detect-internet wan-interface-list all=all dynamic=dynamic no=none by@*=(kept)
+/interface/eoipv6 arp disabled=disabled enabled=enabled
+/interface/eoipv6 arp-timeout 0=auto 10s=10s 20s=20s
+/interface/eoipv6 clamp-tcp-mss no=false yes=true
+/interface/eoipv6 dont-fragment inherit=inherit no=no
+/interface/eoipv6 dscp 10=10 20=20
+/interface/eoipv6 ipsec-secret t012-secret-a=t012-secret-a t012-secret-b=t012-secret-b
+/interface/eoipv6 keepalive 20s%2C5=20s%2C5 30s%2C6=30s%2C6
+/interface/eoipv6 local-address 2001:db8::3=2001:db8::3 2001:db8::4=2001:db8::4
+/interface/eoipv6 loop-protect off=off on=on
+/interface/eoipv6 loop-protect-disable-time 0=0s 10s=10s 20s=20s
+/interface/eoipv6 loop-protect-send-interval 10s=10s 20s=20s
+/interface/eoipv6 mac-address 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02
+/interface/eoipv6 mtu 0=auto 1400=1400 1450=1450
+/interface/eoipv6 remote-address 2001:db8::1=2001:db8::1 2001:db8::11=2001:db8::11 2001:db8::2=2001:db8::2
+/interface/eoipv6 tunnel-id 101=101 102=102 11=11
+/interface/l2tp-server user lifecycle-3=lifecycle-3 t012a=t012a t012b=t012b
 /interface/l2tp-server/server accept-proto-version all=all l2tpv2=l2tpv2 by@*=(kept)
 /interface/l2tp-server/server accept-pseudowire-type all=all ether=ether by@*=(kept)
 /interface/l2tp-server/server allow-fast-path no=false yes=true by@*=(kept)
@@ -147,6 +167,14 @@
 /interface/lte/settings info-polling-interval by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /interface/lte/settings link-recovery-timer 43200=43200 86400=86400 by@*=(kept)
 /interface/lte/settings mode auto=auto mbim=mbim by@*=(kept)
+/interface/macsec cak 00112233445566778899aabbccddeeff=00112233445566778899AABBCCDDEEFF ffeeddccbbaa99887766554433221100=FFEEDDCCBBAA99887766554433221100
+/interface/macsec ckn 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff=00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100=FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100
+/interface/macsec interface ether2=ether2 ether3=ether3
+/interface/macsec mtu 1400=1400 1450=1450
+/interface/macsec profile lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/interface/macsec/profile=(number)
+/interface/macsec/profile ciphers aes-gcm-128=aes-gcm-128 aes-gcm-xpn-128=aes-gcm-xpn-128
+/interface/macsec/profile server-priority 1=1 2=2
+/interface/sstp-server user lifecycle-3=lifecycle-3 t012a=t012a t012b=t012b
 /interface/sstp-server/server authentication chap=chap mschap1=mschap1 by@*=(kept)
 /interface/sstp-server/server certificate by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
 /interface/sstp-server/server ciphers aes256-gcm-sha384=aes256-gcm-sha384 aes256-sha=aes256-sha by@*=(kept)
@@ -237,6 +265,23 @@
 /ip/ipsec/settings ddos-cookie-threshold 1=1 2=2 by@*=(kept)
 /ip/ipsec/settings interim-update 0=0s 10s=10s 20s=20s by@*=(kept)
 /ip/ipsec/settings xauth-use-radius no=false yes=true by@*=(kept)
+/ip/kid-control fri 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control mon 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control rate-limit 2M/1M=2M/1M 4M/3M=4M/3M
+/ip/kid-control sat 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control sun 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control thu 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control tue 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control tur-fri 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control tur-mon 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control tur-sat 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control tur-sun 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control tur-thu 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control tur-tue 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control tur-wed 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control wed 8h-20h=8h-20h 9h-18h=9h-18h
+/ip/kid-control/device mac-address 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02 02:00:00:00:01:11=02:00:00:00:01:11
+/ip/kid-control/device user lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/ip/kid-control=(number)
 /ip/neighbor/discovery-settings add-dns-entries no=false yes=true by@*=(kept)
 /ip/neighbor/discovery-settings add-dns-entries-suffix t012a=t012a t012b=t012b by@*=(kept)
 /ip/neighbor/discovery-settings discover-interface-list all=all dynamic=dynamic no=none by@*=(kept)
@@ -249,6 +294,31 @@
 /ip/neighbor/discovery-settings lldp-vlan-info no=false yes=true by@*=(kept)
 /ip/neighbor/discovery-settings mode rx-only=rx-only tx-and-rx=tx-and-rx by@*=(kept)
 /ip/neighbor/discovery-settings protocol cdp=cdp lldp=lldp by@*=(kept)
+/ip/proxy/access action allow=allow deny=deny
+/ip/proxy/access action-data https://a.example.com/=https://a.example.com/ https://b.example.com/=https://b.example.com/
+/ip/proxy/access dst-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
+/ip/proxy/access dst-host *.example.org=*.example.org a.example.com=a.example.com
+/ip/proxy/access dst-port 0=(absent) 443=443 80=80
+/ip/proxy/access local-port 0= 8080=8080
+/ip/proxy/access method CONNECT=CONNECT DELETE=DELETE
+/ip/proxy/access path /a.html=/a.html /b/*=/b/*
+/ip/proxy/access src-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
+/ip/proxy/cache action allow=allow deny=deny
+/ip/proxy/cache dst-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
+/ip/proxy/cache dst-host *.example.org=*.example.org a.example.com=a.example.com
+/ip/proxy/cache dst-port 0=(absent) 443=443 80=80
+/ip/proxy/cache local-port 0= 8080=8080
+/ip/proxy/cache method CONNECT=CONNECT DELETE=DELETE
+/ip/proxy/cache path /a.html=/a.html /b/*=/b/*
+/ip/proxy/cache src-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
+/ip/proxy/direct action allow=allow deny=deny
+/ip/proxy/direct dst-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
+/ip/proxy/direct dst-host *.example.org=*.example.org a.example.com=a.example.com
+/ip/proxy/direct dst-port 0=(absent) 443=443 80=80
+/ip/proxy/direct local-port 0= 8080=8080
+/ip/proxy/direct method CONNECT=CONNECT DELETE=DELETE
+/ip/proxy/direct path /a.html=/a.html /b/*=/b/*
+/ip/proxy/direct src-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
 /ip/reverse-proxy certificate no=none t012-cert1=t012-cert1 t012-cert2=t012-cert2 removed@/certificate=(number)
 /ip/reverse-proxy ip-address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
 /ip/reverse-proxy port 8080=8080 8081=8081
@@ -308,6 +378,12 @@
 /ip/socks/users only-one no=false yes=true
 /ip/socks/users password t012a=t012a t012b=t012b
 /ip/socks/users rate-limit 0=(absent) 128000=128k/128k 64000=64k/64k
+/ip/socksify connection-timeout 1=1 2=2
+/ip/socksify port 1=1 2=2
+/ip/socksify socks5-password t012a=t012a t012b=t012b
+/ip/socksify socks5-port 1=1 2=2
+/ip/socksify socks5-server 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/ip/socksify socks5-user t012a=t012a t012b=t012b
 /ip/tftp/settings max-block-size 1454=1454 512=512
 /ip/traffic-flow active-flow-timeout 10s=10s 20s=20s by@*=(kept)
 /ip/traffic-flow cache-entries by@?=16M%20alone:%20failure:%20cache%20too%20big%20to%20fit%20in%20memory
@@ -419,6 +495,9 @@
 /ipv6/nd/proxy interface t012-extra1=t012-extra1 t012-extra2=t012-extra2 removed@/interface/bridge=(number)
 /ipv6/nd/settings router-advertisement-ignored-options dns=dns mtu=mtu by@*=(kept)
 /ipv6/nd/settings router-advertisement-route-distance 1=1 2=2 by@*=(kept)
+/ipv6/neighbor address 2001:db8::1=2001:db8::1 2001:db8::2=2001:db8::2
+/ipv6/neighbor interface lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/ipv6/neighbor mac-address 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02 02:00:00:00:01:11=02:00:00:00:01:11
 /ipv6/settings accept-redirects no=no yes-if-forwarding-disabled=yes-if-forwarding-disabled by@*=(kept)
 /ipv6/settings accept-router-advertisements no=no yes=yes by@*=(kept)
 /ipv6/settings accept-router-advertisements-on all=all dynamic=dynamic no=none by@*=(kept)
@@ -437,6 +516,8 @@
 /ppp/aaa interim-update 0=0s 10s=10s 20s=20s by@*=(kept)
 /ppp/aaa use-circuit-id-in-nas-port-id no=false yes=true by@*=(kept)
 /ppp/aaa use-radius no=false yes=true by@*=(kept)
+/ppp/l2tp-secret address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
+/ppp/l2tp-secret secret t012a=t012a t012b=t012b
 /queue/interface queue default-small=default-small ethernet-default=ethernet-default removed@/queue/type=(number)
 /radius/incoming accept no=false yes=true by@*=(kept)
 /radius/incoming port 1=1 2=2 by@*=(kept)
@@ -542,6 +623,11 @@
 /tool/sniffer quick-show-frame no=false yes=true by@*=(kept)
 /tool/sniffer streaming-enabled no=false yes=true by@*=(kept)
 /tool/sniffer streaming-server 192.0.2.1=192.0.2.1:37008 192.0.2.2=192.0.2.2:37008 by@*=(kept)
+/tool/traffic-monitor interface lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/tool/traffic-monitor on-event :log%20info%20lifecycle-1=:log%20info%20lifecycle-1 :log%20info%20lifecycle-2=:log%20info%20lifecycle-2
+/tool/traffic-monitor threshold 1=1 2=2
+/tool/traffic-monitor traffic received=received transmitted=transmitted
+/tool/traffic-monitor trigger above=above always=always
 /user-manager accounting-port 1=1 2=2 by@*=(kept)
 /user-manager authentication-port 1=1 2=2 by@*=(kept)
 /user-manager certificate by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"

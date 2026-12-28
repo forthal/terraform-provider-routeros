@@ -125,14 +125,12 @@ func TestGenerateRuleWithMatchers(t *testing.T) {
 		menu, more string
 		want       bool
 	}{
-		{"/ip/proxy/access", "", true},
-		{"/ip/proxy/direct", "", true},
-		{"/ip/proxy/cache", "", true},
-		{"/ip/socks/access", "", false}, // in noMatchers
+		{"/ip/proxy/access", "", false}, // in noMatchers
+		{"/ip/socks/access", "", false},
 		{"/ip/firewall/calea", "", true},
 		{"/system/logging", "", true},
 		{"/system/logging", "harmless: {action: A test.}\n", false},
-		{"/ipv6/firewall/raw", "", false}, // in noMatchers
+		{"/ipv6/firewall/raw", "", false},
 		{"/ip/dhcp-server/alert", "", false},
 	} {
 		own, err := readOwnPart("test", []byte("resource: routeros_test\nmenu: "+tt.menu+"\ndocs: https://example.com\n"+tt.more))

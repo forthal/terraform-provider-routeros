@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -111,8 +112,12 @@ func hiddenDefaults(t *testing.T, s map[string]*schema.Schema) (hidden []string)
 func emptyTexts(t *testing.T, s map[string]*schema.Schema) (empty []string) {
 	t.Helper()
 	_, sent := createEmpty(t, s, false)
+	names := map[string]string{} // of the attributes with another name than their field
+	for name, field := range attributeFields(s) {
+		names[field] = name
+	}
 	for field, value := range sent {
-		if attr := s[KebabToSnake(field)]; value == "" && !strings.HasPrefix(field, "!") && (attr == nil || !attr.Required && attr.Default != "") {
+		if attr := s[cmp.Or(names[field], KebabToSnake(field))]; value == "" && !strings.HasPrefix(field, "!") && (attr == nil || !attr.Required && attr.Default != "") {
 			empty = append(empty, field)
 		}
 	}

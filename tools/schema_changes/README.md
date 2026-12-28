@@ -1130,7 +1130,13 @@ manual.
   `/interface/bridge/nat in_interface`,
   `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
   `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port`,
-  `/ipv6/firewall/raw out_interface` and `/ipv6/nd/proxy interface`.
+  `/ipv6/firewall/raw out_interface`, `/ipv6/nd/proxy interface`, `/interface/eoipv6 remote_address`,
+  `/interface/macsec interface`, `/ipv6/neighbor interface` and `/tool/traffic-monitor interface`. A CHR takes a list for
+  `/interface/bridge/mdb interface`, too.
+* A probe of 7.26, which takes a longer `/interface/macsec cak`.
+* A probe that writes several words at once: `/interface/macsec/profile ciphers`, which the manual has as `multi`,
+  and the test of the resource writes with two.
+* None: `/ip/ipsec/key/psk key`, as its menu has no `set`.
 * None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of
   its own there, one at a time. Nor for `/tool/sms port`, where it writes only `none`: another
   port can be the console of the router or a modem.

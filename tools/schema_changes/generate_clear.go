@@ -138,6 +138,9 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 	switch {
 	case b.Obs == clearDone && len(b.Ways) > 0:
 		rule.way, rule.measured = b.Ways[0], true
+		if i := slices.IndexFunc(b.Ways, func(w string) bool { return slices.Contains(b.New, w) }); i > 0 && rule.way == "0" {
+			rule.way = b.Ways[i] // what RouterOS shows then: it reads 0 back as auto
+		}
 	case b.Obs == clearNever:
 		rule.never, rule.measured = true, true
 	case len(ways) == 1 && ways[0] == "unknown":

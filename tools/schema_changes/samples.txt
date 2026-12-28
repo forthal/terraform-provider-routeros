@@ -189,6 +189,7 @@
 
 # Flags: any value sets one, no as well, and RouterOS shows it without a value.
 /routing/ospf/area no-summaries yes # https://manual.mikrotik.com/docs/cli-reference/routing/ospf/area/
+/ipv6/route blackhole yes # https://manual.mikrotik.com/docs/cli-reference/ipv6/route/
 
 # System and tools.
 /snmp/community denied-oids 1.3.6.1.2.1.1 1.3.6.1.2.1.2 # https://manual.mikrotik.com/docs/cli-reference/snmp/community/

@@ -228,7 +228,6 @@ func Provider() *schema.Provider {
 			"routeros_ipv6_neighbor_discovery":         ResourceIPv6NeighborDiscovery(),
 			"routeros_ipv6_nd_prefix":                  ResourceIpv6NdPrefix(),
 			"routeros_ipv6_pool":                       ResourceIpv6Pool(),
-			"routeros_ipv6_route":                      ResourceIPv6Route(),
 			"routeros_ipv6_settings":                   ResourceIpv6Settings(),
 
 			// Aliases for IP objects to retain compatibility between original and fork

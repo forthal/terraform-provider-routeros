@@ -251,6 +251,22 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 	},
+	"/ipv6/route": {
+		needs: []unsettableNeed{
+			{"/routing/table", MikrotikItem{"fib": "", "name": "lifecycle-a"}},
+			{"/routing/table", MikrotikItem{"fib": "", "name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "dst-address": "2001:db8:47::/64", "gateway": "2001:db8::1"},
+		fields: `
+		blackhole=yes
+		check-gateway=arp
+		distance=1
+		gateway=bridge
+		pref-src=2001:db8::1
+		scope=1
+		target-scope=1
+		vrf-interface=bridge`,
+	},
 	"/ppp/secret": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 		fields: `
@@ -566,6 +582,15 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		router-advertisement-ignored-options=dns | empty
 		router-advertisement-route-distance=2 | 1`,
+	},
+	{path: "/ipv6/route",
+		needs: []unsettableNeed{
+			{"/routing/table", MikrotikItem{"fib": "", "name": "lifecycle-a"}},
+			{"/routing/table", MikrotikItem{"fib": "", "name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "dst-address": "2001:db8:47::/64", "gateway": "2001:db8::1"},
+		fields: `
+		routing-table=main | never`,
 	},
 	{path: "/ppp/secret",
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},

@@ -271,7 +271,6 @@ var assumedWays = withGenerated(map[string]map[string][]string{
 	"/ip/dns/adlist":               {"empty": {"file"}},
 	"/ip/firewall/filter":          {"no": {"hw-offload"}},
 	"/ip/hotspot/profile":          {"empty": {"rate-limit"}},
-	"/ipv6/route":                  {"no": {"suppress-hw-offload"}},
 	"/system/routerboard/settings": {"no": {"disable-pci"}},
 }, generatedAssumedWays)
 

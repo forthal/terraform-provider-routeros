@@ -50,7 +50,7 @@ const (
 	// list only gets shorter: a new resource does not belong here.
 	olderTest = "has an older test: move it to testLifecycle when you change the resource"
 	// olderTests is how many they are. It only gets smaller.
-	olderTests = 187
+	olderTests = 186
 	// noHardware is for the menus that no test router has.
 	noHardware = "no CHR and no test router has the hardware"
 )
@@ -183,7 +183,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_ipv6_nd_prefix",
 		"routeros_ipv6_neighbor_discovery",
 		"routeros_ipv6_pool",
-		"routeros_ipv6_route",
 		"routeros_ipv6_settings",
 		"routeros_move_items",
 		"routeros_ovpn_server",

@@ -873,19 +873,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/ipv6/pool": {
 		item: MikrotikItem{"name": "t047", "prefix": "2001:db8:47::/48", "prefix-length": "64"},
 	},
-	"/ipv6/route": {
-		item: MikrotikItem{"dst-address": "2001:db8:47::/64", "gateway": "2001:db8::1", "disabled": "yes"},
-		fields: `
-			blackhole=yes
-			check-gateway=arp
-			distance=1
-			gateway=bridge
-			pref-src=2001:db8::1
-			scope=1
-			target-scope=1
-			vrf-interface=bridge
-		`,
-	},
 	"/ppp/profile": {
 		item: MikrotikItem{"name": "t047"},
 		fields: `

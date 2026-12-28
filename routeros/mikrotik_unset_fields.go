@@ -138,9 +138,6 @@ var unsettableFields = withGenerated(map[string][]string{
 	"/ip/upnp/interfaces": {"forced-ip"},
 	"/ipv6/dhcp-client":   {"custom-iana-id", "custom-iapd-id", "pool-prefix-length"},
 	"/ipv6/nd":            {"dns", "pref64"},
-	"/ipv6/route": {
-		"check-gateway", "distance", "gateway", "pref-src", "scope", "target-scope", "vrf-interface",
-	},
 	"/ppp/profile": {
 		"bridge", "bridge-horizon", "bridge-path-cost", "bridge-port-priority", "dhcpv6-lease-time",
 		"dhcpv6-use-radius", "dns-server", "idle-timeout", "incoming-filter", "insert-queue-before",

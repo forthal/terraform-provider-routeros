@@ -389,7 +389,6 @@ func Provider() *schema.Provider {
 			// PPP
 			"routeros_ppp_aaa":     ResourcePppAaa(),
 			"routeros_ppp_profile": ResourcePPPProfile(),
-			"routeros_ppp_secret":  ResourcePPPSecret(),
 
 			// RADIUS
 			"routeros_radius":          ResourceRadius(),

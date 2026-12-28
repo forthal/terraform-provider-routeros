@@ -175,7 +175,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	"/ipv6/pool":            {"empty": {"from-pool"}},
 	"/ipv6/settings":        {"no": {"disable-ipv6"}},
 	"/ppp/profile":          {"empty": {"address-list", "dhcpv6-pd-pool", "on-down", "on-up", "remote-ipv6-prefix-pool"}},
-	"/ppp/secret":           {"empty": {"caller-id", "ipv6-routes", "password", "routes"}},
 	"/queue/simple": {
 		"empty":         {"packet-marks"},
 		"0":             {"total-burst-limit", "total-burst-threshold", "total-limit-at", "total-max-limit"},

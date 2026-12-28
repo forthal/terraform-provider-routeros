@@ -911,14 +911,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			wins-server=192.0.2.1
 		`,
 	},
-	"/ppp/secret": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-		fields: `
-			local-address=192.0.2.1
-			remote-address=192.0.2.1
-			remote-ipv6-prefix=2001:db8:1::/64
-		`,
-	},
 	"/queue/simple": {
 		item: MikrotikItem{"name": "t047", "target": "192.0.2.1/32", "disabled": "yes"},
 		fields: `

@@ -398,11 +398,6 @@ var clearedMenus = append([]clearedMenu{
 		on-down=t070 | empty
 		on-up=t070 | empty
 		remote-ipv6-prefix-pool=t070 | empty`},
-	{path: "/ppp/secret", item: MikrotikItem{"name": "t070", "disabled": "yes"}, fields: `
-		caller-id=t070 | empty
-		ipv6-routes=2001:db8::/32 | empty
-		password=t070 | empty
-		routes=192.0.2.0/24 | empty`},
 	{path: "/routing/igmp-proxy/interface", item: MikrotikItem{"interface": "ether4", "disabled": "yes"}, fields: `
 		alternative-subnets=192.0.2.0/24 | empty
 		upstream=yes | no`},

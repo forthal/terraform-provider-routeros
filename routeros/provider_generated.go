@@ -50,6 +50,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_nd_prefix_default":       ResourceIpv6NdPrefixDefault,
 	"routeros_ipv6_nd_proxy":                ResourceIpv6NdProxy,
 	"routeros_ipv6_nd_settings":             ResourceIpv6NdSettings,
+	"routeros_ppp_secret":                   ResourcePPPSecret,
 	"routeros_queue_interface":              ResourceQueueInterface,
 	"routeros_routing_bgp_evpn":             ResourceRoutingBgpEvpn,
 	"routeros_routing_bgp_vpn":              ResourceRoutingBgpVpn,
@@ -74,6 +75,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/interface/wifi/steering": {"neighbor-group", "rrm", "wnm"},
 	"/ip/socks/access":         {"dst-address", "dst-port", "src-address", "src-port"},
 	"/ipv6/firewall/raw":       {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+	"/ppp/secret":              {"local-address", "remote-address", "remote-ipv6-prefix"},
 	"/routing/bgp/evpn":        {"export", "import", "name", "rd", "vni", "vrf"},
 	"/routing/bgp/vpn":         {"export", "import", "name"},
 }
@@ -205,6 +207,12 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ipv6/nd/settings": {
 		"1":     {"router-advertisement-route-distance"},
 		"empty": {"router-advertisement-ignored-options"},
+	},
+	"/ppp/secret": {
+		"0":       {"limit-bytes-in", "limit-bytes-out"},
+		"any":     {"service"},
+		"default": {"profile"},
+		"empty":   {"caller-id", "ipv6-routes", "password", "routes"},
 	},
 	"/routing/ospf/static-neighbor": {
 		"0": {"instance-id"},

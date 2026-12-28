@@ -147,7 +147,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"interface-list", "local-address", "outgoing-filter", "parent-queue", "queue-type", "rate-limit",
 		"remote-address", "remote-ipv6-prefix-reuse", "session-timeout", "wins-server",
 	},
-	"/ppp/secret":   {"local-address", "remote-address", "remote-ipv6-prefix"},
 	"/queue/simple": {"dst", "target"},
 	"/routing/bfd/configuration": {
 		"address-list", "addresses", "forbid-bfd", "interfaces", "min-rx", "min-tx", "multiplier", "vrf",

@@ -251,6 +251,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 	},
+	"/ppp/secret": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		local-address=192.0.2.1
+		remote-address=192.0.2.1
+		remote-ipv6-prefix=2001:db8:1::/64`,
+	},
 	"/routing/bgp/evpn": {
 		needs: []unsettableNeed{
 			{"/routing/bgp/instance", MikrotikItem{"as": "65001", "name": "lifecycle-a"}},
@@ -548,6 +555,18 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		router-advertisement-ignored-options=dns | empty
 		router-advertisement-route-distance=2 | 1`,
+	},
+	{path: "/ppp/secret",
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		caller-id=t012a | empty
+		ipv6-routes=t012a | empty
+		limit-bytes-in=1 | 0
+		limit-bytes-out=1 | 0
+		password=t012a | empty
+		profile=default-encryption | default
+		routes=t012a | empty
+		service=async | any`,
 	},
 	{path: "/queue/interface",
 		needs: []unsettableNeed{

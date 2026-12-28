@@ -40,8 +40,8 @@ func TestOwnPartOfExisting(t *testing.T) {
 			"broadcast: TODO why the resource does not have it",
 			"to: 'validation.All(validation.StringIsNotEmpty, ValidationIpAddress)'"},
 		// Validations that take more, or less, than the dump has.
-		"routeros_ppp_secret": {`"any", "async", "isdn", "l2tp"`},
-		"routeros_ip_route":   {"set: ValidateFunc, to: validation.IsCIDR"},
+		"routeros_interface_l2tp_client": {`"l2tpv2", "l2tpv3-ip", "l2tpv3-udp", "l2tpv"`},
+		"routeros_ip_route":              {"set: ValidateFunc, to: validation.IsCIDR"},
 		// The ID of settings comes from the path, whatever MetaId says.
 		"routeros_ip_tftp_settings": {"set: MetaId, to: PropId(Name), why: Kept as the default in the schema. The ID in the state comes from the path of the menu."},
 		// That of an item does not.

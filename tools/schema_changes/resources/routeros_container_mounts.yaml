@@ -1,0 +1,47 @@
+resource: routeros_container_mounts
+menu: /container/mounts
+docs: https://manual.mikrotik.com/docs/cli-reference/container/mounts/
+existing: true
+replaced: {}
+secrets: {}
+rename:
+  name: list # RouterOS 7.20 and later call it list, and the provider translates it.
+example: |
+  resource "routeros_container_mounts" "caddyfile" {
+    name = "caddy"
+    src  = "/usb1-part1/containers/caddy/Caddyfile"
+    dst  = "/etc/caddy/Caddyfile"
+    mode = "ro"
+  }
+needs:
+  package: container
+  device_mode: container
+test:
+  values:
+    disabled:
+      - false
+      - true
+    dst:
+      - /lifecycle
+      - /lifecycle-changed
+    mode:
+      - ro
+      - rw,noexec
+    src:
+      - /t012a
+      - /t012b
+attributes:
+  dst:
+    description: Specifies destination path of the mount, which points to defined location in container
+  mode:
+    description: 'Access of the container to the mount: `rw` (read-write) or `ro` (read-only).'
+    words: closed
+    habits: [computed]
+  name:
+    description: Name of the mount list (RouterOS `list`); a container uses the lists named in its `mounts`. Several mounts can share a list.
+  src:
+    description: Specifies source path of the mount, which points to a RouterOS location
+    list: false
+    habits: [required]
+extra:
+  - {kind: old, set: ReadContext, to: containerMountsRead(resSchema), why: "Earlier versions of the provider kept the name of the list as the ID. The read finds the mount of that list."}

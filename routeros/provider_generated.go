@@ -14,6 +14,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_capsman_manager_interface":    ResourceCapsManManagerInterface,
 	"routeros_capsman_provisioning":         ResourceCapsManProvisioning,
 	"routeros_container_envs":               ResourceContainerEnvs,
+	"routeros_container_mounts":             ResourceContainerMounts,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
 	"routeros_interface_dot1x_client":       ResourceInterfaceDot1xClient,
@@ -129,6 +130,9 @@ var generatedClearingWays = map[string]map[string][]string{
 		"cap":               {"name-format"},
 		"empty":             {"common-name-regexp", "hw-supported-modes", "identity-regexp", "ip-address-ranges", "name-prefix"},
 		"none":              {"action"},
+	},
+	"/container/mounts": {
+		"rw": {"mode"},
 	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},

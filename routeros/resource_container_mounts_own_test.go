@@ -14,7 +14,7 @@ import (
 const testContainerMounts = "routeros_container_mounts.test"
 
 // Two mounts in one list, as RouterOS 7.20+ models them.
-func TestAccContainerMountsTest_basic(t *testing.T) {
+func TestAccContainerMountsInOneList(t *testing.T) {
 	t.Parallel()
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {

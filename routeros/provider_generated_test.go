@@ -34,6 +34,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/container/envs": {
 		item: MikrotikItem{"disabled": "yes", "key": "A", "list": "lifecycle-1", "value": "a"},
 	},
+	"/container/mounts": {
+		item: MikrotikItem{"disabled": "yes", "dst": "t012a", "list": "t012a"},
+	},
 	"/interface/bridge/nat": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
@@ -436,6 +439,11 @@ var generatedClearedMenus = []clearedMenu{
 		name-format=identity | cap
 		name-prefix=192.0.2.0/24 | empty
 		radio-mac=02:00:00:00:01:01 | 00:00:00:00:00:00`,
+	},
+	{path: "/container/mounts",
+		item: MikrotikItem{"disabled": "yes", "dst": "t012a", "list": "t012a"},
+		fields: `
+		mode=ro | rw`,
 	},
 	{path: "/interface/bridge/nat",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},

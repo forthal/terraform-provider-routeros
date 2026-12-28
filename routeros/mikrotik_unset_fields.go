@@ -213,6 +213,12 @@ var reportedWith = map[string]map[string]struct {
 	"/routing/rule": {"realm": {"action", []string{"", "lookup", "lookup-only-in-table"}}},
 }
 
+// shownAtTimes are the read-only texts that RouterOS reports at times only. Without them in the reply the state has
+// none, and not what a read before found.
+var shownAtTimes = map[string][]string{
+	"/ip/ipsec/policy": {"active_interface"},
+}
+
 // uncheckedMenus need hardware no test router has. Nothing is cleared there.
 var uncheckedMenus = []string{
 	"/interface/ethernet/switch", "/interface/lte", "/interface/w60g", "/interface/wireless",
@@ -285,6 +291,13 @@ func unsettableAttributes(s map[string]*schema.Schema) map[string]string {
 func clearUnsetFields(s map[string]*schema.Schema, d *schema.ResourceData, reported map[string]struct{}) diag.Diagnostics {
 	path := s[MetaResourcePath].Default.(string)
 	var diags diag.Diagnostics
+	for _, name := range shownAtTimes[path] {
+		if _, ok := reported[name]; !ok && d.Get(name) != "" {
+			if err := d.Set(name, ""); err != nil {
+				diags = append(diags, diag.FromErr(err)...)
+			}
+		}
+	}
 	for name, field := range unsettableAttributes(s) {
 		if _, ok := reported[name]; ok {
 			continue

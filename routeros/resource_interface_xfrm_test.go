@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -35,7 +36,7 @@ func TestXfrmReplacedForMtu(t *testing.T) {
 // The parts of the example: an interface, the policy group that belongs to it, and what puts a policy there. Another MTU
 // replaces the interface, and the group then names one that is gone, until the next apply.
 func TestAccInterfaceXfrmPolicyGroup(t *testing.T) {
-	const group = "routeros_ip_ipsec_policy_group.test"
+	const group, policy = "routeros_ip_ipsec_policy_group.test", "routeros_ip_ipsec_policy.test"
 	config := func(mtu int, of string) string {
 		return providerConfig + fmt.Sprintf(`
 resource "routeros_interface_xfrm" "test" {
@@ -91,11 +92,14 @@ resource "routeros_ip_route" "test" {
 				CheckDestroy:             testCheckResourceDestroy("/ip/ipsec/policy/group", "routeros_ip_ipsec_policy_group"),
 				Steps: []resource.TestStep{
 					{Config: config(1400, of), Check: resource.TestCheckResourceAttr(group, "interface", "lifecycle-xfrm")},
+					// RouterOS does not always report one (TestIpsecPolicyActiveInterface).
+					{RefreshState: true, Check: resource.TestMatchResourceAttr(policy, "active_interface", regexp.MustCompile("^(lifecycle-xfrm)?$"))},
 					{ResourceName: group, ImportState: true, ImportStateVerify: true},
 					{Config: config(1300, of), ExpectNonEmptyPlan: true},
 					{Config: config(1300, of), Check: resource.TestCheckResourceAttr(group, "interface", "lifecycle-xfrm"),
 						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(group, plancheck.ResourceActionUpdate)}}},
 					{Config: config(1300, ""), Check: resource.TestCheckNoResourceAttr(group, "interface")},
+					{RefreshState: true, Check: resource.TestMatchResourceAttr(policy, "active_interface", regexp.MustCompile("^$"))},
 				},
 			})
 		})

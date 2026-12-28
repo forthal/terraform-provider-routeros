@@ -397,7 +397,8 @@ belong to a whole process.
 Terraform reads the schema of the whole provider for each of its commands, and
 a test has dozens of them. So a unit test that runs Terraform calls
 `testUnitTest`, not `resource.UnitTest`: its provider has only the resources
-that the steps name. One that takes more than a few seconds starts with
+that the steps name. `testLifecycle` does the same on a router, too, with
+`testWithUsed`. One that takes more than a few seconds starts with
 `if !testInOwnProcess(t) { return }` and then runs next to others.
 
 `TestLifecycleCoverage` fails for a resource without `testLifecycle`.
@@ -520,8 +521,8 @@ gh run view <run> --log -R forthal/terraform-provider-routeros | go run ./tools/
 The unit tests of the provider are split over their jobs in the same way, by
 `tools/testenv/unit_times.txt`. It has only the tests that take half a second or
 more. Others need no line: they are spread evenly, so the tests of new resources
-are, too. When a job "Unit tests" takes over five minutes, raise `UNIT_PARTS` in
-`module_testing.yml`; when the jobs are far apart, update the file:
+are, too. When the jobs "Unit tests" are far apart, update the file first; when one
+still takes over five minutes, raise `UNIT_PARTS` in `module_testing.yml`:
 
 ```sh
 gh run view <run> --log -R forthal/terraform-provider-routeros | go run ./tools/testenv unit-times

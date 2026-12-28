@@ -5,7 +5,7 @@ import "testing"
 // RouterOS takes the values with ptp only for a link with one other router, and those with bcast only for the others: a change
 // of the link has to clear the old ones and set the new ones in one write.
 func TestAccRoutingIsisInterfaceTemplateLink(t *testing.T) {
-	testOneOf(t, "routeros_routing_isis_interface_template", "/routing/isis/interface-template", "comment", `
+	testOneOf(t, "routeros_routing_isis_interface_template", "/routing/isis/interface-template", "instance=lifecycle-isis", `
 resource "routeros_interface_bridge" "test" {
   name = "lifecycle-isis"
 }

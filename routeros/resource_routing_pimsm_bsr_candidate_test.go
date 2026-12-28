@@ -4,7 +4,7 @@ import "testing"
 
 // RouterOS refuses a candidate that is on with groups of IPv4 and of IPv6: a change has to clear the one with the other.
 func TestAccRoutingPimsmBsrCandidateScope(t *testing.T) {
-	testOneOf(t, "routeros_routing_pimsm_bsr_candidate", "/routing/pimsm/bsr/candidate", "comment", `
+	testOneOf(t, "routeros_routing_pimsm_bsr_candidate", "/routing/pimsm/bsr/candidate", "instance=lifecycle-bsr", `
 resource "routeros_interface_bridge" "test" {
   name = "lifecycle-bsr"
 }

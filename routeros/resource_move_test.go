@@ -84,6 +84,19 @@ resource "routeros_move_items" "test" {
 	}
 }
 
+// Many menus have a hyphen in their path, such as /routing/filter/select-rule.
+func TestMoveItemsPath(t *testing.T) {
+	validate := ResourceMoveItems().Schema["resource_path"].ValidateFunc
+	for path, ok := range map[string]bool{
+		"/ip/firewall/filter": true, "/routing/filter/select-rule": true, "/interface/bridge/port/mst-override": true,
+		"": false, "/": false, "ip/firewall": false, "/ip/": false, "/ip//nat": false, "/-ip": false, "/ip-": false, "/ip/a b": false,
+	} {
+		if _, errs := validate(path, "resource_path"); (len(errs) == 0) != ok {
+			t.Errorf("resource_path %q: %v, want it taken: %v", path, errs, ok)
+		}
+	}
+}
+
 func testAccMoveItemsConfig(sequence string) string {
 	return providerConfig + fmt.Sprintf(`
 resource "routeros_firewall_mangle" "a" {

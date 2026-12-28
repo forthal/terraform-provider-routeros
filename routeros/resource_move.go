@@ -28,7 +28,7 @@ func ResourceMoveItems() *schema.Resource {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "URL path of the resource in the notation ```/ip/firewall/filter```.",
-			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^(/\w+)+$`), ""),
+			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^(/\w+(-\w+)*)+$`), ""),
 			AtLeastOneOf: []string{"resource_name", "resource_path"},
 		},
 		"sequence": {

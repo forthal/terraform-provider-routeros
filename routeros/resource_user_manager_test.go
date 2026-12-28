@@ -16,10 +16,6 @@ func TestAccUserManagerSettingsTest_basic(t *testing.T) {
 	})
 }
 
-func TestAccUserManagerAdvancedTest_basic(t *testing.T) {
-	testLifecycle(t, lifecycleUserManagerAdvanced)
-}
-
 func TestAccUserManagerAttributeTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleUserManagerAttribute)
 }

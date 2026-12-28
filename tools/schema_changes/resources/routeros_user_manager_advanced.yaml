@@ -1,0 +1,62 @@
+resource: routeros_user_manager_advanced
+menu: /user-manager/advanced
+docs: https://manual.mikrotik.com/docs/cli-reference/user-manager/advanced/
+existing: true
+secrets: {}
+not_secrets:
+  web_private_username: "The name of the user, not the password."
+removal:
+  empty: [paypal_password, paypal_signature, paypal_user, web_private_password, web_private_username]
+example: |
+  resource "routeros_user_manager_advanced" "settings" {
+    web_private_password = "password"
+    web_private_username = "admin"
+  }
+needs:
+  package: user-manager
+test:
+  values:
+    paypal_allow:
+      - false
+      - true
+    paypal_currency:
+      - EUR
+      - PLN
+    paypal_password:
+      - lifecycle-Test-1
+      - lifecycle-Test-2
+    paypal_signature:
+      - lifecycle-Test-3
+      - lifecycle-Test-4
+    paypal_use_sandbox:
+      - false
+      - true
+    paypal_user:
+      - lifecycle
+      - lifecycle-changed
+    web_private_password:
+      - lifecycle-Test-5
+      - lifecycle-Test-6
+    web_private_username:
+      - lifecycle
+      - lifecycle-changed
+attributes:
+  paypal_allow:
+    description: An option whether to enable PayPal functionality for User Manager.
+    default: "false"
+  paypal_currency:
+    description: The currency related to price setting in which users will be billed.
+    default: USD
+  paypal_password:
+    description: The password of the PayPal API account.
+  paypal_signature:
+    description: The signature of the PayPal API account.
+  paypal_use_sandbox:
+    description: An option whether to use PayPal's sandbox environment for testing purposes.
+    default: "false"
+  paypal_user:
+    description: The username of the PayPal API account.
+  web_private_password:
+    description: The password for accessing `/um/PRIVATE/` section over HTTP.
+  web_private_username:
+    description: The username for accessing `/um/PRIVATE/` section over HTTP.

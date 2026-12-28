@@ -64,6 +64,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_system_user_settings":         ResourceSystemUserSettings,
 	"routeros_tool_graphing":                ResourceToolGraphing,
 	"routeros_tool_sms":                     ResourceToolSms,
+	"routeros_user_manager_advanced":        ResourceUserManagerAdvanced,
 	"routeros_user_manager_database":        ResourceUserManagerDatabase,
 	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
 	"routeros_wifi_aaa":                     ResourceWifiAaa,
@@ -243,6 +244,10 @@ var generatedClearingWays = map[string]map[string][]string{
 		"sim":   {"sms-storage"},
 		"unset": {"allowed-number"},
 	},
+	"/user-manager/advanced": {
+		"USD": {"paypal-currency"},
+		"no":  {"paypal-allow", "paypal-use-sandbox"},
+	},
 }
 
 // What the own part says.
@@ -290,6 +295,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ipv6/route": {
 		"no": {"suppress-hw-offload"},
+	},
+	"/user-manager/advanced": {
+		"empty": {"paypal-password", "paypal-signature", "paypal-user", "web-private-password", "web-private-username"},
 	},
 }
 

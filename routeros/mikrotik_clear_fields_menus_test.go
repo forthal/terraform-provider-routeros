@@ -455,12 +455,6 @@ var clearedMenus = append([]clearedMenu{
 		filter-port=80 | empty
 		filter-size=100-200 | empty
 		filter-vlan=5 | empty`},
-	{path: "/user-manager/advanced", fields: `
-		paypal-password=t070 | empty
-		paypal-signature=t070 | empty
-		paypal-user=t070 | empty
-		web-private-password=t070 | empty
-		web-private-username=t070 | empty`},
 	{path: "/user", item: MikrotikItem{"name": "t070", "group": "read", "password": "t070-Probe-only-9x", "disabled": "yes"},
 		fields: `address=192.0.2.0/24 | empty`},
 	{path: "/user/aaa", fields: `exclude-groups=read | empty`},

@@ -659,6 +659,12 @@ var generatedClearedMenus = []clearedMenu{
 		secret=t012a | empty
 		sms-storage=modem | sim`,
 	},
+	{path: "/user-manager/advanced",
+		fields: `
+		paypal-allow=yes | no
+		paypal-currency=t012a | USD
+		paypal-use-sandbox=yes | no`,
+	},
 }
 
 // What the probe has tried, and could not measure.

@@ -214,11 +214,8 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		},
 		"no": {"only-headers", "streaming-enabled"},
 	},
-	"/user":     {"empty": {"address"}},
-	"/user/aaa": {"empty": {"exclude-groups"}},
-	"/user-manager/advanced": {
-		"empty": {"paypal-password", "paypal-signature", "paypal-user", "web-private-password", "web-private-username"},
-	},
+	"/user":                    {"empty": {"address"}},
+	"/user/aaa":                {"empty": {"exclude-groups"}},
 	"/user-manager/router":     {"empty": {"shared-secret"}},
 	"/user-manager/user":       {"empty": {"attributes", "caller-id", "otp-secret", "password"}},
 	"/user-manager/user/group": {"empty": {"attributes", "inner-auths", "outer-auths"}},

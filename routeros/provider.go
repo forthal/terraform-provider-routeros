@@ -417,7 +417,6 @@ func Provider() *schema.Provider {
 			"routeros_ip_traffic_flow_ipfix":   ResourceIpTrafficFlowIpfix(),
 
 			// User Manager
-			"routeros_user_manager_advanced":           ResourceUserManagerAdvanced(),
 			"routeros_user_manager_attribute":          ResourceUserManagerAttribute(),
 			"routeros_user_manager_limitation":         ResourceUserManagerLimitation(),
 			"routeros_user_manager_profile":            ResourceUserManagerProfile(),

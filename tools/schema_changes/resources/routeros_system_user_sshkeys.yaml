@@ -1,0 +1,80 @@
+resource: routeros_system_user_sshkeys
+menu: /user/ssh-keys
+function: ResourceUserSshKeys
+docs: https://manual.mikrotik.com/docs/cli-reference/user/ssh-keys/
+existing: true
+required: [key, user]
+secrets: {}
+not_secrets:
+  key_type: "The kind of the key, such as rsa."
+meta:
+  - {kind: old, set: MetaTransformSet, to: 'PropTransformSet("rsa: RSA")', why: "The dumps have no rsa: RouterOS shows it only for such a key."}
+example: |
+  resource "routeros_system_user_sshkeys" "test" {
+    user    = "test-user-1"
+    key     = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCyJ1EvW98veNVzR3VamNgmu0xOd/JK9YNvP/pa4WC5eT90UbX4TN7dKEK/x2FCwnnG9u0FQhzG2qa/Cg8meUvlfydn6uxc0/WCeXTKSu6sT63noPO6m4fHY7gu3Zt+fOc/WYGch9sBeWjZlCS1mA2lajkWhM3J8TFWCFm2Zk4/S3s5mt6VLbwpQnH2LhE41+azzDEVhcR6i3FfdgOF/J+j2fYYHJsBEKoQA5zUac2zWmz7X4Rv/g11ZBRqdMpHSD58o5F9lBb13antu5GcEs5RXpXp08OyXuRV9qhFpDBC8DOMALSOgT3vnu8uJLgo8QIulERofj/cRXbLCsmvMbpioBuGFXWx3ha4Ntd6z07kUh2KVbaIQLd/629UHNvgIhoBLlREJ8E5vllsX+jh8hRITHcCiEwXcDO+gG3hvJt0+jm8S8SObE/IHk8VuwWdhIsSku5vd+wVlxm8VeJzjc0cjdIiytvsq8VpLudKEUiqR0f2tHcoq8H+xcJv3Ycu1i8="
+    comment = "Test User"
+  }
+test:
+  config:
+    why: Users that the values name.
+    hcl: |
+      resource "routeros_system_user" "a" {
+        name     = "lifecycle-a"
+        group    = "read"
+        password = "lifecycle-Test-1"
+      }
+      resource "routeros_system_user" "b" {
+        name     = "lifecycle-b"
+        group    = "read"
+        password = "lifecycle-Test-2"
+      }
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    key:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFSFXHv7eSqu8G9TPobMwVsEsaBRT6x6XDzPHWBsw9Ht
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEz30v19HQz8mjq32qPGKdNdGUw2BdcGPfH7dWD4ccWs
+    user:
+      - {ref: routeros_system_user.a.name, is: lifecycle-a}
+      - {ref: routeros_system_user.b.name, is: lifecycle-b}
+  untested:
+    info: "TestAccUserSshKeyInfo has it: only RouterOS 7.25 and later take it."
+  not_reported:
+    key: "RouterOS never shows the key."
+    comment: "No read clears it, as RouterOS cannot change a key (unreportedValues)."
+attributes:
+  bits:
+    description: key length
+    read_only: Int
+  comment:
+    description: Changing it replaces the key.
+  fingerprint:
+    description: SSH key fingerprint
+    read_only: String
+  info:
+    description: Free-text label of the key. RouterOS 7.25 and later take it; earlier releases only report it. A key with a comment gets the comment as its info, so with such a key info can only repeat the comment. RouterOS cannot change a key, so changing it replaces the key.
+    habits: [computed]
+  key:
+    description: key
+  key_owner:
+    description: SSH key owner
+    read_only: String
+    absent: "RouterOS 7.24 shows it."
+    own:
+      - {kind: old, set: Sensitive, why: "The name of the user, not a key."}
+  key_type:
+    description: key type
+    read_only: String
+  rsa:
+    description: key type is rsa
+    read_only: Bool
+    absent: "RouterOS shows it only for an RSA key."
+  user:
+    description: username to which the SSH key is assigned. Changing it replaces the key.
+extra:
+  - {kind: old, set: CustomizeDiff, to: sshKeyInfoConflict, why: "RouterOS takes the comment in the key as its info, and ignores another one."}
+  - {kind: old, set: DeleteContext, to: 'identityDelete(resSchema, sshKeyIdentityCheck)', why: "RouterOS gives the .id of a removed key to a new one, so the resource looks whether it is still the same key."}
+  - {kind: old, set: ReadContext, to: 'identityRead(resSchema, sshKeyIdentityCheck)', why: "RouterOS gives the .id of a removed key to a new one, so the resource looks whether it is still the same key."}
+  - {kind: old, set: UpdateContext, to: 'identityUpdate(resSchema, sshKeyIdentityCheck)', why: "RouterOS gives the .id of a removed key to a new one, so the resource looks whether it is still the same key."}

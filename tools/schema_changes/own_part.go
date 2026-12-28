@@ -173,6 +173,12 @@ func (f *facts) newMoved(src *sources, name string, provider *schema.Provider, k
 			}
 		}
 	}
+	always, _ := f.translated(menu)
+	for attribute, arg := range always {
+		if _, ok := args[arg]; ok && s[attribute] != nil {
+			o.Rename[attribute] = arg
+		}
+	}
 	skip := list(routeros.MetaSkipFields)
 
 	// What the menu says.

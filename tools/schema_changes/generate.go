@@ -302,6 +302,7 @@ type generated struct {
 	unstable   []string              // read-only fields that the resource leaves out by itself
 	quiet      []string              // lists that an add leaves out when they are empty
 	refused    []string              // optional attributes that add refuses to go without
+	translated []string              // attributes in rename that the provider translates by itself
 	used       map[string]usedAnswer // attributes whose item was removed while in use
 }
 
@@ -474,6 +475,14 @@ func (f *facts) menuSince(menu string) string {
 		}
 	}
 	return since
+}
+
+// translated are the attributes that the provider itself gives the name that RouterOS uses now
+// (mikrotik_resource_drift.yaml): on every release of the dumps, and on the newest one.
+func (f *facts) translated(menu string) (always, now map[string]string) {
+	versions := sortedVersions(f.syntax)
+	name := func(v string) map[string]string { return routeros.AttributeDrift(reNumeric.FindString(v), menu) }
+	return name(versions[0]), name(versions[len(versions)-1])
 }
 
 // typeOf joins the types that the releases give an argument.
@@ -703,7 +712,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		gap("required: which arguments add refuses to go without; the probe has not added an item to %s: %s", own.Menu, cmp.Or(fresh.Why, noAnswer))
 	}
 	for _, arg := range fresh.Required {
-		required[snake(arg)] = true
+		required[own.nameOf(arg)] = true
 	}
 	var err error
 	if g.late, err = f.lateOf(own.Menu); err != nil {
@@ -782,6 +791,13 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	for name, arg := range own.Rename {
 		if attributes[name] != arg && read[name] != arg {
 			wrong("rename: %s has no %s", own.Menu, arg)
+		}
+		always, now := f.translated(own.Menu)
+		if now[name] == arg && always[name] != arg {
+			wrong("rename: %s: older releases do not call it %s, and the provider sends them the other name", name, arg)
+		}
+		if always[name] == arg {
+			g.translated = append(g.translated, name)
 		}
 	}
 	if own.Adopted.By != "" { // The name is not sent: it picks the item.
@@ -1156,6 +1172,15 @@ func (o *ownPart) argOf(name string) string { return cmp.Or(o.Rename[name], name
 // adopts tells whether the standard finds the item, by an attribute that is not sent.
 func (o *ownPart) adopts() bool {
 	return o.Adopted.By != "" && !slices.ContainsFunc(o.Extra, func(c ownChange) bool { return c.Set == "CreateContext" })
+}
+
+// makes tells whether the resource makes the items and removes them, in a menu that has another
+// command than add for it: generate-key of /ip/ipsec/key/rsa.
+func (o *ownPart) makes() bool {
+	has := func(field string) bool {
+		return slices.ContainsFunc(o.Extra, func(c ownChange) bool { return c.Set == field && c.To != "" })
+	}
+	return o.Adopted.By != "" && has("CreateContext") && has("DeleteContext")
 }
 
 // adoptsByName is for the resources that were there before: DefaultCreateUpdate looks
@@ -1616,7 +1641,10 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 	mustBe := required && !slices.Contains(a.Habits, "optional") || slices.Contains(a.Habits, "required")
 	// The probe never measures a name. A resource by hand can have an optional one, and clear it.
+	_, offered := f.offersUnset(own.Menu, arg)
 	switch never := mustBe || replaced || name == "name" && (!own.Existing || len(ways) == 0); {
+	case replaced && offered && slices.Equal(ways, []string{"old"}):
+		// The resource reads the unset itself, so no read has to clear it.
 	case never && len(ways) > 0:
 		errs = append(errs, fmt.Errorf("%s: removal: %s: %s is never removed alone", own.Resource, ways[0], name))
 	case never:
@@ -1929,10 +1957,12 @@ func (g *generated) body() string {
 			pairs = append(pairs, a.name+".config: "+a.arg)
 		}
 	}
-	if len(o.Rename)+len(pairs) > 0 {
-		for _, name := range slices.Sorted(maps.Keys(o.Rename)) {
+	for _, name := range slices.Sorted(maps.Keys(o.Rename)) {
+		if !slices.Contains(g.translated, name) {
 			pairs = append(pairs, name+": "+o.Rename[name])
 		}
+	}
+	if len(pairs) > 0 {
 		fmt.Fprintf(&b, "MetaTransformSet: PropTransformSet(%s),\n", goWords(pairs))
 	}
 	b.WriteString("\n")

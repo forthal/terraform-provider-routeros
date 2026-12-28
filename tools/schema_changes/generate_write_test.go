@@ -215,6 +215,79 @@ func TestFileForEverySystem(t *testing.T) {
 	}
 }
 
+// A read has to see the unset of an attribute that is always replaced, but where the resource reads
+// the field itself.
+func TestGenerateReadByResource(t *testing.T) {
+	f := testFacts(t)
+	part, err := os.ReadFile("resources/routeros_routing_table.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const old = "removal:\n  old: [fib]"
+	if !strings.Contains(string(part), old) {
+		t.Fatalf("the own part of the routing table has no %q", old)
+	}
+	for name, tt := range map[string]struct {
+		removal, replaced string
+		listed            bool
+		err               string
+	}{
+		"nothing":                   {listed: true},
+		"old":                       {removal: old},
+		"old, and no unset there":   {removal: strings.Replace(old, "fib", "name", 1), replaced: "\n  name: A test.", err: "name is never removed alone"},
+		"another one than old":      {removal: strings.Replace(old, "old", "unset", 1), err: "fib is never removed alone"},
+		"old, and the same for two": {removal: strings.Replace(old, "fib", "fib, name", 1), replaced: "\n  name: A test.", err: "name is never removed alone"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			own, err := readOwnPart("routeros_routing_table", []byte(strings.NewReplacer(old, tt.removal, "\nreplaced:", "\nreplaced:"+tt.replaced).Replace(string(part))))
+			if err != nil {
+				t.Fatal(err)
+			}
+			g, err := f.generate(own)
+			if tt.err != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.err) {
+					t.Errorf("want %q, got %v", tt.err, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			table, err := tables([]*generated{g})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.Contains(string(table), `"/routing/table": {"fib"}`); got != tt.listed {
+				t.Errorf("a read clears fib: %v, want %v\n%s", got, tt.listed, table)
+			}
+		})
+	}
+}
+
+// No test changes the comment of an item that RouterOS cannot change: /user/ssh-keys has no set.
+func TestGenerateNoItemWithoutSet(t *testing.T) {
+	part, err := os.ReadFile("resources/routeros_system_user_sshkeys.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := readOwnPart("routeros_system_user_sshkeys", part)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := testFacts(t)
+	g, err := f.generate(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests, err := f.testTables([]*generated{g})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(tests), "/user/ssh-keys") {
+		t.Errorf("a test changes the key:\n%s", tests)
+	}
+}
+
 // RouterOS offers to unset the arguments of a block, and a name that the resource
 // requires. A read has to see both: the table has them, a block by its own name.
 func TestGenerateUnsetInBlock(t *testing.T) {

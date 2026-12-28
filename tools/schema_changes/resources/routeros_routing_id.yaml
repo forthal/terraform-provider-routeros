@@ -1,0 +1,80 @@
+resource: routeros_routing_id
+menu: /routing/id
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/id/
+existing: true
+replaced: {}
+secrets: {}
+# A new item does not report disabled, so the probe cannot tell the default. TestAccClearFields has
+# measured what clears it, and clearingWays has that.
+removal:
+  old: [disabled]
+rename:
+  router_id: id
+wrap:
+  to: upgradeStringsToLists(_, "select_dynamic_id")
+  why: States of an older version, where the attributes had another type, are upgraded.
+meta:
+  - {kind: old, set: MetaTransformSet, to: 'PropTransformSet("router_id:id")', why: "The states have the text without the space."}
+example: |
+  resource "routeros_routing_id" "test" {
+    name              = "router-id-test"
+    router_id         = "10.10.10.10"
+    select_dynamic_id = ["any"]
+  }
+setup:
+  other:
+    id: 192.0.2.3
+test:
+  config:
+    why: VRFs that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-port-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-vrf-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-port-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-vrf-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    name:
+      - lifecycle
+      - lifecycle-changed
+    router_id:
+      - 192.0.2.1
+      - 192.0.2.2
+    select_dynamic_id:
+      - [any]
+      - [lowest]
+    select_from_vrf:
+      - {ref: routeros_ip_vrf.a.name, is: lifecycle-vrf-a}
+      - {ref: routeros_ip_vrf.b.name, is: lifecycle-vrf-b}
+attributes:
+  disabled:
+    description: ID reference is not used.
+    habits: [uncompared]
+  dynamic_id:
+    description: Currently selected ID.
+    read_only: String
+  name:
+    description: Reference name.
+  router_id:
+    description: Parameter to explicitly set the Router ID. If not specified, it can be elected from one of the configured IP addresses on the router.
+    own:
+      - {kind: old, set: ValidateFunc, to: validation.IsIPAddress, why: "The provider takes an IPv6 address, too, which RouterOS refuses."}
+  select_dynamic_id:
+    description: States what IP addresses to use for ID election.
+  select_from_vrf:
+    description: VRF from which to select IP addresses for the ID election.

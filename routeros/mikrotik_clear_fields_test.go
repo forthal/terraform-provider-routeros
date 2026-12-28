@@ -255,7 +255,7 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 	for _, field := range slices.Sorted(maps.Keys(fields)) {
 		t.Run(field, func(t *testing.T) {
 			if min := minVersionAttributes[menu.path][KebabToSnake(field)]; min != "" && !testCheckMinVersion(t, min) {
-				t.Skipf("RouterOS has it since %s", min)
+				t.Skipf("only RouterOS %s and later have it", min)
 			}
 			if menu.item != nil {
 				item := maps.Clone(menu.item)

@@ -1,0 +1,16 @@
+resource: routeros_tool_mac_server
+menu: /tool/mac-server
+docs: https://manual.mikrotik.com/docs/cli-reference/tool/mac-server/
+existing: true
+secrets: {}
+example: |
+  resource "routeros_tool_mac_server" "test" {
+    allowed_interface_list = "LAN"
+  }
+test:
+  values:
+    allowed_interface_list: {object: /interface/list}
+attributes:
+  allowed_interface_list:
+    description: List of interfaces for MAC Telnet access.
+    habits: [required]

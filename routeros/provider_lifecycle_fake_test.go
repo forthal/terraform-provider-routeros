@@ -1001,6 +1001,20 @@ func TestLifecycleExpect(t *testing.T) {
 	}
 }
 
+// The fake router has to report an argument that RouterOS does not show, or nothing would tell
+// that the provider sends it. What the provider never sends, no router has.
+func TestLifecycleExpectNotReported(t *testing.T) {
+	res := testAccProvider.ResourcesMap["routeros_system_script"]
+	r := &lifecycleRun{schema: res.Schema, field: routerOSField(res), notReported: map[string]bool{"launch_trigger": true, "source": true}}
+	for offline, want := range map[bool][]string{true: {"name", "source"}, false: {"name"}} {
+		r.offline = offline
+		got := slices.Sorted(maps.Keys(r.expectSet(map[string]any{"launch_trigger": "x", "name": "x", "source": "x"})))
+		if !slices.Equal(got, want) {
+			t.Errorf("offline %v: want %v, got %v", offline, want, got)
+		}
+	}
+}
+
 // Data that leaves something out without a reason is refused.
 func TestLifecycleData(t *testing.T) {
 	steering := func(change func(l *lifecycle)) lifecycle {

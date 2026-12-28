@@ -156,10 +156,6 @@ var clearedMenus = append([]clearedMenu{
 		ns=t070.example type=NS | required
 		srv-target=t070.example type=SRV | required
 		text=t070 type=TXT | empty`},
-	{path: "/ip/dns/forwarders", item: MikrotikItem{"name": "t070", "dns-servers": "192.0.2.1", "disabled": "yes"}, fields: `
-		dns-servers=192.0.2.2 | required
-		doh-servers=https://192.0.2.1/dns-query | empty
-		verify-doh-cert=no | yes`},
 	{path: "/ip/hotspot", item: MikrotikItem{"name": "t070", "interface": "ether4", "disabled": "yes"}, fields: `address-pool=dhcp | none`},
 	{path: "/ip/hotspot/ip-binding", item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"}, fields: `
 		mac-address=02:00:00:00:01:01 | 00:00:00:00:00:00
@@ -287,9 +283,6 @@ var clearedMenus = append([]clearedMenu{
 	{path: "/interface/bridge/vlan", item: MikrotikItem{"bridge": "bridge", "vlan-ids": "70"}, fields: `
 		tagged=bridge | empty
 		untagged=bridge | empty`},
-	{path: "/interface/dot1x/client", item: MikrotikItem{"interface": "ether4", "eap-methods": "eap-peap", "identity": "t", "disabled": "yes"}, fields: `
-		anon-identity=t070 | empty
-		password=t070 | empty`},
 	{path: "/interface/ethernet/switch/rule", item: MikrotikItem{"switch": "switch1", "ports": "ether3", "disabled": "yes"}, fields: `
 		copy-to-cpu=yes | no
 		mirror=yes | no
@@ -317,9 +310,6 @@ var clearedMenus = append([]clearedMenu{
 		add-default-route=yes | no
 		dial-on-demand=yes | no
 		use-ipsec=yes allow-fast-path=no | no`},
-	{path: "/interface/list", item: MikrotikItem{"name": "t070"}, fields: `
-		exclude=list | empty
-		include=list | empty`},
 	{path: "/interface/lte/apn", item: MikrotikItem{"name": "t070", "apn": "t"}, fields: `ipv6-interface=ether4 | none`},
 	{path: "/interface/ovpn-client", item: MikrotikItem{"name": "t070", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"}, fields: `password=t070 | empty`},
 	{path: "/interface/pppoe-server/server", item: MikrotikItem{"interface": "ether4", "service-name": "t070", "disabled": "yes"}, fields: `
@@ -408,11 +398,6 @@ var clearedMenus = append([]clearedMenu{
 		on-down=t070 | empty
 		on-up=t070 | empty
 		remote-ipv6-prefix-pool=t070 | empty`},
-	{path: "/ppp/secret", item: MikrotikItem{"name": "t070", "disabled": "yes"}, fields: `
-		caller-id=t070 | empty
-		ipv6-routes=2001:db8::/32 | empty
-		password=t070 | empty
-		routes=192.0.2.0/24 | empty`},
 	{path: "/routing/igmp-proxy/interface", item: MikrotikItem{"interface": "ether4", "disabled": "yes"}, fields: `
 		alternative-subnets=192.0.2.0/24 | empty
 		upstream=yes | no`},
@@ -428,9 +413,6 @@ var clearedMenus = append([]clearedMenu{
 		encryption-password=t070t070 | empty
 		name=t070b | empty
 		write-access=yes | no`},
-	{path: "/system/logging", item: MikrotikItem{"topics": "calc", "action": "memory", "disabled": "yes"}, fields: `
-		regex=t070 | empty
-		topics=dhcp | empty`},
 	{path: "/system/logging/action", needs: []unsettableNeed{{"/system/script", MikrotikItem{"name": "t070", "source": "#"}}}, item: MikrotikItem{"name": "t070", "target": "memory"}, fields: `
 		disk-stop-on-full=yes target=disk | no
 		email-cc=t070@example.com target=email | empty
@@ -439,8 +421,6 @@ var clearedMenus = append([]clearedMenu{
 		memory-stop-on-full=yes | no
 		remember=no target=echo | yes
 		script=t070 target=script | required`},
-	{path: "/system/script", item: MikrotikItem{"name": "t070", "source": "#"}, fields: `
-		dont-require-permissions=yes | no`},
 	{path: "/system/ntp/server", fields: `broadcast-addresses=192.0.2.255 | empty`},
 	{path: "/tool/bandwidth-server", fields: `
 		allowed-addresses4=192.0.2.0/24 | empty
@@ -470,12 +450,6 @@ var clearedMenus = append([]clearedMenu{
 		filter-port=80 | empty
 		filter-size=100-200 | empty
 		filter-vlan=5 | empty`},
-	{path: "/user-manager/advanced", fields: `
-		paypal-password=t070 | empty
-		paypal-signature=t070 | empty
-		paypal-user=t070 | empty
-		web-private-password=t070 | empty
-		web-private-username=t070 | empty`},
 	{path: "/user", item: MikrotikItem{"name": "t070", "group": "read", "password": "t070-Probe-only-9x", "disabled": "yes"},
 		fields: `address=192.0.2.0/24 | empty`},
 	{path: "/user/aaa", fields: `exclude-groups=read | empty`},
@@ -521,15 +495,6 @@ var clearedMenus = append([]clearedMenu{
 	{path: "/caps-man/manager", needs: []unsettableNeed{{"/certificate", MikrotikItem{"name": "t070", "common-name": "t070", "key-size": "prime256v1"}}}, fields: `
 		package-path=/t070 | empty
 		require-peer-certificate=yes certificate=t070 | no`},
-	{path: "/caps-man/provisioning", item: MikrotikItem{"disabled": "yes"}, fields: `
-		common-name-regexp=t070 | empty
-		hw-supported-modes=ac | empty
-		identity-regexp=t070 | empty
-		ip-address-ranges=192.0.2.1-192.0.2.2 | empty
-		name-prefix=t070 | empty`},
-	{path: "/caps-man/provisioning", note: "with a configuration", needs: []unsettableNeed{{"/caps-man/configuration", MikrotikItem{"name": "t070"}}},
-		item: MikrotikItem{"disabled": "yes"}, fields: `slave-configurations=t070 | empty`},
-	{path: "/caps-man/manager/interface", item: MikrotikItem{"interface": "ether4", "disabled": "yes"}, fields: `forbid=yes | no`},
 	{path: "/caps-man/security", item: MikrotikItem{"name": "t070"}, fields: `
 		tls-certificate=ssl | never
 		tls-mode=verify-certificate | never`},

@@ -311,10 +311,10 @@ func (f *facts) testPlan(g *generated) (map[string]testPair, []apartTest, error)
 			fail("gap: test.values: two values for %s ({object: menu} for two items of another menu), or a reason in test.untested", name)
 			continue
 		}
-		if name == o.Adopted.By && pair.values[0] == pair.values[1] && pair.fixed == "" {
+		if name == o.Adopted.By && !o.makes() && pair.values[0] == pair.values[1] && pair.fixed == "" {
 			pair.fixed = "it says which item it is"
 		}
-		if name == o.Adopted.By && pair.values[0] != pair.values[1] {
+		if name == o.Adopted.By && !o.makes() && pair.values[0] != pair.values[1] {
 			fail("test.values: %s says which item it is: the same value twice, as the test puts back only that item", name)
 			continue
 		}
@@ -464,10 +464,10 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 	fmt.Fprintf(&b, generatedMark+"resources/%s.yaml; DO NOT EDIT.\n\npackage routeros\n\nimport \"testing\"\n\n", o.Resource)
 	data := func(name string, values map[string]string) {
 		fmt.Fprintf(&b, "var %s = lifecycle{\nresource: %q,\npath: %q,\n", name, o.Resource, o.Menu)
-		if !g.info.has("add") {
+		if !g.info.has("add") && !o.makes() {
 			b.WriteString("settings: true,\n")
 		}
-		if _, ok := plan[o.Adopted.By]; ok && o.Adopted.By != "" {
+		if _, ok := plan[o.Adopted.By]; ok && o.Adopted.By != "" && !o.makes() {
 			fmt.Fprintf(&b, "by: %q,\n", o.Adopted.By)
 		}
 		var needs []string

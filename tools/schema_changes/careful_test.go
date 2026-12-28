@@ -168,6 +168,7 @@ func TestCarefulOwnItems(t *testing.T) {
 		"a set":                      {first: made, words: []string{"/ip/vrf/set", "=.id=*9", "=interfaces=t012-a"}, err: "interfaces=t012-a"},
 		"a menu with settings":       {first: made, words: []string{"/settings/set", "=interfaces=t012-a"}, err: "interfaces=t012-a"},
 		"another careful value":      {first: made, words: []string{vrf, "=interfaces=t012-a", "=mode=open"}, err: "mode=open"},
+		"enabled by saying nothing":  {first: made, words: []string{"/rule/add", "=interfaces=t012-a"}, err: "disabled=no"},
 		"enabled, where that is not": {first: made, words: []string{"/rule/add", "=interfaces=t012-a", "=disabled=no"}, err: "disabled=no"},
 	} {
 		t.Run(name, func(t *testing.T) {

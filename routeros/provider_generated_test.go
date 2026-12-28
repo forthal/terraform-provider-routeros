@@ -346,6 +346,22 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/routing/filter/rule": {
 		item: MikrotikItem{"chain": "lifecycle-1", "disabled": "yes", "rule": "accept"},
 	},
+	"/routing/filter/select-rule": {
+		needs: []unsettableNeed{
+			{"/routing/filter/rule", MikrotikItem{"chain": "lifecycle-1", "rule": "accept"}},
+			{"/routing/filter/rule", MikrotikItem{"chain": "lifecycle-2", "rule": "accept"}},
+		},
+		item: MikrotikItem{"chain": "lifecycle-1", "disabled": "yes", "do-take": "2"},
+		fields: `
+		chain=t012a
+		do-group-num=bgp-med>lifecycle-1
+		do-group-prfx=gw>lifecycle-1
+		do-jump=lifecycle-1
+		do-select-num=bgp-med>smallest-none-best
+		do-select-prfx=gw>largest-none-best
+		do-take=1
+		do-where=lifecycle-1`,
+	},
 	"/routing/ospf/static-neighbor": {
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},

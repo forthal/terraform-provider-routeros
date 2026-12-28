@@ -93,6 +93,7 @@ var newItems = []struct {
 		MikrotikItem{"name": "t075", "instance": "t075", "disabled": "yes"}, []MikrotikItem{{}, {"import.route-targets": "65000:1"}}},
 	{"/routing/bgp/instance", nil, MikrotikItem{"name": "t075", "as": "65000", "disabled": "yes"}, []MikrotikItem{{}, {"cluster-id": "192.0.2.1"}, {"routing-table": "main"}}},
 	{"/routing/bgp/template", nil, MikrotikItem{"name": "t075", "as": "65000"}, []MikrotikItem{{}, {"routing-table": "main"}, {"afi": "ip,ipv6"}, {"templates": "default"}}},
+	{"/routing/filter/select-rule", nil, MikrotikItem{"chain": "t075", "do-take": "2", "disabled": "yes"}, []MikrotikItem{{}, {"do-take": "1"}}},
 	{"/routing/ospf/area", []unsettableNeed{{"/routing/ospf/instance", MikrotikItem{"name": "t075", "version": "2", "disabled": "yes"}}},
 		MikrotikItem{"name": "t075", "instance": "t075", "area-id": "0.0.0.75", "disabled": "yes"}, []MikrotikItem{{}, {"type": "default"}, {"type": "stub"}, {"type": "nssa"}}},
 	{"/routing/ospf/area/range", []unsettableNeed{

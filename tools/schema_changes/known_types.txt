@@ -284,6 +284,10 @@
 /routing/pimsm/bsr/candidate address not-probed                        # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /routing/pimsm/bsr/candidate address not-required                      # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
 /routing/pimsm/bsr/candidate instance not-required                     # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/pimsm/bsr/rp-candidate address not-probed                     # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/routing/pimsm/bsr/rp-candidate address not-required                   # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
+/routing/pimsm/bsr/rp-candidate group not-required                     # ok: RouterOS has all groups without it, and cannot go back to that; the provider asks for it
+/routing/pimsm/bsr/rp-candidate instance not-required                  # ok: RouterOS adds the item without it, which does nothing; the provider asks for it
 /routing/pimsm/igmp-interface-template interfaces not-probed           # todo: a list on a CHR (7.25.3); no real router has tried it, and its interfaces have other names
 /routing/pimsm/igmp-interface-template interfaces set-order            # ok: the order means nothing (interfaces); a set fits
 /routing/pimsm/interface-template interfaces not-probed                # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names

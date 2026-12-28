@@ -855,6 +855,19 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		instance-id=1 | 0`,
 	},
+	{path: "/routing/pimsm/bsr/rp-candidate",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/routing/pimsm/instance", MikrotikItem{"name": "lifecycle-1"}},
+			{"/routing/pimsm/instance", MikrotikItem{"name": "lifecycle-2", "vrf": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1%lifecycle-a", "disabled": "yes", "instance": "lifecycle-1"},
+		fields: `
+		holdtime=150 | never`,
+	},
 	{path: "/routing/pimsm/instance",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},

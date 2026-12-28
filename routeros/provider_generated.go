@@ -74,6 +74,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_isis_interface_template":       ResourceRoutingIsisInterfaceTemplate,
 	"routeros_routing_ospf_static_neighbor":          ResourceRoutingOspfStaticNeighbor,
 	"routeros_routing_pimsm_bsr_candidate":           ResourceRoutingPimsmBsrCandidate,
+	"routeros_routing_pimsm_bsr_rp_candidate":        ResourceRoutingPimsmBsrRpCandidate,
 	"routeros_routing_pimsm_igmp_interface_template": ResourceRoutingPimsmIgmpInterfaceTemplate,
 	"routeros_routing_pimsm_instance":                ResourceRoutingPimsmInstance,
 	"routeros_routing_pimsm_interface_template":      ResourceRoutingPimsmInterfaceTemplate,
@@ -359,6 +360,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"30": {"hash-mask-length"},
 		"64": {"priority"},
 	},
+	"/routing/pimsm/bsr/rp-candidate": {
+		"192": {"priority"},
+	},
 	"/routing/pimsm/igmp-interface-template": {
 		"2": {"robustness"},
 	},
@@ -384,6 +388,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 var generatedNeverCleared = map[string]map[string]string{
 	"/routing/isis/instance": {
 		"vrf": orReplace,
+	},
+	"/routing/pimsm/bsr/rp-candidate": {
+		"holdtime": orReplace,
 	},
 	"/routing/pimsm/instance": {
 		"vrf": orReplace,

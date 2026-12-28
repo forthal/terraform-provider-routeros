@@ -689,6 +689,13 @@ test:
 	if test := source(f.testData(g)); strings.Contains(test, "settings: true,") || strings.Contains(test, "by: ") || strings.Contains(test, "says which item") {
 		t.Errorf("a test of an item that the router makes:\n%s", test)
 	}
+	// Its name says no longer which item it is, so one value twice needs a reason, as with any other attribute.
+	made := part + "extra:\n  - {kind: own, set: CreateContext, to: make(resSchema), why: A test.}\n  - {kind: own, set: DeleteContext, to: remove(resSchema), why: A test.}\n"
+	if g, err = generate(made); err != nil {
+		t.Error(err)
+	} else if _, err = f.testData(g); err == nil || !strings.Contains(err.Error(), "interface has the same value twice: another one, or a reason in test.fixed") {
+		t.Errorf("one name for an item that the resource makes: %v", err)
+	}
 	// Measured, it still has no rule: each item shows its own default.
 	before := f.cleared
 	f.cleared = map[string]map[string]clearBehavior{"7.25.3": {"/queue/interface queue": {Obs: clearDone, Ways: []string{"only-hardware-queue"}, Value: "default-small", Items: []string{"as found"}, New: []string{"only-hardware-queue"}}}}

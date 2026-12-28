@@ -314,9 +314,6 @@ var clearedMenus = append([]clearedMenu{
 		add-default-route=yes | no
 		dial-on-demand=yes | no
 		use-ipsec=yes allow-fast-path=no | no`},
-	{path: "/interface/list", item: MikrotikItem{"name": "t070"}, fields: `
-		exclude=list | empty
-		include=list | empty`},
 	{path: "/interface/lte/apn", item: MikrotikItem{"name": "t070", "apn": "t"}, fields: `ipv6-interface=ether4 | none`},
 	{path: "/interface/ovpn-client", item: MikrotikItem{"name": "t070", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"}, fields: `password=t070 | empty`},
 	{path: "/interface/pppoe-server/server", item: MikrotikItem{"interface": "ether4", "service-name": "t070", "disabled": "yes"}, fields: `

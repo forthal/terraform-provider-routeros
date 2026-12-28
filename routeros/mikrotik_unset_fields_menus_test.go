@@ -409,9 +409,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			mac-address=02:00:00:00:01:01
 		`,
 	},
-	"/interface/list": {
-		item: MikrotikItem{"name": "t047"},
-	},
 	"/interface/list/member": {
 		item: MikrotikItem{"list": "list", "interface": "ether4"},
 	},

@@ -54,7 +54,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		"0.0.0.0": {"src-address"},
 		"1":       {"default-route-distance"},
 	},
-	"/interface/list":                {"empty": {"exclude", "include"}},
 	"/interface/lte/apn":             {"none": {"ipv6-interface"}},
 	"/interface/ovpn-client":         {"empty": {"password"}},
 	"/interface/pppoe-server/server": {"empty": {"pppoe-over-vlan-range", "service-name"}},

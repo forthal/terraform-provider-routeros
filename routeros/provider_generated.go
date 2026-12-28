@@ -17,6 +17,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
 	"routeros_interface_dot1x_client":       ResourceInterfaceDot1xClient,
+	"routeros_interface_list":               ResourceInterfaceList,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
 	"routeros_interface_ovpn_server":        ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":       ResourceInterfacePppoeServer,
@@ -127,6 +128,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/interface/dot1x/client": {
 		"empty": {"anon-identity", "password"},
 		"yes":   {"check-certificate"},
+	},
+	"/interface/list": {
+		"empty": {"exclude", "include"},
 	},
 	"/interface/lte/settings": {
 		"120":  {"link-recovery-timer"},

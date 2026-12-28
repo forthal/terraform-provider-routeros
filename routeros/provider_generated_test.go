@@ -91,6 +91,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"certificate": "lifecycle-a", "disabled": "yes", "eap-methods": "eap-tls", "identity": "lifecycle", "interface": "ether3"},
 	},
+	"/interface/list": {
+		item: MikrotikItem{"name": "t012a"},
+	},
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},
@@ -381,6 +384,12 @@ var generatedClearedMenus = []clearedMenu{
 		anon-identity=t012a | empty
 		check-certificate=no | yes
 		password=t012a | empty`,
+	},
+	{path: "/interface/list",
+		item: MikrotikItem{"name": "t012a"},
+		fields: `
+		exclude=all | empty
+		include=all | empty`,
 	},
 	{path: "/interface/lte/settings",
 		fields: `

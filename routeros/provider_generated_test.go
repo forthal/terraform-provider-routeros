@@ -471,6 +471,15 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		interfaces=lifecycle-a
 		source-addresses=192.0.2.1`,
 	},
+	"/routing/pimsm/static-rp": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/routing/pimsm/instance", MikrotikItem{"name": "lifecycle-1"}},
+			{"/routing/pimsm/instance", MikrotikItem{"name": "lifecycle-2", "vrf": "lifecycle-vrf-a"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes", "instance": "lifecycle-1"},
+	},
 	"/routing/rip/instance": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},

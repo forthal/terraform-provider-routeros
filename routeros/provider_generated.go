@@ -76,6 +76,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_pimsm_igmp_interface_template": ResourceRoutingPimsmIgmpInterfaceTemplate,
 	"routeros_routing_pimsm_instance":                ResourceRoutingPimsmInstance,
 	"routeros_routing_pimsm_interface_template":      ResourceRoutingPimsmInterfaceTemplate,
+	"routeros_routing_pimsm_static_rp":               ResourceRoutingPimsmStaticRp,
 	"routeros_routing_rip_instance":                  ResourceRoutingRipInstance,
 	"routeros_routing_rip_interface_template":        ResourceRoutingRipInterfaceTemplate,
 	"routeros_routing_rip_keys":                      ResourceRoutingRipKeys,

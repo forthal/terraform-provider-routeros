@@ -128,6 +128,7 @@
 /ip/firewall/nat ipsec_policy rejects=in,out                           # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/nat port set-order                                           # ok: the order means nothing (ports); a set fits
 /ip/firewall/nat psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
+/ip/firewall/nat socksify_service not-number                           # ok: also takes the name of a service and shows it (measured on 7.24.8, 7.25.3 and 7.26rc4); the syntax has an empty part for the names
 /ip/firewall/nat socksify_service rejects=4294967295                   # ok: RouterOS stores 2147483647 for a larger number (7.25.3), a change in every plan
 /ip/firewall/nat src_port set-order                                       # ok: the order means nothing (ports); a set fits
 /ip/firewall/nat to_ports not-number                                   # ok: a compound value (min-max); the syntax shows its first part

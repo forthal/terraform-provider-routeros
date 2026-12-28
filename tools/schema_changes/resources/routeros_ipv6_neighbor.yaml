@@ -1,0 +1,46 @@
+resource: routeros_ipv6_neighbor
+menu: /ipv6/neighbor
+docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/neighbor/
+description: >-
+  A static entry of the neighbor table: the MAC address of an IPv6 address, as `routeros_ip_arp` has it for IPv4.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_ipv6_neighbor" "server" {
+    address     = "2001:db8::10"
+    interface   = "bridge"
+    mac_address = "02:00:00:00:00:10"
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a, mac-address: "02:00:00:00:01:11"}
+  other: {address: "2001:db8::12", interface: lifecycle-b, mac-address: "02:00:00:00:01:12"}
+removal: # it is required
+  unknown: [interface]
+skipped:
+  router: What the neighbor said last.
+  status: It changes with the traffic.
+attributes:
+  address:
+    description: The IPv6 address of the neighbor.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS adds an item without it, for the address ::, which no neighbor has."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+  interface:
+    description: The interface that the neighbor is behind.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS adds an item without it, for an interface that does not exist."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+  mac_address:
+    use: PropMacAddressRw("MAC address of the neighbor.", true)
+  vrf:
+    read_only: String
+    description: The VRF of the interface.
+test:
+  values:
+    address: ["2001:db8::1", "2001:db8::2"]
+    interface: {object: /interface/bridge}
+  spelled:
+    address: {as: "2001:DB8:0:0::2", why: RouterOS writes the short form.}

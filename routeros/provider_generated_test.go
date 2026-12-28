@@ -279,6 +279,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 	},
+	"/ipv6/neighbor": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"address": "2001:db8::1", "disabled": "yes", "interface": "lifecycle-a", "mac-address": "02:00:00:00:01:11"},
+	},
 	"/routing/bgp/evpn": {
 		needs: []unsettableNeed{
 			{"/routing/bgp/instance", MikrotikItem{"as": "65001", "name": "lifecycle-a"}},
@@ -606,6 +613,15 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		router-advertisement-ignored-options=dns | empty
 		router-advertisement-route-distance=2 | 1`,
+	},
+	{path: "/ipv6/neighbor",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"address": "2001:db8::1", "disabled": "yes", "interface": "lifecycle-a", "mac-address": "02:00:00:00:01:11"},
+		fields: `
+		address=2001:db8::1 | ::`,
 	},
 	{path: "/queue/interface",
 		needs: []unsettableNeed{

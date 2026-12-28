@@ -57,6 +57,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_nd_prefix_default":        ResourceIpv6NdPrefixDefault,
 	"routeros_ipv6_nd_proxy":                 ResourceIpv6NdProxy,
 	"routeros_ipv6_nd_settings":              ResourceIpv6NdSettings,
+	"routeros_ipv6_neighbor":                 ResourceIpv6Neighbor,
 	"routeros_queue_interface":               ResourceQueueInterface,
 	"routeros_routing_bgp_evpn":              ResourceRoutingBgpEvpn,
 	"routeros_routing_bgp_vpn":               ResourceRoutingBgpVpn,
@@ -244,6 +245,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ipv6/nd/settings": {
 		"1":     {"router-advertisement-route-distance"},
 		"empty": {"router-advertisement-ignored-options"},
+	},
+	"/ipv6/neighbor": {
+		"::": {"address"},
 	},
 	"/routing/ospf/static-neighbor": {
 		"0": {"instance-id"},

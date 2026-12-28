@@ -13,12 +13,15 @@ var lifecycleIpDnsForwarders = lifecycle{
 		"dns_servers":     {[]string{"192.0.2.1"}, []string{"192.0.2.2"}},
 		"doh_servers":     {[]string{"https://192.0.2.1/dns-query"}, []string{"https://192.0.2.2/dns-query"}},
 		"name":            {"lifecycle", "lifecycle-changed"},
-		"verify_doh_cert": {false, true},
+		"verify_doh_cert": {false, false},
 	},
 }
 
 func TestAccIpDnsForwardersTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleIpDnsForwarders, lifecycleOwn{
+		fixed: why{
+			"RouterOS does not report yes, which is the default, so the test can see only no.": {"verify_doh_cert"},
+		},
 		required: why{
 			"RouterOS refuses an item with neither DNS nor DoH servers.": {"dns_servers"},
 		},

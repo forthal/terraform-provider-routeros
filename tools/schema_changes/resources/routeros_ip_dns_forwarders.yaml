@@ -38,9 +38,9 @@ test:
     name:
       - lifecycle
       - lifecycle-changed
-    verify_doh_cert:
-      - false
-      - true
+    verify_doh_cert: [false, false]
+  fixed:
+    verify_doh_cert: "RouterOS does not report yes, which is the default, so the test can see only no."
 attributes:
   dns_servers:
     description: IP addresses or DNS names of the servers. RouterOS asks them in turn, one query each.

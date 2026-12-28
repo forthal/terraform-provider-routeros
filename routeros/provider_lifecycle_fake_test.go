@@ -537,6 +537,18 @@ var brokenLifecycles = map[string]struct {
 		want: `RouterOS has not answered PUT /interface/wifi/steering within 5s: the test ended there.*it answers again after.*` +
 			`removed \*\w+ of /interface/wifi/steering, which has all that the test sent`,
 	},
+	"a data source without a field": {
+		lifecycle: lifecycleIpPool,
+		own:       lifecycleOwn{replaced: why{"as in its own test": {"name"}}},
+		before: func() {
+			generatedDataSources["routeros_ip_pools"] = func() *schema.Resource {
+				d := DatasourceIpPools()
+				delete(d.Schema["pools"].Elem.(*schema.Resource).Schema, "ranges")
+				return d
+			}
+		},
+		want: `data source routeros_ip_pools: RouterOS reports ranges, which the data source neither has nor leaves out`,
+	},
 	"created without a value": {
 		lifecycle: lifecycleWifiSteering,
 		broken: func(method, _ string, item MikrotikItem) bool {

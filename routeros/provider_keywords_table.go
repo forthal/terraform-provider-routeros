@@ -565,6 +565,9 @@ var keywordTable = []keywordSet{
 	{"disable-dpd", false, []string{
 		"/ip/ipsec/profile dpd_interval",
 	}},
+	{"CONNECT|DELETE|GET|HEAD|OPTIONS|POST|PUT|TRACE", false, []string{
+		"/ip/proxy/access method",
+	}},
 	{"l3|l3-inner|l4", false, []string{
 		"/ip/settings ipv4_multipath_hash_policy",
 	}},

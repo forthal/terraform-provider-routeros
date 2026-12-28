@@ -266,9 +266,9 @@ func TestRefusedValuesListed(t *testing.T) {
 	for path, attrs := range validatedAttributes {
 		for attr, values := range attrs {
 			number := strings.HasPrefix(values[1], noNumbers) || strings.HasPrefix(values[1], "abc|-2|1.") ||
-				values[1] == asRefused || values[1] == asPairRefused
+				values[1] == asRefused || values[1] == asPairRefused || values[1] == noItemNames
 			if number && !listed[path+" "+attr] {
-				t.Errorf("%s %s refuses text at plan: add it to refusedValues", path, attr)
+				t.Errorf("%s %s refuses values at plan: add it to refusedValues", path, attr)
 			}
 		}
 	}

@@ -23,7 +23,8 @@ func ResourceIpSocksify() *schema.Resource {
 		},
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
-		KeyName:     PropName("Name of the service."),
+		KeyName: PropName("Name of the service. A rule cannot refer to one whose name is a whole number: RouterOS takes " +
+			"that for the internal number of a service."),
 		"port": {
 			Type:     schema.TypeInt,
 			Optional: true,
@@ -58,9 +59,9 @@ func ResourceIpSocksify() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "A service that sends TCP connections on to a SOCKS5 server. The connections come from a rule " +
-			"of `routeros_ip_firewall_nat` with `action = \"socksify\"`. **A new service is off until " +
-			"`disabled = false`.** RouterOS uses a change only after the service was off, so an update of " +
-			"one that is on turns it off and on again.",
+			"of `routeros_ip_firewall_nat` with `action = \"socksify\"` and the name of the service in " +
+			"`socksify_service`. **A new service is off until `disabled = false`.** RouterOS uses a change " +
+			"only after the service was off, so an update of one that is on turns it off and on again.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		// UpdateContext (own): RouterOS uses a change only after the service was off.

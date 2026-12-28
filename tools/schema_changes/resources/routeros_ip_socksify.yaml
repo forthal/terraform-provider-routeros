@@ -3,8 +3,9 @@ menu: /ip/socksify
 docs: https://manual.mikrotik.com/docs/cli-reference/ip/socksify/
 description: >-
   A service that sends TCP connections on to a SOCKS5 server. The connections come from a rule of
-  `routeros_ip_firewall_nat` with `action = "socksify"`. **A new service is off until `disabled = false`.** RouterOS uses a
-  change only after the service was off, so an update of one that is on turns it off and on again.
+  `routeros_ip_firewall_nat` with `action = "socksify"` and the name of the service in `socksify_service`. **A new
+  service is off until `disabled = false`.** RouterOS uses a change only after the service was off, so an update of one that is
+  on turns it off and on again.
 replaced: {}
 secrets: {}
 extra:
@@ -28,7 +29,9 @@ attributes:
   connection_timeout:
     description: How many seconds to wait for the server and for the destination, up to 3000; 0 for no limit.
   name:
-    description: Name of the service.
+    description: >-
+      Name of the service. A rule cannot refer to one whose name is a whole number: RouterOS takes that for the internal number
+      of a service.
   port:
     description: The TCP port of the router that the firewall rule sends the connections to.
   socks5_password:

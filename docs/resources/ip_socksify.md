@@ -1,5 +1,5 @@
 # routeros_ip_socksify (Resource)
-A service that sends TCP connections on to a SOCKS5 server. The connections come from a rule of `routeros_ip_firewall_nat` with `action = "socksify"`. **A new service is off until `disabled = false`.** RouterOS uses a change only after the service was off, so an update of one that is on turns it off and on again.
+A service that sends TCP connections on to a SOCKS5 server. The connections come from a rule of `routeros_ip_firewall_nat` with `action = "socksify"` and the name of the service in `socksify_service`. **A new service is off until `disabled = false`.** RouterOS uses a change only after the service was off, so an update of one that is on turns it off and on again.
 
 ## Example Usage
 ```terraform
@@ -22,7 +22,7 @@ resource "routeros_ip_socksify" "upstream" {
 
 ### Required
 
-- `name` (String) Name of the service.
+- `name` (String) Name of the service. A rule cannot refer to one whose name is a whole number: RouterOS takes that for the internal number of a service.
 
 ### Optional
 

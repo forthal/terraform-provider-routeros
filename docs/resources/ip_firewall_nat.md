@@ -72,7 +72,7 @@ resource "routeros_ip_firewall_nat" "rule" {
 - `same_not_by_dst` (Boolean) Specifies whether to take into account or not destination IP address when selecting a new source IP address. Applicable if action=same
 - `socks5_port` (Number) Listening port of the SOCKS5 proxy server.
 - `socks5_server` (String) IP address of the SOCKS5 proxy server. (only IPv4 addresses are supported)
-- `socksify_service` (String) Name of existing socksify service. RouterOS reads a number as the internal number of a service, not as its name.
+- `socksify_service` (String) The full name of a `routeros_ip_socksify`. RouterOS also takes the start of a name, and a whole number as the internal number of a service. It shows the full name for both, so every plan has a change then.
 - `src_address` (String) Matches packets which source is equal to specified IP or falls into a specified IP range.
 - `src_address_list` (String) Matches source address of a packet against user-defined address list.
 - `src_address_type` (Set of String) Matches source address type. To match everything else, write `!` in front of every value: `["!a", "!b"]`.

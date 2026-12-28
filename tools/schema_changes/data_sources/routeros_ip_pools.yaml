@@ -1,0 +1,15 @@
+data_source: routeros_ip_pools
+menu: /ip/pool
+attributes:
+  available: {type: Int, description: how many addresses are left}
+  total: {type: Int, description: how many the pool has}
+  used: {type: Int, description: how many are in use}
+example: |
+  data "routeros_ip_pools" "dhcp" {
+    filter = { name = "dhcp" }
+  }
+
+  # How many addresses of the pool are left.
+  output "available" {
+    value = one(data.routeros_ip_pools.dhcp.pools).available
+  }

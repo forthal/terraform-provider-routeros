@@ -178,6 +178,7 @@ resource "routeros_interface_wireless_access_list" "t" {
 var unsettableNotTested = map[string]string{
 	"/interface/ethernet": "no item to add; its comment is reported like that of any interface",
 	"/ip/smb":             "the settings of a menu: the reply has no ID, so nothing is cleared",
+	"/ip/ssh/known-hosts": "the menu has no set, so nobody can remove the comment of an item",
 }
 
 // parseUnsettableFields returns the value of each field, and the fields to set
@@ -912,7 +913,7 @@ func dependingFields(t *testing.T, menu unsettableMenu, s map[string]*schema.Sch
 // is nothing to try with the comment.
 var withoutPairs = []string{
 	"/interface/list", "/ip/dhcp-client/option", "/ip/dhcp-server/option/sets", "/ip/firewall/layer7-protocol", "/ip/pool",
-	"/ip/ssh/known-hosts", "/ipv6/dhcp-client/option", "/ipv6/dhcp-server/option", "/ipv6/dhcp-server/option/sets", "/ipv6/pool", "/ppp/l2tp-secret", "/system/ntp/key",
+	"/ipv6/dhcp-client/option", "/ipv6/dhcp-server/option", "/ipv6/dhcp-server/option/sets", "/ipv6/pool", "/ppp/l2tp-secret", "/system/ntp/key",
 	"/user-manager/limitation", "/user/group",
 }
 

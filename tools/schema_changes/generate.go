@@ -1641,7 +1641,10 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 	mustBe := required && !slices.Contains(a.Habits, "optional") || slices.Contains(a.Habits, "required")
 	// The probe never measures a name. A resource by hand can have an optional one, and clear it.
+	_, offered := f.offersUnset(own.Menu, arg)
 	switch never := mustBe || replaced || name == "name" && (!own.Existing || len(ways) == 0); {
+	case replaced && offered && slices.Equal(ways, []string{"old"}):
+		// The resource reads the unset itself, so no read has to clear it.
 	case never && len(ways) > 0:
 		errs = append(errs, fmt.Errorf("%s: removal: %s: %s is never removed alone", own.Resource, ways[0], name))
 	case never:

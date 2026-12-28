@@ -99,7 +99,6 @@ var generatedUnsettableFields = map[string][]string{
 	"/routing/bgp/vpn":             {"export", "import", "name"},
 	"/routing/id":                  {"id", "select-dynamic-id", "select-from-vrf"},
 	"/routing/ospf/area":           {"default-cost", "no-summaries", "nssa-translator"},
-	"/routing/table":               {"fib"},
 	"/system/script":               {"policy"},
 }
 

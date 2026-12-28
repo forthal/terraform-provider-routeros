@@ -344,8 +344,6 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	},
 	"/routing/table": {
 		item: MikrotikItem{"disabled": "yes"},
-		fields: `
-		fib=yes`,
 	},
 	"/system/logging": {
 		item: MikrotikItem{"disabled": "yes"},
@@ -364,9 +362,6 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		item: MikrotikItem{},
 		fields: `
 		policy=ftp`,
-	},
-	"/user/ssh-keys": {
-		item: MikrotikItem{"key": "t012a", "user": "t012-extra1"},
 	},
 	"/interface/wifi/aaa": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},

@@ -5,6 +5,8 @@ existing: true
 replaced:
   fib: "The provider has always replaced a table of the other kind."
 secrets: {}
+removal:
+  old: [fib] # The read of the resource knows the flag, and that it is not there (notCleared).
 left_out:
   used: "Read only, and the resource has never had it."
 example: |-

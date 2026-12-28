@@ -428,8 +428,8 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 		if len(unknown) > 0 {
 			fmt.Fprintf(&unmeasured, "%q: %q,\n", g.own.Menu, strings.Join(unknown, " "))
 		}
-		// A comment can be cleared, too, and needs an item to try it on.
-		comment := g.info.has("add") && slices.ContainsFunc(g.attributes, func(a genAttribute) bool { return a.name == "comment" })
+		// A comment can be cleared, too, and needs an item to try it on, in a menu that can change one.
+		comment := g.info.has("add") && g.info.has("set") && slices.ContainsFunc(g.attributes, func(a genAttribute) bool { return a.name == "comment" })
 		if len(unsetLines)+len(clearLines) == 0 && !comment {
 			continue
 		}

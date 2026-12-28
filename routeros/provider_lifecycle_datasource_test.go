@@ -222,3 +222,16 @@ func TestGeneratedDataSourcesAskFor(t *testing.T) {
 		}
 	}
 }
+
+// One that was there before the generator shows such a flag as it did: false.
+func TestExistingDataSourceFlag(t *testing.T) {
+	staticTestSetVersion(t)
+	d := Provider().DataSourcesMap["routeros_ip_arp"]
+	data := d.TestResourceData()
+	if diags := d.ReadContext(t.Context(), data, &printClient{items: []MikrotikItem{{".id": "*1", "dynamic": "", "complete": "true"}}}); diags.HasError() {
+		t.Fatal(diags)
+	}
+	if dynamic, complete := data.Get("data.0.dynamic"), data.Get("data.0.complete"); dynamic != false || complete != true {
+		t.Errorf("dynamic = %v, complete = %v", dynamic, complete)
+	}
+}

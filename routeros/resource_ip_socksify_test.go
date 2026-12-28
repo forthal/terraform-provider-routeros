@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -93,38 +95,67 @@ resource "routeros_ip_socksify" "test" {
 	}
 }
 
-// Only a service that was on and stays on goes off and on again, and not for its name or its comment.
+// socksifyRouter keeps what the writes set, but for the one that it refuses.
+type socksifyRouter struct {
+	staticTestClient
+	refuses int
+}
+
+func (c *socksifyRouter) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
+	if err := c.staticTestClient.SendRequest(method, url, item, result); err != nil || method == crudRead {
+		return err
+	}
+	if len(c.writes) == c.refuses {
+		return errors.New("failure: refused")
+	}
+	for k, v := range item {
+		c.items[0][k] = v
+	}
+	return nil
+}
+
+// Only a service that was on and stays on goes off for the new values, and on again, and not for its name or its
+// comment. After an error the next plan shows what is missing, and it never misses a service that runs with old values.
 func TestUpdateSocksifyWrites(t *testing.T) {
 	staticTestSetVersion(t)
-	const port, off, on = "1953 ", " yes", " no"
+	const port, on = "1953 ", " no"
 	for name, tt := range map[string]struct {
-		wasOff, off bool
-		port        int64
-		comment     string
-		refuses     int
-		want        []string // the port and disabled of each write
-		message     string
+		wasOff, off, noLine bool // noLine: the configuration does not have disabled
+		port                int64
+		comment             string
+		refuses             int
+		want                []string // the port and disabled of each write
+		message, detail     string
+		plan                []string // what the plan after it changes
 	}{
-		"another port":            {port: 1953, comment: "a", want: []string{port + "no", off, on}},
+		"another port":            {port: 1953, comment: "a", want: []string{port + "yes", on}},
 		"another comment":         {port: 1952, comment: "b", want: []string{" no"}},
 		"another port while off":  {wasOff: true, off: true, port: 1953, comment: "a", want: []string{port + "yes"}},
 		"another port, turned on": {wasOff: true, port: 1953, comment: "a", want: []string{port + "no"}},
 		"turned off":              {off: true, port: 1953, comment: "a", want: []string{port + "yes"}},
-		"refused":                 {port: 1953, comment: "a", refuses: 1, want: []string{port + "no"}, message: "failure: refused"},
-		"not turned on again": {port: 1953, comment: "a", refuses: 3, want: []string{port + "no", off, on},
-			message: "the service has its new values, and turning it off and on for them ended with an error"},
+		"refused":                 {port: 1953, comment: "a", refuses: 1, want: []string{port + "yes"}, message: "failure: refused", plan: []string{"port"}},
+		"refused with a comment": {port: 1953, comment: "b", refuses: 1, want: []string{port + "yes"}, message: "failure: refused",
+			plan: []string{"comment", "port"}},
+		"not turned on again": {port: 1953, comment: "a", refuses: 2, want: []string{port + "yes", on},
+			message: "the service a has its new values and is off now", detail: "disabled = false", plan: []string{"disabled"}},
+		"not turned on again, without disabled": {noLine: true, port: 1953, comment: "a", refuses: 2, want: []string{port + "yes", on},
+			message: "is off now", detail: "/ip/socksify/enable"},
 	} {
-		c := &refusingClient{staticTestClient: staticTestClient{items: []MikrotikItem{{".id": "*1"}}},
-			refuses: func(n int, _ MikrotikItem) bool { return n == tt.refuses }}
-		_, diags := staticTestApplyTo(t, ResourceIpSocksify(), &sdkterraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
-			"name": "a", "port": "1952", "comment": "a", "disabled": fmt.Sprint(tt.wasOff)}},
-			map[string]cty.Value{"name": cty.StringVal("a"), "port": cty.NumberIntVal(tt.port), "comment": cty.StringVal(tt.comment), "disabled": cty.BoolVal(tt.off)}, c)
-		message := ""
-		if diags.HasError() {
-			message = diags[0].Summary
+		c := &socksifyRouter{refuses: tt.refuses, staticTestClient: staticTestClient{items: []MikrotikItem{
+			{".id": "*1", "name": "a", "port": "1952", "disabled": fmt.Sprint(tt.wasOff)}}}}
+		config := map[string]cty.Value{"name": cty.StringVal("a"), "port": cty.NumberIntVal(tt.port), "comment": cty.StringVal(tt.comment), "disabled": cty.BoolVal(tt.off)}
+		if tt.noLine {
+			delete(config, "disabled")
 		}
-		if (message == "") != (tt.message == "") || !strings.Contains(message, tt.message) {
-			t.Errorf("%s: the error is %q, want %q", name, message, tt.message)
+		r := ResourceIpSocksify()
+		state, diags := staticTestApplyTo(t, r, &sdkterraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
+			"name": "a", "port": "1952", "comment": "a", "disabled": fmt.Sprint(tt.wasOff)}}, config, c)
+		message, detail := "", ""
+		if diags.HasError() {
+			message, detail = diags[0].Summary, diags[0].Detail
+		}
+		if (message == "") != (tt.message == "") || !strings.Contains(message, tt.message) || !strings.Contains(detail, tt.detail) {
+			t.Errorf("%s: the error is %q (%q), want %q (%q)", name, message, detail, tt.message, tt.detail)
 		}
 		var got []string
 		for _, w := range c.writes {
@@ -136,6 +167,22 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 		}
 		if !reflect.DeepEqual(got, tt.want) {
 			t.Errorf("%s: sent %q, want %q", name, got, tt.want)
+		}
+
+		state, diags = r.RefreshWithoutUpgrade(t.Context(), state, c)
+		if diags.HasError() {
+			t.Fatalf("%s: %v", name, diags)
+		}
+		diff, err := staticTestDiff(r, state, config)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		var plan []string
+		if diff != nil {
+			plan = slices.Sorted(maps.Keys(diff.Attributes))
+		}
+		if !slices.Equal(plan, tt.plan) {
+			t.Errorf("%s: the next plan changes %q, want %q", name, plan, tt.plan)
 		}
 	}
 }

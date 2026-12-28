@@ -1,7 +1,6 @@
 package routeros
 
 import (
-	"math"
 	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -371,11 +370,12 @@ func ResourceIPFirewallNat() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"socksify_service": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Name of existing socksify service.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Name of existing socksify service. RouterOS reads a number as the internal number of a service, " +
+				"not as its name.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateFunc:     ValidationNumber(0, math.MaxInt32),
+			ValidateFunc:     ValidationNameOrNumber,
 		},
 		"tcp_mss": {
 			Type:        schema.TypeString,

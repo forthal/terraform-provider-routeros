@@ -165,6 +165,25 @@ func validateNumber(units bool, min, max uint64, words []string) schema.SchemaVa
 	}
 }
 
+// ValidationNameOrNumber is for the name of an item in an argument where RouterOS
+// also takes the internal number of the item. It reads a whole number as that
+// number, never as a name, and stores one that is negative or above 2147483647 as
+// another number: only those are refused. The router knows the names.
+func ValidationNameOrNumber(i interface{}, k string) ([]string, []error) {
+	v, ok := i.(string)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+	}
+	s := cleanNumber(v)
+	if !reWholeNumber.MatchString(s) && !reSignedNumber.MatchString(s) {
+		return nil, nil
+	}
+	if n, ok := parseWholeNumber(s); ok && n <= math.MaxInt32 {
+		return nil, nil
+	}
+	return nil, []error{fmt.Errorf("expected %s to be a name or a number from 0 to %d, got %q", k, math.MaxInt32, v)}
+}
+
 // ValidationAsNumber is for the number of an autonomous system: a whole number
 // or the asdot notation (1.10 for 65546).
 func ValidationAsNumber(i interface{}, k string) ([]string, []error) {

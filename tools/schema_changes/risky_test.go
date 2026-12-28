@@ -147,7 +147,6 @@ func TestEnabledMenus(t *testing.T) {
 		t.Fatal(err)
 	}
 	for sentence, want := range map[string]string{"/ip/vrf/add =name=x": "enabledMenus", "/ip/vrf/add =name=x =disabled=yes": "",
-		"/routing/id/add =name=x":                 "",
 		"/ip/cloud/set =back-to-home-vpn=enabled": "back-to-home-vpn"} {
 		_, _, err := c.run(t.Context(), strings.Fields(sentence)...)
 		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {

@@ -87,7 +87,6 @@ var enabledMenus = map[string]string{
 	"/ipv6/firewall/address-list": "a list that no rule names",
 	"/ip/hotspot/user":            "a user of a hotspot that is not there",
 	"/ppp/secret":                 "a user of a server that is not there",
-	"/routing/id":                 "an ID that no protocol names",
 }
 
 // everyInterface are the values of an interface argument that take in the one that

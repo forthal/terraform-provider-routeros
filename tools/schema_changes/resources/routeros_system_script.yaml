@@ -1,0 +1,61 @@
+resource: routeros_system_script
+menu: /system/script
+docs: https://manual.mikrotik.com/docs/cli-reference/system/script/
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  old: [owner]
+  unset: [policy]
+meta:
+  - {kind: old, set: MetaSkipFields, to: PropSkipFields("launch_trigger"), why: "The provider has it for itself: no router knows it."}
+example: |-
+  resource "routeros_system_script" "script" {
+    name   = "my_script"
+    source = <<EOF
+      :log info "This is a test script created by Terraform."
+      EOF
+    policy = ["read", "write", "test", "policy"]
+  }
+test:
+  values:
+    launch_trigger: [first, second]
+    policy:
+      - [read, write]
+      - [read, test]
+    source:
+      - ':log info "lifecycle"'
+      - ':log info "lifecycle changed"'
+  not_reported:
+    launch_trigger: "The provider has it for itself: no router knows it."
+attributes:
+  dont_require_permissions:
+    description: Bypass permissions check when the script is being executed, useful when scripts are being executed from services that have limited permissions, such as Netwatch.
+  last_started:
+    description: Date and time when the script was last invoked.
+    read_only: String
+  launch_trigger:
+    description: Changing the attribute value causes the script to run.
+    type: String
+    absent: "The provider has it for itself: no router knows it."
+  name:
+    description: Name of the script.
+  owner:
+    description: "The user that added the script."
+    habits: [no_description, read_only]
+  policy:
+    description: "List of applicable policies:\n\t* ftp - Policy that grants full rights to log in remotely via FTP, to read/write/erase files and to transfer files from/to the router. Should be used together with read/write policies.  \n\t* password - Policy that grants rights to change the password.  \n\t* policy - Policy that grants user management rights. Should be used together with the write policy. Allows also to see global variables created by other users (requires also 'test' policy).  \n\t* read - Policy that grants read access to the router's configuration. All console commands that do not alter router's configuration are allowed. Doesn't affect FTP.  \n\t* reboot - Policy that allows rebooting the router.  \n\t* sensitive - Policy that grants rights to change \"hide sensitive\" option, if this policy is disabled sensitive information is not displayed.  \n\t* sniff - Policy that grants rights to use packet sniffer tool.  \n\t* test - Policy that grants rights to run ping, traceroute, bandwidth-test, wireless scan, snooper, and other test commands.  \n\t* write - Policy that grants write access to the router's configuration, except for user management. This policy does not allow to read the configuration, so make sure to enable read policy as well.  \npolicy = [\"ftp\", \"read\", \"write\"]"
+    habits: [computed]
+    own:
+      - {kind: old, set: Elem, to: '&schema.Schema{Type: schema.TypeString, ValidateFunc: validation.StringInSlice([]string{"ftp", "reboot", "read", "write", "policy", "test", "password", "sniff", "sensitive", "romon"}, false)}', why: "The provider knows the policies."}
+  run_count:
+    description: This counter is incremented each time the script is executed.
+    read_only: String
+  source:
+    description: Script source code.
+    habits: [required]
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: scriptSourceEqual, why: "RouterOS 7.25 stores every tab as four spaces."}
+extra:
+  - {kind: old, set: CreateContext, to: 'thenStartScript(resSchema, ResourceCreate)', why: "A launch_trigger runs the script after the write."}
+  - {kind: old, set: UpdateContext, to: 'thenStartScript(resSchema, ResourceUpdate)', why: "A launch_trigger runs the script after the write."}

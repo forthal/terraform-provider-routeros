@@ -1,0 +1,52 @@
+resource: routeros_container_envs
+menu: /container/envs
+docs: https://manual.mikrotik.com/docs/cli-reference/container/envs/
+existing: true
+replaced: {}
+secrets:
+  value: "Containers get their passwords and keys in such variables."
+not_secrets:
+  key: "The name of the variable."
+rename: {name: list} # RouterOS 7.20 and later call it list, and the provider translates it.
+example: |
+  resource "routeros_container_envs" "test_envs" {
+    name  = "test_envs"
+    key   = "TZ"
+    value = "UTC"
+  }
+needs:
+  package: container
+  device_mode: container
+setup:
+  set:
+    key: A
+    list: lifecycle-1
+    value: a
+  other:
+    key: B
+    list: lifecycle-2
+    value: b
+test:
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    key:
+      - lifecycle
+      - lifecycle-changed
+    name:
+      - lifecycle
+      - lifecycle-changed
+    value:
+      - lifecycle-Test-1
+      - lifecycle-Test-2
+attributes:
+  key:
+    description: Key of the environment variable.
+  name:
+    description: Name of the environment variables list.
+  value:
+    description: Value of the environment variable.

@@ -254,6 +254,9 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 	}
 	for _, field := range slices.Sorted(maps.Keys(fields)) {
 		t.Run(field, func(t *testing.T) {
+			if min := minVersionAttributes[menu.path][strings.ReplaceAll(field, "-", "_")]; min != "" && !testCheckMinVersion(t, min) {
+				t.Skipf("only RouterOS %s and later have it", min)
+			}
 			if menu.item != nil {
 				id = testAddItem(t, c, menu.path, menu.item)
 			} else {

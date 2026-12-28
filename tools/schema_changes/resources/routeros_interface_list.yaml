@@ -1,0 +1,52 @@
+resource: routeros_interface_list
+menu: /interface/list
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/list/
+existing: true
+replaced:
+  name: "RouterOS renames the item in place, but the provider has always replaced it."
+secrets: {}
+wrap:
+  to: upgradeStringsToLists(_, "exclude", "include")
+  why: States of an older version, where the attributes had another type, are upgraded.
+example: |-
+  resource "routeros_interface_list" "list" {
+    name = "my-list"
+  }
+setup:
+  other:
+    include: static
+test:
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    exclude:
+      - [all]
+      - [dynamic]
+    include:
+      - [all]
+      - [dynamic]
+    name:
+      - lifecycle
+      - lifecycle-changed
+  replaced:
+    name: The schema has it so.
+attributes:
+  builtin:
+    description: "Whether the list is one that RouterOS has by itself."
+    read_only: Bool
+    habits: [no_description]
+  exclude:
+    description: Interface lists whose members are left out of this list.
+    order: nothing
+  include:
+    description: Interface lists whose members this list includes.
+    order: nothing
+  name:
+    description: |-
+      Changing the name of this resource will force it to be recreated.
+      	> The links of other configuration properties to this resource may be lost!
+      	> Changing the name of the resource outside of a Terraform will result in a loss of control integrity for that resource!
+extra:
+  - {kind: old, set: SchemaVersion, to: "1", why: States of older versions are upgraded.}
+  - {kind: old, set: StateUpgraders, to: resourceInterfaceListStateUpgraders(resSchema), why: States of older versions are upgraded.}

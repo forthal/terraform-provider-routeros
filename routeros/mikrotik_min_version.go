@@ -40,9 +40,6 @@ var minVersionAttributes = withGenerated(map[string]map[string]string{
 		"trusted_arp":  "7.25",
 		"trusted_ipsg": "7.26",
 	},
-	"/interface/dot1x/client": {
-		"check_certificate": "7.26",
-	},
 	"/interface/eoip": {
 		"arp_accept": "7.25",
 	},

@@ -142,20 +142,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vlan-mode=use-tag
 		`,
 	},
-	"/caps-man/channel": {
-		item: MikrotikItem{"name": "t047"},
-		fields: `
-			band=2ghz-b
-			control-channel-width=20mhz
-			extension-channel=Ce
-			frequency=2412
-			reselect-interval=1h
-			save-selected=yes
-			secondary-frequency=disabled
-			skip-dfs-channels=yes
-			tx-power=1
-		`,
-	},
 	"/caps-man/configuration": {
 		needs: []unsettableNeed{
 			{"/caps-man/channel", MikrotikItem{"name": "t047"}},
@@ -221,12 +207,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			security=t047
 		`,
 	},
-	"/caps-man/manager/interface": {
-		item: MikrotikItem{"interface": "ether4", "disabled": "yes"},
-	},
-	"/caps-man/provisioning": {
-		item: MikrotikItem{"disabled": "yes"},
-	},
 	"/caps-man/rates": {
 		item: MikrotikItem{"name": "t047"},
 		fields: `
@@ -270,12 +250,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			user=nobody
 			workdir=/tmp
 		`,
-	},
-	"/container/envs": {
-		item: MikrotikItem{"list": "t047", "key": "A", "value": "b"},
-	},
-	"/container/mounts": {
-		item: MikrotikItem{"list": "t047", "dst": "/d"},
 	},
 	"/interface/6to4": {
 		item: MikrotikItem{"name": "t047", "remote-address": "192.0.2.1", "disabled": "yes"},
@@ -379,9 +353,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/interface/bridge/vlan": {
 		item: MikrotikItem{"bridge": "bridge", "vlan-ids": "47"},
 	},
-	"/interface/dot1x/client": {
-		item: MikrotikItem{"interface": "ether4", "eap-methods": "eap-peap", "identity": "t", "disabled": "yes"},
-	},
 	"/interface/dot1x/server": {
 		item: MikrotikItem{"interface": "ether4", "disabled": "yes"},
 		fields: `
@@ -434,12 +405,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 		fields: `
 			mac-address=02:00:00:00:01:01
 		`,
-	},
-	"/interface/list": {
-		item: MikrotikItem{"name": "t047"},
-	},
-	"/interface/list/member": {
-		item: MikrotikItem{"list": "list", "interface": "ether4"},
 	},
 	"/interface/lte/apn": {
 		item: MikrotikItem{"name": "t047", "apn": "t"},
@@ -585,40 +550,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vlan-id=1
 		`,
 	},
-	"/interface/wifi/interworking": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-		fields: `
-			3gpp-info=260/01
-			authentication-types=dns-redirection
-			connection-capabilities=1
-			domain-names=t012a
-			esr=yes
-			hessid=02:00:00:00:01:01
-			hotspot20=yes
-			hotspot20-dgaf=yes
-			internet=yes
-			ipv4-availability=double-nated
-			ipv6-availability=available
-			network-type=emergency-only
-			operational-classes=1
-			operator-names=t012a
-			realms=t012a
-			3gpp-info-raw=0102030400
-			realms-raw=00045465737401020d00
-			roaming-ois=t012a
-			uesa=yes
-			venue=assembly-amphitheater
-			venue-names=t012a
-			wan-at-capacity=yes
-			wan-downlink=1
-			wan-downlink-load=1
-			wan-measurement-duration=1
-			wan-status=down
-			wan-symmetric=yes
-			wan-uplink=1
-			wan-uplink-load=1
-		`,
-	},
 	"/interface/wifi/provisioning": {
 		needs: []unsettableNeed{
 			{"/interface/wifi/configuration", MikrotikItem{"name": "t047"}},
@@ -699,9 +630,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/interface/wireless/security-profiles": {
 		item: MikrotikItem{"name": "t047"},
 	},
-	"/ip/address": {
-		item: MikrotikItem{"address": "192.0.2.1/24", "interface": "ether4", "disabled": "yes"},
-	},
 	"/ip/arp": {
 		item: MikrotikItem{"address": "192.0.2.1", "interface": "ether4", "disabled": "yes"},
 	},
@@ -740,9 +668,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	},
 	"/ip/dns/adlist": {
 		item: MikrotikItem{"url": "http://192.0.2.1/x", "ssl-verify": "no", "disabled": "yes"},
-	},
-	"/ip/dns/forwarders": {
-		item: MikrotikItem{"name": "t047", "dns-servers": "192.0.2.1", "disabled": "yes"},
 	},
 	"/ip/dns/static": {
 		item: MikrotikItem{"name": "t047.example", "address": "192.0.2.1", "disabled": "yes"},
@@ -908,19 +833,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/ipv6/pool": {
 		item: MikrotikItem{"name": "t047", "prefix": "2001:db8:47::/48", "prefix-length": "64"},
 	},
-	"/ipv6/route": {
-		item: MikrotikItem{"dst-address": "2001:db8:47::/64", "gateway": "2001:db8::1", "disabled": "yes"},
-		fields: `
-			blackhole=yes
-			check-gateway=arp
-			distance=1
-			gateway=bridge
-			pref-src=2001:db8::1
-			scope=1
-			target-scope=1
-			vrf-interface=bridge
-		`,
-	},
 	"/ppp/profile": {
 		item: MikrotikItem{"name": "t047"},
 		fields: `
@@ -944,14 +856,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			remote-ipv6-prefix-reuse=yes
 			session-timeout=0s
 			wins-server=192.0.2.1
-		`,
-	},
-	"/ppp/secret": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-		fields: `
-			local-address=192.0.2.1
-			remote-address=192.0.2.1
-			remote-ipv6-prefix=2001:db8:1::/64
 		`,
 	},
 	"/queue/simple": {
@@ -1038,27 +942,8 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vrf=main
 		`,
 	},
-	"/routing/id": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-		fields: `
-			id=192.0.2.1
-			select-dynamic-id=any
-			select-from-vrf=main
-		`,
-	},
 	"/routing/igmp-proxy/interface": {
 		item: MikrotikItem{"interface": "ether4", "disabled": "yes"},
-	},
-	"/routing/ospf/area": {
-		needs: []unsettableNeed{
-			{"/routing/ospf/instance", MikrotikItem{"name": "t047", "version": "2", "disabled": "yes"}},
-		},
-		item: MikrotikItem{"name": "t047", "instance": "t047", "disabled": "yes"},
-		fields: `
-			default-cost=1
-			no-summaries=yes
-			nssa-translator=candidate
-		`,
 	},
 	"/routing/ospf/area/range": {
 		needs: []unsettableNeed{
@@ -1134,26 +1019,14 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			src-address=bridge
 		`,
 	},
-	"/routing/table": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-	},
 	"/snmp/community": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-	},
-	"/system/logging": {
-		item: MikrotikItem{"topics": "calc", "action": "memory", "disabled": "yes"},
 	},
 	"/system/logging/action": {
 		item: MikrotikItem{"name": "t047", "target": "memory"},
 	},
 	"/system/scheduler": {
 		item: MikrotikItem{"name": "t047", "on-event": "#", "disabled": "yes"},
-	},
-	"/system/script": {
-		item: MikrotikItem{"name": "t047", "source": "#"},
-		fields: `
-			policy=ftp
-		`,
 	},
 	"/tool/netwatch": {
 		item: MikrotikItem{"host": "192.0.2.1", "type": "simple", "disabled": "yes"},

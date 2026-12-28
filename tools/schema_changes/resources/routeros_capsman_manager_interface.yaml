@@ -1,0 +1,41 @@
+resource: routeros_capsman_manager_interface
+menu: /caps-man/manager/interface
+function: ResourceCapsManManagerInterface
+docs: https://manual.mikrotik.com/docs/cli-reference/caps-man/manager/interface/
+existing: true
+replaced: {}
+secrets: {}
+example: |-
+  resource "routeros_capsman_manager_interface" "test_manager_interface" {
+    interface = "ether1"
+    forbid    = true
+  }
+needs:
+  package: wireless
+setup:
+  set:
+    interface: ether2
+  other:
+    forbid: "yes"
+    interface: ether3
+test:
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    forbid:
+      - false
+      - true
+    interface:
+      - ether2
+      - ether3
+attributes:
+  forbid:
+    description: Disable interface listening.
+  interface:
+    description: Name of the interface.
+extra:
+  - {kind: old, set: Importer, to: '&schema.ResourceImporter{StateContext: schema.ImportStatePassthroughContext}', why: 'The import takes the ID only, and no name=x.'}

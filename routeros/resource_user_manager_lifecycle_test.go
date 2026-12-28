@@ -13,22 +13,6 @@ var lifecycleUserManagerSettings = lifecycle{
 	},
 }
 
-var lifecycleUserManagerAdvanced = lifecycle{
-	resource: "routeros_user_manager_advanced",
-	path:     "/user-manager/advanced",
-	settings: true,
-	values: map[string]pair{
-		"paypal_allow":         {false, true},
-		"paypal_currency":      {"EUR", "PLN"},
-		"paypal_password":      {"lifecycle-Test-1", "lifecycle-Test-2"},
-		"paypal_signature":     {"lifecycle-Test-3", "lifecycle-Test-4"},
-		"paypal_use_sandbox":   {true, false},
-		"paypal_user":          {"lifecycle", "lifecycle-changed"},
-		"web_private_password": {"lifecycle-Test-5", "lifecycle-Test-6"},
-		"web_private_username": {"lifecycle", "lifecycle-changed"},
-	},
-}
-
 var lifecycleUserManagerAttribute = lifecycle{
 	resource: "routeros_user_manager_attribute",
 	path:     "/user-manager/attribute",

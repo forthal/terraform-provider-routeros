@@ -1,0 +1,132 @@
+resource: routeros_capsman_provisioning
+menu: /caps-man/provisioning
+function: ResourceCapsManProvisioning
+docs: https://manual.mikrotik.com/docs/cli-reference/caps-man/provisioning/
+existing: true
+replaced: {}
+secrets: {}
+not_secrets:
+  identity_regexp: "A pattern for the name of a router."
+ordered: false
+removal:
+  empty: [slave_configurations]
+example: |-
+  resource "routeros_capsman_configuration" "test_configuration" {
+    name = "cfg1"
+  }
+
+  resource "routeros_capsman_provisioning" "test_provisioning" {
+    master_configuration = "cfg1"
+    action               = "create-disabled"
+    name_prefix          = "cap-"
+
+    depends_on = [
+      routeros_capsman_configuration.test_configuration,
+    ]
+  }
+needs:
+  package: wireless
+setup:
+  needs:
+    - menu: /caps-man/configuration
+      set:
+        name: lifecycle-a
+    - menu: /caps-man/configuration
+      set:
+        name: lifecycle-b
+  set:
+    master-configuration: lifecycle-a
+  other:
+    action: create-dynamic-enabled
+    master-configuration: lifecycle-b
+    name-format: identity
+test:
+  config:
+    why: Configurations that the values name.
+    hcl: |
+      resource "routeros_capsman_configuration" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_capsman_configuration" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    action:
+      - create-disabled
+      - create-dynamic-enabled
+    comment:
+      - lifecycle
+      - lifecycle changed
+    common_name_regexp:
+      - lifecycle
+      - lifecycle-changed
+    disabled:
+      - false
+      - true
+    hw_supported_modes:
+      - [a]
+      - [a-turbo]
+    identity_regexp:
+      - lifecycle
+      - lifecycle-changed
+    ip_address_ranges:
+      - [192.0.2.1]
+      - [192.0.2.2]
+    master_configuration:
+      - {ref: routeros_capsman_configuration.a.name, is: lifecycle-a}
+      - {ref: routeros_capsman_configuration.b.name, is: lifecycle-b}
+    name_format:
+      - cap
+      - identity
+    name_prefix:
+      - lifecycle
+      - lifecycle-changed
+    radio_mac:
+      - '02:00:00:00:01:01'
+      - '02:00:00:00:35:AB'
+    slave_configurations:
+      - [{ref: routeros_capsman_configuration.a.name, is: lifecycle-a}]
+      - [{ref: routeros_capsman_configuration.a.name, is: lifecycle-a}, {ref: routeros_capsman_configuration.b.name, is: lifecycle-b}]
+  spelled:
+    radio_mac: {as: 02-00-00-00-35-ab, why: RouterOS shows it with colons and in capitals.}
+attributes:
+  action:
+    description: Provisioning action.
+    words: closed
+    default: none
+  common_name_regexp:
+    description: Regular expression to match radios by common name. Each CAP's common name identifier can be found under "/caps-man radio" as value "REMOTE-CAP-NAME"
+  hw_supported_modes:
+    description: Match radios by supported wireless modes.
+    order: nothing
+    words: open
+    own:
+      - {kind: old, set: Elem, to: '&schema.Schema{Type: schema.TypeString, ValidateFunc: validation.StringInSlice([]string{"a", "a-turbo", "ac", "an", "b", "g", "g-turbo", "gn"}, false)}', why: "The provider has always refused other words."}
+  identity_regexp:
+    description: Regular expression to match radios by router identity.
+  ip_address_ranges:
+    description: Match CAPs with IPs within configured address range.
+    order: nothing
+    habits: [unchecked]
+  master_configuration:
+    description: If action specifies to create interfaces, then a new master interface with its configuration set to this configuration profile will be created
+    list: false
+    habits: [required]
+  name_format:
+    description: Specify the syntax of the CAP interface name creation.
+    words: closed
+    default: cap
+  name_prefix:
+    description: Name prefix which can be used in the name-format for creating the CAP interface names.
+  radio_mac:
+    description: MAC address of radio to be matched, empty MAC (00:00:00:00:00:00) means match all MAC addresses.
+    default: "00:00:00:00:00:00"
+    own:
+      - {kind: old, set: DiffSuppressFunc, why: "The provider adds the comparison of MAC addresses itself (provider_mac_attributes.go)."}
+  slave_configurations:
+    description: If action specifies to create interfaces, then a new slave interface for each configuration profile in this list is created.
+    order: nothing
+    habits: [unchecked]
+extra:
+  - {kind: old, set: SchemaVersion, to: "1", why: States of older versions are upgraded.}
+  - {kind: old, set: StateUpgraders, to: resourceCapsManProvisioningStateUpgraders(), why: States of older versions are upgraded.}

@@ -1,0 +1,103 @@
+resource: routeros_capsman_channel
+menu: /caps-man/channel
+function: ResourceCapsManChannel
+docs: https://manual.mikrotik.com/docs/cli-reference/caps-man/channel/
+existing: true
+replaced:
+  name: "RouterOS renames the item in place, but the provider has always replaced it."
+secrets: {}
+example: |
+  resource "routeros_capsman_channel" "test_channel" {
+    name                  = "test_channel"
+    comment               = "test_channel"
+    band                  = "2ghz-b/g/n"
+    control_channel_width = "10mhz"
+    extension_channel     = "eCee"
+    frequency             = [2412]
+    reselect_interval     = "1h"
+    save_selected         = true
+    secondary_frequency   = ["disabled"]
+    skip_dfs_channels     = true
+    tx_power              = 20
+  }
+needs:
+  package: wireless
+setup:
+  other:
+    band: 2ghz-b/g
+    frequency: "2412"
+test:
+  values:
+    band:
+      - 2ghz-b
+      - 2ghz-b/g
+    comment:
+      - lifecycle
+      - lifecycle changed
+    control_channel_width:
+      - 10mhz
+      - 20mhz
+    extension_channel:
+      - Ce
+      - Ceee
+    frequency:
+      - [2412]
+      - [2437]
+    name:
+      - lifecycle
+      - lifecycle-changed
+    reselect_interval:
+      - 10s
+      - 20s
+    save_selected:
+      - false
+      - true
+    secondary_frequency:
+      - [disabled]
+      - ["5500"]
+    skip_dfs_channels:
+      - false
+      - true
+    tx_power:
+      - 1
+      - 20
+  replaced:
+    name: The schema has it so.
+attributes:
+  band:
+    description: Define operational radio frequency band and mode taken from hardware capability of wireless card.
+    words: closed
+  control_channel_width:
+    description: Control channel width.
+    words: closed
+  extension_channel:
+    description: Extension channel configuration. (E.g. Ce = extension channel is above Control channel, eC = extension channel is below Control channel)
+    words: closed
+    own:
+      - {kind: old, set: ValidateFunc, to: 'validation.StringInSlice([]string{"Ce", "Ceee", "Ceeeeeee", "eC", "eCee", "eCeeeeee", "eeCe", "eeCeeeee", "eeeC", "eeeCeeee", "eeeeCeee", "eeeeeCee", "eeeeeeCe", "eeeeeeeC", "xx", "xxxx", "xxxxxxxx", "disabled", "XX", "XXXX", "XXXXXXXX"}, false)', why: "The words in lower case and in capitals, as the provider has always taken them."}
+  frequency:
+    description: Channel frequency value in MHz on which AP will operate. If left blank, CAPsMAN will automatically determine the best frequency that is least occupied.
+    order: matters
+    own:
+      - {kind: old, set: Elem, to: '&schema.Schema{Type: schema.TypeFloat}', why: "The provider has always had numbers here."}
+  name:
+    description: |-
+      Changing the name of this resource will force it to be recreated.
+      	> The links of other configuration properties to this resource may be lost!
+      	> Changing the name of the resource outside of a Terraform will result in a loss of control integrity for that resource!
+  reselect_interval:
+    description: The interval after which the least occupied frequency is chosen, can be defined as a random interval, ex. as '30m..60m'. Works only if channel.frequency is left blank.
+    habits: [unchecked, uncompared]
+  save_selected:
+    description: If channel frequency is chosen automatically and channel.reselect-interval is used, then saves the last picked frequency.
+  secondary_frequency:
+    description: Specifies the second frequency that will be used for 80+80MHz configuration. Set it to `disabled` in order to disable 80+80MHz capability.
+    order: matters
+    habits: [unchecked]
+  skip_dfs_channels:
+    description: If channel.frequency is left blank, the selection will skip DFS channels.
+  tx_power:
+    description: TX  Power for CAP interface (for the whole interface not for individual  chains) in dBm. It is not possible to set higher than allowed by country  regulations or interface. By default max allowed by country or  interface is used.
+extra:
+  - {kind: old, set: SchemaVersion, to: "2", why: States of older versions are upgraded.}
+  - {kind: old, set: StateUpgraders, to: resourceCapsManChannelStateUpgraders(resSchema), why: States of older versions are upgraded.}

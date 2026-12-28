@@ -8,65 +8,98 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 // (withGenerated).
 
 var generatedResources = map[string]func() *schema.Resource{
-	"routeros_app":                          ResourceApp,
-	"routeros_app_settings":                 ResourceAppSettings,
-	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
-	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
-	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
-	"routeros_interface_ovpn_server":        ResourceInterfaceOpenVPNServer,
-	"routeros_interface_pppoe_server":       ResourceInterfacePppoeServer,
-	"routeros_interface_vxlan_vteps":        ResourceInterfaceVxlanVteps,
-	"routeros_ip_cloud_advanced":            ResourceIpCloudAdvanced,
-	"routeros_ip_dhcp_client_option":        ResourceDhcpClientOption,
-	"routeros_ip_dhcp_server_alert":         ResourceIpDhcpServerAlert,
-	"routeros_ip_dhcp_server_option":        ResourceDhcpServerOption,
-	"routeros_ip_dhcp_server_option_sets":   ResourceDhcpServerOptionSets,
-	"routeros_ip_firewall_layer7_protocol":  ResourceIpFirewallLayer7Protocol,
-	"routeros_ip_ipsec_policy_group":        ResourceIpIpsecPolicyGroup,
-	"routeros_ip_pool":                      ResourceIPPool,
-	"routeros_ip_reverse_proxy":             ResourceIpReverseProxy,
-	"routeros_ip_service_webserver":         ResourceIpServiceWebserver,
-	"routeros_ip_smb_shares":                ResourceIpSmbShares,
-	"routeros_ip_smb_users":                 ResourceIpSmbUsers,
-	"routeros_ip_socks":                     ResourceIpSocks,
-	"routeros_ip_socks_access":              ResourceIpSocksAccess,
-	"routeros_ip_socks_users":               ResourceIpSocksUsers,
-	"routeros_ip_upnp":                      ResourceUPNPSettings,
-	"routeros_ip_vrf":                       ResourceIPVrf,
-	"routeros_ipv6_dhcp_client_option":      ResourceIPv6DhcpClientOption,
-	"routeros_ipv6_dhcp_relay":              ResourceIpv6DhcpRelay,
-	"routeros_ipv6_dhcp_relay_option":       ResourceIpv6DhcpRelayOption,
-	"routeros_ipv6_dhcp_server_option":      ResourceIpv6DhcpServerOption,
-	"routeros_ipv6_dhcp_server_option_sets": ResourceIpv6DhcpServerOptionSets,
-	"routeros_ipv6_firewall_raw":            ResourceIpv6FirewallRaw,
-	"routeros_ipv6_nd_prefix_default":       ResourceIpv6NdPrefixDefault,
-	"routeros_ipv6_nd_proxy":                ResourceIpv6NdProxy,
-	"routeros_ipv6_nd_settings":             ResourceIpv6NdSettings,
-	"routeros_queue_interface":              ResourceQueueInterface,
-	"routeros_routing_bgp_evpn":             ResourceRoutingBgpEvpn,
-	"routeros_routing_bgp_vpn":              ResourceRoutingBgpVpn,
-	"routeros_routing_filter_rule":          ResourceRoutingFilterRule,
-	"routeros_routing_ospf_static_neighbor": ResourceRoutingOspfStaticNeighbor,
-	"routeros_system_identity":              ResourceSystemIdentity,
-	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
-	"routeros_system_ntp_key":               ResourceSystemNtpKey,
-	"routeros_tool_graphing":                ResourceToolGraphing,
-	"routeros_tool_sms":                     ResourceToolSms,
-	"routeros_user_manager_database":        ResourceUserManagerDatabase,
-	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
-	"routeros_wifi_aaa":                     ResourceWifiAaa,
-	"routeros_wifi_steering":                ResourceWifiSteering,
+	"routeros_app":                                      ResourceApp,
+	"routeros_app_settings":                             ResourceAppSettings,
+	"routeros_capsman_channel":                          ResourceCapsManChannel,
+	"routeros_capsman_manager_interface":                ResourceCapsManManagerInterface,
+	"routeros_capsman_provisioning":                     ResourceCapsManProvisioning,
+	"routeros_container_envs":                           ResourceContainerEnvs,
+	"routeros_container_mounts":                         ResourceContainerMounts,
+	"routeros_interface_bridge_nat":                     ResourceInterfaceBridgeNat,
+	"routeros_interface_bridge_settings":                ResourceInterfaceBridgeSettings,
+	"routeros_interface_dot1x_client":                   ResourceInterfaceDot1xClient,
+	"routeros_interface_ethernet_switch_port_isolation": ResourceInterfaceEthernetSwitchPortIsolation,
+	"routeros_interface_list":                           ResourceInterfaceList,
+	"routeros_interface_list_member":                    ResourceInterfaceListMember,
+	"routeros_interface_lte_settings":                   ResourceInterfaceLteSettings,
+	"routeros_interface_ovpn_server":                    ResourceInterfaceOpenVPNServer,
+	"routeros_interface_pppoe_server":                   ResourceInterfacePppoeServer,
+	"routeros_interface_vxlan_vteps":                    ResourceInterfaceVxlanVteps,
+	"routeros_ip_address":                               ResourceIPAddress,
+	"routeros_ip_cloud_advanced":                        ResourceIpCloudAdvanced,
+	"routeros_ip_dhcp_client_option":                    ResourceDhcpClientOption,
+	"routeros_ip_dhcp_server_alert":                     ResourceIpDhcpServerAlert,
+	"routeros_ip_dhcp_server_option":                    ResourceDhcpServerOption,
+	"routeros_ip_dhcp_server_option_sets":               ResourceDhcpServerOptionSets,
+	"routeros_ip_dns_forwarders":                        ResourceIpDnsForwarders,
+	"routeros_ip_firewall_layer7_protocol":              ResourceIpFirewallLayer7Protocol,
+	"routeros_ip_hotspot_service_port":                  ResourceIpHotspotServicePort,
+	"routeros_ip_ipsec_key":                             ResourceIpIpsecKey,
+	"routeros_ip_ipsec_policy_group":                    ResourceIpIpsecPolicyGroup,
+	"routeros_ip_pool":                                  ResourceIPPool,
+	"routeros_ip_reverse_proxy":                         ResourceIpReverseProxy,
+	"routeros_ip_service_webserver":                     ResourceIpServiceWebserver,
+	"routeros_ip_smb_shares":                            ResourceIpSmbShares,
+	"routeros_ip_smb_users":                             ResourceIpSmbUsers,
+	"routeros_ip_socks":                                 ResourceIpSocks,
+	"routeros_ip_socks_access":                          ResourceIpSocksAccess,
+	"routeros_ip_socks_users":                           ResourceIpSocksUsers,
+	"routeros_ip_upnp":                                  ResourceUPNPSettings,
+	"routeros_ip_vrf":                                   ResourceIPVrf,
+	"routeros_ipv6_dhcp_client_option":                  ResourceIPv6DhcpClientOption,
+	"routeros_ipv6_dhcp_relay":                          ResourceIpv6DhcpRelay,
+	"routeros_ipv6_dhcp_relay_option":                   ResourceIpv6DhcpRelayOption,
+	"routeros_ipv6_dhcp_server_option":                  ResourceIpv6DhcpServerOption,
+	"routeros_ipv6_dhcp_server_option_sets":             ResourceIpv6DhcpServerOptionSets,
+	"routeros_ipv6_firewall_raw":                        ResourceIpv6FirewallRaw,
+	"routeros_ipv6_nd_prefix_default":                   ResourceIpv6NdPrefixDefault,
+	"routeros_ipv6_nd_proxy":                            ResourceIpv6NdProxy,
+	"routeros_ipv6_nd_settings":                         ResourceIpv6NdSettings,
+	"routeros_ipv6_route":                               ResourceIPv6Route,
+	"routeros_ppp_secret":                               ResourcePPPSecret,
+	"routeros_queue_interface":                          ResourceQueueInterface,
+	"routeros_routing_bgp_evpn":                         ResourceRoutingBgpEvpn,
+	"routeros_routing_bgp_vpn":                          ResourceRoutingBgpVpn,
+	"routeros_routing_filter_rule":                      ResourceRoutingFilterRule,
+	"routeros_routing_id":                               ResourceRoutingId,
+	"routeros_routing_ospf_area":                        ResourceRoutingOspfArea,
+	"routeros_routing_ospf_static_neighbor":             ResourceRoutingOspfStaticNeighbor,
+	"routeros_routing_table":                            ResourceRoutingTable,
+	"routeros_system_identity":                          ResourceSystemIdentity,
+	"routeros_system_logging":                           ResourceSystemLogging,
+	"routeros_system_ntp_client_servers":                ResourceSystemNtpClientServers,
+	"routeros_system_ntp_key":                           ResourceSystemNtpKey,
+	"routeros_system_script":                            ResourceSystemScript,
+	"routeros_system_user_settings":                     ResourceSystemUserSettings,
+	"routeros_system_user_sshkeys":                      ResourceUserSshKeys,
+	"routeros_tool_graphing":                            ResourceToolGraphing,
+	"routeros_tool_mac_server":                          ResourceToolMacServer,
+	"routeros_tool_mac_server_winbox":                   ResourceToolMacServerWinBox,
+	"routeros_tool_sms":                                 ResourceToolSms,
+	"routeros_user_manager_advanced":                    ResourceUserManagerAdvanced,
+	"routeros_user_manager_database":                    ResourceUserManagerDatabase,
+	"routeros_user_manager_user_profile":                ResourceUserManagerUserProfile,
+	"routeros_wifi_aaa":                                 ResourceWifiAaa,
+	"routeros_wifi_interworking":                        ResourceWifiInterworking,
+	"routeros_wifi_steering":                            ResourceWifiSteering,
 }
 
 var generatedUnsettableFields = map[string][]string{
-	"/app":                     {"auto-update"},
-	"/interface/bridge/nat":    {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
-	"/interface/wifi/aaa":      {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
-	"/interface/wifi/steering": {"neighbor-group", "rrm", "wnm"},
-	"/ip/socks/access":         {"dst-address", "dst-port", "src-address", "src-port"},
-	"/ipv6/firewall/raw":       {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
-	"/routing/bgp/evpn":        {"export", "import", "name", "rd", "vni", "vrf"},
-	"/routing/bgp/vpn":         {"export", "import", "name"},
+	"/app":                         {"auto-update"},
+	"/caps-man/channel":            {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
+	"/interface/bridge/nat":        {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/interface/wifi/aaa":          {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
+	"/interface/wifi/interworking": {"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names", "esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability", "network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois", "uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load", "wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load"},
+	"/interface/wifi/steering":     {"neighbor-group", "rrm", "wnm"},
+	"/ip/socks/access":             {"dst-address", "dst-port", "src-address", "src-port"},
+	"/ipv6/firewall/raw":           {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+	"/ipv6/route":                  {"blackhole", "check-gateway", "distance", "gateway", "pref-src", "scope", "target-scope", "vrf-interface"},
+	"/ppp/secret":                  {"local-address", "remote-address", "remote-ipv6-prefix"},
+	"/routing/bgp/evpn":            {"export", "import", "name", "rd", "vni", "vrf"},
+	"/routing/bgp/vpn":             {"export", "import", "name"},
+	"/routing/id":                  {"id", "select-dynamic-id", "select-from-vrf"},
+	"/routing/ospf/area":           {"default-cost", "no-summaries", "nssa-translator"},
+	"/system/script":               {"policy"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.
@@ -102,12 +135,31 @@ var generatedClearingWays = map[string]map[string][]string{
 		"unset": {"download-path", "lan-bridge", "media-path", "router-ip"},
 		"yes":   {"show-in-webfig"},
 	},
+	"/caps-man/manager/interface": {
+		"no": {"forbid"},
+	},
+	"/caps-man/provisioning": {
+		"00:00:00:00:00:00": {"radio-mac"},
+		"cap":               {"name-format"},
+		"empty":             {"common-name-regexp", "hw-supported-modes", "identity-regexp", "ip-address-ranges", "name-prefix"},
+		"none":              {"action"},
+	},
+	"/container/mounts": {
+		"rw": {"mode"},
+	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
 	},
 	"/interface/bridge/settings": {
 		"no":  {"use-ip-firewall", "use-ip-firewall-for-pppoe", "use-ip-firewall-for-vlan"},
 		"yes": {"allow-fast-path"},
+	},
+	"/interface/dot1x/client": {
+		"empty": {"anon-identity", "password"},
+		"yes":   {"check-certificate"},
+	},
+	"/interface/list": {
+		"empty": {"exclude", "include"},
 	},
 	"/interface/lte/settings": {
 		"120":  {"link-recovery-timer"},
@@ -118,6 +170,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/ip/dhcp-server/option": {
 		"no": {"force"},
+	},
+	"/ip/dns/forwarders": {
+		"empty": {"doh-servers"},
+		"yes":   {"verify-doh-cert"},
 	},
 	"/ip/pool": {
 		"none": {"next-pool"},
@@ -177,14 +233,30 @@ var generatedClearingWays = map[string]map[string][]string{
 		"1":     {"router-advertisement-route-distance"},
 		"empty": {"router-advertisement-ignored-options"},
 	},
+	"/ppp/secret": {
+		"0":       {"limit-bytes-in", "limit-bytes-out"},
+		"any":     {"service"},
+		"default": {"profile"},
+		"empty":   {"caller-id", "ipv6-routes", "password", "routes"},
+	},
+	"/routing/ospf/area": {
+		"0.0.0.0": {"area-id"},
+		"default": {"type"},
+	},
 	"/routing/ospf/static-neighbor": {
 		"0": {"instance-id"},
+	},
+	"/system/logging": {
+		"empty": {"prefix", "regex", "topics"},
 	},
 	"/system/ntp/client/servers": {
 		"10":   {"max-poll"},
 		"6":    {"min-poll"},
 		"none": {"auth-key"},
 		"yes":  {"iburst"},
+	},
+	"/system/script": {
+		"no": {"dont-require-permissions"},
 	},
 	"/tool/graphing": {
 		"300":  {"page-refresh"},
@@ -197,6 +269,10 @@ var generatedClearingWays = map[string]map[string][]string{
 		"sim":   {"sms-storage"},
 		"unset": {"allowed-number"},
 	},
+	"/user-manager/advanced": {
+		"USD": {"paypal-currency"},
+		"no":  {"paypal-allow", "paypal-use-sandbox"},
+	},
 }
 
 // What the own part says.
@@ -207,9 +283,15 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/app/settings": {
 		"none": {"disk"},
 	},
+	"/caps-man/provisioning": {
+		"empty": {"slave-configurations"},
+	},
 	"/interface/bridge/nat": {
 		"no":  {"log"},
 		"yes": {"passthrough"},
+	},
+	"/interface/ethernet/switch/port-isolation": {
+		"unset": {"forwarding-override"},
 	},
 	"/interface/lte/settings": {
 		"auto":     {"mode"},
@@ -239,8 +321,22 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/ipv6/firewall/raw": {
 		"no": {"log"},
 	},
+	"/ipv6/route": {
+		"no": {"suppress-hw-offload"},
+	},
+	"/user-manager/advanced": {
+		"empty": {"paypal-password", "paypal-signature", "paypal-user", "web-private-password", "web-private-username"},
+	},
 }
 
-var generatedNeverCleared = map[string]map[string]string{}
+var generatedNeverCleared = map[string]map[string]string{
+	"/ipv6/route": {
+		"routing-table": orReplace,
+	},
+}
 
-var generatedMinVersions = map[string]map[string]string{}
+var generatedMinVersions = map[string]map[string]string{
+	"/interface/dot1x/client": {
+		"check_certificate": "7.26",
+	},
+}

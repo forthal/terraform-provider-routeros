@@ -40,10 +40,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"client-tx-limit", "interface", "mac-address", "mac-address-mask", "private-passphrase",
 		"radius-accounting", "signal-range", "ssid-regexp", "time", "vlan-id", "vlan-mode",
 	},
-	"/caps-man/channel": {
-		"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval",
-		"save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power",
-	},
 	"/caps-man/configuration": {
 		"channel", "country", "datapath", "disconnect-timeout", "distance", "frame-lifetime",
 		"guard-interval", "hide-ssid", "hw-protection-mode", "hw-retries", "installation",
@@ -103,13 +99,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"bridge", "bridge-cost", "bridge-horizon", "client-isolation", "interface-list",
 		"traffic-processing", "vlan-id",
 	},
-	"/interface/wifi/interworking": {
-		"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names",
-		"esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability",
-		"network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois",
-		"uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load",
-		"wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load",
-	},
 	"/interface/wifi/provisioning": {
 		"address-ranges", "common-name-regexp", "identity-regexp", "master-configuration", "radio-mac",
 		"slave-configurations", "supported-bands",
@@ -142,16 +131,12 @@ var unsettableFields = withGenerated(map[string][]string{
 	"/ip/upnp/interfaces": {"forced-ip"},
 	"/ipv6/dhcp-client":   {"custom-iana-id", "custom-iapd-id", "pool-prefix-length"},
 	"/ipv6/nd":            {"dns", "pref64"},
-	"/ipv6/route": {
-		"check-gateway", "distance", "gateway", "pref-src", "scope", "target-scope", "vrf-interface",
-	},
 	"/ppp/profile": {
 		"bridge", "bridge-horizon", "bridge-path-cost", "bridge-port-priority", "dhcpv6-lease-time",
 		"dhcpv6-use-radius", "dns-server", "idle-timeout", "incoming-filter", "insert-queue-before",
 		"interface-list", "local-address", "outgoing-filter", "parent-queue", "queue-type", "rate-limit",
 		"remote-address", "remote-ipv6-prefix-reuse", "session-timeout", "wins-server",
 	},
-	"/ppp/secret":   {"local-address", "remote-address", "remote-ipv6-prefix"},
 	"/queue/simple": {"dst", "target"},
 	"/routing/bfd/configuration": {
 		"address-list", "addresses", "forbid-bfd", "interfaces", "min-rx", "min-tx", "multiplier", "vrf",
@@ -168,8 +153,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"afi", "as", "cisco-vpls-nlri-len-fmt", "hold-time", "input", "keepalive-time", "multihop",
 		"nexthop-choice", "output", "routing-table", "save-to", "templates", "use-bfd", "vrf",
 	},
-	"/routing/id":              {"id", "select-dynamic-id", "select-from-vrf"},
-	"/routing/ospf/area":       {"default-cost", "nssa-translator"},
 	"/routing/ospf/area/range": {"cost"},
 	"/routing/ospf/instance": {
 		"domain-id", "domain-tag", "in-filter-chain", "mpls-te-address", "mpls-te-area", "originate-default",
@@ -179,8 +162,7 @@ var unsettableFields = withGenerated(map[string][]string{
 	"/routing/ospf/interface-template": {
 		"auth", "auth-id", "auth-key", "interfaces", "networks", "prefix-list", "use-bfd",
 	},
-	"/routing/rule":  {"chain", "dst-address", "interface", "min-prefix", "realm", "routing-mark", "src-address"},
-	"/system/script": {"policy"},
+	"/routing/rule": {"chain", "dst-address", "interface", "min-prefix", "realm", "routing-mark", "src-address"},
 	"/tool/netwatch": {
 		"accept-icmp-time-exceeded", "check-certificate", "dns-server", "down-script",
 		"early-failure-detection", "early-success-detection", "http-codes", "http-host", "http-path",

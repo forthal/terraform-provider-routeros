@@ -20,7 +20,7 @@ resource "routeros_ip_ssh_known_hosts" "server" {
 ### Required
 
 - `host` (String) IP address of the server, for all of its ports. There can be one key for an address.
-- `key` (String) The key as in the `.pub` file of the server, the type and the key, such as `ssh-ed25519 AAAA...`.
+- `key` (String) The text of the `.pub` file of the server, such as `ssh-ed25519 AAAA... root@server`. Only the type and the key count: another comment behind them, or a line break at the end, is no change.
 
 ### Optional
 

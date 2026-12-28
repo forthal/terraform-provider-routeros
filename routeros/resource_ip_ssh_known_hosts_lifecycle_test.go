@@ -17,6 +17,9 @@ var lifecycleIpSshKnownHosts = lifecycle{
 
 func TestAccIpSshKnownHostsTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleIpSshKnownHosts, lifecycleOwn{
+		spelled: map[string]ownSpelling{
+			"key": {as: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFtunioSbWUyw11NNTUijcyfeco9dYLLVdnrUF1UHb1a root@server\n", why: "The text of a .pub file."},
+		},
 		replaced: why{
 			"The menu has no set.": {"comment", "host", "key"},
 		},

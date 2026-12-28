@@ -39,12 +39,16 @@ func ResourceIpSshKnownHosts() *schema.Resource {
 		},
 		// Required (own): RouterOS refuses an item without it (key import failed), and does not name the argument.
 		// Optional (own): The same.
+		// ValidateFunc (own): RouterOS refuses two spaces, or one in front, with key import failed. It takes a type that is not that of the key.
+		// DiffSuppressFunc (own): RouterOS keeps the comment and the line break of a .pub file (7.25.3 and 7.26rc4). They are no part of the key.
 		"key": {
 			Type:     schema.TypeString,
 			ForceNew: true,
-			Description: "The key as in the `.pub` file of the server, the type and the key, such as `ssh-ed25519 " +
-				"AAAA...`.",
-			Required: true,
+			Description: "The text of the `.pub` file of the server, such as `ssh-ed25519 AAAA... root@server`. Only the " +
+				"type and the key count: another comment behind them, or a line break at the end, is no change.",
+			Required:         true,
+			ValidateFunc:     validateHostKey,
+			DiffSuppressFunc: hostKeyEqual,
 		},
 		"key_type": {
 			Type:        schema.TypeString,

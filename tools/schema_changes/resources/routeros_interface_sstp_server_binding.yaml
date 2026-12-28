@@ -1,0 +1,29 @@
+# The settings of the server are routeros_interface_sstp_server, which has the name that this one would have.
+resource: routeros_interface_sstp_server_binding
+menu: /interface/sstp-server
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/sstp-server/
+description: >-
+  An interface with a fixed name for the SSTP session of one user, so that firewall rules and routes can name it. Without
+  it RouterOS makes a dynamic interface for each session. The settings of the server are `routeros_interface_sstp_server`,
+  and the user is one of `routeros_ppp_secret` or of a RADIUS server.
+replaced: {}
+skipped:
+  client_address: It belongs to the session, and is gone with it.
+  encoding: The same.
+  hw_crypto: The same.
+  mtu: The same.
+  uptime: The same, and it grows.
+secrets: {}
+example: |
+  resource "routeros_interface_sstp_server_binding" "branch" {
+    name = "sstp-branch"
+    user = "branch"
+  }
+setup:
+  set: {user: lifecycle-3}
+  other: {user: lifecycle-4}
+attributes:
+  name:
+    description: Name of the interface.
+  user:
+    description: The user whose session gets the interface.

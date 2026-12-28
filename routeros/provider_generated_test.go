@@ -358,6 +358,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		fields: `
 		policy=ftp`,
 	},
+	"/user/ssh-keys": {
+		item: MikrotikItem{"key": "t012a", "user": "t012-extra1"},
+	},
 	"/interface/wifi/aaa": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 		fields: `

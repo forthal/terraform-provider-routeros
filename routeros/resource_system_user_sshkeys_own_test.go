@@ -10,7 +10,8 @@ import (
 
 const testUserAddress2 = "routeros_system_user_sshkeys.test"
 
-func TestAccUserSshKeyTest_basic(t *testing.T) {
+// The info of a key, with and without a comment in the key.
+func TestAccUserSshKeyInfo(t *testing.T) {
 	// t.Parallel()
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {

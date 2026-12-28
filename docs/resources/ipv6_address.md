@@ -58,3 +58,5 @@ The command does the same:
 #The command for the terminal is -> :put [/ipv6/address get [print show-ids]]
 terraform import routeros_ipv6_address.ipv6_address "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

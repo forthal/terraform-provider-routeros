@@ -247,3 +247,5 @@ terraform import routeros_system_certificate.client_crt "*9D"
 #If you plan to manipulate the certificate requiring signing, you need to correctly fill in the sign{} section.
 #Changes in the sign{} section will not cause changes in the certificate. It's not a bug, it's a feature!
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -67,3 +67,5 @@ terraform import routeros_ip_dhcp_client.client "name=xxx"
 #The command for the terminal is -> :put [/ip/dhcp-client get [print show-ids]]
 terraform import routeros_ip_dhcp_client.client "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

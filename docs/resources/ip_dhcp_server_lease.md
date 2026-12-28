@@ -82,3 +82,5 @@ terraform import routeros_ip_dhcp_server_lease.dhcp_lease "*0"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_dhcp_server_lease.dhcp_lease "mac_address=AA:BB:CC:DD:11:22"
 ```
+
+The import fails if the ID fits no item, or more than one.

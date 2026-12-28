@@ -54,3 +54,5 @@ terraform import routeros_ip_ipsec_mode_config.test "*3"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_ipsec_mode_config.test "address=1.2.3.4"
 ```
+
+The import fails if the ID fits no item, or more than one.

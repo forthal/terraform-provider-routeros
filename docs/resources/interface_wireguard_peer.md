@@ -81,3 +81,5 @@ terraform import routeros_interface_wireguard_peer.wg_peer "name=xxx"
 #The command for the terminal is -> :put [/interface/wireguard/peers get [print show-ids]]
 terraform import routeros_interface_wireguard_peer.wg_peer "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

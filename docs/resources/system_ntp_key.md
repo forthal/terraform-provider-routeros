@@ -45,3 +45,5 @@ The command does the same:
 #The command for the terminal is -> :put [/system/ntp/key get [print show-ids]]
 terraform import routeros_system_ntp_key.key "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -79,3 +79,5 @@ terraform import routeros_interface_wireless_security_profiles.test "name=test-p
 #The command for the terminal is -> :put [/interface/wireless/security-profiles get [print show-ids]]
 terraform import routeros_interface_wireless_security_profiles.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -53,3 +53,5 @@ terraform import routeros_ip_dhcp_server_option_sets.lan_option_set "name=lan-op
 #The command for the terminal is -> :put [/ip/dhcp-server/option/sets get [print show-ids]]
 terraform import routeros_ip_dhcp_server_option_sets.lan_option_set "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -56,3 +56,5 @@ terraform import routeros_zerotier.zt1 "name=zt1"
 #The command for the terminal is -> :put [/zerotier get [print show-ids]]
 terraform import routeros_zerotier.zt1 "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

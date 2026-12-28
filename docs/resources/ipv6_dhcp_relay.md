@@ -48,3 +48,5 @@ terraform import routeros_ipv6_dhcp_relay.lan "name=lan"
 #The command for the terminal is -> :put [/ipv6/dhcp-relay get [print show-ids]]
 terraform import routeros_ipv6_dhcp_relay.lan "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

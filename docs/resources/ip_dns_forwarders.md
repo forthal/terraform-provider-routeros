@@ -47,3 +47,5 @@ terraform import routeros_ip_dns_forwarders.test "name=test"
 #The command for the terminal is -> :put [/ip/dns/forwarders get [print show-ids]]
 terraform import routeros_ip_dns_forwarders.test "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

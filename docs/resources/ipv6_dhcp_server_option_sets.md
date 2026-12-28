@@ -47,3 +47,5 @@ terraform import routeros_ipv6_dhcp_server_option_sets.test "name=test-set"
 #The command for the terminal is -> :put [/ipv6/dhcp-server/option/sets get [print show-ids]]
 terraform import routeros_ipv6_dhcp_server_option_sets.test "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

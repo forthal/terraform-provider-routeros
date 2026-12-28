@@ -67,3 +67,5 @@ terraform import routeros_interface_vlan.interface_vlan "name=VLAN_TEST"
 #The command for the terminal is -> :put [/interface/vlan get [print show-ids]]
 terraform import routeros_interface_vlan.interface_vlan "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

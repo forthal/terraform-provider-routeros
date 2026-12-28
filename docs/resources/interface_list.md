@@ -45,3 +45,5 @@ terraform import routeros_interface_list.list "name=my-list"
 #The command for the terminal is -> :put [/interface/list get [print show-ids]]
 terraform import routeros_interface_list.list "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -57,3 +57,5 @@ The command does the same:
 #The command for the terminal is -> :put [/ipv6/route get [print show-ids]]
 terraform import routeros_ipv6_route.a_route "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

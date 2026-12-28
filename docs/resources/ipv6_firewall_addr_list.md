@@ -52,3 +52,5 @@ terraform import routeros_ipv6_firewall_addr_list.example_list "*0"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ipv6_firewall_addr_list.example_list "comment=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

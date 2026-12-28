@@ -41,3 +41,5 @@ The command does the same:
 #The command for the terminal is -> :put [/ipv6/nd/proxy get [print show-ids]]
 terraform import routeros_ipv6_nd_proxy.server "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

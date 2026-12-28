@@ -72,3 +72,5 @@ terraform import routeros_ip_hotspot_profile.test "name=hsprof-1"
 #The command for the terminal is -> :put [/ip/hotspot/profile get [print show-ids]]
 terraform import routeros_ip_hotspot_profile.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

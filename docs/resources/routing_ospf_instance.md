@@ -57,3 +57,5 @@ terraform import routeros_routing_ospf_instance.test_routing_ospf_instance "name
 #The command for the terminal is -> :put [/routing/ospf/instance get [print show-ids]]
 terraform import routeros_routing_ospf_instance.test_routing_ospf_instance "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

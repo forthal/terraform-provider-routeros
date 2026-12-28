@@ -67,3 +67,5 @@ terraform import routeros_zerotier_controller.test "name=test"
 #The command for the terminal is -> :put [/zerotier/controller get [print show-ids]]
 terraform import routeros_zerotier_controller.test "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

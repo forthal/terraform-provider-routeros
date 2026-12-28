@@ -100,3 +100,5 @@ The command does the same:
 #The command for the terminal is -> :put [/ipv6/firewall/raw get [print show-ids]]
 terraform import routeros_ipv6_firewall_raw.bogons "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

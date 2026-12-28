@@ -64,3 +64,5 @@ The command does the same:
 #The command for the terminal is -> :put [/ip/proxy/access get [print show-ids]]
 terraform import routeros_ip_proxy_access.lan "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

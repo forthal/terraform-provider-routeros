@@ -48,3 +48,5 @@ terraform import routeros_ip_hotspot.test "name=server-1"
 #The command for the terminal is -> :put [/ip/hotspot get [print show-ids]]
 terraform import routeros_ip_hotspot.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

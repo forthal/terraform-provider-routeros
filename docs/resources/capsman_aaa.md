@@ -37,3 +37,5 @@ The command does the same:
 ```shell
 terraform import routeros_capsman_aaa.test_3a .
 ```
+
+The import fails if the ID fits no item, or more than one.

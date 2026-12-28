@@ -33,3 +33,5 @@ The command does the same:
 ```shell
 terraform import routeros_system_routerboard_usb.settings .
 ```
+
+The import fails if the ID fits no item, or more than one.

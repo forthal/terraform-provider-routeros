@@ -53,3 +53,5 @@ terraform import routeros_interface_ethernet_switch_host.test "*1"
 terraform import routeros_interface_ethernet_switch_host.test "mac_address=02:00:00:00:01:01"
 #Or you can import a resource using one of its attributes (a switch host has no name)
 ```
+
+The import fails if the ID fits no item, or more than one.

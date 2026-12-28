@@ -109,3 +109,5 @@ terraform import routeros_queue_type.test "name=pcq-test"
 #The command for the terminal is -> :put [/queue/type get [print show-ids]]
 terraform import routeros_queue_type.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

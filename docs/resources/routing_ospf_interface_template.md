@@ -67,3 +67,5 @@ terraform import routeros_routing_ospf_interface_template.test_routing_ospf_inte
 #Or you can import a resource using one of its attributes
 terraform import routeros_routing_ospf_interface_template.test_routing_ospf_interface_template "comment=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

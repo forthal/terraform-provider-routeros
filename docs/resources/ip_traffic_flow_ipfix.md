@@ -70,3 +70,5 @@ The command does the same:
 ```shell
 terraform import routeros_ip_traffic_flow_ipfix.test .
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -46,3 +46,5 @@ The command does the same:
 ```shell
 terraform import routeros_interface_sstp_server.server .
 ```
+
+The import fails if the ID fits no item, or more than one.

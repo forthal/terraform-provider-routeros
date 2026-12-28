@@ -57,3 +57,5 @@ terraform import routeros_wifi_access_list.radius "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_wifi_access_list.radius "comment=RADIUS"
 ```
+
+The import fails if the ID fits no item, or more than one.

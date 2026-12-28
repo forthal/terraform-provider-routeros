@@ -49,3 +49,5 @@ terraform import routeros_interface_wireguard.test_wg_interface "name=test_wg_in
 #The command for the terminal is -> :put [/interface/wireguard get [print show-ids]]
 terraform import routeros_interface_wireguard.test_wg_interface "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

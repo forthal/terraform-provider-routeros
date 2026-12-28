@@ -103,3 +103,5 @@ terraform import routeros_interface_wireless_connect_list.test "*3"
 #Or you can import a resource using one of its attributes
 terraform import routeros_interface_wireless_connect_list.test "comment=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

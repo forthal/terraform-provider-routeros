@@ -57,3 +57,5 @@ terraform import routeros_ip_ipsec_profile.test "name=test-profile"
 #The command for the terminal is -> :put [/ip/ipsec/profile get [print show-ids]]
 terraform import routeros_ip_ipsec_profile.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

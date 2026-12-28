@@ -47,3 +47,5 @@ terraform import routeros_ip_ipsec_proposal.test "name=NordVPN"
 #The command for the terminal is -> :put [/ip/ipsec/proposal get [print show-ids]]
 terraform import routeros_ip_ipsec_proposal.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

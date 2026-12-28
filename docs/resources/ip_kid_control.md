@@ -62,3 +62,5 @@ terraform import routeros_ip_kid_control.anna "name=anna"
 #The command for the terminal is -> :put [/ip/kid-control get [print show-ids]]
 terraform import routeros_ip_kid_control.anna "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

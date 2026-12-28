@@ -70,3 +70,5 @@ The command does the same:
 #The command for the terminal is -> :put [/interface/bridge/vlan get [print show-ids]]
 terraform import routeros_interface_bridge_vlan.bridge_vlan "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -48,3 +48,5 @@ terraform import routeros_ip_socks_users.admin "name=admin"
 #The command for the terminal is -> :put [/ip/socks/users get [print show-ids]]
 terraform import routeros_ip_socks_users.admin "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

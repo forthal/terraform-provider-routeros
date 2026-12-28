@@ -61,3 +61,5 @@ terraform import routeros_system_script.script "name=my_script"
 #The command for the terminal is -> :put [/system/script get [print show-ids]]
 terraform import routeros_system_script.script "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

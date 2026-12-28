@@ -45,3 +45,5 @@ The command does the same:
 ```shell
 terraform import routeros_ip_service_webserver.webserver .
 ```
+
+The import fails if the ID fits no item, or more than one.

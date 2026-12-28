@@ -59,3 +59,5 @@ terraform import routeros_pppoe_server.server "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_pppoe_server.server "interface=ether2"
 ```
+
+The import fails if the ID fits no item, or more than one.

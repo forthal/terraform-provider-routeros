@@ -44,3 +44,5 @@ terraform import routeros_interface_l2tp_server_binding.branch "name=l2tp-branch
 #The command for the terminal is -> :put [/interface/l2tp-server get [print show-ids]]
 terraform import routeros_interface_l2tp_server_binding.branch "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

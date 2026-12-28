@@ -62,3 +62,5 @@ terraform import routeros_capsman_security.test_security "name=test_security"
 #The command for the terminal is -> :put [/caps-man/security get [print show-ids]]
 terraform import routeros_capsman_security.test_security "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

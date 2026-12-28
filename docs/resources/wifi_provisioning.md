@@ -58,3 +58,5 @@ terraform import routeros_wifi_provisioning.provisioning1 "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_wifi_provisioning.provisioning1 "radio_mac=00:11:22:33:44:55"
 ```
+
+The import fails if the ID fits no item, or more than one.

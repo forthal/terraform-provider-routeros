@@ -94,3 +94,5 @@ terraform import routeros_tool_netwatch.test "name=watch-google-pdns"
 #The command for the terminal is -> :put [/tool/netwatch get [print show-ids]]
 terraform import routeros_tool_netwatch.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

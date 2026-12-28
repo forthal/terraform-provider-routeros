@@ -71,3 +71,5 @@ terraform import routeros_ip_ipsec_policy.policy "*3"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_ipsec_policy.policy "group=test-group"
 ```
+
+The import fails if the ID fits no item, or more than one.

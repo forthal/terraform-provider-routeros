@@ -48,3 +48,5 @@ The command does the same:
 ```shell
 terraform import routeros_system_ntp_client.test .
 ```
+
+The import fails if the ID fits no item, or more than one.

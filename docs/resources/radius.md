@@ -57,3 +57,5 @@ terraform import routeros_radius.user_manager "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_radius.user_manager "address=127.0.0.1"
 ```
+
+The import fails if the ID fits no item, or more than one.

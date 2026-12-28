@@ -115,3 +115,5 @@ terraform import routeros_routing_bgp_template.test "name=test-template"
 #The command for the terminal is -> :put [/routing/bgp/template get [print show-ids]]
 terraform import routeros_routing_bgp_template.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

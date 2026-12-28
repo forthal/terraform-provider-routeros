@@ -42,3 +42,5 @@ terraform import routeros_interface_ethernet_switch_port_isolation.test "name=et
 #The command for the terminal is -> :put [/interface/ethernet/switch/port-isolation get [print show-ids]]
 terraform import routeros_interface_ethernet_switch_port_isolation.test "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -51,3 +51,5 @@ terraform import routeros_interface_veth.test "name=veth-test"
 #The command for the terminal is -> :put [/interface/veth get [print show-ids]]
 terraform import routeros_interface_veth.test "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -61,3 +61,5 @@ terraform import routeros_snmp_community.test "name=private"
 #The command for the terminal is -> :put [/snmp/community get [print show-ids]]
 terraform import routeros_snmp_community.test "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

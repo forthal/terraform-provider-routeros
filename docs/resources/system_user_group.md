@@ -42,3 +42,5 @@ terraform import routeros_system_user_group.terraform "name=terraform"
 #The command for the terminal is -> :put [/user/group get [print show-ids]]
 terraform import routeros_system_user_group.terraform "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

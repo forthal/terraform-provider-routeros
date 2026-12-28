@@ -67,3 +67,5 @@ terraform import routeros_interface_ovpn_client.office "name=ovpn-office"
 #The command for the terminal is -> :put [/interface/ovpn-client get [print show-ids]]
 terraform import routeros_interface_ovpn_client.office "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

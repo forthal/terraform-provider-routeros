@@ -47,3 +47,5 @@ terraform import routeros_ip_hotspot_walled_garden.test "*3"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_hotspot_walled_garden.test "comment=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

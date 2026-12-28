@@ -43,3 +43,5 @@ terraform import routeros_queue_interface.wan "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_queue_interface.wan "interface=ether1"
 ```
+
+The import fails if the ID fits no item, or more than one.

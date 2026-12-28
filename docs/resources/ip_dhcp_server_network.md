@@ -56,3 +56,5 @@ terraform import routeros_ip_dhcp_server_network.dhcp_server_network "*0"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_dhcp_server_network.dhcp_server_network "address=10.0.0.0/24"
 ```
+
+The import fails if the ID fits no item, or more than one.

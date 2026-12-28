@@ -40,3 +40,5 @@ terraform import routeros_ip_ipsec_key.test "name=test-key"
 #The command for the terminal is -> :put [/ip/ipsec/key/rsa get [print show-ids]]
 terraform import routeros_ip_ipsec_key.test "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

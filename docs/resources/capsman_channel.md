@@ -60,3 +60,5 @@ terraform import routeros_capsman_channel.test_channel "name=test_channel"
 #The command for the terminal is -> :put [/caps-man/channel get [print show-ids]]
 terraform import routeros_capsman_channel.test_channel "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

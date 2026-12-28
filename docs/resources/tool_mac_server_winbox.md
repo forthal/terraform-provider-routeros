@@ -35,3 +35,5 @@ The command does the same:
 ```shell
 terraform import routeros_tool_mac_server_winbox.test .
 ```
+
+The import fails if the ID fits no item, or more than one.

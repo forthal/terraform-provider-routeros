@@ -58,3 +58,5 @@ terraform import routeros_routing_ospf_area_range.test "*3"
 #Or you can import a resource using one of its attributes
 terraform import routeros_routing_ospf_area_range.test "comment=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

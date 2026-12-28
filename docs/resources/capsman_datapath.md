@@ -66,3 +66,5 @@ terraform import routeros_capsman_datapath.test_datapath "name=test_datapath"
 #The command for the terminal is -> :put [/caps-man/datapath get [print show-ids]]
 terraform import routeros_capsman_datapath.test_datapath "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

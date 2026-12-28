@@ -53,3 +53,5 @@ terraform import routeros_ip_arp.printer "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_arp.printer "address=192.168.88.20"
 ```
+
+The import fails if the ID fits no item, or more than one.

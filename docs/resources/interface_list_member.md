@@ -42,3 +42,5 @@ The command does the same:
 #The command for the terminal is -> :put [/interface/list/member get [print show-ids]]
 terraform import routeros_interface_list_member.list_member "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

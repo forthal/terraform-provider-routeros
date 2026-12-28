@@ -67,3 +67,5 @@ terraform import routeros_interface_l2tp_client.test "name=l2tp-test-out"
 #The command for the terminal is -> :put [/interface/l2tp-client get [print show-ids]]
 terraform import routeros_interface_l2tp_client.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

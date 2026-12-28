@@ -44,3 +44,5 @@ terraform import routeros_ip_pool.pool "name=my_ip_pool"
 #The command for the terminal is -> :put [/ip/pool get [print show-ids]]
 terraform import routeros_ip_pool.pool "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

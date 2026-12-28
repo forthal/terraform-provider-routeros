@@ -55,3 +55,5 @@ terraform import routeros_interface_wireless_access_list.test "*3"
 #Or you can import a resource using one of its attributes
 terraform import routeros_interface_wireless_access_list.test "mac_address=00:AA:BB:CC:DD:EE"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -45,3 +45,5 @@ The command does the same:
 #The command for the terminal is -> :put [/ipv6/neighbor get [print show-ids]]
 terraform import routeros_ipv6_neighbor.server "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

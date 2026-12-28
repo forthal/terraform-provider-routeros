@@ -42,3 +42,5 @@ The command does the same:
 ```shell
 terraform import routeros_wifi_capsman.settings .
 ```
+
+The import fails if the ID fits no item, or more than one.

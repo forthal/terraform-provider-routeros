@@ -47,3 +47,5 @@ The command does the same:
 ```shell
 terraform import routeros_wifi_cap.settings .
 ```
+
+The import fails if the ID fits no item, or more than one.

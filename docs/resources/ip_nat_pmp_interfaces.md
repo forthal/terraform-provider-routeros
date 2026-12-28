@@ -47,3 +47,5 @@ terraform import routeros_ip_nat_pmp_interfaces.test "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_nat_pmp_interfaces.test "interface=ether1"
 ```
+
+The import fails if the ID fits no item, or more than one.

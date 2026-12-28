@@ -58,3 +58,5 @@ terraform import routeros_interface_bridge_host.printer "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_interface_bridge_host.printer "mac-address=02:00:00:00:00:20"
 ```
+
+The import fails if the ID fits no item, or more than one.

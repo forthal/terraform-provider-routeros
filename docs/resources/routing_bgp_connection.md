@@ -158,3 +158,5 @@ terraform import routeros_routing_bgp_connection.test "name=neighbor-test"
 #The command for the terminal is -> :put [/routing/bgp/connection get [print show-ids]]
 terraform import routeros_routing_bgp_connection.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

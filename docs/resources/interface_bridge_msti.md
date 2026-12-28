@@ -55,3 +55,5 @@ terraform import routeros_interface_bridge_msti.servers "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_interface_bridge_msti.servers "identifier=1"
 ```
+
+The import fails if the ID fits no item, or more than one.

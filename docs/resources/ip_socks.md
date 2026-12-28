@@ -65,3 +65,5 @@ The command does the same:
 ```shell
 terraform import routeros_ip_socks.socks .
 ```
+
+The import fails if the ID fits no item, or more than one.

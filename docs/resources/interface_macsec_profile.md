@@ -44,3 +44,5 @@ terraform import routeros_interface_macsec_profile.xpn "name=xpn"
 #The command for the terminal is -> :put [/interface/macsec/profile get [print show-ids]]
 terraform import routeros_interface_macsec_profile.xpn "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

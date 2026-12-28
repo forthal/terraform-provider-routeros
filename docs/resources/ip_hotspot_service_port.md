@@ -41,3 +41,5 @@ terraform import routeros_ip_hotspot_service_port.test "name=ftp"
 #The command for the terminal is -> :put [/ip/hotspot/service-port get [print show-ids]]
 terraform import routeros_ip_hotspot_service_port.test "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

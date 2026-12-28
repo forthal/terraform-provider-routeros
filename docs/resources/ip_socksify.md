@@ -56,3 +56,5 @@ terraform import routeros_ip_socksify.upstream "name=upstream"
 #The command for the terminal is -> :put [/ip/socksify get [print show-ids]]
 terraform import routeros_ip_socksify.upstream "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -45,3 +45,5 @@ The command does the same:
 #The command for the terminal is -> :put [/system/logging get [print show-ids]]
 terraform import routeros_system_logging.log_snmp_disk "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -58,3 +58,5 @@ The command does the same:
 #The command for the terminal is -> :put [/caps-man/provisioning get [print show-ids]]
 terraform import routeros_capsman_provisioning.test_provisioning "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

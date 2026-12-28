@@ -74,3 +74,5 @@ terraform import routeros_interface_vrrp.interface_vrrp "name=lan_vrrp"
 #The command for the terminal is -> :put [/interface/vrrp get [print show-ids]]
 terraform import routeros_interface_vrrp.interface_vrrp "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

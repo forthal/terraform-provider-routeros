@@ -51,3 +51,5 @@ terraform import routeros_ipv6_nd_prefix.test "*3"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ipv6_nd_prefix.test "prefix=fd55::/64"
 ```
+
+The import fails if the ID fits no item, or more than one.

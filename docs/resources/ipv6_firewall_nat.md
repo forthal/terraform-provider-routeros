@@ -96,3 +96,5 @@ terraform import routeros_ipv6_firewall_nat.rule "*0"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ipv6_firewall_nat.rule "comment=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

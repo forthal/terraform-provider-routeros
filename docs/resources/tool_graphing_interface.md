@@ -41,3 +41,5 @@ The command does the same:
 #The command for the terminal is -> :put [/tool/graphing/interface get [print show-ids]]
 terraform import routeros_tool_graphing_interface.test "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

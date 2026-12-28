@@ -62,3 +62,5 @@ terraform import routeros_capsman_rates.test_rates "name=test_rates"
 #The command for the terminal is -> :put [/caps-man/rates get [print show-ids]]
 terraform import routeros_capsman_rates.test_rates "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

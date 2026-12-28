@@ -62,3 +62,5 @@ The command does the same:
 ```shell
 terraform import routeros_ip_settings.settings .
 ```
+
+The import fails if the ID fits no item, or more than one.

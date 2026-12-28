@@ -72,3 +72,5 @@ terraform import routeros_interface_sstp_client.office "name=sstp-office"
 #The command for the terminal is -> :put [/interface/sstp-client get [print show-ids]]
 terraform import routeros_interface_sstp_client.office "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

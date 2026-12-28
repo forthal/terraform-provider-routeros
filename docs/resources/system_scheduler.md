@@ -63,3 +63,5 @@ terraform import routeros_system_scheduler.schedule1 "name=schedule1"
 #The command for the terminal is -> :put [/system/scheduler get [print show-ids]]
 terraform import routeros_system_scheduler.schedule1 "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

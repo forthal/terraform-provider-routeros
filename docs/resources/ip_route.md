@@ -62,3 +62,5 @@ terraform import routeros_ip_route.a_route "*0"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_route.a_route "comment=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

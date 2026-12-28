@@ -75,3 +75,5 @@ terraform import routeros_system_logging_action.disk "name=disk"
 #The command for the terminal is -> :put [/system/logging/action get [print show-ids]]
 terraform import routeros_system_logging_action.disk "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

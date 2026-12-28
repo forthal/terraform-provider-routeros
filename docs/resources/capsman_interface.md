@@ -65,3 +65,5 @@ terraform import routeros_capsman_interface.cap1 "name=cap1"
 #The command for the terminal is -> :put [/caps-man/interface get [print show-ids]]
 terraform import routeros_capsman_interface.cap1 "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

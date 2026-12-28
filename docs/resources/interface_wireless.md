@@ -197,3 +197,5 @@ terraform import routeros_interface_wireless.test "name=wlan-guest"
 #The command for the terminal is -> :put [/interface/wireless get [print show-ids]]
 terraform import routeros_interface_wireless.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

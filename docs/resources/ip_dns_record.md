@@ -116,3 +116,5 @@ terraform import routeros_ip_dns_record.name_record "name=router.lan"
 #The command for the terminal is -> :put [/ip/dns/static get [print show-ids]]
 terraform import routeros_ip_dns_record.name_record "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

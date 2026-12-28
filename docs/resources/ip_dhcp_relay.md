@@ -50,3 +50,5 @@ terraform import routeros_ip_dhcp_relay.relay "name=test relay"
 #The command for the terminal is -> :put [/ip/dhcp-relay get [print show-ids]]
 terraform import routeros_ip_dhcp_relay.relay "*0"
 ```
+
+The import fails if the ID fits no item, or more than one.

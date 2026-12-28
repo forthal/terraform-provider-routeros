@@ -50,3 +50,5 @@ The command does the same:
 ```shell
 terraform import routeros_interface_l2tp_server.test .
 ```
+
+The import fails if the ID fits no item, or more than one.

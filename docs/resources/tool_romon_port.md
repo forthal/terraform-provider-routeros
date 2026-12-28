@@ -60,3 +60,5 @@ terraform import routeros_tool_romon_port.all "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_tool_romon_port.all "interface=all"
 ```
+
+The import fails if the ID fits no item, or more than one.

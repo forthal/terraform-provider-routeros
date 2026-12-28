@@ -48,3 +48,5 @@ terraform import routeros_interface_pppoe_server.test "name=pppoe-in1"
 #The command for the terminal is -> :put [/interface/pppoe-server get [print show-ids]]
 terraform import routeros_interface_pppoe_server.test "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

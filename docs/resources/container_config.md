@@ -40,3 +40,5 @@ The command does the same:
 ```shell
 terraform import routeros_container_config.config .
 ```
+
+The import fails if the ID fits no item, or more than one.

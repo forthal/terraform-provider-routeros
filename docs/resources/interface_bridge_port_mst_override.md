@@ -66,3 +66,5 @@ terraform import routeros_interface_bridge_port_mst_override.ether2 "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_interface_bridge_port_mst_override.ether2 "interface=ether2"
 ```
+
+The import fails if the ID fits no item, or more than one.

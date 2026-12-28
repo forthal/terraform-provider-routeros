@@ -48,3 +48,5 @@ terraform import routeros_ip_hotspot_ip_binding.test "*3"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_hotspot_ip_binding.test "mac_address=00:00:00:00:01:10"
 ```
+
+The import fails if the ID fits no item, or more than one.

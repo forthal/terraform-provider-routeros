@@ -143,3 +143,5 @@ terraform import 'routeros_interface_bridge_filter.rules["002"]' "*0"
 #Or you can import a resource using one of its attributes
 terraform import 'routeros_interface_bridge_filter.rules["002"]' "dst_address=224.0.0.251/32"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -50,3 +50,5 @@ terraform import routeros_routing_bgp_instance.test "name=bgp-instance-1"
 #The command for the terminal is -> :put [/routing/bgp/instance get [print show-ids]]
 terraform import routeros_routing_bgp_instance.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

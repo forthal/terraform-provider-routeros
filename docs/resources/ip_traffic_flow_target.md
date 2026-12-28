@@ -47,3 +47,5 @@ terraform import routeros_ip_traffic_flow_target.test "*3"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_traffic_flow_target.test "dst_address=192.168.0.2"
 ```
+
+The import fails if the ID fits no item, or more than one.

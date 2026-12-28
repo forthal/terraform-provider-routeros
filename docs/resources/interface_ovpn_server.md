@@ -52,3 +52,5 @@ terraform import routeros_interface_ovpn_server.user1 "name=ovpn-in1"
 #The command for the terminal is -> :put [/interface/ovpn-server get [print show-ids]]
 terraform import routeros_interface_ovpn_server.user1 "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -46,3 +46,5 @@ The command does the same:
 #The command for the terminal is -> :put [/routing/bfd/configuration get [print show-ids]]
 terraform import routeros_routing_bfd_configuration.test "*3"
 ```
+
+The import fails if the ID fits no item, or more than one.

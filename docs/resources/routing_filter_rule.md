@@ -44,3 +44,5 @@ The command does the same:
 #The command for the terminal is -> :put [/routing/filter/rule get [print show-ids]]
 terraform import routeros_routing_filter_rule.test "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

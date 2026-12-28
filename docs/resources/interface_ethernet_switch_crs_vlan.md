@@ -51,3 +51,5 @@ terraform import routeros_interface_ethernet_switch_crs_vlan.test "*3"
 #Or you can import a resource using one of its attributes
 terraform import routeros_interface_ethernet_switch_crs_vlan.test "comment=xxx"
 ```
+
+The import fails if the ID fits no item, or more than one.

@@ -52,3 +52,5 @@ The command does the same:
 #The command for the terminal is -> :put [/routing/ospf/static-neighbor get [print show-ids]]
 terraform import routeros_routing_ospf_static_neighbor.neighbor "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

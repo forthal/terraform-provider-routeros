@@ -89,3 +89,5 @@ terraform import 'routeros_ip_service.tls["www-ssl"]' "*6"
 # (`available-from` on RouterOS 7.24+). Without it, the next apply sends an
 # empty list and the service accepts connections from any address.
 ```
+
+The import fails if the ID fits no item, or more than one.

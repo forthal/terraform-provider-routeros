@@ -75,3 +75,5 @@ terraform import routeros_wifi_security.security1 "name=security1"
 #The command for the terminal is -> :put [/interface/wifi/security get [print show-ids]]
 terraform import routeros_wifi_security.security1 "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

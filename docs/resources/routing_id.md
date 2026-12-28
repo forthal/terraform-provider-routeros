@@ -48,3 +48,5 @@ terraform import routeros_routing_id.test "name=router-id-test"
 #The command for the terminal is -> :put [/routing/id get [print show-ids]]
 terraform import routeros_routing_id.test "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

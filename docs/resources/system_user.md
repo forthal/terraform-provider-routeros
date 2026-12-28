@@ -50,3 +50,5 @@ terraform import routeros_system_user.test "name=test-user-1"
 #The command for the terminal is -> :put [/user get [print show-ids]]
 terraform import routeros_system_user.test "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

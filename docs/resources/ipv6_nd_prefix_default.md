@@ -36,3 +36,5 @@ The command does the same:
 ```shell
 terraform import routeros_ipv6_nd_prefix_default.default .
 ```
+
+The import fails if the ID fits no item, or more than one.

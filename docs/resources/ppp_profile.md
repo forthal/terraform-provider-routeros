@@ -82,3 +82,5 @@ terraform import routeros_ppp_profile.test "name=ovpn"
 #The command for the terminal is -> :put [/ppp/profile get [print show-ids]]
 terraform import routeros_ppp_profile.test "*6"
 ```
+
+The import fails if the ID fits no item, or more than one.

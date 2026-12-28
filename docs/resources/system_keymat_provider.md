@@ -69,3 +69,5 @@ terraform import routeros_system_keymat_provider.hkdf "name=hkdf1"
 #The command for the terminal is -> :put [/system/keymat-provider get [print show-ids]]
 terraform import routeros_system_keymat_provider.hkdf "*1"
 ```
+
+The import fails if the ID fits no item, or more than one.

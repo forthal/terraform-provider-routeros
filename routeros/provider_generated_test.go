@@ -1182,11 +1182,7 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{
-	"/routing/isis/instance":  "areas-max",
-	"/routing/pimsm/instance": "rp-hash-mask-length switch-to-spt-bytes",
-	"/routing/rip/instance":   "route-gc-timeout update-interval",
-	"/routing/rip/keys":       "valid-from valid-till",
-	"/tool/sms":               "port sim-pin",
+	"/tool/sms": "port sim-pin",
 }
 
 // What protects in another menu, and not here.

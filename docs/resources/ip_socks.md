@@ -41,7 +41,7 @@ resource "routeros_ip_socks" "socks" {
 ### Optional
 
 - `auth_method` (String) `password` asks for a user of `routeros_ip_socks_users` and needs `version = "5"`, which is not the default: a plan with version 4 is refused, also while the server is off. Without any user the server then refuses everybody. `none` asks for nothing. A plan that removes `password` while the server stays on is refused, too: write `none` for a server without passwords.
-- `connection_idle_timeout` (String) How long a connection without traffic stays open.
+- `connection_idle_timeout` (String) How long a connection without traffic stays open. Removing the line changes nothing on the router.
 - `enabled` (Boolean) Run the SOCKS server. A line that is removed from the configuration turns the server off. One that was never there leaves it as it is on the router, except that the first apply after an import turns off what is on, with a warning.
 - `max_connections` (Number) How many connections can be open at a time. Removing the line sets it back to `200`.
 - `port` (Number) TCP port of the server. Removing the line sets it back to `1080`.

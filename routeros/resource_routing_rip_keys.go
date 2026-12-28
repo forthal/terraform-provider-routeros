@@ -38,14 +38,16 @@ func ResourceRoutingRipKeys() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "From when on the key is used, such as `2030-01-31 00:00:00`. RouterOS cannot clear it: to " +
-				"remove it from the configuration, replace the key.",
+				"remove the line, run `terraform taint` for the resource first, and the next apply makes a new " +
+				"one.",
 			ValidateFunc: validateDateTime,
 		},
 		// ValidateFunc (own): RouterOS takes a number, too, and shows a date of 1970.
 		"valid_till": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "Until when the key is used, in the same form. RouterOS cannot clear it, either.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Until when the key is used, in the same form. RouterOS cannot clear it: to remove the line, " +
+				"run `terraform taint` for the resource first, and the next apply makes a new one.",
 			ValidateFunc: validateDateTime,
 		},
 	}

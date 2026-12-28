@@ -38,7 +38,7 @@ resource "routeros_routing_isis_interface_template" "loopback" {
 ### Optional
 
 - `afi` (Set of String) The address families, `ip` and `ipv6`. The routers of both use the same neighbors.
-- `areas_max` (Number) How many areas the router takes part in at most. Nothing brings back the default: to remove it from the configuration, replace the instance.
+- `areas_max` (Number) How many areas the router takes part in at most. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one.
 - `comment` (String)
 - `disabled` (Boolean)
 - `in_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that go into the routing table. The router still passes on what it has heard of a route that the chain refuses.

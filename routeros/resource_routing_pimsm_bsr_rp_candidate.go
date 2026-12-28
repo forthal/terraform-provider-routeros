@@ -42,7 +42,8 @@ func ResourceRoutingPimsmBsrRpCandidate() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "How many seconds the bootstrap router keeps the offer without a new one, 150 to 65535 by the " +
-				"manual. RouterOS cannot clear it: to remove it from the configuration, replace the item.",
+				"manual. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource " +
+				"first, and the next apply makes a new one.",
 			ValidateFunc: validation.IntBetween(150, 65535),
 		},
 		// Required (own): RouterOS takes an item without it, which does nothing.

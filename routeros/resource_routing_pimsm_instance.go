@@ -26,35 +26,39 @@ func ResourceRoutingPimsmInstance() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "The length of a mask: it decides how many groups in a row go to the same rendezvous point " +
-				"where several fit. The longer it is, the fewer they are: 4 with 30, for IPv4. Nothing brings " +
-				"back the default: to remove it from the configuration, replace the instance.",
+				"where several fit. The longer it is, the fewer they are: 4 with 30, for IPv4. RouterOS cannot " +
+				"clear it: to remove the line, run `terraform taint` for the resource first, and the next apply " +
+				"makes a new one.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		"rp_static_override": {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Prefer the rendezvous points of `routeros_routing_pimsm_static_rp` to those that the routers " +
-				"elect. To turn it off write `false`: a removal changes nothing on the router.",
+				"elect. To turn it off write `false`. Removing the line changes nothing on the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"switch_to_spt": {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Take the shortest way from the sender as soon as there is enough traffic, instead of the way " +
-				"over the rendezvous point. MikroTik advises to have it on.",
+				"over the rendezvous point. MikroTik advises to have it on. Removing the line changes nothing " +
+				"on the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"switch_to_spt_bytes": {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "How many bytes within `switch_to_spt_interval` are enough traffic. With 0 every packet is. " +
-				"Nothing brings back the default: to remove it from the configuration, replace the instance.",
+				"RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, " +
+				"and the next apply makes a new one.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		"switch_to_spt_interval": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "In which time RouterOS counts the traffic for `switch_to_spt_bytes`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "In which time RouterOS counts the traffic for `switch_to_spt_bytes`. Removing the line changes " +
+				"nothing on the router.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeEqual,
 		},

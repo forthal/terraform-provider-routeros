@@ -26,8 +26,8 @@ resource "routeros_interface_macsec" "uplink" {
 
 ### Optional
 
-- `cak` (String, Sensitive) The secret key of the link, 32 hexadecimal digits, or 64 with a cipher of 256 bits (RouterOS 7.26+). Without it RouterOS makes a random one, which the other end has to get: it is in the state, and an attribute that you remove keeps its value.
-- `ckn` (String) The name of the key, up to 64 hexadecimal digits in pairs. It is no secret, and both ends need the same. Without it RouterOS makes a random one.
+- `cak` (String, Sensitive) The secret key of the link, 32 hexadecimal digits, or 64 with a cipher of 256 bits (RouterOS 7.26+). Without it RouterOS makes a random one, which the other end has to get: it is in the state. Removing the line changes nothing on the router.
+- `ckn` (String) The name of the key, up to 64 hexadecimal digits in pairs. It is no secret, and both ends need the same. Without it RouterOS makes a random one. Removing the line changes nothing on the router.
 - `comment` (String)
 - `disabled` (Boolean)
 - `mtu` (Number) The largest packet of the interface. MACsec needs 32 bytes of the frame for itself. Removing the line sets it back to `1468`.

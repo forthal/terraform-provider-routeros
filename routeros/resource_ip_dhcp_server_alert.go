@@ -18,7 +18,7 @@ func ResourceIpDhcpServerAlert() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "How long the router remembers a server it found before it raises the alert again; `none` for " +
-				"ever.",
+				"ever. Removing the line changes nothing on the router.",
 			ValidateFunc:     ValidationTimeOr("none"),
 			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("none")),
 		},

@@ -50,7 +50,8 @@ attributes:
   interfaces:
     order: nothing
     description: >-
-      The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
+      The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the
+      internet.
     own:
       - {kind: own, set: MinItems, to: "1", why: "RouterOS takes an empty list for all interfaces, and a list that turns out empty is no wish for that."}
   join_prune_period:
@@ -59,8 +60,7 @@ attributes:
   join_tracking_support:
     description: >-
       Tell the other routers that this one can do without the suppression of joins, so that each of them can be followed. All
-      routers of the network need it. To turn it off write `false`: a removal changes
-      nothing on the router.
+      routers of the network need it. To turn it off write `false`.
   override_interval:
     description: >-
       How long another router may take to object when one leaves a group.

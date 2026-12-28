@@ -21,7 +21,7 @@ resource "routeros_ip_dhcp_server_alert" "lan" {
 
 ### Optional
 
-- `alert_timeout` (String) How long the router remembers a server it found before it raises the alert again; `none` for ever.
+- `alert_timeout` (String) How long the router remembers a server it found before it raises the alert again; `none` for ever. Removing the line changes nothing on the router.
 - `comment` (String)
 - `disabled` (Boolean)
 - `on_alert` (String) Script to run when an unknown DHCP server answers.

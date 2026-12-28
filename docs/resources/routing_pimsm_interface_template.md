@@ -24,11 +24,11 @@ resource "routeros_routing_pimsm_interface_template" "lan" {
 ### Optional
 
 - `disabled` (Boolean)
-- `hello_delay` (String) The longest random time before the first hello packet.
+- `hello_delay` (String) The longest random time before the first hello packet. Removing the line changes nothing on the router.
 - `hello_period` (String) The time between two hello packets. Removing the line sets it back to `30s`.
 - `interfaces` (Set of String) The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
-- `join_prune_period` (String) The time between two messages with the groups that the router wants.
-- `join_tracking_support` (Boolean) Tell the other routers that this one can do without the suppression of joins, so that each of them can be followed. All routers of the network need it. To turn it off write `false`: a removal changes nothing on the router.
+- `join_prune_period` (String) The time between two messages with the groups that the router wants. Removing the line changes nothing on the router.
+- `join_tracking_support` (Boolean) Tell the other routers that this one can do without the suppression of joins, so that each of them can be followed. All routers of the network need it. To turn it off write `false`. Removing the line changes nothing on the router.
 - `override_interval` (String) How long another router may take to object when one leaves a group. Removing the line sets it back to `2s500ms`.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  

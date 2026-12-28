@@ -14,6 +14,9 @@ import (
 // tools/schema_changes).
 const removalSentence = "Removing the line sets it back to `"
 
+// removalKeeps is in that of an attribute whose removal the plan does not show.
+const removalKeeps = "Removing the line changes nothing on the router."
+
 // removalShown tells whether a plan shows that this attribute, with a value in the last apply, is not in the
 // configuration any more.
 func removalShown(t *testing.T, s map[string]*schema.Schema, name string) bool {
@@ -85,7 +88,7 @@ func removalShown(t *testing.T, s map[string]*schema.Schema, name string) bool {
 func TestRemovalSentence(t *testing.T) {
 	defer func(v string) { RouterOSVersion = v }(RouterOSVersion)
 	RouterOSVersion = "7.26"
-	said := 0
+	said, kept := 0, 0
 	for name, r := range Provider().ResourcesMap {
 		for attribute, attr := range r.Schema {
 			if strings.Contains(attr.Description, removalSentence) {
@@ -94,17 +97,23 @@ func TestRemovalSentence(t *testing.T) {
 					t.Errorf("%s.%s: its description says what a removal brings back, and no plan shows the removal", name, attribute)
 				}
 			}
+			if strings.Contains(attr.Description, removalKeeps) {
+				kept++
+				if removalShown(t, r.Schema, attribute) {
+					t.Errorf("%s.%s: its description says that a removal changes nothing, and a plan shows the removal", name, attribute)
+				}
+			}
 			if block, ok := attr.Elem.(*schema.Resource); ok {
 				for inside, attr := range block.Schema {
-					if strings.Contains(attr.Description, removalSentence) {
+					if strings.Contains(attr.Description, removalSentence) || strings.Contains(attr.Description, removalKeeps) {
 						t.Errorf("%s.%s.%s: the test does not look into blocks", name, attribute, inside)
 					}
 				}
 			}
 		}
 	}
-	if said < 40 {
-		t.Errorf("%d attributes have the sentence, want more: does the test still find it?", said)
+	if said < 40 || kept < 20 {
+		t.Errorf("%d and %d attributes have the sentences, want more: does the test still find them?", said, kept)
 	}
 }
 

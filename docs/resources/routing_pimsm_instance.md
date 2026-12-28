@@ -30,11 +30,11 @@ resource "routeros_routing_pimsm_static_rp" "lan" {
 
 - `afi` (String) `ip` for IPv4, or `ipv6`. Removing the line sets it back to `ip`.
 - `disabled` (Boolean)
-- `rp_hash_mask_length` (Number) The length of a mask: it decides how many groups in a row go to the same rendezvous point where several fit. The longer it is, the fewer they are: 4 with 30, for IPv4. Nothing brings back the default: to remove it from the configuration, replace the instance.
-- `rp_static_override` (Boolean) Prefer the rendezvous points of `routeros_routing_pimsm_static_rp` to those that the routers elect. To turn it off write `false`: a removal changes nothing on the router.
-- `switch_to_spt` (Boolean) Take the shortest way from the sender as soon as there is enough traffic, instead of the way over the rendezvous point. MikroTik advises to have it on.
-- `switch_to_spt_bytes` (Number) How many bytes within `switch_to_spt_interval` are enough traffic. With 0 every packet is. Nothing brings back the default: to remove it from the configuration, replace the instance.
-- `switch_to_spt_interval` (String) In which time RouterOS counts the traffic for `switch_to_spt_bytes`.
+- `rp_hash_mask_length` (Number) The length of a mask: it decides how many groups in a row go to the same rendezvous point where several fit. The longer it is, the fewer they are: 4 with 30, for IPv4. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one.
+- `rp_static_override` (Boolean) Prefer the rendezvous points of `routeros_routing_pimsm_static_rp` to those that the routers elect. To turn it off write `false`. Removing the line changes nothing on the router.
+- `switch_to_spt` (Boolean) Take the shortest way from the sender as soon as there is enough traffic, instead of the way over the rendezvous point. MikroTik advises to have it on. Removing the line changes nothing on the router.
+- `switch_to_spt_bytes` (Number) How many bytes within `switch_to_spt_interval` are enough traffic. With 0 every packet is. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one.
+- `switch_to_spt_interval` (String) In which time RouterOS counts the traffic for `switch_to_spt_bytes`. Removing the line changes nothing on the router.
 - `vrf` (String) Name of the VRF that the instance runs in. RouterOS has `main` without it, and cannot clear it: write `main` to go back.
 
 ### Read-Only

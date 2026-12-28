@@ -36,8 +36,8 @@ func ResourceRoutingIsisInstance() *schema.Resource {
 		"areas_max": {
 			Type:     schema.TypeInt,
 			Optional: true,
-			Description: "How many areas the router takes part in at most. Nothing brings back the default: to remove it " +
-				"from the configuration, replace the instance.",
+			Description: "How many areas the router takes part in at most. RouterOS cannot clear it: to remove the line, " +
+				"run `terraform taint` for the resource first, and the next apply makes a new one.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		KeyComment:  PropCommentRw,

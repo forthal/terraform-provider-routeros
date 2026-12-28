@@ -35,7 +35,8 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` " +
-				"until somebody removes it. RouterOS shows it only with the actions that add to a list.",
+				"until somebody removes it. RouterOS shows it only with the actions that add to a list. " +
+				"Removing the line changes nothing on the router.",
 			ValidateFunc:     ValidationTimeOr("none-dynamic", "none-static"),
 			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("none-dynamic")),
 		},

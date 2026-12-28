@@ -27,8 +27,8 @@ resource "routeros_routing_rip_keys" "lan" {
 ### Optional
 
 - `disabled` (Boolean)
-- `valid_from` (String) From when on the key is used, such as `2030-01-31 00:00:00`. RouterOS cannot clear it: to remove it from the configuration, replace the key.
-- `valid_till` (String) Until when the key is used, in the same form. RouterOS cannot clear it, either.
+- `valid_from` (String) From when on the key is used, such as `2030-01-31 00:00:00`. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one.
+- `valid_till` (String) Until when the key is used, in the same form. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one.
 
 ### Read-Only
 

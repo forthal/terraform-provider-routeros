@@ -23,7 +23,7 @@ setup:
   set: {chain: lifecycle-1, key-id: "1", key: lifecycle-key-1}
   other: {chain: lifecycle-2, key-id: "2", key: lifecycle-key-2}
 removal:
-  unknown: [valid_from, valid_till] # No value is like none.
+  never: [valid_from, valid_till] # RouterOS shows each date that it takes: no value is like none.
 attributes:
   chain:
     description: Name of the key chain.
@@ -36,12 +36,14 @@ attributes:
       Number of the key. The neighbors need the same key with the same number.
   valid_from:
     description: >-
-      From when on the key is used, such as `2030-01-31 00:00:00`. RouterOS cannot clear it: to remove it from the configuration,
-      replace the key.
+      From when on the key is used, such as `2030-01-31 00:00:00`. RouterOS cannot clear it: to remove the line, run
+      `terraform taint` for the resource first, and the next apply makes a new one.
     own:
       - &date {kind: own, set: ValidateFunc, to: validateDateTime, why: "RouterOS takes a number, too, and shows a date of 1970."}
   valid_till:
-    description: Until when the key is used, in the same form. RouterOS cannot clear it, either.
+    description: >-
+      Until when the key is used, in the same form. RouterOS cannot clear it: to remove the line, run `terraform taint`
+      for the resource first, and the next apply makes a new one.
     own:
       - *date
 test:

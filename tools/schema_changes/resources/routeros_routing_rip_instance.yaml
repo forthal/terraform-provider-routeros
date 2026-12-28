@@ -4,8 +4,8 @@ docs: https://manual.mikrotik.com/docs/cli-reference/routing/rip/instance/
 description: >-
   An instance of RIP: RIPv2 for IPv4 or RIPng for IPv6. It runs on the interfaces that
   `routeros_routing_rip_interface_template` gives it, and they have to be in its VRF. After a replacement of the
-  instance the templates and the neighbors refer to one that is gone, until the next apply. `replace_triggered_by` with its `id`
-  in them prevents that.
+  instance the templates and the neighbors refer to one that is gone, until the next apply. `replace_triggered_by` with
+  its `id` in them prevents that.
 replaced: {}
 secrets: {}
 example: |
@@ -51,8 +51,8 @@ removal:
   # A new instance does not show what it uses. The manual has these two as the default.
   ip: [afi]
   "180": [route_timeout]
-  # Of these the manual has no value, or says only about how much.
-  unknown: [route_gc_timeout, update_interval]
+  # RouterOS shows each number that it takes, and the manual has no default for these, or says only about how much.
+  never: [route_gc_timeout, update_interval]
 attributes:
   afi:
     words: closed
@@ -74,13 +74,14 @@ attributes:
     description: Chain of `routeros_routing_filter_select_rule` that selects the routes for `out_filter_chain`.
   redistribute:
     description: >-
-      The kinds of routes to advertise next to those of RIP, such as `connected` or `static`. The networks of the router's own
-      interfaces are advertised only with `connected`, and then **all of them**, also the one to the internet: choose them with
-      `out_filter_chain`.
+      The kinds of routes to advertise next to those of RIP, such as `connected` or `static`. The networks of the
+      router's own interfaces are advertised only with `connected`, and then **all of them**, also the one to the
+      internet: choose them with `out_filter_chain`.
   route_gc_timeout:
     description: >-
-      How many seconds a route that has timed out is still advertised as unreachable, 5 to 1800 by the manual. Nothing brings
-      back the default: to remove it from the configuration, replace the instance.
+      How many seconds a route that has timed out is still advertised as unreachable, 5 to 1800 by the manual. RouterOS
+      cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new
+      one.
   route_timeout:
     description: >-
       After how many seconds without an update a route is taken as gone, 5 to 1800 by the manual.
@@ -88,8 +89,8 @@ attributes:
     description: Name of the routing table for the routes of the instance.
   update_interval:
     description: >-
-      How many seconds lie between two updates, 1 to 1800 by the manual, and about 30 without it. Nothing brings back the
-      default: to remove it from the configuration, replace the instance.
+      How many seconds lie between two updates, 1 to 1800 by the manual, and about 30 without it. RouterOS cannot clear
+      it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one.
   vrf:
     description: >-
       Name of the VRF that the instance runs in. RouterOS has `main` without it, and cannot clear it: write `main` to go back.

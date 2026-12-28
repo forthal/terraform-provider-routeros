@@ -495,16 +495,25 @@ var generatedNeverCleared = map[string]map[string]string{
 		"routing-table": orReplace,
 	},
 	"/routing/isis/instance": {
-		"vrf": orReplace,
+		"areas-max": orReplace,
+		"vrf":       orReplace,
 	},
 	"/routing/pimsm/bsr/rp-candidate": {
 		"holdtime": orReplace,
 	},
 	"/routing/pimsm/instance": {
-		"vrf": orReplace,
+		"rp-hash-mask-length": orReplace,
+		"switch-to-spt-bytes": orReplace,
+		"vrf":                 orReplace,
 	},
 	"/routing/rip/instance": {
-		"vrf": orReplace,
+		"route-gc-timeout": orReplace,
+		"update-interval":  orReplace,
+		"vrf":              orReplace,
+	},
+	"/routing/rip/keys": {
+		"valid-from": orReplace,
+		"valid-till": orReplace,
 	},
 }
 

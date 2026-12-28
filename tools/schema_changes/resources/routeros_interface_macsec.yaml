@@ -66,8 +66,7 @@ attributes:
   cak:
     description: >-
       The secret key of the link, 32 hexadecimal digits, or 64 with a cipher of 256 bits (RouterOS 7.26+). Without it
-      RouterOS makes a random one, which the other end has to get: it is in the state, and an attribute that you remove
-      keeps its value.
+      RouterOS makes a random one, which the other end has to get: it is in the state.
     own:
       - {kind: own, set: ValidateFunc, to: validateMacsecKey, why: "The dumps have only the greatest length, and a message of the standard check has the value in it."}
       - {kind: own, set: DiffSuppressFunc, to: NotUserProvidedOr(sameHexDigits), why: RouterOS writes it in capitals.}

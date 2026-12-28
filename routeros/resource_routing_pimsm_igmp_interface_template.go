@@ -31,8 +31,8 @@ func ResourceRoutingPimsmIgmpInterfaceTemplate() *schema.Resource {
 		"last_member_query_interval": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "How long hosts have to answer after one has left a group. RouterOS has `1s` without it, and " +
-				"cannot clear it: write `1s` to go back.",
+			Description: "How long hosts have to answer after one has left a group. RouterOS has `1s` without it: write " +
+				"`1s` to go back. Removing the line changes nothing on the router.",
 			ValidateFunc:     ValidationDurationBetween(1, 3600),
 			DiffSuppressFunc: TimeEqual,
 		},
@@ -40,16 +40,16 @@ func ResourceRoutingPimsmIgmpInterfaceTemplate() *schema.Resource {
 		"query_interval": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "The time between two questions to all hosts. RouterOS has `2m5s` without it, and cannot clear " +
-				"it: write `2m5s` to go back.",
+			Description: "The time between two questions to all hosts. RouterOS has `2m5s` without it: write `2m5s` to " +
+				"go back. Removing the line changes nothing on the router.",
 			ValidateFunc:     ValidationDurationBetween(1, 3600),
 			DiffSuppressFunc: TimeEqual,
 		},
 		"query_response_interval": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "How long hosts have to answer such a question. RouterOS has `10s` without it, and cannot clear " +
-				"it: write `10s` to go back.",
+			Description: "How long hosts have to answer such a question. RouterOS has `10s` without it: write `10s` to " +
+				"go back. Removing the line changes nothing on the router.",
 			ValidateFunc:     ValidationDurationBetween(1, 3600),
 			DiffSuppressFunc: TimeEqual,
 		},

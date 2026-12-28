@@ -42,7 +42,7 @@ resource "routeros_routing_rip_interface_template" "lan" {
 - `password` (String, Sensitive) A password for the updates. **Each update has it as plain text**: use `key_chain`, which RouterOS prefers where it has both.
 - `poison_reverse` (Boolean) Whether to advertise the routes of an interface there as unreachable. With `false` they are not advertised there at all. Removing the line sets it back to `true`.
 - `source_addresses` (Set of String) Addresses of the router. The manual of RouterOS has only the name of the argument.
-- `split_horizon` (Boolean) Whether to use split horizon. The manual of RouterOS has only the name of the argument, and no default: an attribute that you remove keeps its value.
+- `split_horizon` (Boolean) Whether to use split horizon. The manual of RouterOS has only the name of the argument, and no default. Removing the line changes nothing on the router.
 - `use_bfd` (Boolean) Whether to use BFD for the neighbors. It needs a `routeros_routing_bfd_configuration` that allows the interface.
 
 ### Read-Only

@@ -19,7 +19,7 @@ func ResourceIpv6DhcpRelay() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Pass on only messages of clients that have been trying for at least this long, so that another " +
-				"server can answer first; `none` for all.",
+				"server can answer first; `none` for all. Removing the line changes nothing on the router.",
 			ValidateFunc:     ValidationTimeOr("none"),
 			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("none")),
 		},

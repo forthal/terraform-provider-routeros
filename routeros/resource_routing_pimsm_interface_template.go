@@ -15,9 +15,10 @@ func ResourceRoutingPimsmInterfaceTemplate() *schema.Resource {
 
 		KeyDisabled: PropDisabledRw,
 		"hello_delay": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "The longest random time before the first hello packet.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "The longest random time before the first hello packet. Removing the line changes nothing on " +
+				"the router.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeEqual,
 		},
@@ -44,9 +45,10 @@ func ResourceRoutingPimsmInterfaceTemplate() *schema.Resource {
 			MinItems: 1,
 		},
 		"join_prune_period": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "The time between two messages with the groups that the router wants.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "The time between two messages with the groups that the router wants. Removing the line changes " +
+				"nothing on the router.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeEqual,
 		},
@@ -54,8 +56,8 @@ func ResourceRoutingPimsmInterfaceTemplate() *schema.Resource {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Tell the other routers that this one can do without the suppression of joins, so that each of " +
-				"them can be followed. All routers of the network need it. To turn it off write `false`: a " +
-				"removal changes nothing on the router.",
+				"them can be followed. All routers of the network need it. To turn it off write `false`. " +
+				"Removing the line changes nothing on the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		// DiffSuppressFunc (own): The plan shows that the value was removed.

@@ -57,8 +57,8 @@ func ResourceRoutingRipInstance() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "How many seconds a route that has timed out is still advertised as unreachable, 5 to 1800 by " +
-				"the manual. Nothing brings back the default: to remove it from the configuration, replace the " +
-				"instance.",
+				"the manual. RouterOS cannot clear it: to remove the line, run `terraform taint` for the " +
+				"resource first, and the next apply makes a new one.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		"route_timeout": {
@@ -77,7 +77,8 @@ func ResourceRoutingRipInstance() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "How many seconds lie between two updates, 1 to 1800 by the manual, and about 30 without it. " +
-				"Nothing brings back the default: to remove it from the configuration, replace the instance.",
+				"RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, " +
+				"and the next apply makes a new one.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		"vrf": {

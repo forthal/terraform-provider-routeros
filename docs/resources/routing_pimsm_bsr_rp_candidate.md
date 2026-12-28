@@ -26,7 +26,7 @@ resource "routeros_routing_pimsm_bsr_rp_candidate" "lan" {
 ### Optional
 
 - `disabled` (Boolean)
-- `holdtime` (Number) How many seconds the bootstrap router keeps the offer without a new one, 150 to 65535 by the manual. RouterOS cannot clear it: to remove it from the configuration, replace the item.
+- `holdtime` (Number) How many seconds the bootstrap router keeps the offer without a new one, 150 to 65535 by the manual. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one.
 - `priority` (Number) The router with the **lowest** one gets the groups. Removing the line sets it back to `192`.
 
 ### Read-Only

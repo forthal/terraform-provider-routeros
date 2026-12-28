@@ -37,21 +37,19 @@ attributes:
   interfaces:
     order: nothing
     description: >-
-      The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
+      The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the
+      internet.
     own:
       - {kind: own, set: MinItems, to: "1", why: "RouterOS takes an empty list for all interfaces, and a list that turns out empty is no wish for that."}
   last_member_query_interval:
     description: >-
-      How long hosts have to answer after one has left a group. RouterOS has `1s` without it, and
-      cannot clear it: write `1s` to go back.
+      How long hosts have to answer after one has left a group. RouterOS has `1s` without it: write `1s` to go back.
   query_interval:
     description: >-
-      The time between two questions to all hosts. RouterOS has `2m5s` without it, and
-      cannot clear it: write `2m5s` to go back.
+      The time between two questions to all hosts. RouterOS has `2m5s` without it: write `2m5s` to go back.
   query_response_interval:
     description: >-
-      How long hosts have to answer such a question. RouterOS has `10s` without it, and
-      cannot clear it: write `10s` to go back.
+      How long hosts have to answer such a question. RouterOS has `10s` without it: write `10s` to go back.
   robustness:
     description: >-
       How many packets have to get lost before the router forgets a host.

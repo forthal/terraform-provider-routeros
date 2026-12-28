@@ -415,6 +415,7 @@ func TestGenerateBackTo(t *testing.T) {
 		menu, arg string
 		a         ownAttribute
 		existing  bool
+		kept      bool   // the removal does nothing
 		removal   string // of the own part
 		says      string
 		atLeast   string // MinItems
@@ -428,6 +429,9 @@ func TestGenerateBackTo(t *testing.T) {
 		{menu: "/ip/proxy", arg: "always-from-cache"},
 		{menu: "/ip/proxy", arg: "cache-hit-dscp", removal: "4", says: "`4`"},
 		{menu: "/ip/proxy", arg: "cache-hit-dscp", removal: "unknown"},
+		{menu: "/ip/proxy", arg: "cache-hit-dscp", removal: "never"},
+		{menu: "/ip/proxy", arg: "cache-path", removal: "keep", kept: true},
+		{menu: "/ip/proxy", arg: "cache-path", removal: "keep", existing: true},
 		{menu: "/ip/service/webserver", arg: "webfig-plain", says: "`true`"},
 		{menu: "/ip/proxy/access", arg: "action", a: ownAttribute{Own: []ownChange{{Kind: "own", Set: "Required", To: "true", Why: "A test."}}}},
 		{menu: "/ip/proxy", arg: "max-cache-object-size", a: compared("AlwaysPresentNotUserProvided")},
@@ -450,6 +454,9 @@ func TestGenerateBackTo(t *testing.T) {
 		want := "A test."
 		if tt.says != "" {
 			want += " Removing the line sets it back to " + tt.says + "."
+		}
+		if tt.kept {
+			want += " Removing the line changes nothing on the router."
 		}
 		if got["Description"] != goText(want) || got["MinItems"] != tt.atLeast {
 			t.Errorf("%s %s, existing %t: got %s and MinItems %q, want %s and %q", tt.menu, tt.arg, tt.existing, got["Description"], got["MinItems"], goText(want), tt.atLeast)

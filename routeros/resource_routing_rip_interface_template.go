@@ -77,7 +77,7 @@ func ResourceRoutingRipInterfaceTemplate() *schema.Resource {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Whether to use split horizon. The manual of RouterOS has only the name of the argument, and no " +
-				"default: an attribute that you remove keeps its value.",
+				"default. Removing the line changes nothing on the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"use_bfd": {

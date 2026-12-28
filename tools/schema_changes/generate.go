@@ -1774,6 +1774,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 				description += sentence
 			}
 		}
+		if slices.Contains(ways, "keep") && !own.Existing && !demanded {
+			description += removalKeeps
+		}
 		if since != "" {
 			description += " RouterOS " + since + "+."
 		}

@@ -68,6 +68,11 @@ attributes:
     description: >-
       Run the proxy. A line that is removed from the configuration turns the proxy off. One that was never there leaves
       it as it is on the router, except that the first apply after an import turns off what is on, with a warning.
+    reads:
+      "?": >-
+        The probe does not write it, see careful. A probe without that rule read yes back as true and no as false
+        (7.24.8, 7.25.3 and 7.26rc4).
+      by@?: The same probe wrote the other settings one at a time, and this one kept its value.
   max_cache_object_size:
     description: The largest answer that goes into the cache, in KiB.
   max_cache_size:
@@ -106,7 +111,7 @@ attributes:
     order: nothing
     description: >-
       The addresses of the router that the proxy connects from, one for IPv4 and one for IPv6. Without it the route
-      decides.
+      decides. RouterOS refuses the two together when there is a `parent_proxy`.
     own:
       - {kind: own, set: Elem, to: ListElemFunc(validation.IsIPAddress), why: "RouterOS takes one IPv4 and one IPv6 address."}
       - {kind: own, set: DiffSuppressFunc, to: ListEqual(normalizeAddress), why: "RouterOS writes an IPv6 address in its short form."}
@@ -120,12 +125,21 @@ test:
     max_client_connections: [100, 300]
     max_fresh_time: [1h, 2h]
     max_server_connections: [100, 300]
-    parent_proxy: [192.0.2.7, "2001:db8::7"]
+    parent_proxy: ["2001:db8::8", "2001:db8::7"]
     parent_proxy_port: [8081, 8082]
     port: [[8080], [3128, 8081]]
-    src_address: [[192.0.2.1], [192.0.2.2, "2001:db8::2"]]
+    src_address: [["2001:db8::1"], ["2001:db8::2"]]
   spelled:
     max_cache_size: {as: "0", why: RouterOS writes none.}
     max_fresh_time: {as: 120m, why: RouterOS writes 2h.}
     parent_proxy: {as: "2001:DB8:0::7", why: RouterOS writes the short form.}
-    src_address: {as: [192.0.2.2, "2001:DB8:0::2"], why: RouterOS writes the short form.}
+    src_address: {as: ["2001:DB8:0::2"], why: RouterOS writes the short form.}
+  apart:
+    - why: "RouterOS refuses addresses of both families next to a parent proxy (failure: Can't have parent-proxy with mixed src-address family)."
+      with: {enabled: false}
+      values:
+        src_address: [[192.0.2.1], [192.0.2.2, "2001:db8::2"]]
+    - why: An IPv4 address of the other proxy, without the IPv6 addresses of the first test.
+      with: {enabled: false}
+      values:
+        parent_proxy: [192.0.2.7, 192.0.2.8]

@@ -241,7 +241,7 @@ var generatedClearingWays = map[string]map[string][]string{
 		"600":       {"max-client-connections", "max-server-connections"},
 		"::":        {"parent-proxy"},
 		"empty":     {"port", "src-address"},
-		"no":        {"always-from-cache", "anonymous", "cache-on-disk", "enabled", "serialize-connections"},
+		"no":        {"always-from-cache", "anonymous", "cache-on-disk", "serialize-connections"},
 		"unlimited": {"max-cache-size"},
 		"webmaster": {"cache-administrator"},
 	},
@@ -401,7 +401,8 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"empty": {"name", "regexp"},
 	},
 	"/ip/proxy": {
-		"4": {"cache-hit-dscp"},
+		"4":  {"cache-hit-dscp"},
+		"no": {"enabled"},
 	},
 	"/ip/service/webserver": {
 		"yes": {"rest-plain", "rest-secure"},

@@ -21,11 +21,11 @@ var lifecycleIpProxy = lifecycle{
 		"max_client_connections": {100, 300},
 		"max_fresh_time":         {"1h", "2h"},
 		"max_server_connections": {100, 300},
-		"parent_proxy":           {"192.0.2.7", "2001:db8::7"},
+		"parent_proxy":           {"2001:db8::8", "2001:db8::7"},
 		"parent_proxy_port":      {8081, 8082},
 		"port":                   {[]string{"8080"}, []string{"3128", "8081"}},
 		"serialize_connections":  {false, true},
-		"src_address":            {[]string{"192.0.2.1"}, []string{"192.0.2.2", "2001:db8::2"}},
+		"src_address":            {[]string{"2001:db8::1"}, []string{"2001:db8::2"}},
 	},
 }
 
@@ -35,11 +35,56 @@ func TestAccIpProxyTest_basic(t *testing.T) {
 			"max_cache_size": {as: "0", why: "RouterOS writes none."},
 			"max_fresh_time": {as: "120m", why: "RouterOS writes 2h."},
 			"parent_proxy":   {as: "2001:DB8:0::7", why: "RouterOS writes the short form."},
-			"src_address":    {as: []string{"192.0.2.2", "2001:DB8:0::2"}, why: "RouterOS writes the short form."},
+			"src_address":    {as: []string{"2001:DB8:0::2"}, why: "RouterOS writes the short form."},
 		},
 		fixed: why{
 			"A proxy that is on without rules is open to everybody who reaches its port. The probe changes " +
 				"one field at a time, so it would run like that for a while.": {"enabled"},
+		},
+	})
+}
+
+// RouterOS refuses addresses of both families next to a parent proxy (failure: Can't have parent-proxy with mixed src-address family).
+var lifecycleIpProxyApart1 = lifecycle{
+	resource: "routeros_ip_proxy",
+	path:     "/ip/proxy",
+	settings: true,
+	values: map[string]pair{
+		"enabled":     {false, false},
+		"src_address": {[]string{"192.0.2.1"}, []string{"192.0.2.2", "2001:db8::2"}},
+	},
+}
+
+func TestAccIpProxyTest_apart1(t *testing.T) {
+	testLifecycle(t, lifecycleIpProxyApart1, lifecycleOwn{
+		untested: why{
+			"in the other tests of the resource": {"always_from_cache", "anonymous", "cache_administrator", "cache_hit_dscp", "cache_on_disk", "cache_path", "max_cache_object_size", "max_cache_size", "max_client_connections", "max_fresh_time", "max_server_connections", "parent_proxy", "parent_proxy_port", "port", "serialize_connections"},
+		},
+		fixed: why{
+			"RouterOS refuses addresses of both families next to a parent proxy (failure: Can't have " +
+				"parent-proxy with mixed src-address family).": {"enabled"},
+		},
+	})
+}
+
+// An IPv4 address of the other proxy, without the IPv6 addresses of the first test.
+var lifecycleIpProxyApart2 = lifecycle{
+	resource: "routeros_ip_proxy",
+	path:     "/ip/proxy",
+	settings: true,
+	values: map[string]pair{
+		"enabled":      {false, false},
+		"parent_proxy": {"192.0.2.7", "192.0.2.8"},
+	},
+}
+
+func TestAccIpProxyTest_apart2(t *testing.T) {
+	testLifecycle(t, lifecycleIpProxyApart2, lifecycleOwn{
+		untested: why{
+			"in the other tests of the resource": {"always_from_cache", "anonymous", "cache_administrator", "cache_hit_dscp", "cache_on_disk", "cache_path", "max_cache_object_size", "max_cache_size", "max_client_connections", "max_fresh_time", "max_server_connections", "parent_proxy_port", "port", "serialize_connections", "src_address"},
+		},
+		fixed: why{
+			"An IPv4 address of the other proxy, without the IPv6 addresses of the first test.": {"enabled"},
 		},
 	})
 }

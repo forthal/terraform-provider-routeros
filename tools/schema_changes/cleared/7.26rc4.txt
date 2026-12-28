@@ -2158,8 +2158,8 @@
 /ip/proxy cache-administrator cleared ways=webmaster value=t012a items=as%20found,others%20changed new=webmaster,webmaster
 /ip/proxy cache-hit-dscp unknown # measured on 0 item(s), and it takes two: as found: 1 written, and nothing shows it, 2 written, and nothing shows it
 /ip/proxy cache-on-disk cleared ways=no value=yes items=as%20found,others%20changed new=false,false
-/ip/proxy cache-path differs value=t012a items=as%20found,others%20changed new=web-proxy,web-proxy # what clears it depends on the item: as found web-proxy, others changed nothing
-/ip/proxy enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ip/proxy cache-path cleared ways=web-proxy value=t012a items=as%20found,others%20changed new=web-proxy,web-proxy
+/ip/proxy enabled unknown # measured on 0 item(s), and it takes two: as found: yes not written: the probe does not write /ip/proxy enabled=yes: A proxy that is on without rules is open to everybody who reaches its port. The probe changes one field at a time, so it would run like that for a while., no is what a new item has
 /ip/proxy max-cache-object-size cleared ways=2048 value=1 items=as%20found,others%20changed new=2048,2048
 /ip/proxy max-cache-size cleared ways=unlimited value=none items=as%20found,others%20changed new=unlimited,unlimited
 /ip/proxy max-client-connections cleared ways=600 value=1 items=as%20found,others%20changed new=600,600

@@ -120,7 +120,7 @@ func ResourceIpProxy() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "The addresses of the router that the proxy connects from, one for IPv4 and one for IPv6. " +
-				"Without it the route decides.",
+				"Without it the route decides. RouterOS refuses the two together when there is a `parent_proxy`.",
 			Elem:             ListElemFunc(validation.IsIPAddress),
 			DiffSuppressFunc: ListEqual(normalizeAddress),
 		},

@@ -672,7 +672,6 @@ var generatedClearedMenus = []clearedMenu{
 		anonymous=yes | no
 		cache-administrator=t012a | webmaster
 		cache-on-disk=yes | no
-		enabled=false | no
 		max-cache-object-size=1 | 2048
 		max-cache-size=none | unlimited
 		max-client-connections=1 | 600

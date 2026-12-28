@@ -1145,8 +1145,6 @@ manual.
 * A probe of 7.26, which takes a longer `/interface/macsec cak`.
 * A probe of an arm64 router and of 7.26rc2 with xfrm interfaces: `/ip/ipsec/policy/group interface`. A CHR with
   7.25.3 and 7.26rc4 takes one value.
-* A list probe that asks about numbers, too: `/ip/proxy port`, for which the syntax has one number. RouterOS takes
-  several, and the test of the resource writes two.
 * A probe that writes several words at once: `/interface/macsec/profile ciphers`, which the manual has as `multi`,
   and the test of the resource writes with two.
 * None: `/ip/ipsec/key/psk key`, as its menu has no `set`.

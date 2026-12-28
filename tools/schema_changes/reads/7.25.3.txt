@@ -303,7 +303,7 @@
 /ip/proxy cache-hit-dscp 1=1 2=2 by@*=(kept)
 /ip/proxy cache-on-disk no=false yes=true by@*=(kept)
 /ip/proxy cache-path t012a=t012a t012b=t012b by@*=(kept)
-/ip/proxy enabled no=false yes=true by@*=(kept)
+/ip/proxy enabled by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"false"
 /ip/proxy max-cache-object-size 1=1 2=2 by@*=(kept)
 /ip/proxy max-cache-size 0=none no=none none=none unlimited=unlimited by@*=(kept)
 /ip/proxy max-client-connections 1=1 2=2 by@*=(kept)

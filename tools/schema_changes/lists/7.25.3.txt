@@ -1142,7 +1142,9 @@
 /ip/neighbor/discovery-settings protocol list order=sorted dup=dropped values=cdp,lldp
 /ip/pool next-pool single values=t012-extra1,t012-extra2
 /ip/pool ranges list order=kept dup=refused duperr=failure:%20pool%20has%20overlapping%20ranges values=192.0.2.1,192.0.2.2
+/ip/proxy max-cache-size single values=none,unlimited
 /ip/proxy parent-proxy single values=192.0.2.1,192.0.2.2
+/ip/proxy port list order=kept dup=kept values=1,2
 /ip/proxy src-address list order=refused dup=refused duperr=failure:%20Only%20one%20address%20in%20same%20address%20family%20allowed values=192.0.2.1,192.0.2.2
 /ip/proxy/access dst-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ip/proxy/access dst-port both order=kept dup=kept values=80,443

@@ -35,7 +35,7 @@ resource "routeros_ip_ipsec_policy" "branch" {
   src_address = "192.168.51.0/24"
   dst_address = "192.168.52.0/24"
 
-  # Another mtu replaces the interface, and RouterOS can refuse that while the policy works on it.
+  # Another mtu replaces the interface, and so does turning it on. RouterOS can refuse that while the policy works on it.
   lifecycle {
     replace_triggered_by = [routeros_interface_xfrm.branch.id]
   }

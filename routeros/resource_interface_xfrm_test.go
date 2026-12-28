@@ -1,12 +1,15 @@
 package routeros
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
@@ -56,6 +59,39 @@ func TestXfrmReplacedToTurnOn(t *testing.T) {
 			map[string]cty.Value{"name": cty.StringVal("a"), "disabled": tt.disabled, "comment": cty.StringVal(tt.comment)})
 		if err != nil || diff == nil || diff.RequiresNew() != tt.want {
 			t.Errorf("%s: the plan is %v with error %v, want a new interface: %v", name, diff, err, tt.want)
+		}
+	}
+}
+
+// The answer of RouterOS is the same for a policy and for an interface that only a restart frees: the error names both.
+func TestXfrmInUse(t *testing.T) {
+	staticTestSetVersion(t)
+	r := ResourceInterfaceXfrm()
+	state := func() *sdkterraform.InstanceState {
+		return &sdkterraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1", "name": "a", "disabled": "false"}}
+	}
+	for text, explained := range map[string]bool{
+		"from RouterOS device: failure: interface is currently in use":                                                                                            true,
+		"PATCH 'https://192.0.2.1/rest/interface/xfrm/*1' returned response code: 400, message: 'Bad Request', details: 'failure: interface is currently in use'": true,
+		"from RouterOS device: failure: already have interface with name a":                                                                                       false,
+	} {
+		for what, apply := range map[string]func(Client) (*sdkterraform.InstanceState, diag.Diagnostics){
+			"turned off": func(c Client) (*sdkterraform.InstanceState, diag.Diagnostics) {
+				return staticTestApplyTo(t, r, state(), map[string]cty.Value{"name": cty.StringVal("a"), "disabled": cty.True}, c)
+			},
+			"removed": func(c Client) (*sdkterraform.InstanceState, diag.Diagnostics) {
+				return r.Apply(t.Context(), state(), &sdkterraform.InstanceDiff{Destroy: true}, c)
+			},
+		} {
+			after, diags := apply(&staticTestClient{fail: errors.New(text), items: []MikrotikItem{{".id": "*1", "name": "a", "disabled": "false"}}})
+			if len(diags) != 1 || diags[0].Summary != text || after == nil || after.ID != "*1" {
+				t.Fatalf("%s: %v with the state %v, want the answer %s", what, diags, after, text)
+			}
+			for _, part := range []string{"Remove the policy first", "restart the router"} {
+				if strings.Contains(diags[0].Detail, part) != explained {
+					t.Errorf("%s, %s: the detail is %q, want %q in it: %v", what, text, diags[0].Detail, part, explained)
+				}
+			}
 		}
 	}
 }

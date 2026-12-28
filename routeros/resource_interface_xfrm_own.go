@@ -2,7 +2,9 @@ package routeros
 
 import (
 	"context"
+	"strings"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -18,4 +20,22 @@ func xfrmTurnOnDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) er
 		return d.ForceNew(KeyDisabled)
 	}
 	return nil
+}
+
+// explainXfrmInUse adds to an answer of RouterOS what to do. It is the same one for two reasons, on 7.25.3 and 7.26rc4: a
+// policy works on the interface, until the policy is removed, or the interface was turned on again or got another MTU while
+// it was on, until the router starts again.
+func explainXfrmInUse(write func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		diags := write(ctx, d, m)
+		for i := range diags {
+			if diags[i].Severity == diag.Error && strings.Contains(diags[i].Summary, "interface is currently in use") {
+				diags[i].Detail = "RouterOS does not turn off or remove an xfrm interface while an IPsec policy of its policy group works on it. " +
+					"Remove the policy first; a policy with replace_triggered_by, as in the example of the documentation, goes " +
+					"before the interface is replaced. Without such a policy, the interface was turned on again or got another " +
+					"MTU on the router, outside of Terraform: restart the router, and apply again."
+			}
+		}
+		return diags
+	}
 }

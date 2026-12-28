@@ -60,7 +60,8 @@ resource "routeros_ip_dhcp_server" "server" {
 ## Import
 Import is supported using the following syntax:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_ip_dhcp_server.server "name=bridge_dhcp"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/ip/dhcp-server get [print show-ids]]
 terraform import routeros_ip_dhcp_server.server "*1"
 ```

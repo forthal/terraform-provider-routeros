@@ -1,1 +1,1 @@
-terraform import routeros_openvpn_server.server .
+terraform import routeros_ovpn_server.server .

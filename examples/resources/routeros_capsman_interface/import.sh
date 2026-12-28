@@ -1,3 +1,4 @@
-#The ID can be found via API or the terminal
+terraform import routeros_capsman_interface.cap1 "name=cap1"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/caps-man/interface get [print show-ids]]
-terraform import routeros_capsman_interface.cap1 '*1'
+terraform import routeros_capsman_interface.cap1 "*1"

@@ -400,6 +400,42 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		l2.redistribute=bgp
 		metric-type=wide`,
 	},
+	"/routing/isis/interface-template": {
+		needs: []unsettableNeed{
+			{"/routing/isis/instance", MikrotikItem{"areas": "49.0001", "name": "lifecycle-1", "system-id": "0000.0000.0001"}},
+			{"/routing/isis/instance", MikrotikItem{"areas": "49.0002", "name": "lifecycle-2", "system-id": "0000.0000.0002"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "instance": "lifecycle-1", "interfaces": "lifecycle-a", "levels": "l1,l2"},
+		fields: `
+		bcast.l1.csnp-interval=1
+		bcast.l1.hello-interval=1
+		bcast.l1.hello-interval-dr=1
+		bcast.l1.hello-multiplier=1
+		bcast.l1.metric=1
+		bcast.l1.priority=1
+		bcast.l1.psnp-interval=1
+		bcast.l2.csnp-interval=1
+		bcast.l2.hello-interval=1
+		bcast.l2.hello-interval-dr=1
+		bcast.l2.hello-multiplier=1
+		bcast.l2.metric=1
+		bcast.l2.priority=1
+		bcast.l2.psnp-interval=1
+		interfaces=lifecycle-a
+		passive=yes
+		ptp=yes
+		ptp.hello-3way=yes ptp=
+		ptp.hello-interval=5 ptp=
+		ptp.hello-multiplier=5 ptp=
+		ptp.l1.csnp-interval=5 ptp=
+		ptp.l1.metric=5 ptp=
+		ptp.l1.psnp-interval=5 ptp=
+		ptp.l2.csnp-interval=5 ptp=
+		ptp.l2.metric=5 ptp=
+		ptp.l2.psnp-interval=5 ptp=`,
+	},
 	"/routing/ospf/static-neighbor": {
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},

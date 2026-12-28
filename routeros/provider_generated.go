@@ -71,6 +71,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_gmp":                         ResourceRoutingGmp,
 	"routeros_routing_igmp_proxy_mfc":              ResourceRoutingIgmpProxyMfc,
 	"routeros_routing_isis_instance":               ResourceRoutingIsisInstance,
+	"routeros_routing_isis_interface_template":     ResourceRoutingIsisInterfaceTemplate,
 	"routeros_routing_ospf_static_neighbor":        ResourceRoutingOspfStaticNeighbor,
 	"routeros_routing_rip_instance":                ResourceRoutingRipInstance,
 	"routeros_routing_rip_interface_template":      ResourceRoutingRipInterfaceTemplate,
@@ -109,6 +110,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/routing/filter/select-rule":          {"chain", "do-group-num", "do-group-prfx", "do-jump", "do-select-num", "do-select-prfx", "do-take", "do-where"},
 	"/routing/gmp":                         {"exclude", "sources"},
 	"/routing/isis/instance":               {"in-filter-chain", "l1.lsp-max-age", "l1.lsp-max-size", "l1.lsp-refresh-interval", "l1.lsp-update-interval", "l1.originate-default", "l1.out-filter-chain", "l1.out-filter-select", "l1.redistribute", "l2.lsp-max-age", "l2.lsp-max-size", "l2.lsp-refresh-interval", "l2.lsp-update-interval", "l2.originate-default", "l2.out-filter-chain", "l2.out-filter-select", "l2.redistribute", "metric-type"},
+	"/routing/isis/interface-template":     {"bcast.l1.csnp-interval", "bcast.l1.hello-interval", "bcast.l1.hello-interval-dr", "bcast.l1.hello-multiplier", "bcast.l1.metric", "bcast.l1.priority", "bcast.l1.psnp-interval", "bcast.l2.csnp-interval", "bcast.l2.hello-interval", "bcast.l2.hello-interval-dr", "bcast.l2.hello-multiplier", "bcast.l2.metric", "bcast.l2.priority", "bcast.l2.psnp-interval", "interfaces", "passive", "ptp", "ptp.hello-3way", "ptp.hello-interval", "ptp.hello-multiplier", "ptp.l1.csnp-interval", "ptp.l1.metric", "ptp.l1.psnp-interval", "ptp.l2.csnp-interval", "ptp.l2.metric", "ptp.l2.psnp-interval"},
 	"/routing/rip/instance":                {"in-filter-chain", "originate-default", "out-filter-chain", "out-filter-select", "redistribute", "routing-table"},
 	"/routing/rip/interface-template":      {"interfaces", "key-chain", "mode", "password", "source-addresses", "use-bfd"},
 	"/routing/rpki":                        {"expire-interval", "preference", "refresh-interval", "retry-interval", "vrf"},
@@ -130,6 +132,7 @@ var generatedQuietLists = map[string][]string{
 	"/routing/gmp":                         {"groups", "interfaces", "sources"},
 	"/routing/igmp-proxy/mfc":              {"downstream-interfaces"},
 	"/routing/isis/instance":               {"afi", "areas", "l1.redistribute", "l2.redistribute"},
+	"/routing/isis/interface-template":     {"interfaces", "levels"},
 	"/routing/rip/instance":                {"redistribute"},
 	"/routing/rip/interface-template":      {"interfaces", "source-addresses"},
 }

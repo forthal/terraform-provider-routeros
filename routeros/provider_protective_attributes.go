@@ -110,6 +110,7 @@ var protectiveAttributes = map[string][]string{
 	},
 	"/routing/bgp/vpn":                 {"export.filter_chain", "export.filter_select", "import.filter_chain"},
 	"/routing/isis/instance":           {"in_filter_chain", "l1_out_filter_chain", "l1_out_filter_select", "l2_out_filter_chain", "l2_out_filter_select"},
+	"/routing/isis/interface-template": {"passive"},
 	"/routing/ospf/instance":           {"in_filter_chain", "out_filter_chain", "out_filter_select"},
 	"/routing/ospf/interface-template": {"auth", "auth_key", "interfaces", "networks", "passive", "prefix_list"},
 	"/routing/rip/instance":            {"in_filter_chain", "out_filter_chain", "out_filter_select"},

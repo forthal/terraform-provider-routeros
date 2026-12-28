@@ -36,6 +36,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_pool":                       ResourceIPPool,
 	"routeros_ip_proxy_access":               ResourceIpProxyAccess,
 	"routeros_ip_proxy_cache":                ResourceIpProxyCache,
+	"routeros_ip_proxy_direct":               ResourceIpProxyDirect,
 	"routeros_ip_reverse_proxy":              ResourceIpReverseProxy,
 	"routeros_ip_service_webserver":          ResourceIpServiceWebserver,
 	"routeros_ip_smb_shares":                 ResourceIpSmbShares,
@@ -79,6 +80,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/interface/wifi/steering": {"neighbor-group", "rrm", "wnm"},
 	"/ip/proxy/access":         {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
 	"/ip/proxy/cache":          {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
+	"/ip/proxy/direct":         {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
 	"/ip/socks/access":         {"dst-address", "dst-port", "src-address", "src-port"},
 	"/ipv6/firewall/raw":       {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
 	"/routing/bgp/evpn":        {"export", "import", "name", "rd", "vni", "vrf"},
@@ -171,6 +173,9 @@ var generatedClearingWays = map[string]map[string][]string{
 		"empty": {"action-data"},
 	},
 	"/ip/proxy/cache": {
+		"allow": {"action"},
+	},
+	"/ip/proxy/direct": {
 		"allow": {"action"},
 	},
 	"/ip/reverse-proxy": {

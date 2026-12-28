@@ -161,6 +161,17 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		path=/a.html
 		src-address=2001:db8:1::/64`,
 	},
+	"/ip/proxy/direct": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		dst-address=2001:db8:1::/64
+		dst-host=a.example.com
+		dst-port=80
+		local-port=8080
+		method=CONNECT
+		path=/a.html
+		src-address=2001:db8:1::/64`,
+	},
 	"/ip/reverse-proxy": {
 		needs: []unsettableNeed{
 			{"/certificate", MikrotikItem{"common-name": "t012-cert1", "key-size": "prime256v1", "name": "t012-cert1"}},
@@ -458,6 +469,11 @@ var generatedClearedMenus = []clearedMenu{
 		action-data=https://a.example.com/ action=redirect | empty`,
 	},
 	{path: "/ip/proxy/cache",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		action=deny | allow`,
+	},
+	{path: "/ip/proxy/direct",
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `
 		action=deny | allow`,

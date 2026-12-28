@@ -213,6 +213,7 @@ var unreportedValues = withGenerated(map[string]map[string][]string{
 	"/ip/hotspot/walled-garden": {"dst-port": {"0"}},
 	"/ip/proxy/access":          {"dst-port": {"0"}},
 	"/ip/proxy/cache":           {"dst-port": {"0"}},
+	"/ip/proxy/direct":          {"dst-port": {"0"}},
 	"/ipv6/nd":                  {KeyComment: nil},
 	"/tool/graphing/interface":  {KeyComment: nil},
 	"/tool/graphing/queue":      {KeyComment: nil},

@@ -28,7 +28,7 @@ resource "routeros_routing_pimsm_static_rp" "lan" {
 
 ### Optional
 
-- `afi` (String) `ip` for IPv4, which RouterOS has without it, or `ipv6`.
+- `afi` (String) `ip` for IPv4, or `ipv6`. Removing the line sets it back to `ip`.
 - `disabled` (Boolean)
 - `rp_hash_mask_length` (Number) How many groups in a row go to the same rendezvous point where several fit: the length of a mask. Nothing brings back the default: to remove it from the configuration, replace the instance.
 - `rp_static_override` (Boolean) Prefer the rendezvous points of `routeros_routing_pimsm_static_rp` to those that the routers elect. To turn it off write `false`: a removal changes nothing on the router.

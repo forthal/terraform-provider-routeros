@@ -30,7 +30,7 @@ func ResourceRoutingPimsmBsrCandidate() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "How many groups in a row go to the same rendezvous point where several fit: the length of a " +
-				"mask. RouterOS has 30 without it.",
+				"mask. Removing the line sets it back to `30`.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		// Required (own): RouterOS takes an item without it, which does nothing.
@@ -43,7 +43,7 @@ func ResourceRoutingPimsmBsrCandidate() *schema.Resource {
 		"priority": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "The router with the highest one is elected. RouterOS has 64 without it.",
+			Description:  "The router with the highest one is elected. Removing the line sets it back to `64`.",
 			ValidateFunc: validation.IntBetween(0, 255),
 		},
 		// ConflictsWith (own): RouterOS refuses both (failure: scope4 and scope6 specified), and only for a candidate that is on.

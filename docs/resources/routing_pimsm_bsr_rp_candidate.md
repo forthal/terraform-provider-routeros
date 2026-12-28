@@ -27,7 +27,7 @@ resource "routeros_routing_pimsm_bsr_rp_candidate" "lan" {
 
 - `disabled` (Boolean)
 - `holdtime` (Number) How many seconds the bootstrap router keeps the offer without a new one, 150 to 65535 by the manual. RouterOS cannot clear it: to remove it from the configuration, replace the item.
-- `priority` (Number) The router with the **lowest** one gets the groups. RouterOS has 192 without it.
+- `priority` (Number) The router with the **lowest** one gets the groups. Removing the line sets it back to `192`.
 
 ### Read-Only
 

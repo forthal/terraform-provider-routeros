@@ -42,7 +42,7 @@ attributes:
   afi:
     words: closed
     description: >-
-      `ip` for IPv4, which RouterOS has without it, or `ipv6`.
+      `ip` for IPv4, or `ipv6`.
   name:
     description: >-
       Name of the instance.

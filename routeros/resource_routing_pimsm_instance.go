@@ -17,7 +17,7 @@ func ResourceRoutingPimsmInstance() *schema.Resource {
 		"afi": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "`ip` for IPv4, which RouterOS has without it, or `ipv6`.",
+			Description:  "`ip` for IPv4, or `ipv6`. Removing the line sets it back to `ip`.",
 			ValidateFunc: validation.StringInSlice([]string{"ip", "ipv6"}, false),
 		},
 		KeyDisabled: PropDisabledRw,

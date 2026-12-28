@@ -25,7 +25,7 @@ func ResourceRoutingPimsmInterfaceTemplate() *schema.Resource {
 		"hello_period": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "The time between two hello packets. RouterOS has `30s` without it.",
+			Description:      "The time between two hello packets. Removing the line sets it back to `30s`.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeValueEqual,
 		},
@@ -60,8 +60,8 @@ func ResourceRoutingPimsmInterfaceTemplate() *schema.Resource {
 		"override_interval": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "How long another router may take to object when one leaves a group. RouterOS has `2s500ms` " +
-				"without it.",
+			Description: "How long another router may take to object when one leaves a group. Removing the line sets it " +
+				"back to `2s500ms`.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeValueEqual,
 		},
@@ -69,14 +69,14 @@ func ResourceRoutingPimsmInterfaceTemplate() *schema.Resource {
 		"priority": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "The router with the highest one speaks for the network. RouterOS has 1 without it.",
+			Description:  "The router with the highest one speaks for the network. Removing the line sets it back to `1`.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
 		// DiffSuppressFunc (own): The plan shows that the value was removed.
 		"propagation_delay": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "How long a message takes on the network. RouterOS has `500ms` without it.",
+			Description:      "How long a message takes on the network. Removing the line sets it back to `500ms`.",
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeValueEqual,
 		},

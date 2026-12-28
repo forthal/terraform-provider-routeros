@@ -55,7 +55,7 @@ func ResourceRoutingPimsmBsrRpCandidate() *schema.Resource {
 		"priority": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "The router with the **lowest** one gets the groups. RouterOS has 192 without it.",
+			Description:  "The router with the **lowest** one gets the groups. Removing the line sets it back to `192`.",
 			ValidateFunc: validation.IntBetween(0, 255),
 		},
 	}

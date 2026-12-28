@@ -41,7 +41,7 @@ attributes:
       The longest random time before the first hello packet.
   hello_period:
     description: >-
-      The time between two hello packets. RouterOS has `30s` without it.
+      The time between two hello packets.
     own:
       - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
   instance:
@@ -61,15 +61,15 @@ attributes:
       nothing on the router.
   override_interval:
     description: >-
-      How long another router may take to object when one leaves a group. RouterOS has `2s500ms` without it.
+      How long another router may take to object when one leaves a group.
     own:
       - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
   priority:
     description: >-
-      The router with the highest one speaks for the network. RouterOS has 1 without it.
+      The router with the highest one speaks for the network.
   propagation_delay:
     description: >-
-      How long a message takes on the network. RouterOS has `500ms` without it.
+      How long a message takes on the network.
     own:
       - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
   source_addresses:

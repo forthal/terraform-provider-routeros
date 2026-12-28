@@ -47,7 +47,7 @@ attributes:
       - {kind: own, set: ValidateFunc, to: validateAddressOnInterface, why: "RouterOS does not take an address without an interface here."}
   hash_mask_length:
     description: >-
-      How many groups in a row go to the same rendezvous point where several fit: the length of a mask. RouterOS has 30 without it.
+      How many groups in a row go to the same rendezvous point where several fit: the length of a mask.
   instance:
     description: >-
       Name of the instance, a `routeros_routing_pimsm_instance`.
@@ -56,7 +56,7 @@ attributes:
       - {kind: own, set: Optional, to: "", why: The same.}
   priority:
     description: >-
-      The router with the highest one is elected. RouterOS has 64 without it.
+      The router with the highest one is elected.
   scope4:
     description: >-
       The IPv4 groups that the election is for. RouterOS has `224.0.0.0/4` without it.

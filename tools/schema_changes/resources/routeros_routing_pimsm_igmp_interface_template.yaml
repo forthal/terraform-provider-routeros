@@ -52,7 +52,7 @@ attributes:
       cannot clear it: write `10s` to go back.
   robustness:
     description: >-
-      How many packets may get lost before the router forgets a host. RouterOS has 2 without it.
+      How many packets may get lost before the router forgets a host.
 test:
   spelled:
     query_interval: {as: 90s, why: RouterOS writes it in minutes.}

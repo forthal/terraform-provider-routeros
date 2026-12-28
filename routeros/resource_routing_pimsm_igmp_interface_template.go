@@ -52,9 +52,10 @@ func ResourceRoutingPimsmIgmpInterfaceTemplate() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 		},
 		"robustness": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "How many packets may get lost before the router forgets a host. RouterOS has 2 without it.",
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "How many packets may get lost before the router forgets a host. Removing the line sets it back " +
+				"to `2`.",
 			ValidateFunc: validation.IntBetween(1, 7),
 		},
 	}

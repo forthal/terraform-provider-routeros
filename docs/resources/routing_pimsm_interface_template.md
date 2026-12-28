@@ -25,16 +25,16 @@ resource "routeros_routing_pimsm_interface_template" "lan" {
 
 - `disabled` (Boolean)
 - `hello_delay` (String) The longest random time before the first hello packet.
-- `hello_period` (String) The time between two hello packets. RouterOS has `30s` without it.
+- `hello_period` (String) The time between two hello packets. Removing the line sets it back to `30s`.
 - `interfaces` (Set of String) The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
 - `join_prune_period` (String) The time between two messages with the groups that the router wants.
 - `join_tracking_support` (Boolean) Tell the other routers that this one can do without the suppression of joins, so that each of them can be followed. All routers of the network need it. To turn it off write `false`: a removal changes nothing on the router.
-- `override_interval` (String) How long another router may take to object when one leaves a group. RouterOS has `2s500ms` without it.
+- `override_interval` (String) How long another router may take to object when one leaves a group. Removing the line sets it back to `2s500ms`.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
-- `priority` (Number) The router with the highest one speaks for the network. RouterOS has 1 without it.
-- `propagation_delay` (String) How long a message takes on the network. RouterOS has `500ms` without it.
+- `priority` (Number) The router with the highest one speaks for the network. Removing the line sets it back to `1`.
+- `propagation_delay` (String) How long a message takes on the network. Removing the line sets it back to `500ms`.
 - `source_addresses` (Set of String) Addresses of the router on the interfaces that PIM uses.
 
 ### Read-Only

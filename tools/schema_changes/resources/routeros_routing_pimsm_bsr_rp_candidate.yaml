@@ -57,7 +57,7 @@ attributes:
       - {kind: own, set: Optional, to: "", why: The same.}
   priority:
     description: >-
-      The router with the **lowest** one gets the groups. RouterOS has 192 without it.
+      The router with the **lowest** one gets the groups.
 test:
   config:
     why: An interface to name in the addresses.

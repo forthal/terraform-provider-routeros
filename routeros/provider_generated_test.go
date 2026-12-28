@@ -197,6 +197,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		src-address=2001:db8:1::/64
 		src-port=1024`,
 	},
+	"/ip/socksify": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+	},
 	"/ip/vrf": {
 		item: MikrotikItem{"disabled": "yes", "interfaces": "none", "name": "t012a"},
 	},
@@ -542,6 +545,16 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		only-one=yes | no
 		rate-limit=64000 | empty`,
+	},
+	{path: "/ip/socksify",
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		connection-timeout=1 | 60
+		port=1 | 952
+		socks5-password=t012a | empty
+		socks5-port=1 | 1080
+		socks5-server=192.0.2.1 | 0.0.0.0
+		socks5-user=t012a | empty`,
 	},
 	{path: "/ip/upnp",
 		fields: `

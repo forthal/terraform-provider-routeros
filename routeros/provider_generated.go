@@ -44,6 +44,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_socks":                      ResourceIpSocks,
 	"routeros_ip_socks_access":               ResourceIpSocksAccess,
 	"routeros_ip_socks_users":                ResourceIpSocksUsers,
+	"routeros_ip_socksify":                   ResourceIpSocksify,
 	"routeros_ip_upnp":                       ResourceUPNPSettings,
 	"routeros_ip_vrf":                        ResourceIPVrf,
 	"routeros_ipv6_dhcp_client_option":       ResourceIPv6DhcpClientOption,
@@ -103,6 +104,9 @@ var generatedUnsettableSince = map[string]map[string]string{}
 
 var generatedUnreportedValues = map[string]map[string][]string{
 	"/ip/ipsec/policy/group": {
+		"comment": nil,
+	},
+	"/ip/socksify": {
 		"comment": nil,
 	},
 	"/system/ntp/key": {
@@ -205,6 +209,13 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ip/socks/users": {
 		"empty": {"rate-limit"},
 		"no":    {"only-one"},
+	},
+	"/ip/socksify": {
+		"0.0.0.0": {"socks5-server"},
+		"1080":    {"socks5-port"},
+		"60":      {"connection-timeout"},
+		"952":     {"port"},
+		"empty":   {"socks5-password", "socks5-user"},
 	},
 	"/ip/upnp": {
 		"no":  {"allow-disable-external-interface"},

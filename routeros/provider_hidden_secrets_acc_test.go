@@ -107,6 +107,7 @@ func secretItems() []secretItem {
 			item: MikrotikItem{"peer": "t047", "id": "t047-identity-0001"}, either: MikrotikItem{"key": strings.Repeat("0A", 128)}},
 		{path: "/ip/smb/users", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
 		{path: "/ip/socks/users", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
+		{path: "/ip/socksify", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"socks5-password": "S3cret035"}},
 		{path: "/ppp/secret", item: MikrotikItem{"name": "t047", "disabled": "yes"}, hidden: MikrotikItem{"password": "S3cret035"}},
 		{path: "/radius", item: MikrotikItem{"address": "192.0.2.1", "service": "login", "disabled": "yes"},
 			hidden: MikrotikItem{"secret": "S3cret035"}},

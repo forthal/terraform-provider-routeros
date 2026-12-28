@@ -1,0 +1,46 @@
+resource: routeros_ip_socksify
+menu: /ip/socksify
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/socksify/
+description: >-
+  A service that sends TCP connections on to a SOCKS5 server. The connections come from a rule of
+  `routeros_ip_firewall_nat` with `action = "socksify"`. **A new service is off until `disabled = false`.** RouterOS uses a
+  change only after the service was off, so an update of one that is on turns it off and on again.
+replaced: {}
+secrets: {}
+extra:
+  - {kind: own, set: UpdateContext, to: updateSocksify(resSchema), why: RouterOS uses a change only after the service was off.}
+example: |
+  variable "socks_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_ip_socksify" "upstream" {
+    name            = "upstream"
+    disabled        = false
+    socks5_server   = "192.0.2.10"
+    socks5_user     = "router"
+    socks5_password = var.socks_password
+  }
+not_shown:
+  comment: RouterOS takes a comment and shows none (7.24.8 and 7.25.3), or only at times (7.26rc4).
+attributes:
+  connection_timeout:
+    description: How many seconds to wait for the server and for the destination, up to 3000; 0 for no limit.
+  name:
+    description: Name of the service.
+  port:
+    description: The TCP port of the router that the firewall rule sends the connections to.
+  socks5_password:
+    description: Password for the SOCKS5 server. SOCKS5 sends it as it is, so everybody on the way can read it.
+  socks5_port:
+    description: TCP port of the SOCKS5 server.
+  socks5_server:
+    description: IPv4 address of the SOCKS5 server.
+  socks5_user:
+    description: User name for the SOCKS5 server.
+test:
+  values:
+    connection_timeout: [30, 90]
+    port: [1952, 1953]
+    socks5_port: [1081, 1082]

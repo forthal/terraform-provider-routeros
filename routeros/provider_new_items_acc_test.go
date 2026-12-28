@@ -69,6 +69,7 @@ var newItems = []struct {
 	{"/ip/dns/forwarders", nil, MikrotikItem{"name": "t075", "dns-servers": "192.0.2.1", "disabled": "yes"},
 		[]MikrotikItem{{}, {"doh-servers": "https://192.0.2.1/dns-query"}, {"dns-servers": "", "doh-servers": "https://192.0.2.1/dns-query"}}},
 	{"/ip/hotspot/user/profile", nil, MikrotikItem{"name": "t075"}, []MikrotikItem{{}, {"transparent-proxy": "yes"}, {"shared-users": "2"}, {"open-status-page": "http-login"}}},
+	{"/ip/socksify", nil, MikrotikItem{"name": "t075", "disabled": "yes"}, []MikrotikItem{{}, {"socks5-server": "192.0.2.1"}}},
 	{"/ipv6/address", []unsettableNeed{
 		{"/ipv6/pool", MikrotikItem{"name": "t075", "prefix": "2001:db8:47::/48", "prefix-length": "64"}},
 		{"/ipv6/pool", MikrotikItem{"name": "t075w", "prefix": "2001:db8:56::/48", "prefix-length": "56"}},

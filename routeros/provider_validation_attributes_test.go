@@ -26,8 +26,11 @@ const (
 	// -2, and the largest one it takes for a larger one.
 	int32s   = numbers + "|0|-0|2147483647"
 	noInt32s = "abc|-2|1.|k|0xZZ|10 000|1h|2147483648|4294967296|18446744073709551616"
-	int64s   = numbers + "|0|-0|4294967296|9223372036854775807"
-	noInt64s = "abc|-2|1.|k|0xZZ|10 000|1h|9223372036854775808|18446744073709551616"
+	// Of an argument that takes the name of an item or its number: every other text can be a name.
+	itemNames   = int32s + "|item1|two words|a,b|5k|1.5|1h|0xZZ|none"
+	noItemNames = "-1|-2|2147483648|4294967296|18446744073709551616"
+	int64s      = numbers + "|0|-0|4294967296|9223372036854775807"
+	noInt64s    = "abc|-2|1.|k|0xZZ|10 000|1h|9223372036854775808|18446744073709551616"
 	// The bridge filter takes no MAC address without a mask.
 	macsWithMask = "02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF|!02:00:00:00:01:0A/FF:FF:FF:00:00:00|" +
 		"02-00-00-00-01-0a/ff-ff-ff-ff-ff-ff|0200.0000.010a/ffff.ffff.ffff"
@@ -134,7 +137,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ip/firewall/filter":         {"src_mac_address": {macMatcher, noMacMatcher}},
 	"/ip/firewall/raw":            {"src_mac_address": {macMatcher, noMacMatcher}},
 	"/ipv6/firewall/filter":       {"src_mac_address": {macMatcher, noMacMatcher}},
-	"/ip/firewall/nat":            {"action": {"socksify|dst-nat", "drop"}, "socksify_service": {int32s, noInt32s}, "src_mac_address": {macMatcher, noMacMatcher}},
+	"/ip/firewall/nat":            {"action": {"socksify|dst-nat", "drop"}, "socksify_service": {itemNames, noItemNames}, "src_mac_address": {macMatcher, noMacMatcher}},
 	"/ip/firewall/mangle":         {"src_mac_address": {macMatcher, noMacMatcher}},
 	"/ipv6/firewall/mangle":       {"src_mac_address": {macMatcher, noMacMatcher}},
 	"/ipv6/firewall/nat":          {"src_mac_address": {macMatcher, noMacMatcher}},

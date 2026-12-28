@@ -295,7 +295,9 @@ Every resource has the same test, `testLifecycle`
    there after a change, then imported next to it as in 7
 
 After each step the values on the router are compared, and Terraform plans
-again, which has to be empty. The fake router also shows an argument that the
+again, which has to be empty. Where the menu has a generated data source, that reads
+the item after each step, too: by `match`, by `filter` and by each flag, and every value has
+to be what the router reports (`routeros/provider_lifecycle_datasource_test.go`). The fake router also shows an argument that the
 provider sent and no configuration of the test has, unless its schema has a default
 for it, on its own or in a block. RouterOS has values of its own, so there nobody
 can tell. A menu with `set` only (`settings: true`) has

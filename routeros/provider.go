@@ -469,6 +469,9 @@ func Provider() *schema.Provider {
 	for name, r := range generatedResources {
 		p.ResourcesMap[name] = r()
 	}
+	for name, d := range generatedDataSources {
+		p.DataSourcesMap[name] = d()
+	}
 	addKeywordChecks(p.ResourcesMap)
 	addMinVersionDiffs(p.ResourcesMap)
 	addMacForms(p.ResourcesMap)

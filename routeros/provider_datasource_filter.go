@@ -1,11 +1,13 @@
 package routeros
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -89,10 +91,65 @@ func propMatch(attributes []string) *schema.Schema {
 	}
 }
 
+// DatasourceRead reads the items of a data source into the attribute list. It asks the
+// router only for the fields that the items have there: a large menu costs less, and what
+// is left out, such as a secret, stays on the router.
+func DatasourceRead(s map[string]*schema.Schema, list string) schema.ReadContextFunc {
+	return datasourceRead(s, list, true)
+}
+
+// DatasourceReadAllFields is for the data sources that ask for no fields and get all of them.
+func DatasourceReadAllFields(s map[string]*schema.Schema, list string) schema.ReadContextFunc {
+	return datasourceRead(s, list, false)
+}
+
+func datasourceRead(s map[string]*schema.Schema, list string, onlyFields bool) schema.ReadContextFunc {
+	return func(_ context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		path := s[MetaResourcePath].Default.(string)
+		var args MikrotikItem
+		attributes := s[list].Elem.(*schema.Resource).Schema
+		if onlyFields {
+			for name := range d.Get(KeyFilter).(map[string]any) {
+				if attributes[name] == nil {
+					return diag.Errorf("filter: %q is no attribute of the returned items", name)
+				}
+			}
+			args = MikrotikItem{".proplist": strings.Join(datasourceProperties(attributes, path), ",")}
+		}
+		res, err := readDatasourceFields(d.Get(KeyFilter), d.Get(KeyMatch), s[list], path, args, m.(Client))
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		for _, item := range *res {
+			for name, a := range attributes {
+				// RouterOS reports a flag that is set, and nothing else, without a value.
+				if v, ok := item[routerPropertyName(path, name)]; ok && v == "" && onlyFields && a.Type == schema.TypeBool {
+					item[routerPropertyName(path, name)] = "true"
+				}
+			}
+		}
+		return MikrotikResourceDataToTerraformDatasource(res, list, s, d)
+	}
+}
+
+// datasourceProperties are the names that RouterOS has for the attributes of the items.
+func datasourceProperties(attributes map[string]*schema.Schema, path string) (names []string) {
+	for name := range attributes {
+		names = append(names, routerPropertyName(path, name))
+	}
+	slices.Sort(names)
+	return names
+}
+
 // readDatasourceItems reads the items of the menu at path that the 'filter' and
 // the blocks KeyMatch of a data source find. list is the attribute that the
 // items go into.
 func readDatasourceItems(filter, match any, list *schema.Schema, path string, c Client) (*[]MikrotikItem, error) {
+	return readDatasourceFields(filter, match, list, path, nil, c)
+}
+
+// readDatasourceFields is the same with arguments for print (.proplist).
+func readDatasourceFields(filter, match any, list *schema.Schema, path string, args MikrotikItem, c Client) (*[]MikrotikItem, error) {
 	attributes := list.Elem.(*schema.Resource).Schema
 	var query []string
 	found := map[string][][]string{} // the values an item may have, by property
@@ -108,7 +165,7 @@ func readDatasourceItems(filter, match any, list *schema.Schema, path string, c 
 		found[property] = append(found[property], []string{v})
 	}
 	blocks, _ := match.([]any)
-	if len(blocks) == 0 && plain {
+	if len(blocks) == 0 && plain && len(args) == 0 {
 		return ReadItemsFiltered(query, path, c)
 	}
 
@@ -136,7 +193,7 @@ func readDatasourceItems(filter, match any, list *schema.Schema, path string, c 
 		found[name] = append(found[name], values)
 	}
 
-	items, err := PrintItems(path, query, nil, c)
+	items, err := PrintItems(path, query, args, c)
 	if err != nil {
 		return &[]MikrotikItem{}, err
 	}

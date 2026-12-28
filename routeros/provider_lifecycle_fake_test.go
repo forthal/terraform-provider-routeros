@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net"
 	"net/http"
@@ -193,6 +194,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/rest")
 	if path == "/system/resource" {
 		reply(http.StatusOK, MikrotikItem{"version": f.version + " (stable)", "board-name": "CHR"})
+		return
+	}
+	if menu, ok := strings.CutSuffix(path, "/print"); ok && r.Method == http.MethodPost {
+		reply(http.StatusOK, f.print(menu, r.Body))
 		return
 	}
 	sent := MikrotikItem{}
@@ -407,8 +412,11 @@ func (f *fakeRouter) serveAPI(conn net.Conn) {
 			send("!done")
 			continue
 		}
-		item, query := MikrotikItem{}, url.Values{}
+		item, query, ordered := MikrotikItem{}, url.Values{}, []string(nil)
 		for _, word := range words[1:] {
+			if word[0] == '?' {
+				ordered = append(ordered, word[1:])
+			}
 			k, v, _ := strings.Cut(strings.TrimPrefix(word[1:], "="), "=") // ?name=value, or ?=name=value
 			if word[0] == '?' {
 				query.Set(k, v)
@@ -431,6 +439,10 @@ func (f *fakeRouter) serveAPI(conn net.Conn) {
 			method, path = http.MethodDelete, menu+"/"+id
 		}
 		body, _ := json.Marshal(item)
+		if item[".proplist"] != "" { // As the client sends it over REST.
+			method, path = http.MethodPost, words[0]
+			body, _ = json.Marshal(map[string]any{".proplist": item[".proplist"], ".query": ordered})
+		}
 		w := httptest.NewRecorder()
 		f.ServeHTTP(w, httptest.NewRequest(method, "/rest"+path, bytes.NewReader(body)))
 		if w.Code >= http.StatusBadRequest {
@@ -445,7 +457,7 @@ func (f *fakeRouter) serveAPI(conn net.Conn) {
 			send("!done", "=ret="+item[".id"])
 			continue
 		}
-		if method == http.MethodGet {
+		if command == "print" {
 			var items []MikrotikItem
 			if json.Unmarshal(w.Body.Bytes(), &items) != nil {
 				items = []MikrotikItem{{}} // settings
@@ -461,6 +473,32 @@ func (f *fakeRouter) serveAPI(conn net.Conn) {
 		}
 		send("!done")
 	}
+}
+
+// print answers a print with .query and .proplist.
+func (f *fakeRouter) print(menu string, body io.Reader) []MikrotikItem {
+	var args struct {
+		Query    []string `json:".query"`
+		Proplist string   `json:".proplist"`
+	}
+	if err := json.NewDecoder(body).Decode(&args); err != nil {
+		panic(err)
+	}
+	res := []MikrotikItem{}
+	for _, item := range f.menus[menu] {
+		item = maps.Clone(item)
+		for k, v := range item { // It was sent yes, and RouterOS reports true.
+			item[k] = yesNoAs(v)
+		}
+		if !queryFinds(item, args.Query) {
+			continue
+		}
+		maps.DeleteFunc(item, func(k, _ string) bool {
+			return args.Proplist != "" && !slices.Contains(strings.Split(args.Proplist, ","), k)
+		})
+		res = append(res, item)
+	}
+	return res
 }
 
 // set changes an item as the set of RouterOS does: !name unsets an argument.

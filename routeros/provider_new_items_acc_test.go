@@ -35,6 +35,9 @@ var newItems = []struct {
 		[]MikrotikItem{{}, {"action": "accept"}, {"action": "drop"}, {"action": "jump", "jump-target": "t074"}, {"action": "log"},
 			{"action": "mark-packet", "new-packet-mark": "t074"}, {"action": "passthrough"}, {"action": "return", "chain": "t074"}, // Not in a chain of RouterOS itself.
 			{"action": "set-priority", "new-priority": "1"}}},
+	{"/interface/bridge/mdb", []unsettableNeed{{"/interface/bridge", MikrotikItem{"name": "t075", "igmp-snooping": "yes"}},
+		{"/interface/vxlan", MikrotikItem{"name": "t075v", "vni": "75"}}, {"/interface/bridge/port", MikrotikItem{"bridge": "t075", "interface": "t075v"}}},
+		MikrotikItem{"bridge": "t075", "interface": "t075v", "group": "239.192.0.75", "disabled": "yes"}, []MikrotikItem{{}, {"group": "ff15::75"}}},
 	{"/interface/dot1x/server", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"},
 		[]MikrotikItem{{}, {"auth-types": "dot1x"}, {"auth-types": "mac-auth"}, {"auth-types": "dot1x,mac-auth"}}},
 	{"/interface/ethernet/switch/rule", nil, MikrotikItem{"switch": "switch1", "ports": "ether3", "disabled": "yes"},

@@ -8,6 +8,19 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		fields: `
 		auto-update=yes`,
 	},
+	"/interface/bridge/mdb": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"igmp-snooping": "yes", "name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"igmp-snooping": "yes", "name": "lifecycle-b"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-b", "vni": "102"}},
+			{"/interface/bridge/port", MikrotikItem{"bridge": "lifecycle-a", "interface": "lifecycle-vxlan-a"}},
+			{"/interface/bridge/port", MikrotikItem{"bridge": "lifecycle-a", "interface": "lifecycle-vxlan-b"}},
+		},
+		item: MikrotikItem{"bridge": "lifecycle-a", "disabled": "yes", "group": "239.192.0.3", "interface": "lifecycle-vxlan-a"},
+		fields: `
+		vid=10`,
+	},
 	"/interface/bridge/nat": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `

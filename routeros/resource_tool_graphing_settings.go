@@ -16,10 +16,9 @@ func ResourceToolGraphing() *schema.Resource {
 		// ValidateFunc (dump): The dumps have only the word.
 		// DiffSuppressFunc (dump): The same.
 		"page_refresh": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Description: "After how many seconds a page with graphs loads again, or `never`. Removing the line sets it " +
-				"back to `300`.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "After how many seconds a page with graphs loads again, or `never`.",
 			ValidateFunc:     ValidationWholeNumber(1, 4294967295, "never"),
 			DiffSuppressFunc: HexEqual,
 		},

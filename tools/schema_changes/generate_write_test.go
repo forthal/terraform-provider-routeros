@@ -371,11 +371,43 @@ attributes:
 	}
 }
 
-// The documentation says which value a removal brings back, from the measurement, and a list that is never empty on the
-// router takes no empty one: port = [] would be in every plan, as RouterOS shows 8080 then.
+// A comparison hides a removal when it calls AlwaysPresentNotUserProvided, whatever its name is.
+func TestHidesRemoval(t *testing.T) {
+	f := testFacts(t)
+	for comparison, want := range map[string]bool{
+		"":                                  false,
+		"AlwaysPresentNotUserProvided":      true,
+		"BlockAttributeNotUserProvided":     true,
+		"TimeEqual":                         true, // timeEqual calls it
+		"TimeEqualU(time.Minute)":           true,
+		"HexEqual":                          true,
+		"BitsEqual":                         true,
+		"BytesEqual":                        true,
+		"NotUserProvidedOr(TimeValueEqual)": true,
+		"defaultThenKept(TimeValueEqual)":   true,
+		`leftOutOrUnset("none")`:            true,
+		"queueTimesEqual":                   true,
+		"TimeValueEqual":                    false,
+		"MacAddressEqual":                   false,
+		"hoursEqual":                        false,
+		`zeroReadAs("auto")`:                false,
+		"ListEqual(normalizeAddress)":       false,
+	} {
+		if got, err := f.hidesRemoval(comparison); err != nil || got != want {
+			t.Errorf("%q: %t, %v, want %t", comparison, got, err, want)
+		}
+	}
+	if _, err := f.hidesRemoval("HexEqual("); err == nil {
+		t.Error("a comparison that is no Go passes")
+	}
+}
+
 func TestGenerateBackTo(t *testing.T) {
 	f := testFacts(t)
 	order := ownAttribute{Description: "A test.", Order: "nothing"}
+	compared := func(by string) ownAttribute {
+		return ownAttribute{Own: []ownChange{{Kind: "own", Set: "DiffSuppressFunc", To: by, Why: "A test."}}}
+	}
 	for _, tt := range []struct {
 		menu, arg string
 		a         ownAttribute
@@ -392,7 +424,10 @@ func TestGenerateBackTo(t *testing.T) {
 		{menu: "/ip/proxy", arg: "always-from-cache"},
 		{menu: "/ip/service/webserver", arg: "webfig-plain", says: "`true`"},
 		{menu: "/ip/proxy/access", arg: "action", a: ownAttribute{Own: []ownChange{{Kind: "own", Set: "Required", To: "true", Why: "A test."}}}},
-		{menu: "/ip/proxy", arg: "cache-path", a: ownAttribute{Own: []ownChange{{Kind: "own", Set: "DiffSuppressFunc", To: "AlwaysPresentNotUserProvided", Why: "A test."}}}},
+		{menu: "/ip/proxy", arg: "max-cache-object-size", a: compared("AlwaysPresentNotUserProvided")},
+		{menu: "/ip/proxy", arg: "max-cache-object-size", a: compared("NotUserProvidedOr(TimeValueEqual)")},
+		{menu: "/ip/proxy", arg: "max-cache-object-size", a: compared("HexEqual")}, // calls the first
+		{menu: "/ip/proxy", arg: "max-cache-object-size", a: compared("TimeValueEqual"), says: "`2048`"},
 	} {
 		tt.a.Description = "A test."
 		name := snake(tt.arg)

@@ -50,7 +50,7 @@ const (
 	// list only gets shorter: a new resource does not belong here.
 	olderTest = "has an older test: move it to testLifecycle when you change the resource"
 	// olderTests is how many they are. It only gets smaller.
-	olderTests = 182
+	olderTests = 181
 	// noHardware is for the menus that no test router has.
 	noHardware = "no CHR and no test router has the hardware"
 )
@@ -202,7 +202,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_routing_ospf_interface",
 		"routeros_routing_ospf_interface_template",
 		"routeros_routing_rule",
-		"routeros_routing_table",
 		"routeros_snmp",
 		"routeros_snmp_community",
 		"routeros_system_certificate",

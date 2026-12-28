@@ -332,6 +332,11 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"address": "192.0.2.1%bridge", "area": "lifecycle-1", "disabled": "yes"},
 	},
+	"/routing/table": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		fib=yes`,
+	},
 	"/system/logging": {
 		item: MikrotikItem{"disabled": "yes"},
 	},

@@ -1030,9 +1030,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			src-address=bridge
 		`,
 	},
-	"/routing/table": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-	},
 	"/snmp/community": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
 	},

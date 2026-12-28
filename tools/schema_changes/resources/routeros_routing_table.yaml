@@ -1,0 +1,39 @@
+resource: routeros_routing_table
+menu: /routing/table
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/table/
+existing: true
+replaced:
+  fib: "The provider has always replaced a table of the other kind."
+secrets: {}
+left_out:
+  used: "Read only, and the resource has never had it."
+example: |-
+  resource "routeros_routing_table" "test_table" {
+    name = "to_ISP1"
+    fib  = false
+  }
+test:
+  values:
+    disabled:
+      - false
+      - true
+    fib:
+      - true
+      - false
+attributes:
+  fib:
+    description: fib parameter should be specified if the routing table is intended to push routes to the FIB.
+    list: false
+    default: "true"
+    own:
+      - {kind: old, set: Type, to: schema.TypeBool, why: "A flag. RouterOS reports it without a value, and only when it is set."}
+  name:
+    description: Routing table name. Left out, RouterOS picks one (rtab-1).
+    habits: [computed]
+    own:
+      - {kind: old, set: Optional, to: "true", why: "Left out, RouterOS picks a name."}
+      - {kind: old, set: Required, why: "Left out, RouterOS picks a name."}
+extra:
+  - {kind: old, set: CreateContext, to: routingTableCreate(resSchema), why: "The flag fib is sent without a value, or not at all."}
+  - {kind: old, set: ReadContext, to: routingTableRead(resSchema), why: "A flag. RouterOS reports it without a value, and only when it is set."}
+  - {kind: old, set: UpdateContext, to: routingTableUpdate(resSchema), why: "The flag fib is sent without a value, or not at all."}

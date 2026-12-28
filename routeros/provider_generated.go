@@ -59,6 +59,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_filter_rule":          ResourceRoutingFilterRule,
 	"routeros_routing_ospf_area":            ResourceRoutingOspfArea,
 	"routeros_routing_ospf_static_neighbor": ResourceRoutingOspfStaticNeighbor,
+	"routeros_routing_table":                ResourceRoutingTable,
 	"routeros_system_identity":              ResourceSystemIdentity,
 	"routeros_system_logging":               ResourceSystemLogging,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
@@ -88,6 +89,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/routing/bgp/evpn":            {"export", "import", "name", "rd", "vni", "vrf"},
 	"/routing/bgp/vpn":             {"export", "import", "name"},
 	"/routing/ospf/area":           {"default-cost", "no-summaries", "nssa-translator"},
+	"/routing/table":               {"fib"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.

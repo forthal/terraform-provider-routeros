@@ -10,41 +10,6 @@ import (
 
 const testRoutingTableAddress = "routeros_routing_table.test_table"
 
-func TestAccRoutingTableTest_basic(t *testing.T) {
-	for _, name := range testNames {
-		t.Run(name, func(t *testing.T) {
-			resource.Test(t, resource.TestCase{
-				PreCheck: func() {
-					testAccPreCheck(t)
-					testSetTransportEnv(t, name)
-				},
-				ProtoV5ProviderFactories: testAccProviderFactories,
-				CheckDestroy:             testCheckResourceDestroy("/routing/table", "routeros_routing_table"),
-				Steps: []resource.TestStep{
-					{
-						Config: testAccRoutingTableConfig(),
-						Check: resource.ComposeTestCheckFunc(
-							testResourcePrimaryInstanceId(testRoutingTableAddress),
-							resource.TestCheckResourceAttr(testRoutingTableAddress, "name", "to_ISP1"),
-						),
-					},
-				},
-			})
-
-		})
-	}
-}
-
-func testAccRoutingTableConfig() string {
-	return providerConfig + `
-
-resource "routeros_routing_table" "test_table" {
-	name        = "to_ISP1"
-	fib			= false
-}
-`
-}
-
 // Up to 2.12.0 the state had fib = false after a create over REST and after a change, until the next read.
 func TestAccRoutingTableFib(t *testing.T) {
 	config := func(comment, fib string) string {

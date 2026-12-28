@@ -41,15 +41,14 @@ func TestOwnPartOfExisting(t *testing.T) {
 		// A name that the provider translates.
 		"routeros_ip_dhcp_server": {"rename:\n  src_address: server-address\n"},
 		// Validations that take more, or less, than the dump has.
+		"routeros_system_certificate":     {"habits: [no_description, read_only]"},
 		"routeros_system_keymat_provider": {"to: 'validation.All(validation.IntAtLeast(8), "},
 		"routeros_interface_l2tp_client":  {`"l2tpv2", "l2tpv3-ip", "l2tpv3-udp", "l2tpv"`},
 		"routeros_ip_route":               {"set: ValidateFunc, to: validation.IsCIDR"},
 		// The ID of settings comes from the path, whatever MetaId says.
 		"routeros_ip_tftp_settings": {"set: MetaId, to: PropId(Name), why: Kept as the default in the schema. The ID in the state comes from the path of the menu."},
-		// That of an item does not.
-		"routeros_ip_firewall_service_port": {"set: MetaId, to: PropId(Name), why: 'The ID in the state is the name, not the number that RouterOS gives the item.'"},
-		// The router makes the items.
-		"routeros_ip_hotspot_service_port": {"adopted:\n  by: name\n", "habits: [no_description, read_only]"},
+		// That of an item does not. The router makes the items.
+		"routeros_ip_firewall_service_port": {"adopted:\n  by: name\n", "set: MetaId, to: PropId(Name), why: 'The ID in the state is the name, not the number that RouterOS gives the item.'"},
 	}
 	var names []string
 	for name := range want {

@@ -448,7 +448,6 @@ func Provider() *schema.Provider {
 			"routeros_files":                   DatasourceFiles(),
 			"routeros_interfaces":              DatasourceInterfaces(),
 			"routeros_interface_bridge_filter": DatasourceInterfaceBridgeFilter(),
-			"routeros_ip_dhcp_server_leases":   DatasourceIpDhcpServerLeases(),
 			"routeros_ip_firewall":             DatasourceIPFirewall(),
 			"routeros_ip_routes":               DatasourceIPRoutes(),
 			"routeros_ip_services":             DatasourceIPServices(),

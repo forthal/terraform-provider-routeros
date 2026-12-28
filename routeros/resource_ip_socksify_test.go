@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -96,6 +98,89 @@ resource "routeros_ip_socksify" "test" {
 	}
 }
 
+// RouterOS finds what listens by the name that a service had when it was turned on. A service that gets another name while
+// it is on would leave its port open for ever, also after the removal: each case ends with one.
+func TestAccIpSocksifyRename(t *testing.T) {
+	testRequireCHR(t, "it starts a service, and a real router can have clients")
+	config := func(name string, port int, disabled bool) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_ip_socksify" "test" {
+  name          = "%s"
+  disabled      = %v
+  port          = %d
+  socks5_server = "192.0.2.1"
+}
+`, name, disabled, port)
+	}
+	byHand := func(name, disabled string) func() {
+		return func() {
+			c, close, err := testRouterClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer close()
+			items, err := ReadItems(&ItemId{Name, name}, "/ip/socksify", c)
+			if err != nil || len(*items) != 1 {
+				t.Fatalf("no service %s: %v, %v", name, items, err)
+			}
+			if _, err := UpdateItem(&ItemId{Id, (*items)[0][".id"]}, "/ip/socksify", MikrotikItem{"name": name + "-by-hand"}, c); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := UpdateItem(&ItemId{Id, (*items)[0][".id"]}, "/ip/socksify", MikrotikItem{"disabled": disabled}, c); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	port := 1960
+	for _, transport := range testNames {
+		for _, tt := range []struct {
+			name       string
+			wasOff     bool
+			byHand     string // disabled in the change by hand, which also has another name; none without a value
+			to         string
+			otherPort  bool
+			off        bool
+			wantAnswer bool // the port at the end
+		}{
+			{name: "another name", to: "lifecycle-b", wantAnswer: true},
+			{name: "another name and port", to: "lifecycle-b", otherPort: true, wantAnswer: true},
+			{name: "another name, turned off", to: "lifecycle-b", off: true},
+			{name: "another name, turned on", wasOff: true, to: "lifecycle-b", wantAnswer: true},
+			{name: "renamed by hand", byHand: "no", to: "lifecycle-a", wantAnswer: true},
+			{name: "renamed by hand, another port", byHand: "no", to: "lifecycle-a", otherPort: true, wantAnswer: true},
+			{name: "renamed and turned off by hand", byHand: "yes", to: "lifecycle-a", wantAnswer: true},
+			{name: "renamed by hand, turned off", byHand: "no", to: "lifecycle-a", off: true},
+		} {
+			first := port
+			last := first
+			if tt.otherPort {
+				last++
+			}
+			port += 2 // so that what one case leaves does not fail the next one
+			t.Run(transport+"/"+tt.name, func(t *testing.T) {
+				change := resource.TestStep{Config: config(tt.to, last, tt.off), Check: testSocksifyPorts(map[string]bool{
+					strconv.Itoa(first): tt.wantAnswer && first == last, strconv.Itoa(last): tt.wantAnswer})}
+				if tt.byHand != "" {
+					change.PreConfig = byHand("lifecycle-a", tt.byHand)
+				}
+				resource.Test(t, resource.TestCase{
+					PreCheck: func() {
+						testAccPreCheck(t)
+						testSetTransportEnv(t, transport)
+					},
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy: resource.ComposeTestCheckFunc(testCheckResourceDestroy("/ip/socksify", "routeros_ip_socksify"),
+						testSocksifyPorts(map[string]bool{strconv.Itoa(first): false, strconv.Itoa(last): false})),
+					Steps: []resource.TestStep{
+						{Config: config("lifecycle-a", first, tt.wasOff), Check: testSocksifyPorts(map[string]bool{strconv.Itoa(first): !tt.wasOff})},
+						change,
+					},
+				})
+			})
+		}
+	}
+}
+
 // socksifyRouter keeps what the writes set, but for the one that it refuses. Of one it takes, and the answer is lost.
 type socksifyRouter struct {
 	staticTestClient
@@ -109,8 +194,14 @@ func (c *socksifyRouter) SendRequest(method crudMethod, url *URL, item MikrotikI
 	if len(c.writes) == c.refuses {
 		return errors.New("failure: refused")
 	}
-	for k, v := range item {
-		c.items[0][k] = v
+	switch method {
+	case crudCreate:
+		*result.(*MikrotikItem) = MikrotikItem{".id": "*2"}
+	case crudDelete:
+	default:
+		for k, v := range item {
+			c.items[0][k] = v
+		}
 	}
 	if len(c.writes) == c.loses {
 		return io.ErrUnexpectedEOF
@@ -118,17 +209,19 @@ func (c *socksifyRouter) SendRequest(method crudMethod, url *URL, item MikrotikI
 	return nil
 }
 
-// Only a service that was on and stays on goes off for the new values, and on again, and not for its name or its
-// comment. After an error the next plan shows what is missing, and it never misses a service that runs with old values.
+// Only a service that was on and stays on goes off for the new values, and on again, and not for its comment. For a new
+// name it goes off under the old one first, after one with the new name was there for a moment. Nothing that is off is on for
+// a moment. After an error the next plan shows what is missing, and it never misses a service that runs with old values.
 func TestUpdateSocksifyWrites(t *testing.T) {
 	staticTestSetVersion(t)
 	const port, on = "1953 ", " no"
 	for name, tt := range map[string]struct {
-		wasOff, off, noLine bool // noLine: the configuration does not have disabled
+		wasOff, off, noLine bool   // noLine: the configuration does not have disabled
+		name                string // the new one
 		port                int64
 		comment             string
 		refuses, loses      int
-		want                []string // the port and disabled of each write
+		want                []string // what is new in each write, and disabled
 		message, detail     string
 		plan                []string // what the plan after it changes
 	}{
@@ -150,10 +243,34 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 			message: "may have its new values and be off now", detail: "/ip/socksify/enable"},
 		"the second answer lost": {port: 1953, comment: "a", loses: 2, want: []string{port + "yes", on},
 			message: "has its new values and may be off now", detail: "/ip/socksify/enable"},
+		"another name":                {name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", " yes", "b yes", on}},
+		"another name and port":       {name: "b", port: 1953, comment: "a", want: []string{"+b yes", "-", " yes", "b 1953 yes", on}},
+		"another name while off":      {wasOff: true, off: true, name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", "b yes"}},
+		"another name, turned on":     {wasOff: true, name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", "b yes", on}},
+		"another name, turned off":    {off: true, name: "b", port: 1952, comment: "a", want: []string{"+b yes", "-", " yes", "b yes"}},
+		"another name, first refused": {name: "b", port: 1952, comment: "a", refuses: 3, want: []string{"+b yes", "-", " yes"}, message: "failure: refused", plan: []string{"name"}},
+		"another name, first answer lost": {name: "b", port: 1952, comment: "a", loses: 3, want: []string{"+b yes", "-", " yes"},
+			message: "the service a still has its old values and may be off now", detail: "disabled = false", plan: []string{"disabled", "name"}},
+		"another name refused": {name: "b", port: 1952, comment: "a", refuses: 4, want: []string{"+b yes", "-", " yes", "b yes"},
+			message: "the service a is off now, as it was turned off for its new name, and still has its old values", detail: "disabled = false",
+			plan: []string{"disabled", "name"}},
+		"another name refused, without disabled": {noLine: true, name: "b", port: 1952, comment: "a", refuses: 4, want: []string{"+b yes", "-", " yes", "b yes"},
+			message: "the service a is off now", detail: "/ip/socksify/enable", plan: []string{"name"}},
+		"another name, second answer lost": {name: "b", port: 1952, comment: "a", loses: 4, want: []string{"+b yes", "-", " yes", "b yes"},
+			message: "the service a is off now, as it was turned off for its new name, and may have its new values", detail: "disabled = false", plan: []string{"disabled"}},
+		"another name, not turned on again": {name: "b", port: 1952, comment: "a", refuses: 5, want: []string{"+b yes", "-", " yes", "b yes", on},
+			message: "the service b has its new values and is off now", detail: "disabled = false", plan: []string{"disabled"}},
+		"the new name is taken": {name: "b", port: 1952, comment: "a", refuses: 1, want: []string{"+b yes"}, message: "failure: refused", plan: []string{"name"}},
+		"the answer to the add lost": {name: "b", port: 1952, comment: "a", loses: 1, want: []string{"+b yes"},
+			message: "a second service with the name b, which is off, may be left", detail: "Remove it by hand", plan: []string{"name"}},
+		"the second service is left": {name: "b", port: 1952, comment: "a", refuses: 2, want: []string{"+b yes", "-"},
+			message: "a second service with the name b, which is off, may be left", detail: "has not changed", plan: []string{"name"}},
+		"another name, turned off, refused": {off: true, name: "b", port: 1952, comment: "a", refuses: 4, want: []string{"+b yes", "-", " yes", "b yes"},
+			message: "failure: refused", plan: []string{"name"}},
 	} {
 		c := &socksifyRouter{refuses: tt.refuses, loses: tt.loses, staticTestClient: staticTestClient{items: []MikrotikItem{
 			{".id": "*1", "name": "a", "port": "1952", "disabled": fmt.Sprint(tt.wasOff)}}}}
-		config := map[string]cty.Value{"name": cty.StringVal("a"), "port": cty.NumberIntVal(tt.port), "comment": cty.StringVal(tt.comment), "disabled": cty.BoolVal(tt.off)}
+		config := map[string]cty.Value{"name": cty.StringVal(cmp.Or(tt.name, "a")), "port": cty.NumberIntVal(tt.port), "comment": cty.StringVal(tt.comment), "disabled": cty.BoolVal(tt.off)}
 		if tt.noLine {
 			delete(config, "disabled")
 		}
@@ -172,11 +289,20 @@ func TestUpdateSocksifyWrites(t *testing.T) {
 		}
 		var got []string
 		for _, w := range c.writes {
-			sent := w.item["port"]
-			if sent == "1952" {
-				sent = ""
+			sent := ""
+			if name := w.item["name"]; name != "a" && name != "" {
+				sent = name + " "
 			}
-			got = append(got, sent+" "+w.item["disabled"])
+			if port := w.item["port"]; port != "1952" && port != "" {
+				sent += port + " "
+			}
+			switch w.method {
+			case crudCreate:
+				sent = "+" + sent
+			case crudDelete:
+				sent = "-"
+			}
+			got = append(got, cmp.Or(sent, " ")+w.item["disabled"])
 		}
 		if !reflect.DeepEqual(got, tt.want) {
 			t.Errorf("%s: sent %q, want %q", name, got, tt.want)

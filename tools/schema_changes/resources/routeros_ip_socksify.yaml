@@ -4,12 +4,14 @@ docs: https://manual.mikrotik.com/docs/cli-reference/ip/socksify/
 description: >-
   A service that sends TCP connections on to a SOCKS5 server. The connections come from a rule of
   `routeros_ip_firewall_nat` with `action = "socksify"` and the name of the service in `socksify_service`. **A new
-  service is off until `disabled = false`.** RouterOS uses a change only after the service was off, so an update of one that is
-  on turns it off and on again.
+  service is off until `disabled = false`.** RouterOS uses a change only after the service was off, so an update of one
+  that is on turns it off and on again, also for a new name. **Do not rename a service that is on by hand on the
+  router**: when it is removed or gets a third name after that, RouterOS leaves its port open. To close it, add a
+  service with the old name that is off, and remove it.
 replaced: {}
 secrets: {}
 extra:
-  - {kind: own, set: UpdateContext, to: updateSocksify(resSchema), why: RouterOS uses a change only after the service was off.}
+  - {kind: own, set: UpdateContext, to: updateSocksify(resSchema), why: "RouterOS uses a change only after the service was off, and a new name for one that is on would leave its port open."}
 example: |
   variable "socks_password" {
     type      = string

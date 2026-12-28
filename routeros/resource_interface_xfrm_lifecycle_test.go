@@ -10,7 +10,7 @@ var lifecycleInterfaceXfrm = lifecycle{
 	needs:    needs{since: "7.25"},
 	values: map[string]pair{
 		"comment":  {"lifecycle", "lifecycle changed"},
-		"disabled": {true, false},
+		"disabled": {false, true},
 		"mtu":      {1280, 1281},
 		"name":     {"lifecycle", "lifecycle-changed"},
 	},

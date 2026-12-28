@@ -163,6 +163,10 @@ var keptSamples = map[string]string{
 // takes no second one. The provider requires them.
 var neverWithout = map[string]string{"/ipv6/nd/proxy": "interface"}
 
+// turnedOnOnce are the menus whose item is not turned off and on again here: RouterOS 7.25.3 and 7.26rc4 then refuse to turn
+// it off or to remove it until the router starts again. The provider makes a new one (xfrmTurnOnDiff).
+var turnedOnOnce = map[string]bool{"/interface/xfrm": true}
+
 // keptNeeds are the items that the samples name.
 var keptNeeds = map[string][]unsettableNeed{
 	"/ip/dhcp-server/lease":   {{"/ip/dhcp-server/option", MikrotikItem{"name": "t047", "code": "250", "value": "'t047'"}}},
@@ -876,6 +880,9 @@ func testKeptFields(t *testing.T, c Client, path string, menu unsettableMenu, s 
 	// Every type, mode or action of the item.
 	deciding := decidingFields(dumps, path, s)
 	for _, by := range slices.Sorted(maps.Keys(deciding)) {
+		if by == KeyDisabled && turnedOnOnce[path] {
+			continue
+		}
 		for _, word := range deciding[by] {
 			item := MikrotikItem{by: word}
 			maps.Copy(item, decidingNeeds[""][by+"="+word])

@@ -350,6 +350,39 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		password-format=t012a
 		username-format=t012a`,
 	},
+	"/interface/wifi/interworking": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		3gpp-info=260/01
+		3gpp-info-raw=t012a
+		authentication-types=dns-redirection
+		connection-capabilities=1
+		domain-names=t012a
+		esr=yes
+		hessid=02:00:00:00:01:01
+		hotspot20=yes
+		hotspot20-dgaf=yes
+		internet=yes
+		ipv4-availability=double-nated
+		ipv6-availability=available
+		network-type=emergency-only
+		operational-classes=1
+		operator-names=t012a
+		realms=t012a
+		realms-raw=00045465737401020d00
+		roaming-ois=t012a
+		uesa=yes
+		venue=assembly-amphitheater
+		venue-names=t012a
+		wan-at-capacity=yes
+		wan-downlink=1
+		wan-downlink-load=1
+		wan-measurement-duration=1
+		wan-status=down
+		wan-symmetric=yes
+		wan-uplink=1
+		wan-uplink-load=1`,
+	},
 	"/interface/wifi/steering": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 		fields: `

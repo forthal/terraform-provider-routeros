@@ -68,22 +68,24 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_user_manager_database":        ResourceUserManagerDatabase,
 	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
 	"routeros_wifi_aaa":                     ResourceWifiAaa,
+	"routeros_wifi_interworking":            ResourceWifiInterworking,
 	"routeros_wifi_steering":                ResourceWifiSteering,
 }
 
 var generatedUnsettableFields = map[string][]string{
-	"/app":                     {"auto-update"},
-	"/caps-man/channel":        {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
-	"/interface/bridge/nat":    {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
-	"/interface/wifi/aaa":      {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
-	"/interface/wifi/steering": {"neighbor-group", "rrm", "wnm"},
-	"/ip/socks/access":         {"dst-address", "dst-port", "src-address", "src-port"},
-	"/ipv6/firewall/raw":       {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
-	"/ipv6/route":              {"blackhole", "check-gateway", "distance", "gateway", "pref-src", "scope", "target-scope", "vrf-interface"},
-	"/ppp/secret":              {"local-address", "remote-address", "remote-ipv6-prefix"},
-	"/routing/bgp/evpn":        {"export", "import", "name", "rd", "vni", "vrf"},
-	"/routing/bgp/vpn":         {"export", "import", "name"},
-	"/routing/ospf/area":       {"default-cost", "no-summaries", "nssa-translator"},
+	"/app":                         {"auto-update"},
+	"/caps-man/channel":            {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
+	"/interface/bridge/nat":        {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/interface/wifi/aaa":          {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
+	"/interface/wifi/interworking": {"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names", "esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability", "network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois", "uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load", "wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load"},
+	"/interface/wifi/steering":     {"neighbor-group", "rrm", "wnm"},
+	"/ip/socks/access":             {"dst-address", "dst-port", "src-address", "src-port"},
+	"/ipv6/firewall/raw":           {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+	"/ipv6/route":                  {"blackhole", "check-gateway", "distance", "gateway", "pref-src", "scope", "target-scope", "vrf-interface"},
+	"/ppp/secret":                  {"local-address", "remote-address", "remote-ipv6-prefix"},
+	"/routing/bgp/evpn":            {"export", "import", "name", "rd", "vni", "vrf"},
+	"/routing/bgp/vpn":             {"export", "import", "name"},
+	"/routing/ospf/area":           {"default-cost", "no-summaries", "nssa-translator"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.

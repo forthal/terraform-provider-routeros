@@ -99,13 +99,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"bridge", "bridge-cost", "bridge-horizon", "client-isolation", "interface-list",
 		"traffic-processing", "vlan-id",
 	},
-	"/interface/wifi/interworking": {
-		"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names",
-		"esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability",
-		"network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois",
-		"uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load",
-		"wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load",
-	},
 	"/interface/wifi/provisioning": {
 		"address-ranges", "common-name-regexp", "identity-regexp", "master-configuration", "radio-mac",
 		"slave-configurations", "supported-bands",

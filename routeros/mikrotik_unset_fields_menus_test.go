@@ -553,40 +553,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			vlan-id=1
 		`,
 	},
-	"/interface/wifi/interworking": {
-		item: MikrotikItem{"name": "t047", "disabled": "yes"},
-		fields: `
-			3gpp-info=260/01
-			authentication-types=dns-redirection
-			connection-capabilities=1
-			domain-names=t012a
-			esr=yes
-			hessid=02:00:00:00:01:01
-			hotspot20=yes
-			hotspot20-dgaf=yes
-			internet=yes
-			ipv4-availability=double-nated
-			ipv6-availability=available
-			network-type=emergency-only
-			operational-classes=1
-			operator-names=t012a
-			realms=t012a
-			3gpp-info-raw=0102030400
-			realms-raw=00045465737401020d00
-			roaming-ois=t012a
-			uesa=yes
-			venue=assembly-amphitheater
-			venue-names=t012a
-			wan-at-capacity=yes
-			wan-downlink=1
-			wan-downlink-load=1
-			wan-measurement-duration=1
-			wan-status=down
-			wan-symmetric=yes
-			wan-uplink=1
-			wan-uplink-load=1
-		`,
-	},
 	"/interface/wifi/provisioning": {
 		needs: []unsettableNeed{
 			{"/interface/wifi/configuration", MikrotikItem{"name": "t047"}},

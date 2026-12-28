@@ -27,7 +27,6 @@ removal:
   "no": [log]
   "yes": [passthrough]
   depends: [new_priority, to_arp_reply_mac_address, to_dst_mac_address, to_src_mac_address]
-  unknown: [action]
 example: |
   # The access point accepts one MAC address only, so the device behind the bridge sends with that one.
   resource "routeros_interface_bridge_nat" "wifi" {

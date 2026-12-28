@@ -177,14 +177,7 @@ var generatedClearingWays = map[string]map[string][]string{
 		"none": {"next-pool"},
 	},
 	"/ip/proxy/access": {
-		"allow": {"action"},
 		"empty": {"action-data"},
-	},
-	"/ip/proxy/cache": {
-		"allow": {"action"},
-	},
-	"/ip/proxy/direct": {
-		"allow": {"action"},
 	},
 	"/ip/reverse-proxy": {
 		"none": {"certificate"},
@@ -206,9 +199,6 @@ var generatedClearingWays = map[string]map[string][]string{
 		"4":    {"version"},
 		"main": {"vrf"},
 		"none": {"auth-method"},
-	},
-	"/ip/socks/access": {
-		"allow": {"action"},
 	},
 	"/ip/socks/users": {
 		"empty": {"rate-limit"},
@@ -241,19 +231,12 @@ var generatedClearingWays = map[string]map[string][]string{
 		"no":  {"dhcp6-pd-preferred"},
 		"yes": {"autonomous"},
 	},
-	"/ipv6/nd/proxy": {
-		"::": {"address"},
-	},
 	"/ipv6/nd/settings": {
 		"1":     {"router-advertisement-route-distance"},
 		"empty": {"router-advertisement-ignored-options"},
 	},
-	"/ipv6/neighbor": {
-		"::": {"address"},
-	},
 	"/ppp/l2tp-secret": {
 		"0.0.0.0/0": {"address"},
-		"empty":     {"secret"},
 	},
 	"/routing/ospf/static-neighbor": {
 		"0": {"instance-id"},

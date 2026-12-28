@@ -89,6 +89,41 @@ func TestGeneratePresence(t *testing.T) {
 	}
 }
 
+// Nobody removes what the provider asks for, also where RouterOS can do without it. What clears it is no rule then, and an answer to that is an error.
+func TestGenerateClearOfRequired(t *testing.T) {
+	const menu, arg = "/routing/gmp", "sources"
+	for _, removal := range []string{"", "removal: {unknown: [sources]}\n"} {
+		f := presenceFacts(t, map[string]string{"7.25.3": ""}, "")
+		for v := range f.menus {
+			m := f.menus[v][menu]
+			m.Unset = slices.DeleteFunc(slices.Clone(m.Unset), func(a string) bool { return a == arg })
+			f.menus[v][menu] = m
+		}
+		for v := range f.cleared {
+			f.cleared[v][menu+" "+arg] = clearBehavior{Obs: clearDone, Ways: []string{"empty"}, Value: "192.0.2.1"}
+		}
+		own, err := readOwnPart("routeros_test", []byte(removal+strings.Replace(strings.Replace(gmpPart, ", sources: x}", "}", 1), "sources: {description: x,",
+			`sources: {own: [{kind: own, set: Required, to: "true", why: x}, {kind: own, set: Optional, to: "", why: x}], description: x,`, 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		g, err := f.generate(own)
+		if removal != "" {
+			if err == nil || !strings.Contains(err.Error(), "removal: unknown: sources is never removed alone") {
+				t.Errorf("an answer nobody needs: %v", err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(g.attributes, func(a genAttribute) bool { return a.name == arg })
+		if a := g.attributes[i]; a.clear != (clearRule{}) || !a.required() {
+			t.Errorf("required: %v, and the rule is %+v", a.required(), a.clear)
+		}
+	}
+}
+
 // Of the attributes of ExactlyOneOf RouterOS wants one, and refuses the unset that would clear it alone. The probe cannot measure it then.
 func TestGenerateClearOfOneOf(t *testing.T) {
 	const menu, arg = "/routing/gmp", "sources"

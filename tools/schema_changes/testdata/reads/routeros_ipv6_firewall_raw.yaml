@@ -19,7 +19,6 @@ skipped:
   packets: A counter.
 removal:
   "no": [log]
-  unknown: [action]
   keep: [address_list_timeout]
 example: |
   resource "routeros_ipv6_firewall_raw" "bogons" {

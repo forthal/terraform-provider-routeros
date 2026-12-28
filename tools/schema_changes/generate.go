@@ -1619,6 +1619,10 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		gap("removal: a yes or no has a value that clears it: measure it")
 	}
 	mustBe := required && !slices.Contains(a.Habits, "optional") || slices.Contains(a.Habits, "required")
+	// RouterOS can do without, and the provider asks for one. An item of the router itself has a value to go back to.
+	if to, _ := sets("Required"); to == "true" && !own.Existing && own.Adopted.By == "" {
+		mustBe = true
+	}
 	// The probe never measures a name. A resource by hand can have an optional one, and clear it.
 	switch never := mustBe || replaced || name == "name" && (!own.Existing || len(ways) == 0); {
 	case never && len(ways) > 0:

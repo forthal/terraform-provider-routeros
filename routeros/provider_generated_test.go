@@ -488,18 +488,7 @@ var generatedClearedMenus = []clearedMenu{
 	{path: "/ip/proxy/access",
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `
-		action=deny | allow
 		action-data=https://a.example.com/ action=redirect | empty`,
-	},
-	{path: "/ip/proxy/cache",
-		item: MikrotikItem{"disabled": "yes"},
-		fields: `
-		action=deny | allow`,
-	},
-	{path: "/ip/proxy/direct",
-		item: MikrotikItem{"disabled": "yes"},
-		fields: `
-		action=deny | allow`,
 	},
 	{path: "/ip/reverse-proxy",
 		needs: []unsettableNeed{
@@ -555,11 +544,6 @@ var generatedClearedMenus = []clearedMenu{
 		version=5 | 4
 		vrf=t012-extra2 | main`,
 	},
-	{path: "/ip/socks/access",
-		item: MikrotikItem{"disabled": "yes"},
-		fields: `
-		action=deny | allow`,
-	},
 	{path: "/ip/socks/users",
 		item: MikrotikItem{"disabled": "yes", "name": "t012a", "password": "t012a"},
 		fields: `
@@ -610,34 +594,15 @@ var generatedClearedMenus = []clearedMenu{
 		autonomous=no | yes
 		dhcp6-pd-preferred=yes | no`,
 	},
-	{path: "/ipv6/nd/proxy",
-		needs: []unsettableNeed{
-			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
-			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
-		},
-		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
-		fields: `
-		address=2001:db8::1 | ::`,
-	},
 	{path: "/ipv6/nd/settings",
 		fields: `
 		router-advertisement-ignored-options=dns | empty
 		router-advertisement-route-distance=2 | 1`,
 	},
-	{path: "/ipv6/neighbor",
-		needs: []unsettableNeed{
-			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
-			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
-		},
-		item: MikrotikItem{"address": "2001:db8::1", "disabled": "yes", "interface": "lifecycle-a", "mac-address": "02:00:00:00:01:11"},
-		fields: `
-		address=2001:db8::1 | ::`,
-	},
 	{path: "/ppp/l2tp-secret",
 		item: MikrotikItem{},
 		fields: `
-		address=2001:db8:1::/64 | 0.0.0.0/0
-		secret=t012a | empty`,
+		address=2001:db8:1::/64 | 0.0.0.0/0`,
 	},
 	{path: "/queue/interface",
 		needs: []unsettableNeed{

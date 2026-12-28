@@ -17,8 +17,6 @@ setup:
     - {menu: /interface/bridge, set: {name: lifecycle-b}}
   set: {interface: lifecycle-a, mac-address: "02:00:00:00:01:11"}
   other: {address: "2001:db8::12", interface: lifecycle-b, mac-address: "02:00:00:00:01:12"}
-removal: # it is required
-  unknown: [interface]
 skipped:
   router: What the neighbor said last.
   status: It changes with the traffic.

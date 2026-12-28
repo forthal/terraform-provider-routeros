@@ -253,7 +253,7 @@ var harmlessHere = map[string]map[string][]string{
 		"/interface/vxlan": {"interface"}, "/interface/wifi/interworking": {"authentication_types"},
 		"/interface/wireless/cap": {"interfaces"}, "/ip/dns/static": {"address", "regexp"}, "/ip/ipsec/mode-config": {"address"},
 		"/ip/traffic-flow/target": {"version"}, "/radius": {"service"}, "/routing/bfd/configuration": {"address_list", "interfaces"},
-		"/routing/bgp/evpn": {"vrf"}, "/routing/bgp/instance": {"vrf"}, "/routing/rip/instance": {"vrf"}, "/routing/isis/instance": {"vrf"},
+		"/routing/bgp/evpn": {"vrf"}, "/routing/bgp/instance": {"vrf"}, "/routing/rip/instance": {"vrf"}, "/routing/isis/instance": {"vrf"}, "/routing/pimsm/instance": {"vrf"},
 		"/caps-man/configuration": {"mode"}, "/interface/wifi/configuration": {"mode"},
 	},
 	"The provider never clears it.": {"/user": {"password"}},

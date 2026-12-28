@@ -805,6 +805,17 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		instance-id=1 | 0`,
 	},
+	{path: "/routing/pimsm/instance",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "name": "lifecycle-1"},
+		fields: `
+		vrf=lifecycle-vrf-a | never`,
+	},
 	{path: "/routing/rip/instance",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
@@ -861,10 +872,11 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{
-	"/routing/isis/instance": "areas-max",
-	"/routing/rip/instance":  "route-gc-timeout update-interval",
-	"/routing/rip/keys":      "valid-from valid-till",
-	"/tool/sms":              "port sim-pin",
+	"/routing/isis/instance":  "areas-max",
+	"/routing/pimsm/instance": "rp-hash-mask-length switch-to-spt-bytes",
+	"/routing/rip/instance":   "route-gc-timeout update-interval",
+	"/routing/rip/keys":       "valid-from valid-till",
+	"/tool/sms":               "port sim-pin",
 }
 
 // What protects in another menu, and not here.

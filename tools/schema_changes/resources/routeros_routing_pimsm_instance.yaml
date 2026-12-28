@@ -1,0 +1,79 @@
+resource: routeros_routing_pimsm_instance
+menu: /routing/pimsm/instance
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/instance/
+description: >-
+  An instance of PIM-SM, which routes multicast. A VRF takes one for IPv4 and one for IPv6. It runs on the interfaces that
+  `routeros_routing_pimsm_interface_template` gives it.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_routing_pimsm_instance" "lan" {
+    name = "pimsm-lan"
+  }
+
+  resource "routeros_routing_pimsm_interface_template" "lan" {
+    instance   = routeros_routing_pimsm_instance.lan.name
+    interfaces = ["bridge", "ether2"]
+  }
+
+  resource "routeros_routing_pimsm_static_rp" "lan" {
+    instance = routeros_routing_pimsm_instance.lan.name
+    address  = "10.0.0.1"
+    group    = "239.192.0.0/16"
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
+  set: {name: lifecycle-1}
+  other: {name: lifecycle-2, afi: ipv6}
+removal:
+  ip: [afi] # The default of the manual.
+  # The manual has no value for these.
+  unknown: [rp_hash_mask_length, switch_to_spt_bytes]
+  keep: [rp_static_override, switch_to_spt, switch_to_spt_interval]
+left_out:
+  bsm_forward_back: The manual says that RouterOS does nothing with it yet.
+  crp_advertise_contained: The same.
+  ssm_range: The same.
+attributes:
+  afi:
+    words: closed
+    description: >-
+      `ip` for IPv4, which RouterOS has without it, or `ipv6`.
+  name:
+    description: >-
+      Name of the instance.
+  rp_hash_mask_length:
+    description: >-
+      How many groups in a row go to the same rendezvous point where several fit: the length of a mask.
+      Nothing brings back the default: to remove it from the configuration, replace the instance.
+  rp_static_override:
+    description: >-
+      Prefer the rendezvous points of `routeros_routing_pimsm_static_rp` to those that the routers elect. To
+      turn it off write `false`: a removal changes nothing on the router.
+  switch_to_spt:
+    description: >-
+      Take the shortest way from the sender as soon as there is enough traffic, instead of the way over the rendezvous point.
+      MikroTik advises to have it on.
+  switch_to_spt_bytes:
+    description: >-
+      How many bytes within `switch_to_spt_interval` are enough traffic. With 0 every packet is. Nothing brings back the default:
+      to remove it from the configuration, replace the instance.
+  switch_to_spt_interval:
+    description: >-
+      In which time RouterOS counts the traffic for `switch_to_spt_bytes`.
+  vrf:
+    description: >-
+      Name of the VRF that the instance runs in. RouterOS has `main` without it, and cannot clear it: write `main` to go back.
+test:
+  values:
+    afi: [ipv6, ip]
+    rp_hash_mask_length: [28, 29]
+    rp_static_override: ["true", "false"]
+    switch_to_spt: ["true", "false"]
+    switch_to_spt_bytes: [1000, 2000]
+    switch_to_spt_interval: [10s, 20s]
+    vrf: [{object: /ip/vrf, item: a}, main]

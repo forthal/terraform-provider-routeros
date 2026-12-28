@@ -73,6 +73,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_isis_instance":               ResourceRoutingIsisInstance,
 	"routeros_routing_isis_interface_template":     ResourceRoutingIsisInterfaceTemplate,
 	"routeros_routing_ospf_static_neighbor":        ResourceRoutingOspfStaticNeighbor,
+	"routeros_routing_pimsm_instance":              ResourceRoutingPimsmInstance,
 	"routeros_routing_rip_instance":                ResourceRoutingRipInstance,
 	"routeros_routing_rip_interface_template":      ResourceRoutingRipInterfaceTemplate,
 	"routeros_routing_rip_keys":                    ResourceRoutingRipKeys,
@@ -345,6 +346,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/ipv6/firewall/raw": {
 		"no": {"log"},
 	},
+	"/routing/pimsm/instance": {
+		"ip": {"afi"},
+	},
 	"/routing/rip/instance": {
 		"180": {"route-timeout"},
 		"ip":  {"afi"},
@@ -357,6 +361,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 
 var generatedNeverCleared = map[string]map[string]string{
 	"/routing/isis/instance": {
+		"vrf": orReplace,
+	},
+	"/routing/pimsm/instance": {
 		"vrf": orReplace,
 	},
 	"/routing/rip/instance": {

@@ -350,6 +350,15 @@
       system_id = "0000.0000.000%"
       disabled  = true
     }
+/routing/pimsm/instance:
+  what: PIM instances that are off, one for each address family
+  ref: routeros_routing_pimsm_instance.@.name
+  hcl: |
+    resource "routeros_routing_pimsm_instance" "@" {
+      name     = "lifecycle-@"
+      afi      = % == 1 ? "ip" : "ipv6"
+      disabled = true
+    }
 /routing/ospf/instance:
   what: OSPF instances
   ref: routeros_routing_ospf_instance.@.name

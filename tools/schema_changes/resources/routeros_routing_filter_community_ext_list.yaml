@@ -1,0 +1,49 @@
+resource: routeros_routing_filter_community_ext_list
+menu: /routing/filter/community-ext-list
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/filter/community-ext-list/
+description: >-
+  An entry of a list of extended BGP communities, such as route targets, which the rules of the routing filters refer to by its name.
+replaced: {}
+ordered: false
+secrets: {}
+harmless:
+  regexp: An entry has communities or a regular expression, and never none of them.
+example: |
+  resource "routeros_routing_filter_community_ext_list" "customers" {
+    list        = "customers"
+    communities = ["rt:65001:100", "soo:192.0.2.1:2"]
+  }
+
+  resource "routeros_routing_filter_rule" "customers" {
+    chain = "bgp-in"
+    rule  = "if (bgp-ext-communities includes-list ${routeros_routing_filter_community_ext_list.customers.list}) { accept }"
+  }
+setup:
+  set: {list: lifecycle-1, communities: "rt:65001:1"}
+  other: {list: lifecycle-2, regexp: "^1:"}
+attributes:
+  list:
+    description: Name of the list. All entries with the same name are one list.
+  communities:
+    order: nothing
+    description: >-
+      The communities, each with its type in front: `rt:` for a route target or `soo:` for a site of origin, and then
+      `as:number` or `address:number`. Other types are one number of 64 bits, which RouterOS shows as a decimal one:
+      `9225060886715039744` for 0x8006000000000000.
+    own:
+      - &one {kind: own, set: ExactlyOneOf, to: '[]string{"communities", "regexp"}', why: "RouterOS refuses an entry with neither (failure: invalid matcher), and of both it keeps only regexp, without a word."}
+      - {kind: own, set: MinItems, to: "1", why: "An entry without a community matches nothing."}
+      - {kind: own, set: Elem, to: ListElemFunc(validateCommunity), why: "RouterOS shows a number with a 0 in front as another one, and the dumps do not have the form."}
+  regexp:
+    description: >-
+      A regular expression in place of the communities, such as `^rt:65001:`. Filters use it only to match and to remove
+      communities: `append` and `set` take those of `communities`.
+    own:
+      - *one
+      - {kind: own, set: ValidateFunc, to: validation.StringIsNotEmpty, why: "RouterOS takes an empty one."}
+test:
+  values:
+    communities: [["rt:65001:1"], ["rt:65001:1", "soo:192.0.2.1:2", "9225060886715039744"]]
+  apart:
+    - why: An entry has communities or a regular expression.
+      values: {regexp: ["^rt:65001:", "^rt:65002:"]}

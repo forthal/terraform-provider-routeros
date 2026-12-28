@@ -114,8 +114,7 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 		plan.tests, which, len(targets), shards, logDir)
 	if unknown := withoutTime(tests, now); len(unknown) > 0 {
 		_, _ = fmt.Fprintf(out, "No time in %s: %d of %d tests, which count as average ones\n", timesPath, len(unknown), len(tests))
-		// A few new tests are fine. In the first part of a full run only, once a version.
-		if os.Getenv("GITHUB_ACTIONS") == "true" && plan.smoke && run == "" && len(unknown) > len(tests)/10 {
+		if os.Getenv("GITHUB_ACTIONS") == "true" && plan.timesOutdated(run, len(unknown), len(tests)) {
 			githubactions.New().Noticef("%d of %d tests have no time in %s, so the routers may end far apart: update it (TESTING.md, \"Times of the tests\")",
 				len(unknown), len(tests), timesPath)
 		}
@@ -146,6 +145,13 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 		}
 	}
 	return printCheckSummary(out, targets, results)
+}
+
+// timesOutdated reports whether a run has to say that times.txt lacks unknown of
+// all tests. A few new ones are fine. Only the first part of a full run says it,
+// so once a version, and not one with a RUN.
+func (p checkPlan) timesOutdated(run string, unknown, all int) bool {
+	return p.smoke && run == "" && unknown > all/10
 }
 
 // kvmFirstBoot is how long the first start of a router may take to answer
@@ -501,10 +507,13 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 	r.addSkippedSubtests(mask, results, output.last)
 
 	if limit, running := output.timedOut(); limit != "" && len(output.missing) > 0 {
+		failLine := fmt.Sprintf("--- FAIL: %s: the tests reached the time limit of %s (TESTACC_TIMEOUT); %d of %d have no result",
+			run.name, limit, len(output.missing), len(run.tests))
+		if readErr != nil {
+			failLine += "; " + readErr.Error()
+		}
 		r.fail++
-		r.failures = append(r.failures, r.withReason(mask, fmt.Sprintf(
-			"--- FAIL: %s: the tests reached the time limit of %s (TESTACC_TIMEOUT); %d of %d have no result",
-			run.name, limit, len(output.missing), len(run.tests)), output.timeoutReason(running, shard+".log"), shard+".log"))
+		r.failures = append(r.failures, r.withReason(mask, failLine, output.timeoutReason(running, shard+".log"), shard+".log"))
 		return
 	}
 	var why []string

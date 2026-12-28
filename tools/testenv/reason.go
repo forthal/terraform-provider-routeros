@@ -24,9 +24,10 @@ var (
 	// The same after output without a newline at its end.
 	reLateResult = regexp.MustCompile(`^.+(--- (?:PASS|FAIL|SKIP): (\S+) \(\d+\.\d+s\))$`)
 	reCrash      = regexp.MustCompile(`^(panic|fatal error): `)
-	// What the testing package says when the tests reach -test.timeout: below it
-	// the running tests, each on a line, and then the stacks.
-	reTimeout = regexp.MustCompile(`^panic: test timed out after (\S+)$`)
+	// What the testing package says when the tests reach -test.timeout, also after
+	// output without a newline at its end: below it the running tests, each on a
+	// line, and then the stacks.
+	reTimeout = regexp.MustCompile(`panic: test timed out after (\S+)$`)
 	reRunning = regexp.MustCompile(`^\t\t(\S+ \(\S+\))$`)
 )
 
@@ -88,7 +89,7 @@ func (o *testOutput) addLine(line string) {
 	if strings.TrimSpace(line) == "" || strings.HasPrefix(line, "--- ") || line == "FAIL" || line == "PASS" {
 		return
 	}
-	if o.crash != nil || reCrash.MatchString(line) {
+	if o.crash != nil || reCrash.MatchString(line) || reTimeout.MatchString(line) {
 		o.crash = append(o.crash, line)
 	}
 	o.keep(line)
@@ -104,23 +105,24 @@ func (o *testOutput) keep(line string) {
 
 // timedOut returns the time limit that ended the tests, "" when none did, and
 // the tests that were running then, with their time: seconds for tests that
-// only came too late, and most of the limit for one that hangs.
+// only came too late, and most of the limit for one that hangs. A line of a test
+// may look like the start of a crash, or even like the limit: the last one counts.
 func (o *testOutput) timedOut() (limit string, running []string) {
-	if len(o.crash) == 0 {
+	at := len(o.crash) - 1
+	for at >= 0 && !reTimeout.MatchString(o.crash[at]) {
+		at--
+	}
+	if at < 0 {
 		return "", nil
 	}
-	m := reTimeout.FindStringSubmatch(o.crash[0])
-	if m == nil {
-		return "", nil
-	}
-	for _, line := range o.crash[1:] {
+	for _, line := range o.crash[at+1:] {
 		if r := reRunning.FindStringSubmatch(line); r != nil {
 			running = append(running, r[1])
 		} else if len(running) > 0 {
 			break
 		}
 	}
-	return m[1], running
+	return reTimeout.FindStringSubmatch(o.crash[at])[1], running
 }
 
 // timeoutReason says which tests ran when the time was up and which did not

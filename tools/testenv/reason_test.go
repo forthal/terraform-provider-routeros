@@ -169,6 +169,31 @@ testing.(*M).startAlarm.func1()
 	}
 }
 
+// The limit is found wherever its line is in the log, and only counts when tests
+// have no result.
+func TestSummaryFindsTimeLimit(t *testing.T) {
+	const (
+		start = "=== RUN   TestAccLate\n"
+		limit = "panic: test timed out after 20m0s\n\trunning tests:\n\t\tTestAccLate (2s)\n\ngoroutine 1 [running]:\n"
+		said  = "--- FAIL: check-1: the tests reached the time limit of 20m0s (TESTACC_TIMEOUT); 1 of 1 have no result"
+		named = "\n  | running: TestAccLate (2s)\n  | the stacks are in shard-1.log\n"
+	)
+	for name, tc := range map[string]struct{ log, want string }{
+		"after output without a newline": {start + "waiting" + limit, said + named},
+		"after a line like a crash":      {start + "panic: says the router\n" + limit, said + named},
+		"after a line like the limit":    {start + "panic: test timed out after 1s\nand on\n" + limit, said + named},
+		"with stacks that are too long":  {start + limit + strings.Repeat("x", 17<<20) + "\n", said + "; shard-1.log: bufio.Scanner: token too long" + named},
+		"after the last result": {start + "--- PASS: TestAccLate (1.00s)\npanic: test timed out after 20m0s\n",
+			"--- FAIL: check-1: test binary failed (exit status 1) before the end of the tests\n  | panic: test timed out after 20m0s\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := summaryOf(t, tc.log); !strings.HasSuffix(got, "\n"+tc.want) || !strings.Contains(got, " 1 failed") {
+				t.Errorf("got:\n%s\nwant at its end:\n%s", got, tc.want)
+			}
+		})
+	}
+}
+
 // A crash has no FAIL line for the test; the one check adds gets the panic.
 func TestSummaryHasCrash(t *testing.T) {
 	added := func(test string) string {

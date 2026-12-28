@@ -34,12 +34,21 @@ func generateAll(root string) error {
 	if err != nil {
 		return err
 	}
+	data, err := f.dataSources(filepath.Join(root, dataSourcesDir), all)
+	if err != nil {
+		return err
+	}
 	files, err := f.changes(root, all)
 	if err != nil {
 		return err
 	}
+	dataFiles, err := dataSourceChanges(root, data)
+	if err != nil {
+		return err
+	}
+	maps.Copy(files, dataFiles)
 	if len(files) == 0 {
-		fmt.Printf("%d resource(s) with an own part, and nothing to change\n", len(all))
+		fmt.Printf("%d resource(s) and %d data source(s) with an own part, and nothing to change\n", len(all), len(data))
 		return nil
 	}
 	dir, remove, err := tempDir("generate")
@@ -127,44 +136,70 @@ func (f *facts) changes(root string, all []*generated) (map[string]string, error
 			err = errors.Join(err, fmt.Errorf("%s: provider.go has it, too: take the line and the resource by hand away", g.own.Resource))
 		}
 	}
-	old, globErr := filepath.Glob(filepath.Join(root, "routeros", "*.go"))
-	if globErr != nil {
-		return nil, globErr
+	old, readErr := goFiles(root)
+	if readErr != nil {
+		return nil, readErr
 	}
-	for _, file := range old {
-		b, readErr := os.ReadFile(file)
-		if readErr != nil {
-			return nil, readErr
-		}
-		path := "routeros/" + filepath.Base(file)
+	for path, b := range old {
 		for _, g := range all {
 			name := "func TestAcc" + strings.TrimPrefix(g.own.lifecycleName(), "lifecycle") + "Test_basic("
-			if !strings.HasPrefix(string(b), generatedMark) && strings.Contains(string(b), name) {
+			if !strings.HasPrefix(b, generatedMark) && strings.Contains(b, name) {
 				err = errors.Join(err, fmt.Errorf("%s: %s has its test by hand: what is special in it goes into test in the own part",
 					g.own.Resource, path))
 			}
 		}
-		_, wanted := files[path]
-		switch byTool := strings.HasPrefix(string(b), generatedMark); {
-		case byTool && !wanted:
-			files[path] = ""
-		case !byTool && wanted:
-			err = errors.Join(err, fmt.Errorf("%s was written by hand, and the generator would write over it: with other resources in it, choose another name (file in the own part)", path))
-		}
 	}
+	if err := errors.Join(err, replaceable(old, files, false)); err != nil {
+		return nil, err
+	}
+	return files, onlyChanged(root, files)
+}
+
+// goFiles are the Go files of the provider, by their path in the repository.
+func goFiles(root string) (map[string]string, error) {
+	files, err := filepath.Glob(filepath.Join(root, "routeros", "*.go"))
 	if err != nil {
 		return nil, err
 	}
+	out := map[string]string{}
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		out["routeros/"+filepath.Base(file)] = string(b)
+	}
+	return out, nil
+}
+
+// replaceable adds the old files of the generator that have to go, those of the data sources
+// or the others, and refuses to write over one by hand.
+func replaceable(old, files map[string]string, dataSources bool) error {
+	var errs []error
+	for _, path := range slices.Sorted(maps.Keys(old)) {
+		_, wanted := files[path]
+		switch byTool := strings.HasPrefix(old[path], generatedMark); {
+		case byTool && !wanted && strings.HasPrefix(old[path], generatedMark+"data_sources/") == dataSources:
+			files[path] = ""
+		case !byTool && wanted:
+			errs = append(errs, fmt.Errorf("%s was written by hand, and the generator would write over it: with other resources in it, choose another name (file in the own part)", path))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// onlyChanged takes the files out that are as they are on the disk.
+func onlyChanged(root string, files map[string]string) error {
 	for path, src := range files {
 		b, err := os.ReadFile(filepath.Join(root, path))
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return nil, err
+			return err
 		}
 		if err == nil && src != "" && string(b) == src {
 			delete(files, path)
 		}
 	}
-	return files, nil
+	return nil
 }
 
 // outputs are all files of the generated resources, by their path in the

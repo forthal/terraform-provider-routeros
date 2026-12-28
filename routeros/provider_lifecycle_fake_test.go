@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	"os/exec"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -195,6 +197,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(http.StatusOK, MikrotikItem{"version": f.version + " (stable)", "board-name": "CHR"})
 		return
 	}
+	if menu, ok := strings.CutSuffix(path, "/print"); ok && r.Method == http.MethodPost {
+		reply(http.StatusOK, f.print(menu, r.Body))
+		return
+	}
 	sent := MikrotikItem{}
 	if r.Method != http.MethodGet && r.Method != http.MethodDelete {
 		if err := json.NewDecoder(r.Body).Decode(&sent); err != nil {
@@ -287,6 +293,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "unknown parameter place-before"})
 			return
 		}
+		if _, ok := sent["key-size"]; ok && menu == "/ip/ipsec/key/rsa" { // Only generate-key takes it.
+			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "unknown parameter key-size"})
+			return
+		}
 		for _, item := range f.menus[menu] {
 			if item[".id"] == id {
 				if yaml, ok := sent["yaml"]; ok && menu == "/app" && yaml != item["yaml"] { // The environment goes, also one in the same write.
@@ -334,6 +344,24 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			f.menus["/ip/ipsec/key/rsa"] = append(f.menus["/ip/ipsec/key/rsa"], sent)
 			reply(http.StatusOK, []MikrotikItem{})
 			return
+		case "/system/script/run":
+			for _, item := range f.menus["/system/script"] {
+				if item[".id"] != sent[".id"] {
+					continue
+				}
+				count, _ := strconv.Atoi(item["run-count"])
+				item["run-count"] = strconv.Itoa(count + 1) // One that fails counts, too.
+				if wait, ok := strings.CutPrefix(item["source"], ":delay "); ok {
+					took, _ := time.ParseDuration(wait)
+					time.Sleep(took)
+				}
+				if message, failed := strings.CutPrefix(item["source"], ":error "); failed {
+					reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": message})
+					return
+				}
+				reply(http.StatusOK, []MikrotikItem{})
+				return
+			}
 		case "/tool/sniffer/start", "/tool/sniffer/stop":
 			reply(http.StatusOK, []MikrotikItem{})
 			return
@@ -407,8 +435,11 @@ func (f *fakeRouter) serveAPI(conn net.Conn) {
 			send("!done")
 			continue
 		}
-		item, query := MikrotikItem{}, url.Values{}
+		item, query, ordered := MikrotikItem{}, url.Values{}, []string(nil)
 		for _, word := range words[1:] {
+			if word[0] == '?' {
+				ordered = append(ordered, word[1:])
+			}
 			k, v, _ := strings.Cut(strings.TrimPrefix(word[1:], "="), "=") // ?name=value, or ?=name=value
 			if word[0] == '?' {
 				query.Set(k, v)
@@ -431,6 +462,10 @@ func (f *fakeRouter) serveAPI(conn net.Conn) {
 			method, path = http.MethodDelete, menu+"/"+id
 		}
 		body, _ := json.Marshal(item)
+		if item[".proplist"] != "" { // As the client sends it over REST.
+			method, path = http.MethodPost, words[0]
+			body, _ = json.Marshal(map[string]any{".proplist": item[".proplist"], ".query": ordered})
+		}
 		w := httptest.NewRecorder()
 		f.ServeHTTP(w, httptest.NewRequest(method, "/rest"+path, bytes.NewReader(body)))
 		if w.Code >= http.StatusBadRequest {
@@ -445,7 +480,7 @@ func (f *fakeRouter) serveAPI(conn net.Conn) {
 			send("!done", "=ret="+item[".id"])
 			continue
 		}
-		if method == http.MethodGet {
+		if command == "print" {
 			var items []MikrotikItem
 			if json.Unmarshal(w.Body.Bytes(), &items) != nil {
 				items = []MikrotikItem{{}} // settings
@@ -461,6 +496,32 @@ func (f *fakeRouter) serveAPI(conn net.Conn) {
 		}
 		send("!done")
 	}
+}
+
+// print answers a print with .query and .proplist.
+func (f *fakeRouter) print(menu string, body io.Reader) []MikrotikItem {
+	var args struct {
+		Query    []string `json:".query"`
+		Proplist string   `json:".proplist"`
+	}
+	if err := json.NewDecoder(body).Decode(&args); err != nil {
+		panic(err)
+	}
+	res := []MikrotikItem{}
+	for _, item := range f.menus[menu] {
+		item = maps.Clone(item)
+		for k, v := range item { // It was sent yes, and RouterOS reports true.
+			item[k] = yesNoAs(v)
+		}
+		if !queryFinds(item, args.Query) {
+			continue
+		}
+		maps.DeleteFunc(item, func(k, _ string) bool {
+			return args.Proplist != "" && !slices.Contains(strings.Split(args.Proplist, ","), k)
+		})
+		res = append(res, item)
+	}
+	return res
 }
 
 // set changes an item as the set of RouterOS does: !name unsets an argument.
@@ -498,6 +559,18 @@ var brokenLifecycles = map[string]struct {
 		},
 		want: `RouterOS has not answered PUT /interface/wifi/steering within 5s: the test ended there.*it answers again after.*` +
 			`removed \*\w+ of /interface/wifi/steering, which has all that the test sent`,
+	},
+	"a data source without a field": {
+		lifecycle: lifecycleIpPool,
+		own:       lifecycleOwn{replaced: why{"as in its own test": {"name"}}},
+		before: func() {
+			generatedDataSources["routeros_ip_pools"] = func() *schema.Resource {
+				d := DatasourceIpPools()
+				delete(d.Schema["pools"].Elem.(*schema.Resource).Schema, "ranges")
+				return d
+			}
+		},
+		want: `data source routeros_ip_pools: RouterOS reports ranges, which the data source neither has nor leaves out`,
 	},
 	"created without a value": {
 		lifecycle: lifecycleWifiSteering,

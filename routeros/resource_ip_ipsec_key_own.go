@@ -13,3 +13,8 @@ func generateIpsecKey(resSchema map[string]*schema.Schema) schema.CreateContextF
 		return ResourceCreateAndWait(ctxSetCrudMethod(ctx, crudGenerateKey), resSchema, d, m, d.Timeout(schema.TimeoutCreate))
 	}
 }
+
+// renameIpsecKey writes the name alone: RouterOS refuses a set with the size, which only generate-key takes.
+func renameIpsecKey(resSchema map[string]*schema.Schema) schema.UpdateContextFunc {
+	return DefaultUpdate(schemaWithSkipFields(resSchema, "key_size"))
+}

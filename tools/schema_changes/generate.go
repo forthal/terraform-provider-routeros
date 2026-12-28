@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
 	"gopkg.in/yaml.v3"
@@ -329,6 +330,7 @@ type facts struct {
 	objects map[string]testObject
 	shared  map[string]string // the attributes that the resources share: name and type
 	known   map[string]knownType
+	source  func() (*sources, error) // the functions of the provider (hidesRemoval)
 }
 
 // syntaxOrder: what the first of these says about an argument is used, and the
@@ -377,7 +379,9 @@ func loadFacts(dir string) (*facts, error) {
 	if f.known, err = loadKnownTypes(filepath.Join(dir, "known_types.txt")); err != nil {
 		return nil, err
 	}
-	f.shared, err = loadShared(filepath.Join(dir, "..", "..", "routeros"))
+	provider := filepath.Join(dir, "..", "..", "routeros")
+	f.source = sync.OnceValues(func() (*sources, error) { return loadSources(provider) })
+	f.shared, err = loadShared(provider)
 	return f, err
 }
 
@@ -1746,10 +1750,29 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		if secret {
 			add("Sensitive", "true")
 		}
+		suppress := ""
+		switch {
+		case compare != "" && keep && !hides:
+			suppress = "NotUserProvidedOr(" + compare + ")"
+		case compare != "":
+			suppress = compare
+		case keep:
+			suppress = "AlwaysPresentNotUserProvided"
+		}
 		description := a.Description
 		_, demanded := sets("Required") // no line of it can be removed
-		if to, _ := sets("DiffSuppressFunc"); !own.Existing && !demanded && !strings.Contains(to, "NotUserProvided") {
-			description += out.clear.backTo(kind)
+		if sentence := out.clear.backTo(kind); sentence != "" && !own.Existing && !demanded {
+			inTheEnd := suppress
+			if to, ok := sets("DiffSuppressFunc"); ok {
+				inTheEnd = to
+			}
+			hidden, err := f.hidesRemoval(inTheEnd)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("%s: %s: %w", own.Resource, name, err))
+			}
+			if !hidden {
+				description += sentence
+			}
 		}
 		if since != "" {
 			description += " RouterOS " + since + "+."
@@ -1769,13 +1792,8 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		if validate != "" {
 			add("ValidateFunc", validate)
 		}
-		switch {
-		case compare != "" && keep && !hides:
-			add("DiffSuppressFunc", "NotUserProvidedOr("+compare+")")
-		case compare != "":
-			add("DiffSuppressFunc", compare)
-		case keep:
-			add("DiffSuppressFunc", "AlwaysPresentNotUserProvided")
+		if suppress != "" {
+			add("DiffSuppressFunc", suppress)
 		}
 		out.fields = changed(a.withHabits(out.fields, kind), a.Own)
 	}

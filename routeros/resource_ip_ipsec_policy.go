@@ -49,6 +49,12 @@ func ResourceIpIpsecPolicy() *schema.Resource {
 			Type:     schema.TypeBool,
 			Computed: true,
 		},
+		"active_interface": {
+			Type:     schema.TypeString,
+			Computed: true,
+			Description: "The xfrm interface that the policy works on: the `interface` of its `group`. RouterOS reports none " +
+				"for a disabled policy, and not always one for an enabled policy. RouterOS 7.25+.",
+		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"dst_address": {

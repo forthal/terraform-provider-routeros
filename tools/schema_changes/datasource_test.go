@@ -58,6 +58,11 @@ func TestDatasourceFields(t *testing.T) {
 			missing := map[string]bool{}
 			negated := map[string]bool{}
 			skipped := ""
+			// A generated one does not ask for a secret, and says so.
+			secret := func(res *schema.Resource, a string) bool {
+				return res.Schema[a] != nil && res.Schema[a].Sensitive && strings.Contains(ds.Description, "`"+a+"`")
+			}
+			secrets := map[string]bool{}
 			if skip := ds.Schema[routeros.MetaSkipFields]; skip != nil {
 				skipped = skip.Default.(string)
 			}
@@ -66,6 +71,10 @@ func TestDatasourceFields(t *testing.T) {
 					continue
 				}
 				for a := range res.Schema {
+					if secret(res, a) {
+						secrets[a] = true
+						continue
+					}
 					if items.Schema[a] == nil && !strings.HasPrefix(a, "___") && !slices.Contains(resourceOnly, a) &&
 						!strings.Contains(skipped, `"`+a+`"`) {
 						missing[a] = true
@@ -87,6 +96,7 @@ func TestDatasourceFields(t *testing.T) {
 					}
 					switch key := path + " " + arg; {
 					case has[arg]:
+					case secrets[routeros.KebabToSnake(arg)]:
 					case datasourceLeftOut[key] != "":
 						leftOut[key] = true
 					default:

@@ -52,7 +52,7 @@ type menuRouter struct {
 // the stack, and in the end all of it has to be true.
 //
 // A comparison with blackhole of a route, which RouterOS reports without a value, is odd: it finds the item, but only if
-// nothing else is on the stack (TestQueryFinds has what was measured).
+// nothing else is on the stack (TestQueryFinds has what was measured). With a disabled route it is false.
 func queryFinds(item MikrotikItem, query []string) bool {
 	const no, yes, odd, notOdd = 0, 1, 2, 3
 	is := func(b bool) int {
@@ -74,7 +74,7 @@ func queryFinds(item MikrotikItem, query []string) bool {
 				stack = append(stack, is(!set))
 			case !compare:
 				stack = append(stack, is(set))
-			case set && got == "" && field == "blackhole":
+			case set && got == "" && field == "blackhole" && item["disabled"] != "true":
 				stack = append(stack, odd)
 			default:
 				stack = append(stack, is(set && got == value))
@@ -140,6 +140,13 @@ func TestQueryFinds(t *testing.T) {
 		query := strings.Fields(tt.query)
 		if h, p := queryFinds(hole, query), queryFinds(plain, query); h != tt.hole || p != tt.plain {
 			t.Errorf("%s: blackhole route %v, want %v; other route %v, want %v", tt.query, h, tt.hole, p, tt.plain)
+		}
+	}
+	disabled := MikrotikItem{"distance": "45", "blackhole": "", "disabled": "true"}
+	for query, want := range map[string]bool{"blackhole=true": false, "blackhole=true #!": true, "distance=45 blackhole=true #!": true,
+		"blackhole": true, "-blackhole": false, "distance=45 -blackhole": false} {
+		if got := queryFinds(disabled, strings.Fields(query)); got != want {
+			t.Errorf("%s: disabled blackhole route %v, want %v", query, got, want)
 		}
 	}
 }
@@ -517,7 +524,7 @@ func TestBulkReadWrite(t *testing.T) {
 			return c.SendRequest(crudMove, &URL{Path: "/ip/firewall/filter"}, MikrotikItem{"numbers": "*1"}, nil)
 		},
 		"script": func(_ *testing.T, c Client) error {
-			return c.SendRequest(crudStart, &URL{Path: "/system/script"}, MikrotikItem{".id": "*1"}, nil)
+			return c.SendRequest(crudRun, &URL{Path: "/system/script"}, MikrotikItem{".id": "*1"}, nil)
 		},
 	} {
 		for _, failed := range []bool{false, true} {

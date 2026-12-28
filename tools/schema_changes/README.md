@@ -260,8 +260,10 @@ A resource with `existing` stays as it is: there a removal leaves the service as
 
 Which value a removal brings back, the generator writes into the description, from `cleared/` or `removal`: "Removing the
 line sets it back to `1468`." Leave it out of the text. It says nothing where that is no value (`0`, `none`, `no`, an empty
-text) or where the own part makes the attribute required. A list that RouterOS never leaves empty, such as `port` of
-`/ip/proxy`, where it shows 8080 then, gets `MinItems: 1`: an empty one would be a change in every plan.
+text), where the own part makes the attribute required, or where the comparison of the attribute hides the removal, as
+`AlwaysPresentNotUserProvided` and all that call it do (`TimeEqual`, `HexEqual`): then a removal does nothing. A list that
+RouterOS never leaves empty, such as `port` of `/ip/proxy`, where it shows 8080 then, gets `MinItems: 1`: an empty one
+would be a change in every plan.
 
 What the documentation says is checked, too. A `routeros_...` in a description or in the example has to be a
 resource or a data source of the provider, or have an own part. In a new resource a text in the example that begins
@@ -619,6 +621,45 @@ them. `TestGenerateLifecycle` runs the common test of the resources on them, and
 `TestGenerateNewMenu` the tests of the provider's tables on the menu it lacks. After
 a change: `go test ./tools/schema_changes -run TestGenerate -update`, and read the
 difference.
+
+## Generated data sources
+
+`make generate` also writes the data sources with an own part in
+`data_sources/<data source>.yaml` (ADR-0007, amendment of 2026-12-28): the Go file, the
+line in `generatedDataSources` and the example. `make docs` writes the page. A new one starts with three keys, and the
+generator says what is missing:
+
+```yaml
+data_source: routeros_ip_pools
+menu: /ip/pool
+attributes:
+  available: {type: Int, description: how many addresses are left} # The resource does not have it.
+  total: {type: Int, description: how many the pool has}
+  used: {type: Int, description: how many are in use}
+example: |
+  data "routeros_ip_pools" "dhcp" {
+    filter = { name = "dhcp" }
+  }
+```
+
+| Key | What it has |
+|---|---|
+| `data_source`, `menu` | Its name, the plural of the one of the resource, and the menu |
+| `list`, `function`, `file` | Other names than the last word of the name, `DatasourceIpPools` and `datasource_ip_pools.go` |
+| `description` | What else a user has to know. The standard text names the menu, the resource and the secrets that are left out |
+| `left_out` | Fields without an attribute, each with why. Secrets are left out without an entry |
+| `attributes` | `type` (`Bool`, `Int`, `List`, `Set`, `String`) and `description` of a field that the resource does not have: the page says what it is. With `why`: another type than the resource has, or a field that no dump has |
+| `example` | `data-source.tf`, as `terraform fmt` writes it |
+| `test` | A test by hand, where the menu has no generated resource |
+| `existing` | `true`: it was there before the generator. It reads all fields, and `description` is the whole text |
+
+Give a number the type `Int` only where RouterOS never shows a word there: one such item fails
+the read of all. A flag that RouterOS reports without a value (the syntax dumps have no value for it, as
+for `blackhole` of a route) needs a line in `datasourceFlagWords`
+(`routeros/provider_datasource_filter.go`), or `filter` finds nothing: the common test
+of the resource, which reads the data source after each step, fails without it.
+`TestAccDatasourceFlags` asks a router for every flag of every data source, also for those that only
+RouterOS sets.
 
 ## Attribute types
 

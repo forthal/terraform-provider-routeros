@@ -59,6 +59,14 @@ func TestSplitRunsEveryTestOnce(t *testing.T) {
 	}
 }
 
+func TestWithoutTime(t *testing.T) {
+	tests := []string{"TestAccNew", "TestAccOld", "TestAccSkipped"}
+	times := map[string]testTime{"TestAccOld": {name: "TestAccOld", seconds: 3}, "TestAccSkipped": {name: "TestAccSkipped"}}
+	if got := withoutTime(tests, times); !slices.Equal(got, []string{"TestAccNew"}) || len(tests) != 3 || tests[1] != "TestAccOld" {
+		t.Errorf("got %v, of %v", got, tests)
+	}
+}
+
 func TestSplitByTime(t *testing.T) {
 	tests := []string{"TestAccA", "TestAccB", "TestAccC", "TestAccD", "TestAccE", "TestAccNew"}
 	times := timesOf(t, "60 TestAccA\n10 TestAccB\n20 TestAccC\n25 TestAccD\n5 TestAccE\n10 smoke\n")
@@ -224,6 +232,27 @@ func TestPlanCheck(t *testing.T) {
 	}
 	if _, err := plan(tests, "PART=3/2"); err == nil {
 		t.Error("PART=3/2: no error")
+	}
+}
+
+// The notice about times.txt comes once a version, when more than a tenth of the
+// tests of a full run have no time.
+func TestTimesOutdated(t *testing.T) {
+	for _, tc := range []struct {
+		smoke        bool
+		run          string
+		unknown, all int
+		want         bool
+	}{
+		{true, "", 49, 492, false},
+		{true, "", 50, 492, true},
+		{true, "", 0, 5, false},
+		{false, "", 50, 492, false},       // another part
+		{true, "TestAcc", 50, 492, false}, // with SMOKE=1
+	} {
+		if got := (checkPlan{smoke: tc.smoke}).timesOutdated(tc.run, tc.unknown, tc.all); got != tc.want {
+			t.Errorf("%+v: got %t", tc, got)
+		}
 	}
 }
 

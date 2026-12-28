@@ -130,19 +130,82 @@ func TestSummaryCutsReasons(t *testing.T) {
 	}
 }
 
-// A timeout has no FAIL line for the test; the one check adds gets the panic.
+// Tests that reach the time limit are named, without the stacks. One that hangs
+// has a long time, and the tests after it had none.
+func TestSummaryOfTimeLimit(t *testing.T) {
+	dir := t.TempDir()
+	log := `=== RUN   TestAccDone
+--- PASS: TestAccDone (1.00s)
+=== RUN   TestAccLate
+=== RUN   TestAccLate/REST
+    late_test.go:1: waiting
+panic: test timed out after 20m0s
+	running tests:
+		TestAccLate (2s)
+		TestAccLate/REST (1s)
+
+goroutine 957904 [running]:
+testing.(*M).startAlarm.func1()
+	/go/src/testing/testing.go:2961 +0x34a
+		TestAccNotRunning (3s)
+`
+	if err := os.WriteFile(filepath.Join(dir, "shard-1.log"), []byte(log), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tests := []string{"TestAccDone", "TestAccLate"}
+	for i := range 6 {
+		tests = append(tests, fmt.Sprintf("TestAccNever%d", i))
+	}
+	r := checkResult{}
+	readShard(&r, dir, "shard-1", shardRun{name: "check-1", tests: tests, exit: "test binary failed (exit status 2)"}, false)
+	want := `--- FAIL: check-1: the tests reached the time limit of 20m0s (TESTACC_TIMEOUT); 7 of 8 have no result
+  | running: TestAccLate (2s)
+  | running: TestAccLate/REST (1s)
+  | no time left for: TestAccNever0, TestAccNever1, TestAccNever2, TestAccNever3, TestAccNever4
+  | no time left for: TestAccNever5
+  | the stacks are in shard-1.log`
+	if got := strings.Join(r.failures, "\n"); got != want || r.fail != 1 || r.pass != 1 || !r.failed() {
+		t.Errorf("%d failed, %d passed:\n%s\nwant:\n%s", r.fail, r.pass, got, want)
+	}
+}
+
+// The limit is found wherever its line is in the log, and only counts when tests
+// have no result.
+func TestSummaryFindsTimeLimit(t *testing.T) {
+	const (
+		start = "=== RUN   TestAccLate\n"
+		limit = "panic: test timed out after 20m0s\n\trunning tests:\n\t\tTestAccLate (2s)\n\ngoroutine 1 [running]:\n"
+		said  = "--- FAIL: check-1: the tests reached the time limit of 20m0s (TESTACC_TIMEOUT); 1 of 1 have no result"
+		named = "\n  | running: TestAccLate (2s)\n  | the stacks are in shard-1.log\n"
+	)
+	for name, tc := range map[string]struct{ log, want string }{
+		"after output without a newline": {start + "waiting" + limit, said + named},
+		"after a line like a crash":      {start + "panic: says the router\n" + limit, said + named},
+		"after a line like the limit":    {start + "panic: test timed out after 1s\nand on\n" + limit, said + named},
+		"with stacks that are too long":  {start + limit + strings.Repeat("x", 17<<20) + "\n", said + "; shard-1.log: bufio.Scanner: token too long" + named},
+		"after the last result": {start + "--- PASS: TestAccLate (1.00s)\npanic: test timed out after 20m0s\n",
+			"--- FAIL: check-1: test binary failed (exit status 1) before the end of the tests\n  | panic: test timed out after 20m0s\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := summaryOf(t, tc.log); !strings.HasSuffix(got, "\n"+tc.want) || !strings.Contains(got, " 1 failed") {
+				t.Errorf("got:\n%s\nwant at its end:\n%s", got, tc.want)
+			}
+		})
+	}
+}
+
+// A crash has no FAIL line for the test; the one check adds gets the panic.
 func TestSummaryHasCrash(t *testing.T) {
 	added := func(test string) string {
 		return "--- FAIL: check-1: test binary failed (exit status 1) before the end of the tests; 1 of 1 tests have no result: " + test + "\n"
 	}
-	got := summaryOf(t, `=== RUN   TestAccHangs
-    hang_test.go:1: waiting
-panic: test timed out after 20m0s
-	running tests:
-		TestAccHangs (19m0s)
+	got := summaryOf(t, `=== RUN   TestAccPanics
+    panic_test.go:1: waiting
+panic: runtime error: index out of range
+goroutine 1 [running]:
 `)
-	if !strings.Contains(got, added("TestAccHangs")+"  | panic: test timed out after 20m0s\n") || strings.Contains(got, "waiting") {
-		t.Errorf("timeout:\n%s", got)
+	if !strings.Contains(got, added("TestAccPanics")+"  | panic: runtime error: index out of range\n  | goroutine 1 [running]:\n") || strings.Contains(got, "waiting") {
+		t.Errorf("a panic:\n%s", got)
 	}
 	got = summaryOf(t, "=== RUN   TestAccExits\n    exit_test.go:1: the last words\n")
 	if !strings.Contains(got, added("TestAccExits")+"  |     exit_test.go:1: the last words\n") {

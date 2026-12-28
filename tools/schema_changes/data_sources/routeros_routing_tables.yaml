@@ -1,0 +1,10 @@
+data_source: routeros_routing_tables
+menu: /routing/table
+attributes:
+  used: {type: Bool, description: something uses it}
+example: |
+  data "routeros_routing_tables" "all" {}
+
+  output "names" {
+    value = data.routeros_routing_tables.all.tables[*].name
+  }

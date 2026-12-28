@@ -3,6 +3,8 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"go/ast"
+	"go/parser"
 	"maps"
 	"slices"
 	"strconv"
@@ -48,6 +50,41 @@ func (c clearRule) backTo(kind string) string {
 		v = "[" + v + "]"
 	}
 	return " Removing the line sets it back to `" + v + "`."
+}
+
+// hidesRemoval tells whether a comparison takes an attribute that is not in the configuration any more for no change:
+// it is AlwaysPresentNotUserProvided, or calls it somewhere, as TimeEqual and HexEqual do. Such a removal does nothing.
+// The functions of the provider are not all exported, so this follows their source and does not call them;
+// TestRemovalSentence in routeros asks a plan for every attribute that has the sentence.
+func (f *facts) hidesRemoval(comparison string) (bool, error) {
+	if comparison == "" {
+		return false, nil
+	}
+	e, err := parser.ParseExpr(comparison)
+	if err != nil {
+		return false, err
+	}
+	src, err := f.source()
+	if err != nil {
+		return false, err
+	}
+	hides, seen := false, map[string]bool{}
+	var follow func(ast.Node) bool
+	follow = func(n ast.Node) bool {
+		if x, ok := n.(*ast.Ident); ok && !seen[x.Name] {
+			seen[x.Name] = true
+			hides = hides || x.Name == "AlwaysPresentNotUserProvided" || x.Name == "BlockAttributeNotUserProvided"
+			if fn := src.functions[x.Name]; fn != nil && fn.Body != nil {
+				ast.Inspect(fn.Body, follow)
+			}
+			if v := src.variables[x.Name]; v != nil {
+				ast.Inspect(v, follow)
+			}
+		}
+		return !hides
+	}
+	ast.Inspect(e, follow)
+	return hides, nil
 }
 
 // clearedBy joins the measurements of the releases: the ways that cleared the

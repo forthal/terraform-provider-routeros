@@ -295,7 +295,9 @@ Every resource has the same test, `testLifecycle`
    there after a change, then imported next to it as in 7
 
 After each step the values on the router are compared, and Terraform plans
-again, which has to be empty. The fake router also shows an argument that the
+again, which has to be empty. Where the menu has a generated data source, that reads
+the item after each step, too: by `match`, by `filter` and by each flag, and every value has
+to be what the router reports (`routeros/provider_lifecycle_datasource_test.go`). The fake router also shows an argument that the
 provider sent and no configuration of the test has, unless its schema has a default
 for it, on its own or in a block. RouterOS has values of its own, so there nobody
 can tell. A menu with `set` only (`settings: true`) has
@@ -398,7 +400,8 @@ belong to a whole process.
 Terraform reads the schema of the whole provider for each of its commands, and
 a test has dozens of them. So a unit test that runs Terraform calls
 `testUnitTest`, not `resource.UnitTest`: its provider has only the resources
-that the steps name. One that takes more than a few seconds starts with
+that the steps name. `testLifecycle` does the same on a router, too, with
+`testWithUsed`. One that takes more than a few seconds starts with
 `if !testInOwnProcess(t) { return }` and then runs next to others.
 
 `TestLifecycleCoverage` fails for a resource without `testLifecycle`.
@@ -456,7 +459,7 @@ make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
 make check-offline                      # step 1 alone, needs no router
 make check-unit PART=1/2                # of that only the unit tests of the provider, or half of them
 make check VERSION=7.25.3 PART=1/2 OFFLINE=0   # step 2 alone, with half of the tests
-make check-plan PARTS=2                 # which router runs which test; starts none
+make check-plan PARTS=3                 # which router runs which test; starts none
 ```
 
 1. `go build`, `go vet`, unit tests, `make examples`, `make schema-check`.
@@ -473,7 +476,7 @@ make check-plan PARTS=2                 # which router runs which test; starts n
    "Times of the tests" below), and each
    shard starts one fresh router, runs its tests and removes the router.
    `PART=1/2` splits them over twice the shards and runs those of the first
-   half, `PART=2/2` the others; both together run every test once.
+   half, `PART=2/2` the others; both together run every test once. CI has three parts.
    A check whose tests do not all have a result fails.
    Shard 1 (of part 1) also runs the smoke test after its tests. A shard whose router
    does not start, or whose test binary times out or crashes, counts as a
@@ -506,8 +509,9 @@ CPUs (3 versions × 2 routers). With one channel and 4 routers it takes about
 `tools/testenv/times.txt` has the seconds each test takes in CI. They only
 decide which router runs a test, so that all of them finish at about the same
 time: the tests themselves come from the test binary. A new test needs no line;
-it runs, and counts as an average one until the file is updated. In CI
-`make check` prints the time of each test, in the format of the file, and the
+it runs, and counts as an average one until the file is updated. Every new resource
+adds a test, so a run has a notice when more than a tenth of the tests have no time.
+In CI `make check` prints the time of each test, in the format of the file, and the
 line of each shard has the time it took and the expected one. When these are
 far apart, update the file from a run of all versions (the times of its arm64
 and container jobs do not count; when a job ran on a slow machine, leave out the
@@ -520,15 +524,22 @@ gh run view <run> --log -R forthal/terraform-provider-routeros | go run ./tools/
 The unit tests of the provider are split over their jobs in the same way, by
 `tools/testenv/unit_times.txt`. It has only the tests that take half a second or
 more. Others need no line: they are spread evenly, so the tests of new resources
-are, too. When a job "Unit tests" takes over five minutes, raise `UNIT_PARTS` in
-`module_testing.yml`; when the jobs are far apart, update the file:
+are, too. When the jobs "Unit tests" are far apart, update the file first; when one
+still takes over five minutes, raise `UNIT_PARTS` in `module_testing.yml`:
 
 ```sh
 gh run view <run> --log -R forthal/terraform-provider-routeros | go run ./tools/testenv unit-times
 ```
 
+A job "x86" of a pull request takes about 10 minutes. When it takes more than
+15 with an up-to-date file, raise `PARTS` in `module_testing.yml`, and count the
+jobs first ("Selected tests in CI" below has their number). `TESTACC_TIMEOUT` ends the
+tests of a router after 30 minutes. The summary then names the tests that were running,
+with their time, and those that had no time left: a few seconds mean that the tests are
+too many for the router, many minutes that one hangs.
+
 One test cannot be split, so one that takes longer than a router's share (about
-five minutes) holds up the whole run. Make it several tests then, as
+seven minutes) holds up the whole run. Make it several tests then, as
 `TestAccListAttributes_1` to `_3`.
 
 ### A router that does not start
@@ -594,14 +605,14 @@ These workflows test the code and docs of pull requests to `main` and
   release watch never cancel each other.
 
 The acceptance tests' first job resolves the version behind each channel and drops
-duplicates. Each remaining version then gets three x86 jobs on `ubuntu-latest`
-with KVM: `1/2` and `2/2` run `make check VERSION=<version> OFFLINE=0` with
-`PART=1/2` and `PART=2/2`, on four routers each, and `container` runs
+duplicates. Each remaining version then gets four x86 jobs on `ubuntu-latest`
+with KVM: `1/3`, `2/3` and `3/3` run `make check VERSION=<version> OFFLINE=0` with
+`PART=1/3` and so on, on four routers each, and `container` runs
 `make check-container`. The jobs without a router run once for all versions:
 `Unit tests 1/2` and `2/2` (`make check-unit`), and `Examples and schema`
 (`make check-static`).
 Jobs for long-term and
-stable must pass, and jobs for testing and development may fail. A fourth job per version, `arm64`,
+stable must pass, and jobs for testing and development may fail. A fifth job per version, `arm64`,
 runs `make check-arm64 VERSION=<version>` on an x86 runner with an emulated
 arm64 router. The
 `Acceptance result` job fails when any long-term or stable job, or one without a router, failed, so
@@ -659,8 +670,8 @@ gh run download <run> --dir logs -R forthal/terraform-provider-routeros   # all 
   fields" run when they are selected.
 - Runs do not wait for each other or cancel each other, on one branch either.
   But GitHub runs at most 20 jobs at a time for the account (Free plan), and the
-  others wait. The checks of one pull request take up to 18 of them with three
-  RouterOS versions, 20 when it changes `go.mod`. A run of selected tests takes one
+  others wait. The checks of one pull request take up to 21 of them with three
+  RouterOS versions, 23 when it changes `go.mod`. A run of selected tests takes one
   for each version, three by default, and one more for each version only when the
   selection has `_arm64` tests next to others. So name only the versions you need
   while others work, and cancel a run you no longer need (`gh run cancel`).

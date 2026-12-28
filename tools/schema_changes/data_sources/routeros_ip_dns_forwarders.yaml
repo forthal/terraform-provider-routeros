@@ -1,0 +1,4 @@
+data_source: routeros_ip_dns_forwarders
+menu: /ip/dns/forwarders
+example: |
+  data "routeros_ip_dns_forwarders" "all" {}

@@ -9,15 +9,12 @@ var lifecycleIpIpsecKey = lifecycle{
 	path:     "/ip/ipsec/key/rsa",
 	values: map[string]pair{
 		"key_size": {2048, 4096},
-		"name":     {"lifecycle", "lifecycle"},
+		"name":     {"lifecycle", "lifecycle-changed"},
 	},
 }
 
 func TestAccIpIpsecKeyTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleIpIpsecKey, lifecycleOwn{
-		fixed: why{
-			"RouterOS refuses the change: the provider sends key_size with it, which set does not know.": {"name"},
-		},
 		replaced: why{
 			"the schema has ForceNew": {"key_size"},
 		},

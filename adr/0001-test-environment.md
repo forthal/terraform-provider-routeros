@@ -27,6 +27,8 @@ CI, a check that resources use the shared helpers, and an optional pre-commit
 hook (decision 14).
 **Amended:** 2026-12-24 — CI can run selected tests while a change is being
 worked on (decision 10).
+**Amended:** 2026-12-28 — three x86 jobs a version instead of two, and less work
+for Terraform in the common test of a resource (decision 10).
 
 ## Context
 
@@ -277,6 +279,37 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       `go-mod-cache.yml` saved 1.1 GB for each pull request that no workflow
       read. It is removed, so a pull request has one job less than counted
       above: 16 or 18 with three versions, 20 or 22 with four.
+    *Amended 2026-12-28 (time):* the x86 jobs of a pull request had grown to 15 to
+    22 minutes, and in one run the tests of two routers reached the limit of 20
+    minutes. The suite had 492 tests instead of 317, and 187 of them had no time in
+    `times.txt`: they counted as average ones, 8 s, and took 19 s. Now:
+    - Three x86 jobs for each version instead of two, and a limit of 30 minutes
+      for the tests of a pull request (`TESTACC_TIMEOUT`; 50 for the job).
+    - `times.txt` has every test again, and a run says when more than a tenth of
+      the tests have no time.
+    - Less work for the four CPUs of a runner: the common test of a resource gives
+      Terraform only the resources that it names, on a router too, and the test
+      binary and Terraform run with `GOGC=400`. The tests of a version took 78
+      minutes together instead of 124.
+    - The longest test takes 3 minutes and a router has 6.5 of tests, so no test
+      had to be split.
+    - A run that reaches the limit names the tests that were running and those
+      that had no time left, instead of the stacks.
+    - Measured on a branch, without the pairs of fields, as in a pull request:
+      two runs took 12.5 and 13 minutes instead of 24 and 28, their x86 jobs 8.5
+      to 11.5, and all jobs together 121 and 128 instead of 153 and 148. The runs
+      before were of two other branches, with 492 and 508 tests; the two after had
+      485. With the new times the routers of a job ended within a minute and a
+      half. The first run of a pull request took 16.5 minutes: one job waited four
+      minutes for the Ubuntu packages of QEMU, and the others took 9 to 11.5.
+    - The price is three more jobs at the same time, up to 18 for three versions
+      and 21 with the other checks of a pull request (23 when it changes
+      `go.mod`), so one to three short ones may wait on the Free plan, and more
+      when two pull requests run at once. The minutes of runners do not grow with
+      the parts, but for about two in each job to prepare and to start the
+      routers. By the new times, two parts would take about 13 minutes a job
+      today, but every group of new resources adds some 20 tests. Four parts would
+      be 24 jobs, and most of a second pull request would wait.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of

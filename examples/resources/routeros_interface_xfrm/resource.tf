@@ -34,6 +34,11 @@ resource "routeros_ip_ipsec_policy" "branch" {
   tunnel      = true
   src_address = "192.168.51.0/24"
   dst_address = "192.168.52.0/24"
+
+  # Another mtu replaces the interface, and RouterOS can refuse that while the policy works on it.
+  lifecycle {
+    replace_triggered_by = [routeros_interface_xfrm.branch.id]
+  }
 }
 
 # The network at the other end is behind the interface.

@@ -54,6 +54,7 @@ func TestAccWifiSecurityTest_basic(t *testing.T) {
 		lost := testTransitionInterfaceLost(t, c)
 		closeClient()
 		if lost {
+			t.Log("owe_transition_interface is not tested: RouterOS does not show it any more, as this router had a MACsec interface since its start")
 			own.fixed, own.untested = nil, why{"RouterOS does not show it any more, see testTransitionInterfaceLost": {"owe_transition_interface"}}
 		}
 	}

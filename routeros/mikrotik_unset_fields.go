@@ -163,8 +163,7 @@ var unsettableFields = withGenerated(map[string][]string{
 	"/routing/ospf/interface-template": {
 		"auth", "auth-id", "auth-key", "interfaces", "networks", "prefix-list", "use-bfd",
 	},
-	"/routing/rule":  {"chain", "dst-address", "interface", "min-prefix", "realm", "routing-mark", "src-address"},
-	"/system/script": {"policy"},
+	"/routing/rule": {"chain", "dst-address", "interface", "min-prefix", "realm", "routing-mark", "src-address"},
 	"/tool/netwatch": {
 		"accept-icmp-time-exceeded", "check-certificate", "dns-server", "down-script",
 		"early-failure-detection", "early-success-detection", "http-codes", "http-host", "http-path",

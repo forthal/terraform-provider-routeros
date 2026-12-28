@@ -66,6 +66,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_system_logging":               ResourceSystemLogging,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
+	"routeros_system_script":                ResourceSystemScript,
 	"routeros_system_user_settings":         ResourceSystemUserSettings,
 	"routeros_tool_graphing":                ResourceToolGraphing,
 	"routeros_tool_sms":                     ResourceToolSms,
@@ -92,6 +93,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/routing/bgp/vpn":             {"export", "import", "name"},
 	"/routing/ospf/area":           {"default-cost", "no-summaries", "nssa-translator"},
 	"/routing/table":               {"fib"},
+	"/system/script":               {"policy"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.
@@ -246,6 +248,9 @@ var generatedClearingWays = map[string]map[string][]string{
 		"6":    {"min-poll"},
 		"none": {"auth-key"},
 		"yes":  {"iburst"},
+	},
+	"/system/script": {
+		"no": {"dont-require-permissions"},
 	},
 	"/tool/graphing": {
 		"300":  {"page-refresh"},

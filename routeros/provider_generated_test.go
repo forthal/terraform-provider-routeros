@@ -353,6 +353,11 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/system/ntp/key": {
 		item: MikrotikItem{"key-id": "1", "key-val": "t012a"},
 	},
+	"/system/script": {
+		item: MikrotikItem{},
+		fields: `
+		policy=ftp`,
+	},
 	"/interface/wifi/aaa": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 		fields: `
@@ -702,6 +707,11 @@ var generatedClearedMenus = []clearedMenu{
 		iburst=no | yes
 		max-poll=11 | 10
 		min-poll=4 | 6`,
+	},
+	{path: "/system/script",
+		item: MikrotikItem{},
+		fields: `
+		dont-require-permissions=yes | no`,
 	},
 	{path: "/tool/graphing",
 		fields: `

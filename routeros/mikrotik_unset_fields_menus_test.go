@@ -1036,12 +1036,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/system/scheduler": {
 		item: MikrotikItem{"name": "t047", "on-event": "#", "disabled": "yes"},
 	},
-	"/system/script": {
-		item: MikrotikItem{"name": "t047", "source": "#"},
-		fields: `
-			policy=ftp
-		`,
-	},
 	"/tool/netwatch": {
 		item: MikrotikItem{"host": "192.0.2.1", "type": "simple", "disabled": "yes"},
 		fields: `

@@ -201,7 +201,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		"yes":   {"remember"},
 	},
 	"/system/ntp/server":     {"empty": {"broadcast-addresses"}},
-	"/system/script":         {"no": {"dont-require-permissions"}},
 	"/tool/bandwidth-server": {"empty": {"allowed-addresses4", "allowed-addresses6"}},
 	"/tool/e-mail":           {"empty": {"password", "user"}},
 	"/tool/sniffer": {

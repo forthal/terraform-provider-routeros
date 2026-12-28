@@ -421,8 +421,6 @@ var clearedMenus = append([]clearedMenu{
 		memory-stop-on-full=yes | no
 		remember=no target=echo | yes
 		script=t070 target=script | required`},
-	{path: "/system/script", item: MikrotikItem{"name": "t070", "source": "#"}, fields: `
-		dont-require-permissions=yes | no`},
 	{path: "/system/ntp/server", fields: `broadcast-addresses=192.0.2.255 | empty`},
 	{path: "/tool/bandwidth-server", fields: `
 		allowed-addresses4=192.0.2.0/24 | empty

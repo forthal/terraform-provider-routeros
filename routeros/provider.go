@@ -324,7 +324,6 @@ func Provider() *schema.Provider {
 			"routeros_system_routerboard_settings":     ResourceSystemRouterboardSettings(),
 			"routeros_system_routerboard_usb":          ResourceSystemRouterboardUsb(),
 			"routeros_system_scheduler":                ResourceSystemScheduler(),
-			"routeros_system_script":                   ResourceSystemScript(),
 			"routeros_system_user":                     ResourceUser(),
 			"routeros_system_user_sshkeys":             ResourceUserSshKeys(),
 			"routeros_system_user_aaa":                 ResourceUserAaa(),

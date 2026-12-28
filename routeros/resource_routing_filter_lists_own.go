@@ -33,6 +33,15 @@ func validateCommunity(i interface{}, k string) ([]string, []error) {
 	return nil, nil
 }
 
+// validateExtCommunity takes an extended community: one number, or a type in full and its value.
+func validateExtCommunity(i interface{}, k string) ([]string, []error) {
+	v, _ := i.(string)
+	if kind, _, typed := strings.Cut(v, ":"); typed && kind == strings.ToLower(kind) && kind != "rt" && kind != "soo" {
+		return nil, []error{fmt.Errorf("%s: %q has the type %q, and the types are rt and soo", k, v, kind)}
+	}
+	return validateCommunity(i, k)
+}
+
 // validateNumList takes a number or a range of them, as RouterOS shows it.
 func validateNumList(i interface{}, k string) ([]string, []error) {
 	v, _ := i.(string)

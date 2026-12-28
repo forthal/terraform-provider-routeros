@@ -4,26 +4,35 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestValidateSelect(t *testing.T) {
-	for v, want := range map[string][2]bool{ // a group, a comparison
-		"bgp-med>name":               {true, false},
-		"bgp-med>smallest-none-best": {true, true},
-		"dst>largest-none-worst":     {true, true},
-		"bgp-med>":                   {}, "bgp-med": {}, ">name": {}, "": {}, "bgp-med>a>b": {}, "bgp-med > smallest-none-best": {},
+	for v, want := range map[string][4]bool{ // a group and a comparison, by a number and by an address
+		"bgp-med>name":               {true, false, false, false},
+		"bgp-med>smallest-none-best": {true, true, false, false},
+		"dst>largest-none-worst":     {false, false, true, true},
+		"gw>name":                    {false, false, true, false},
+		"bgp-m>name":                 {}, "bogus>name": {}, "bgp-med>": {}, "bgp-med": {}, ">name": {}, "": {}, "bgp-med>a>b": {},
+		"bgp-med > smallest-none-best": {}, "Bgp-med>name": {},
+		"bgp-med>smallest": {true, false, false, false},
 	} {
-		_, group := validateSelectGroup(v, "do_group_num")
-		_, compare := validateSelectCompare(v, "do_select_num")
-		if got := [2]bool{len(group) == 0, len(compare) == 0}; got != want {
-			t.Errorf("%q: want %v, got %v (%v, %v)", v, want, got, group, compare)
+		got := [4]bool{}
+		for i, validate := range []schema.SchemaValidateFunc{
+			validateSelectGroup(selectNumbers), validateSelectCompare(selectNumbers), validateSelectGroup(selectAddresses), validateSelectCompare(selectAddresses),
+		} {
+			_, errs := validate(v, "do")
+			got[i] = len(errs) == 0
+		}
+		if got != want {
+			t.Errorf("%q: want %v, got %v", v, want, got)
 		}
 	}
 }
 
 func TestAccRoutingFilterSelectRuleOneOf(t *testing.T) {
-	testOneOf(t, "routeros_routing_filter_select_rule", "/routing/filter/select-rule", "chain",
+	testOneOf(t, "routeros_routing_filter_select_rule", "/routing/filter/select-rule", "chain", "", "disabled = true",
 		[]string{`do_take = 2`, `do_where = "lifecycle-1"`, `do_jump = "lifecycle-1"`, `do_group_num = "bgp-med>lifecycle-1"`,
 			`do_select_prfx = "gw>largest-none-best"`},
 		[]MikrotikItem{{"do-take": "2"}, {"do-where": "lifecycle-1"}, {"do-jump": "lifecycle-1"}, {"do-group-num": "bgp-med>lifecycle-1"},

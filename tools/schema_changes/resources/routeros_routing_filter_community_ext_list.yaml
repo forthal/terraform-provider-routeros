@@ -14,6 +14,7 @@ example: |
     communities = ["rt:65001:100", "soo:192.0.2.1:2"]
   }
 
+  # A chain refuses every route that none of its rules accepts.
   resource "routeros_routing_filter_rule" "customers" {
     chain = "bgp-in"
     rule  = "if (bgp-ext-communities includes-list ${routeros_routing_filter_community_ext_list.customers.list}) { accept }"
@@ -33,7 +34,7 @@ attributes:
     own:
       - &one {kind: own, set: ExactlyOneOf, to: '[]string{"communities", "regexp"}', why: "RouterOS refuses an entry with neither (failure: invalid matcher), and of both it keeps only regexp, without a word."}
       - {kind: own, set: MinItems, to: "1", why: "An entry without a community matches nothing."}
-      - {kind: own, set: Elem, to: ListElemFunc(validateCommunity), why: "RouterOS shows a number with a 0 in front as another one, and the dumps do not have the form."}
+      - {kind: own, set: Elem, to: ListElemFunc(validateExtCommunity), why: "RouterOS takes r for rt, and shows a number with a 0 in front as another one. The dumps do not have the form."}
   regexp:
     description: >-
       A regular expression in place of the communities, such as `^rt:65001:`. Filters use it only to match and to remove

@@ -15,4 +15,5 @@ var generatedDataSourcesLeaveOut = map[string][]string{
 	"routeros_ip_dns_forwarders":      {},
 	"routeros_ip_pools":               {},
 	"routeros_ip_vrfs":                {},
+	"routeros_ipv6_routes":            {},
 }

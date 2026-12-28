@@ -219,6 +219,10 @@ var datasourceFlagWords = map[string]flagWords{
 	// word without a value asks whether the item has the flag. The negation of
 	// blackhole=true is right in both cases (RouterOS 7.24.8 to 7.26rc4).
 	"/ip/route blackhole": {[]string{"blackhole"}, []string{"blackhole=true", "#!"}},
+	// Other flags without a value: the syntax dumps have none for them. -name asks
+	// whether the item lacks the flag, and is right next to every other word.
+	// name=true with #! is not: it also finds an area with no-summaries.
+	"/ipv6/route blackhole": flagWithoutValue("blackhole"),
 
 	// A rule without it matches both, and with no only what is no fragment
 	// (ADR-0005).
@@ -234,6 +238,12 @@ var datasourceFlagWords = map[string]flagWords{
 	// Always reported. Without '#!', a data source without conditions sends a
 	// plain GET.
 	"/ip/service dynamic": exactFlag("dynamic"),
+}
+
+// flagWithoutValue is for a flag that RouterOS reports without a value, and only
+// where it is set (TestAccDatasourceFlagWords).
+func flagWithoutValue(name string) flagWords {
+	return flagWords{[]string{name}, []string{"-" + name}}
 }
 
 // exactFlag is for a flag where "not set" is something else than no.

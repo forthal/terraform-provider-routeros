@@ -223,6 +223,21 @@ func TestGeneratedDataSourcesAskFor(t *testing.T) {
 	}
 }
 
+// RouterOS reports a flag without a value where it is set, and leaves it out where not.
+func TestGeneratedDataSourceFlag(t *testing.T) {
+	staticTestSetVersion(t)
+	d := Provider().DataSourcesMap["routeros_ipv6_routes"]
+	for want, item := range map[bool]MikrotikItem{true: {".id": "*1", "blackhole": ""}, false: {".id": "*1"}} {
+		data := d.TestResourceData()
+		if diags := d.ReadContext(t.Context(), data, &printClient{items: []MikrotikItem{item}}); diags.HasError() {
+			t.Fatal(diags)
+		}
+		if got := data.Get("routes.0.blackhole"); got != want {
+			t.Errorf("%v: blackhole = %v", item, got)
+		}
+	}
+}
+
 // One that was there before the generator shows such a flag as it did: false.
 func TestExistingDataSourceFlag(t *testing.T) {
 	staticTestSetVersion(t)

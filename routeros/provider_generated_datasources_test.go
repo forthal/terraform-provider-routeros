@@ -11,4 +11,5 @@ var generatedDataSourcesLeaveOut = map[string][]string{
 	"routeros_ip_addresses":           {"broadcast", "netmask"},
 	"routeros_ip_arp":                 {},
 	"routeros_ip_dhcp_server_leases":  {"reconfigure_key"},
+	"routeros_ip_dhcp_server_options": {"raw_value"},
 }

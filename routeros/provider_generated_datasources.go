@@ -13,4 +13,5 @@ var generatedDataSources = map[string]func() *schema.Resource{
 	"routeros_ip_addresses":           DatasourceIPAddresses,
 	"routeros_ip_arp":                 DatasourceIpArp,
 	"routeros_ip_dhcp_server_leases":  DatasourceIpDhcpServerLeases,
+	"routeros_ip_dhcp_server_options": DatasourceIpDhcpServerOptions,
 }

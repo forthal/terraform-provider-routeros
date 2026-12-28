@@ -222,7 +222,8 @@ var datasourceFlagWords = map[string]flagWords{
 	// Other flags without a value: the syntax dumps have none for them. -name asks
 	// whether the item lacks the flag, and is right next to every other word.
 	// name=true with #! is not: it also finds an area with no-summaries.
-	"/ipv6/route blackhole": flagWithoutValue("blackhole"),
+	"/ipv6/route blackhole":           flagWithoutValue("blackhole"),
+	"/routing/ospf/area no_summaries": flagWithoutValue("no-summaries"),
 
 	// A rule without it matches both, and with no only what is no fragment
 	// (ADR-0005).

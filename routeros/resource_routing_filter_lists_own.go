@@ -1,7 +1,10 @@
 package routeros
 
 import (
+	"errors"
 	"fmt"
+	"math"
+	"net/netip"
 	"regexp"
 	"strconv"
 	"strings"
@@ -33,13 +36,36 @@ func validateCommunity(i interface{}, k string) ([]string, []error) {
 	return nil, nil
 }
 
-// validateExtCommunity takes an extended community: one number, or a type in full and its value.
+// validateExtCommunity takes an extended community: one number, or a type in full and its value. RouterOS takes numbers that
+// have no place in a community, too: it shows 18446744073709551616 as 0, and rt:1:4294967296 and rt:1:-1 as they are.
 func validateExtCommunity(i interface{}, k string) ([]string, []error) {
 	v, _ := i.(string)
-	if kind, _, typed := strings.Cut(v, ":"); typed && kind == strings.ToLower(kind) && kind != "rt" && kind != "soo" {
+	kind, value, typed := strings.Cut(v, ":")
+	if typed && kind == strings.ToLower(kind) && kind != "rt" && kind != "soo" {
 		return nil, []error{fmt.Errorf("%s: %q has the type %q, and the types are rt and soo", k, v, kind)}
 	}
-	return validateCommunity(i, k)
+	if _, errs := validateCommunity(i, k); len(errs) > 0 {
+		return nil, errs
+	}
+	if !typed {
+		if _, err := strconv.ParseUint(v, 10, 64); errors.Is(err, strconv.ErrRange) {
+			return nil, []error{fmt.Errorf("%s: %q is more than a number of 64 bits, up to %d", k, v, uint64(math.MaxUint64))}
+		}
+		return nil, nil
+	}
+	of, number, _ := strings.Cut(value, ":")
+	as, ok := listNumber(of)
+	limit, why := uint64(math.MaxUint16), ", as an AS above 65535 or an address leaves no room for more"
+	if ok && as <= math.MaxUint16 {
+		limit, why = math.MaxUint32, ""
+	}
+	if address, err := netip.ParseAddr(of); !ok && (err != nil || !address.Is4()) {
+		return nil, []error{fmt.Errorf("%s: %q needs the number of an AS or an IPv4 address after %s:", k, v, kind)}
+	}
+	if n, ok := listNumber(number); !ok || n > limit {
+		return nil, []error{fmt.Errorf("%s: %q must end with a number up to %d%s", k, v, limit, why)}
+	}
+	return nil, nil
 }
 
 // validateNumList takes a number or a range of them, as RouterOS shows it.

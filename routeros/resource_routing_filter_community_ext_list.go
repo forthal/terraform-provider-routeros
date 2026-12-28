@@ -16,7 +16,7 @@ func ResourceRoutingFilterCommunityExtList() *schema.Resource {
 		KeyComment: PropCommentRw,
 		// ExactlyOneOf (own): RouterOS refuses an entry with neither (failure: invalid matcher), and of both it keeps only regexp, without a word.
 		// MinItems (own): An entry without a community matches nothing.
-		// Elem (own): RouterOS takes r for rt, and shows a number with a 0 in front as another one. The dumps do not have the form.
+		// Elem (own): RouterOS takes r for rt and numbers that have no place in a community, and shows a number with a 0 in front as another one. The dumps do not have the form.
 		"communities": {
 			Type:     schema.TypeSet,
 			Optional: true,

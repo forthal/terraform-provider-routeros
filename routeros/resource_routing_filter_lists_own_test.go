@@ -26,6 +26,11 @@ func TestValidateExtCommunity(t *testing.T) {
 		"rt:65001:1": true, "soo:192.0.2.1:2": true, "9225060886715039744": true,
 		"r:65001:1": false, "s:65001:1": false, "ro:65001:1": false, "65001:1": false, ":65001:1": false,
 		"RT:65001:1": false, "rt:065001:1": false, "0x8006000000000000": false, "": false,
+		"0": true, "18446744073709551615": true, "18446744073709551616": false,
+		"rt:65535:4294967295": true, "rt:65535:4294967296": false, "rt:65536:65535": true, "rt:65536:65536": false, "rt:99999:1": true,
+		"rt:4294967295:1": true, "rt:4294967296:1": false, "soo:192.0.2.1:65535": true, "soo:192.0.2.1:65536": false,
+		"rt:192.0.2:1": false, "rt:256.0.2.1:1": false, "rt:2001:db8::1:1": false, "rt:1": false, "rt:": false, "rt:1:": false, "rt::1": false,
+		"rt:1:-1": false, "rt:-1:1": false, "rt:1:1:1": false,
 	} {
 		if _, errs := validateExtCommunity(v, "communities"); (len(errs) == 0) != ok {
 			t.Errorf("%q: %v", v, errs)

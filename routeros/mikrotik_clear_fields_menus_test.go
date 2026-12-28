@@ -413,9 +413,6 @@ var clearedMenus = append([]clearedMenu{
 		encryption-password=t070t070 | empty
 		name=t070b | empty
 		write-access=yes | no`},
-	{path: "/system/logging", item: MikrotikItem{"topics": "calc", "action": "memory", "disabled": "yes"}, fields: `
-		regex=t070 | empty
-		topics=dhcp | empty`},
 	{path: "/system/logging/action", needs: []unsettableNeed{{"/system/script", MikrotikItem{"name": "t070", "source": "#"}}}, item: MikrotikItem{"name": "t070", "target": "memory"}, fields: `
 		disk-stop-on-full=yes target=disk | no
 		email-cc=t070@example.com target=email | empty

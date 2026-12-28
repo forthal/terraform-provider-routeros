@@ -316,7 +316,6 @@ func Provider() *schema.Provider {
 			"routeros_system_keymat_provider":          ResourceSystemKeymatProvider(),
 			"routeros_system_led":                      ResourceSystemLed(),
 			"routeros_system_led_settings":             ResourceSystemLedSettings(),
-			"routeros_system_logging":                  ResourceSystemLogging(),
 			"routeros_system_logging_action":           ResourceSystemLoggingAction(),
 			"routeros_system_note":                     ResourceSystemNote(),
 			"routeros_system_ntp_client":               ResourceSystemNtpClient(),

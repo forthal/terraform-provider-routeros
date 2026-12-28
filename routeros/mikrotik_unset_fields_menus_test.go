@@ -1036,9 +1036,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/snmp/community": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
 	},
-	"/system/logging": {
-		item: MikrotikItem{"topics": "calc", "action": "memory", "disabled": "yes"},
-	},
 	"/system/logging/action": {
 		item: MikrotikItem{"name": "t047", "target": "memory"},
 	},

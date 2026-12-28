@@ -195,7 +195,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		"::":    {"src-address"},
 	},
 	"/snmp/community": {"empty": {"authentication-password", "encryption-password", "name"}, "no": {"write-access"}},
-	"/system/logging": {"empty": {"regex", "topics"}},
 	"/system/logging/action": {
 		"empty": {"email-cc", "email-to"},
 		"no":    {"disk-stop-on-full", "email-start-tls", "memory-stop-on-full"},

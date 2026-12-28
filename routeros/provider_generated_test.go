@@ -332,6 +332,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"address": "192.0.2.1%bridge", "area": "lifecycle-1", "disabled": "yes"},
 	},
+	"/system/logging": {
+		item: MikrotikItem{"disabled": "yes"},
+	},
 	"/system/ntp/client/servers": {
 		needs: []unsettableNeed{
 			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
@@ -672,6 +675,13 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"address": "192.0.2.1%bridge", "area": "lifecycle-1", "disabled": "yes"},
 		fields: `
 		instance-id=1 | 0`,
+	},
+	{path: "/system/logging",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		prefix=192.0.2.0/24 | empty
+		regex=t012a | empty
+		topics=account | empty`,
 	},
 	{path: "/system/ntp/client/servers",
 		needs: []unsettableNeed{

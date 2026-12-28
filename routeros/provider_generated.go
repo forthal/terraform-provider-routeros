@@ -60,6 +60,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_ospf_area":            ResourceRoutingOspfArea,
 	"routeros_routing_ospf_static_neighbor": ResourceRoutingOspfStaticNeighbor,
 	"routeros_system_identity":              ResourceSystemIdentity,
+	"routeros_system_logging":               ResourceSystemLogging,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
 	"routeros_system_user_settings":         ResourceSystemUserSettings,
@@ -232,6 +233,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/routing/ospf/static-neighbor": {
 		"0": {"instance-id"},
+	},
+	"/system/logging": {
+		"empty": {"prefix", "regex", "topics"},
 	},
 	"/system/ntp/client/servers": {
 		"10":   {"max-poll"},

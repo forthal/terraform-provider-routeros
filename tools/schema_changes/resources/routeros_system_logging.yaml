@@ -1,0 +1,49 @@
+resource: routeros_system_logging
+menu: /system/logging
+docs: https://manual.mikrotik.com/docs/cli-reference/system/logging/
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  old: [action] # The plan refuses an empty one after another value.
+example: |-
+  resource "routeros_system_logging" "log_snmp_disk" {
+    action = "disk"
+    topics = ["snmp"]
+  }
+test:
+  values:
+    action:
+      - disk
+      - echo
+    disabled:
+      - false
+      - true
+    prefix:
+      - lifecycle
+      - ":Info"
+    topics:
+      - [gsm, snmp]
+      - [info, "!wireguard"]
+attributes:
+  action:
+    description: specifies one of the system default actions or user specified action listed in actions menu. Left out, RouterOS takes `memory`.
+    habits: [computed, unchecked]
+  managed:
+    description: Read-only `managed` value RouterOS reports.
+    read_only: Bool
+  prefix:
+    description: prefix added at the beginning of log messages
+    default: ""
+  regex:
+    description: Regex which will be used in order to match or not match message. If the regex is not matched, then even if topic is configured to be logged, but log message does not match regex, action will not be performed.
+  topics:
+    description: |-
+      log all messages that falls into specified topic or list of topics.
+      						  '!' character can be used before topic to exclude messages falling under this topic. For example, we want to log NTP debug info without too much details:
+      						  /system logging add topics=ntp,debug,!packet
+    order: nothing
+    own:
+      - {kind: old, set: Elem, to: '&schema.Schema{Type: schema.TypeString, ValidateDiagFunc: ValidationValInSlice(validTopics, false, true)}', why: "The provider knows the topics, and takes each one as !topic, too."}
+extra:
+  - {kind: old, set: CreateContext, to: 'createWithoutEmpty(resSchema, "action")', why: "RouterOS refuses an empty action. Left out, a new rule gets memory."}

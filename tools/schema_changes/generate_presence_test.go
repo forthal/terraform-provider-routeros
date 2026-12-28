@@ -59,6 +59,7 @@ func TestGeneratePresence(t *testing.T) {
 		"never shown":                {map[string]string{"7.25.3": readAbsent}, "", false},
 		"nobody has asked":           {nil, "", false},
 		"no unset on every release":  {map[string]string{"7.24.8": "", "7.25.3": ""}, "7.25.3", false},
+		"no unset on any release":    {map[string]string{"7.24.8": "", "7.25.3": ""}, "none", false},
 	} {
 		if got := presenceFacts(t, tt.shown, tt.since).presence("/routing/gmp", "exclude"); got != tt.want {
 			t.Errorf("%s: got %v", name, got)

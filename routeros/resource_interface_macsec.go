@@ -50,16 +50,18 @@ func ResourceInterfaceMacsec() *schema.Resource {
 				"a bridge.",
 		},
 		"mtu": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "The largest packet of the interface. MACsec needs 32 bytes of the frame for itself.",
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "The largest packet of the interface. MACsec needs 32 bytes of the frame for itself. Removing " +
+				"the line sets it back to `1468`.",
 			ValidateFunc: validation.IntBetween(64, 65536),
 		},
 		KeyName: PropName("Name of the interface."),
 		"profile": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The profile (`routeros_interface_macsec_profile`) with the ciphers.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "The profile (`routeros_interface_macsec_profile`) with the ciphers. Removing the line sets it " +
+				"back to `default`.",
 		},
 		KeyRunning: PropRunningRo,
 	}

@@ -26,9 +26,9 @@ resource "routeros_tool_traffic_monitor" "uplink" {
 - `comment` (String)
 - `disabled` (Boolean)
 - `on_event` (String) The script to run, as text or as the name of a script of the router.
-- `threshold` (Number) The rate, in bits per second.
-- `traffic` (String) Which traffic to watch, `transmitted` or `received`.
-- `trigger` (String) When to run the script: once the rate goes `above` the threshold or `below` it, or `always`, each time the router looks.
+- `threshold` (Number) The rate, in bits per second. Removing the line sets it back to `1000000`.
+- `traffic` (String) Which traffic to watch, `transmitted` or `received`. Removing the line sets it back to `transmitted`.
+- `trigger` (String) When to run the script: once the rate goes `above` the threshold or `below` it, or `always`, each time the router looks. Removing the line sets it back to `above`.
 
 ### Read-Only
 

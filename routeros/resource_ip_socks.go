@@ -36,20 +36,20 @@ func ResourceIpSocks() *schema.Resource {
 		"max_connections": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "How many connections can be open at a time.",
+			Description:  "How many connections can be open at a time. Removing the line sets it back to `200`.",
 			ValidateFunc: validation.IntBetween(1, 500),
 		},
 		"port": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Description:  "TCP port of the server.",
+			Description:  "TCP port of the server. Removing the line sets it back to `1080`.",
 			ValidateFunc: validation.IntBetween(1, 65535),
 		},
 		"version": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The version of SOCKS that clients have to use, `4` or `5`; the server refuses the other one. " +
-				"Version 4 knows no password.",
+				"Version 4 knows no password. Removing the line sets it back to `4`.",
 			ValidateFunc: validation.StringInSlice([]string{"4", "5"}, false),
 		},
 		"vrf": {
@@ -57,7 +57,7 @@ func ResourceIpSocks() *schema.Resource {
 			Optional: true,
 			Description: "Name of the VRF that clients come from. RouterOS removes an item of `/ip/vrf` that is in use " +
 				"here, and this then names nothing: write another value and apply that before you remove the " +
-				"item, also before a `terraform destroy` of both.",
+				"item, also before a `terraform destroy` of both. Removing the line sets it back to `main`.",
 		},
 	}
 

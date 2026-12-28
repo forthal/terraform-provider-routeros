@@ -258,6 +258,11 @@ attributes:
 
 A resource with `existing` stays as it is: there a removal leaves the service as it was.
 
+Which value a removal brings back, the generator writes into the description, from `cleared/`: "Removing the line sets
+it back to `1468`." Leave it out of the text. It says nothing where that is no value (`0`, `none`, `no`, an empty
+text) or where the own part makes the attribute required. A list that RouterOS never leaves empty, such as `port` of
+`/ip/proxy`, where it shows 8080 then, gets `MinItems: 1`: an empty one would be a change in every plan.
+
 What the documentation says is checked, too. A `routeros_...` in a description or in the example has to be a
 resource or a data source of the provider, or have an own part. In a new resource a text in the example that begins
 with a number, such as `10M`, has to be written like one of the values of the test or of the probe, unless the

@@ -5,15 +5,19 @@ import (
 	"encoding/binary"
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-// hostKey splits the text of a .pub file into the type and the key, without the comment behind them.
+// hostKey splits the text of a .pub file into the type and the key, without the comment behind them. RouterOS wants a
+// space behind the type, and takes any white space in front of the comment (7.25.3 and 7.26rc4).
 func hostKey(s string) (kind, key string) {
 	kind, rest, _ := strings.Cut(strings.TrimSpace(s), " ")
-	key, _, _ = strings.Cut(rest, " ")
-	return kind, key
+	if i := strings.IndexFunc(rest, unicode.IsSpace); i >= 0 {
+		rest = rest[:i]
+	}
+	return kind, rest
 }
 
 func hostKeyEqual(_, old, new string, _ *schema.ResourceData) bool {
@@ -37,6 +41,9 @@ func validateHostKey(i interface{}, k string) ([]string, []error) {
 		return wrong("has more than one line")
 	}
 	kind, key := hostKey(v)
+	if key == "" && len(strings.Fields(v)) > 1 {
+		return wrong("needs one space between the type and the key, and nothing else")
+	}
 	blob, err := base64.StdEncoding.DecodeString(key)
 	if err != nil || len(blob) < 4 {
 		return wrong("has no key behind the type")

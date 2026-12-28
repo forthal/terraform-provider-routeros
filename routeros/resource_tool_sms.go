@@ -74,7 +74,7 @@ func ResourceToolSms() *schema.Resource {
 		"sms_storage": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "Where the messages are kept, `modem` or `sim`.",
+			Description:  "Where the messages are kept, `modem` or `sim`. Removing the line sets it back to `sim`.",
 			ValidateFunc: validation.StringInSlice([]string{"modem", "sim"}, false),
 		},
 		"status": {

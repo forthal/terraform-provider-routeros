@@ -55,6 +55,19 @@ func TestUntriedExample(t *testing.T) {
 	}
 }
 
+// The syntax of rate-limit is any text, so nothing but this question looks at the value of the example.
+func TestGenerateUntriedExample(t *testing.T) {
+	f := testFacts(t)
+	for value, asks := range map[string]bool{"1.5M": true, "10M": false, "2000000/1M": false} {
+		own := partWith(t, "../../resources/routeros_ip_kid_control",
+			"example: |\n  resource \"routeros_ip_kid_control\" \"a\" {\n    name       = \"a\"\n    rate_limit = \""+value+"\"\n  }\n")
+		_, err := f.generate(own)
+		if got := err != nil && strings.Contains(err.Error(), "example: rate_limit: the example has \""+value+"\""); got != asks || err != nil && !asks {
+			t.Errorf("%s: got %v, the generator is to ask: %t", value, err, asks)
+		}
+	}
+}
+
 // A word next to free text: RouterOS keeps the start of a word as a value of its own.
 func TestGenerateWordsNextToText(t *testing.T) {
 	f := testFacts(t)

@@ -16,6 +16,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_container_envs":               ResourceContainerEnvs,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
+	"routeros_interface_dot1x_client":       ResourceInterfaceDot1xClient,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
 	"routeros_interface_ovpn_server":        ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":       ResourceInterfacePppoeServer,
@@ -122,6 +123,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/interface/bridge/settings": {
 		"no":  {"use-ip-firewall", "use-ip-firewall-for-pppoe", "use-ip-firewall-for-vlan"},
 		"yes": {"allow-fast-path"},
+	},
+	"/interface/dot1x/client": {
+		"empty": {"anon-identity", "password"},
+		"yes":   {"check-certificate"},
 	},
 	"/interface/lte/settings": {
 		"120":  {"link-recovery-timer"},
@@ -260,4 +265,8 @@ var generatedAssumedWays = map[string]map[string][]string{
 
 var generatedNeverCleared = map[string]map[string]string{}
 
-var generatedMinVersions = map[string]map[string]string{}
+var generatedMinVersions = map[string]map[string]string{
+	"/interface/dot1x/client": {
+		"check_certificate": "7.26",
+	},
+}

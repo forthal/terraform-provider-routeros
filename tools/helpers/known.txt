@@ -21,7 +21,6 @@ list-elem resource_interface_bridge_vlan.go tagged
 list-elem resource_interface_bridge_vlan.go untagged
 list-elem resource_interface_bridge_vlan.go vlan_ids
 list-elem resource_interface_dot1x.go auth_types
-list-elem resource_interface_dot1x.go eap_methods
 list-elem resource_interface_ethernet_switch_crs.go bypass_ingress_port_policing_for
 list-elem resource_interface_ethernet_switch_crs.go bypass_l2_security_check_filter_for
 list-elem resource_interface_ethernet_switch_crs.go bypass_vlan_ingress_filter_for

@@ -39,8 +39,7 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		// RouterOS keeps it, and follows it when the action changes (TestAccBridgeFilterMarkPacket).
 		"yes": {"passthrough"},
 	},
-	"/interface/bridge/vlan":  {"empty": {"tagged", "untagged"}},
-	"/interface/dot1x/client": {"empty": {"anon-identity", "password"}},
+	"/interface/bridge/vlan": {"empty": {"tagged", "untagged"}},
 	"/interface/ethernet/switch/rule": {
 		"unset": {
 			"dscp", "dst-address", "dst-address6", "dst-mac-address", "flow-label", "mac-protocol", "new-dst-ports",

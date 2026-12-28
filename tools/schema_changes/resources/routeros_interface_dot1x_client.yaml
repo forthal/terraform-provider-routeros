@@ -1,0 +1,121 @@
+resource: routeros_interface_dot1x_client
+menu: /interface/dot1x/client
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/dot1x/client/
+existing: true
+replaced: {}
+secrets: {}
+not_secrets:
+  anon_identity: "The name that everybody on the way may see."
+  identity: "The name of the user, not the password."
+removal:
+  old: [certificate]
+left_out:
+  inactive: "Read only, and the resource has never had it."
+example: |
+  resource "routeros_interface_dot1x_client" "ether2" {
+    eap_methods = ["eap-peap", "eap-mschapv2"]
+    identity    = "router"
+    interface   = "ether2"
+  }
+setup:
+  needs:
+    - menu: /certificate
+      set:
+        common-name: lifecycle-a
+        key-size: prime256v1
+        name: lifecycle-a
+    - menu: /certificate
+      set:
+        common-name: lifecycle-b
+        key-size: prime256v1
+        name: lifecycle-b
+  set:
+    certificate: lifecycle-a
+    disabled: "yes"
+    eap-methods: eap-tls
+    identity: lifecycle
+    interface: ether3
+  other:
+    disabled: "yes"
+    eap-methods: eap-peap
+    identity: lifecycle-2
+    interface: ether4
+    password: lifecycle-Test-1
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the port has to authenticate before it passes anything.
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    anon_identity:
+      - lifecycle
+      - lifecycle-changed
+    certificate:
+      - {ref: routeros_system_certificate.a.name, is: lifecycle-a}
+      - {ref: routeros_system_certificate.b.name, is: lifecycle-b}
+    check_certificate:
+      - yes-without-crl
+      - "no"
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - true
+      - true
+    eap_methods:
+      - [eap-mschapv2]
+      - [eap-peap]
+    identity:
+      - lifecycle
+      - lifecycle-changed
+    interface:
+      - ether2
+      - ether3
+    password:
+      - lifecycle-Test-1
+      - lifecycle-Test-2
+  fixed:
+    disabled: Enabled, the port has to authenticate.
+attributes:
+  anon_identity:
+    description: Identity for outer layer EAP authentication. Used only with `eap-ttls` and `eap-peap` methods. If not set, the value from the identity parameter will be used for outer layer EAP authentication.
+  certificate:
+    description: Name of a certificate. Required when the `eap-tls` method is used.
+    default: none
+  check_certificate:
+    description: 'Whether to validate the certificate of the authentication server: `yes`, `no` or `yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a new client. Leaving the attribute out, or removing it, keeps the value on the router: set `yes` to turn the validation back on.'
+    words: closed
+    habits: [computed]
+  eap_methods:
+    description: 'A set of EAP methods used for authentication: `eap-tls`, `eap-ttls`, `eap-peap`, `eap-mschapv2`.'
+    words: closed
+  identity:
+    description: The supplicant identity that is used for EAP authentication.
+  interface:
+    description: Name of the interface.
+  password:
+    description: Cleartext password for the supplicant.
+  status:
+    description: "What RouterOS says about the authentication."
+    read_only: String
+    habits: [no_description]
+extra:
+  - {kind: old, set: SchemaVersion, to: "1", why: States of older versions are upgraded.}
+  - {kind: old, set: StateUpgraders, to: resourceInterfaceDot1xClientStateUpgraders(), why: States of older versions are upgraded.}

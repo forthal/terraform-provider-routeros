@@ -84,6 +84,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vlan-id=10 mac-protocol=vlan
 		vlan-priority=1 mac-protocol=vlan`,
 	},
+	"/interface/dot1x/client": {
+		needs: []unsettableNeed{
+			{"/certificate", MikrotikItem{"common-name": "lifecycle-a", "key-size": "prime256v1", "name": "lifecycle-a"}},
+			{"/certificate", MikrotikItem{"common-name": "lifecycle-b", "key-size": "prime256v1", "name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"certificate": "lifecycle-a", "disabled": "yes", "eap-methods": "eap-tls", "identity": "lifecycle", "interface": "ether3"},
+	},
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},
@@ -363,6 +370,17 @@ var generatedClearedMenus = []clearedMenu{
 		use-ip-firewall=yes | no
 		use-ip-firewall-for-pppoe=yes | no
 		use-ip-firewall-for-vlan=yes | no`,
+	},
+	{path: "/interface/dot1x/client",
+		needs: []unsettableNeed{
+			{"/certificate", MikrotikItem{"common-name": "lifecycle-a", "key-size": "prime256v1", "name": "lifecycle-a"}},
+			{"/certificate", MikrotikItem{"common-name": "lifecycle-b", "key-size": "prime256v1", "name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"certificate": "lifecycle-a", "disabled": "yes", "eap-methods": "eap-tls", "identity": "lifecycle", "interface": "ether3"},
+		fields: `
+		anon-identity=t012a | empty
+		check-certificate=no | yes
+		password=t012a | empty`,
 	},
 	{path: "/interface/lte/settings",
 		fields: `

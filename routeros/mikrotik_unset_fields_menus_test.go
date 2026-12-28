@@ -356,9 +356,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/interface/bridge/vlan": {
 		item: MikrotikItem{"bridge": "bridge", "vlan-ids": "47"},
 	},
-	"/interface/dot1x/client": {
-		item: MikrotikItem{"interface": "ether4", "eap-methods": "eap-peap", "identity": "t", "disabled": "yes"},
-	},
 	"/interface/dot1x/server": {
 		item: MikrotikItem{"interface": "ether4", "disabled": "yes"},
 		fields: `

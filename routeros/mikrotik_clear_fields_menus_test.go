@@ -287,9 +287,6 @@ var clearedMenus = append([]clearedMenu{
 	{path: "/interface/bridge/vlan", item: MikrotikItem{"bridge": "bridge", "vlan-ids": "70"}, fields: `
 		tagged=bridge | empty
 		untagged=bridge | empty`},
-	{path: "/interface/dot1x/client", item: MikrotikItem{"interface": "ether4", "eap-methods": "eap-peap", "identity": "t", "disabled": "yes"}, fields: `
-		anon-identity=t070 | empty
-		password=t070 | empty`},
 	{path: "/interface/ethernet/switch/rule", item: MikrotikItem{"switch": "switch1", "ports": "ether3", "disabled": "yes"}, fields: `
 		copy-to-cpu=yes | no
 		mirror=yes | no

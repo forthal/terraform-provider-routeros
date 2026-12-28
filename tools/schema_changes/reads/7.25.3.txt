@@ -263,6 +263,7 @@
 /ip/firewall/connection/tracking tcp-unacked-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
 /ip/firewall/connection/tracking udp-stream-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
 /ip/firewall/connection/tracking udp-timeout 0=0ms 10s=10s 20s=20s by@*=(kept)
+/ip/ipsec/policy/group interface lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/interface/xfrm=(number)
 /ip/ipsec/settings accounting no=false yes=true by@*=(kept)
 /ip/ipsec/settings ddos-cookie-threshold 1=1 2=2 by@*=(kept)
 /ip/ipsec/settings interim-update 0=0s 10s=10s 20s=20s by@*=(kept)

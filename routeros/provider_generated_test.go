@@ -178,7 +178,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		item: MikrotikItem{"regexp": "a"},
 	},
 	"/ip/ipsec/policy/group": {
-		item: MikrotikItem{"name": "t012a"},
+		needs: []unsettableNeed{
+			{"/interface/xfrm", MikrotikItem{"name": "lifecycle-1"}},
+			{"/interface/xfrm", MikrotikItem{"name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"interface": "lifecycle-1", "name": "t012a"},
+		fields: `
+		interface=lifecycle-1`,
 	},
 	"/ip/pool": {
 		needs: []unsettableNeed{

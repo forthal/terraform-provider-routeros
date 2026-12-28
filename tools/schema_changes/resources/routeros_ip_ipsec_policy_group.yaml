@@ -4,8 +4,11 @@ docs: https://help.mikrotik.com/docs/display/ROS/IPsec#IPsec-Groups
 existing: true
 replaced: {}
 secrets: {}
-left_out:
-  interface: New in 7.25, and the resource never had it. It is for a change of its own.
+setup:
+  needs:
+    - {menu: /interface/xfrm, set: {name: lifecycle-1}}
+    - {menu: /interface/xfrm, set: {name: lifecycle-2}}
+  set: {interface: lifecycle-1}
 example: |-
   resource "routeros_ip_ipsec_policy_group" "test" {
     name = "test-group"
@@ -20,6 +23,15 @@ test:
     name:
       - lifecycle
       - lifecycle-changed
+  untested:
+    interface: It names an xfrm interface, which RouterOS 7.24.8 does not have. TestAccInterfaceXfrmPolicyGroup has it.
 attributes:
+  interface:
+    since: "7.25"
+    list: false
+    description: >-
+      The interface (`routeros_interface_xfrm`) that the policies of the group belong to: they encrypt what the router
+      routes into it, and nothing else. Without it they look at all traffic. When that interface is removed or replaced,
+      RouterOS shows a number here, such as `*9`, and the next apply writes the name again.
   name:
     use: PropName("")

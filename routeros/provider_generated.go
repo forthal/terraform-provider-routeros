@@ -111,6 +111,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/interface/wifi/aaa":          {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
 	"/interface/wifi/interworking": {"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names", "esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability", "network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois", "uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load", "wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load"},
 	"/interface/wifi/steering":     {"neighbor-group", "rrm", "wnm"},
+	"/ip/ipsec/policy/group":       {"interface"},
 	"/ip/proxy/access":             {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
 	"/ip/proxy/cache":              {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
 	"/ip/proxy/direct":             {"dst-address", "dst-host", "dst-port", "local-port", "method", "path", "src-address"},
@@ -425,5 +426,8 @@ var generatedMinVersions = map[string]map[string]string{
 	},
 	"/interface/eoipv6": {
 		"arp_accept": "7.25",
+	},
+	"/ip/ipsec/policy/group": {
+		"interface": "7.25",
 	},
 }

@@ -354,6 +354,7 @@
 /ip/ipsec/key/psk peer lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/key/psk/, not tried
 /ip/ipsec/key/psk id lifecycle-identity-1 lifecycle-identity-2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/key/psk/, not tried
 /ip/ipsec/key/psk key 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/key/psk/, not tried
+/ip/ipsec/policy/group interface lifecycle-1 lifecycle-2 # xfrm interfaces, from needs of setup
 /ip/kid-control mon 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
 /ip/kid-control tue 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried
 /ip/kid-control wed 8h-20h 9h-18h # https://manual.mikrotik.com/docs/cli-reference/ip/kid-control/, not tried

@@ -1108,6 +1108,7 @@
 /ip/ipsec/policy sa-src-address single values=192.0.2.1,192.0.2.2 hidden
 /ip/ipsec/policy src-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ip/ipsec/policy src-port single values=any
+/ip/ipsec/policy/group interface single values=lifecycle-1,lifecycle-2
 /ip/ipsec/profile dh-group list order=sorted dup=dropped values=ecp256,ecp384
 /ip/ipsec/profile enc-algorithm list order=sorted dup=dropped values=3des,aes-128
 /ip/ipsec/profile hash-algorithm single values=md5,sha1

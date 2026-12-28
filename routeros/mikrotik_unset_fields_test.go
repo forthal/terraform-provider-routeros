@@ -912,8 +912,8 @@ func dependingFields(t *testing.T, menu unsettableMenu, s map[string]*schema.Sch
 // withoutPairs are the menus where no field has a fixed set of words, so there
 // is nothing to try with the comment.
 var withoutPairs = []string{
-	"/interface/list", "/ip/dhcp-client/option", "/ip/dhcp-server/option/sets", "/ip/firewall/layer7-protocol", "/ip/pool",
-	"/ipv6/dhcp-client/option", "/ipv6/dhcp-server/option", "/ipv6/dhcp-server/option/sets", "/ipv6/pool", "/ppp/l2tp-secret", "/system/ntp/key",
+	"/interface/list", "/ip/dhcp-client/option", "/ip/dhcp-server/option/sets", "/ip/firewall/layer7-protocol", "/ip/ipsec/policy/group",
+	"/ip/pool", "/ipv6/dhcp-client/option", "/ipv6/dhcp-server/option", "/ipv6/dhcp-server/option/sets", "/ipv6/pool", "/ppp/l2tp-secret", "/system/ntp/key",
 	"/user-manager/limitation", "/user/group",
 }
 
@@ -1307,15 +1307,18 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 	}
 	image := os.Getenv("ROS_TEST_CONTAINER_FILE")
 	items, err := ReadItems(nil, path, c)
-	if err != nil {
+	skipWithout := func(path string, err error) {
 		if strings.Contains(err.Error(), "no such command") {
-			t.Skip("not on this router")
+			t.Skipf("no %s on this router", path)
 		}
 		// REST of 7.24.8 answers so for /ip/ssh/known-hosts, which that release does not have. The API says what it is.
 		if c.GetTransport() == TransportREST && strings.Contains(err.Error(), "Internal Server Error") {
 			testSetTransportEnv(t, "API")
 			testSkipWithoutMenu(t, path)
 		}
+	}
+	if err != nil {
+		skipWithout(path, err)
 		t.Fatal(err)
 	}
 	// A virtual router has the WiFi menus, but no radio.
@@ -1350,6 +1353,7 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 		}
 		res, err := CreateItem(ctx, own(item), path, c)
 		if err != nil {
+			skipWithout(path, err) // An item can refer to one of a menu that is newer than its own.
 			t.Fatalf("adding %s %v: %v", path, item, err)
 		}
 		*id = res.GetID(Id)

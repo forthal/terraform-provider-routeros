@@ -270,7 +270,6 @@ func Provider() *schema.Provider {
 			"routeros_interface_bridge_host":                    ResourceInterfaceBridgeHost(),
 			"routeros_interface_bridge_msti":                    ResourceInterfaceBridgeMsti(),
 			"routeros_interface_bridge_port_mst_override":       ResourceInterfaceBridgePortMstOverride(),
-			"routeros_interface_list_member":                    ResourceInterfaceListMember(),
 			"routeros_interface_lte":                            ResourceInterfaceLte(),
 			"routeros_interface_lte_apn":                        ResourceInterfaceLteApn(),
 			"routeros_interface_l2tp_client":                    ResourceInterfaceL2tpClient(),

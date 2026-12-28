@@ -18,6 +18,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_bridge_settings":    ResourceInterfaceBridgeSettings,
 	"routeros_interface_dot1x_client":       ResourceInterfaceDot1xClient,
 	"routeros_interface_list":               ResourceInterfaceList,
+	"routeros_interface_list_member":        ResourceInterfaceListMember,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
 	"routeros_interface_ovpn_server":        ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":       ResourceInterfacePppoeServer,

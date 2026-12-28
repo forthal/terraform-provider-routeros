@@ -94,6 +94,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/list": {
 		item: MikrotikItem{"name": "t012a"},
 	},
+	"/interface/list/member": {
+		needs: []unsettableNeed{
+			{"/interface/list", MikrotikItem{"name": "lifecycle-list-a"}},
+			{"/interface/list", MikrotikItem{"name": "lifecycle-list-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "ether2", "list": "lifecycle-list-a"},
+	},
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},

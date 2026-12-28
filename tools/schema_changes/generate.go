@@ -289,6 +289,7 @@ type genAttribute struct {
 	fixed     bool      // both are the same: careful has no other
 	since     string    // the first release with it, "" where long-term or the first release of the menu has it
 	clear     clearRule
+	presence  bool           // RouterOS shows it, without a value, when it is on
 	block     []genAttribute // the attributes inside
 	within    []genAttribute // the arguments of a block or a map
 }
@@ -1370,6 +1371,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		since = strings.TrimSuffix(a.Since, "none")
 	}
 	out := &genAttribute{name: name, arg: arg, since: since}
+	if out.presence = !own.Existing && a.Use == "" && f.presence(own.Menu, arg); out.presence {
+		t = rosType{Bool: true}
+	}
 
 	secret := own.secret(name)
 	// Without set every change needs a new item.
@@ -1640,6 +1644,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		if hides && !ownCompare {
 			hiddenBy = compare
 		}
+		if out.presence && len(ways) == 0 { // The probe sees no value that a way could clear.
+			ways = []string{"unset"}
+		}
 		var err error
 		if out.clear, err = f.clearRuleOf(own.Menu, arg, ways, hiddenBy); err != nil {
 			if text, ok := strings.CutPrefix(err.Error(), "gap: "); ok {
@@ -1722,7 +1729,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 			sharedReads = sharedReads || a.Use != "" && !aboutTheAnswer(v)
 		}
 	}
-	if !own.Existing && a.Use == "" {
+	if !own.Existing && a.Use == "" && !out.presence {
 		base := compare
 		if ownCompare {
 			base = ""
@@ -1922,6 +1929,15 @@ func (g *generated) body() string {
 	skip = uniqueSorted(append(skip, g.unstable...))
 	if len(skip) > 0 {
 		fmt.Fprintf(&b, "MetaSkipFields: PropSkipFields(%s),\n", goWords(skip))
+	}
+	var presence []string
+	for _, a := range g.attributes {
+		if a.presence {
+			presence = append(presence, a.name)
+		}
+	}
+	if len(presence) > 0 {
+		fmt.Fprintf(&b, "// On or not there: RouterOS shows it without a value, and takes no as on, too.\nMetaSetUnsetFields: PropSetUnsetFields(%s),\n", goWords(presence))
 	}
 	var pairs []string
 	for _, a := range g.attributes {

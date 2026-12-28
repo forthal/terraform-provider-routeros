@@ -705,6 +705,9 @@ var generatedUnmeasured = map[string]string{
 
 // What protects in another menu, and not here.
 var generatedHarmless = map[string]map[string]string{
+	"/interface/lte/settings": {
+		"mode": "How the router talks to the modem.",
+	},
 	"/interface/macsec": {
 		"profile": "Without it the interface has the profile default, which encrypts, too.",
 	},

@@ -72,6 +72,25 @@ func (f *facts) offersUnset(menu, arg string) (since string, ok bool) {
 	return "", false
 }
 
+// presence tells whether an argument is a switch without a value: RouterOS took yes, showed the
+// argument with nothing in it, and can unset it. The syntax says nothing about such a one.
+func (f *facts) presence(menu, arg string) bool {
+	t, _ := f.typeOf(menu, arg)
+	since, offered := f.offersUnset(menu, arg)
+	if !t.Unknown || !offered || since != "" {
+		return false
+	}
+	asked := false
+	for _, reads := range f.reads {
+		shown, ok := reads[menu+" "+arg].shown["yes"]
+		if ok && shown != "" {
+			return false
+		}
+		asked = asked || ok
+	}
+	return asked
+}
+
 // onRouter is the rule of an argument that no update clears alone: RouterOS can unset it, and a
 // read has to see that somebody did.
 func (f *facts) onRouter(menu, arg string) clearRule {

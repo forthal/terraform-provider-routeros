@@ -1,0 +1,90 @@
+package main
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+const gmpPart = `
+resource: routeros_test
+menu: /routing/gmp
+docs: https://example.com
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_test" "test" {
+    exclude = true
+  }
+harmless: {exclude: x, interfaces: x, sources: x}
+setup:
+  set: {interfaces: ether1, groups: 239.192.0.1}
+  other: {interfaces: ether2, groups: 239.192.0.2}
+attributes:
+  exclude: {description: x}
+  groups: {description: x, order: nothing}
+  interfaces: {description: x, order: nothing}
+  sources: {description: x, order: nothing}
+`
+
+// presenceFacts are those of an argument that RouterOS shows as shown after yes. Every release that asks offers the unset, or only the last.
+func presenceFacts(t *testing.T, shown map[string]string, since string) *facts {
+	f := testFacts(t)
+	const menu, arg = "/routing/gmp", "exclude"
+	for v := range f.menus {
+		m := f.menus[v][menu]
+		m.Unset = slices.DeleteFunc(slices.Clone(m.Unset), func(a string) bool { return a == arg })
+		if since == "" || v == since {
+			m.Unset = append(m.Unset, arg)
+		}
+		f.menus[v][menu] = m
+	}
+	f.reads = map[string]map[string]readAnswers{}
+	for v, s := range shown {
+		f.reads[v] = map[string]readAnswers{menu + " " + arg: {shown: map[string]string{"yes": s}}}
+	}
+	return f
+}
+
+// A switch without a value is a yes or no that an unset turns off: RouterOS takes no as on, too.
+func TestGeneratePresence(t *testing.T) {
+	for name, tt := range map[string]struct {
+		shown map[string]string // by release
+		since string
+		want  bool
+	}{
+		"shown without a value":      {map[string]string{"7.24.8": "", "7.25.3": ""}, "", true},
+		"asked on one release":       {map[string]string{"7.25.3": ""}, "", true},
+		"a value on another release": {map[string]string{"7.24.8": "", "7.25.3": "yes"}, "", false},
+		"never shown":                {map[string]string{"7.25.3": readAbsent}, "", false},
+		"nobody has asked":           {nil, "", false},
+		"no unset on every release":  {map[string]string{"7.24.8": "", "7.25.3": ""}, "7.25.3", false},
+	} {
+		if got := presenceFacts(t, tt.shown, tt.since).presence("/routing/gmp", "exclude"); got != tt.want {
+			t.Errorf("%s: got %v", name, got)
+		}
+	}
+	// An argument with a syntax is what the syntax says.
+	f := presenceFacts(t, nil, "")
+	f.reads["7.25.3"] = map[string]readAnswers{"/routing/gmp groups": {shown: map[string]string{"yes": ""}}}
+	if f.presence("/routing/gmp", "groups") {
+		t.Error("the groups are a switch")
+	}
+
+	own, err := readOwnPart("routeros_test", []byte(gmpPart))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f = presenceFacts(t, map[string]string{"7.24.8": "", "7.25.3": ""}, "")
+	g, err := f.generate(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(g.attributes, func(a genAttribute) bool { return a.name == "exclude" })
+	if a := g.attributes[i]; a.kind != "Bool" || !a.clear.unset {
+		t.Errorf("exclude is a %s with the rule %+v", a.kind, a.clear)
+	}
+	if want := `MetaSetUnsetFields: PropSetUnsetFields("exclude"),`; !strings.Contains(g.body(), want) {
+		t.Errorf("no %s in\n%s", want, g.body())
+	}
+}

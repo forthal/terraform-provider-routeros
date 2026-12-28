@@ -1,0 +1,61 @@
+resource: routeros_routing_pimsm_igmp_interface_template
+menu: /routing/pimsm/igmp-interface-template
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/pimsm/igmp-interface-template/
+description: >-
+  On which interfaces an instance of PIM-SM asks the hosts for the groups that they want, with IGMPv3 for IPv4 and MLDv2 for
+  IPv6.
+replaced: {}
+secrets: {}
+ordered: true
+example: |
+  resource "routeros_routing_pimsm_igmp_interface_template" "lan" {
+    instance   = "pimsm-lan"
+    interfaces = ["bridge"]
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /routing/pimsm/instance, set: {name: lifecycle-1}}
+    - {menu: /routing/pimsm/instance, set: {name: lifecycle-2, vrf: lifecycle-vrf-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {instance: lifecycle-1}
+  other: {instance: lifecycle-2, interfaces: lifecycle-a}
+removal:
+  # A new template does not show what it uses. The manual has this as the default.
+  "2": [robustness]
+  keep: [last_member_query_interval, query_interval, query_response_interval] # RouterOS cannot clear them.
+attributes:
+  instance:
+    description: >-
+      Name of the instance, a `routeros_routing_pimsm_instance`.
+  interfaces:
+    order: nothing
+    description: >-
+      The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
+  last_member_query_interval:
+    description: >-
+      How long hosts have to answer after one has left a group. RouterOS has `1s` without it, and
+      cannot clear it: write `1s` to go back.
+  query_interval:
+    description: >-
+      The time between two questions to all hosts. RouterOS has `2m5s` without it, and
+      cannot clear it: write `2m5s` to go back.
+  query_response_interval:
+    description: >-
+      How long hosts have to answer such a question. RouterOS has `10s` without it, and
+      cannot clear it: write `10s` to go back.
+  robustness:
+    description: >-
+      How many packets may get lost before the router forgets a host. RouterOS has 2 without it.
+test:
+  spelled:
+    query_interval: {as: 90s, why: RouterOS writes it in minutes.}
+  values:
+    instance: {object: /routing/pimsm/instance}
+    interfaces: {object: /interface/bridge}
+    last_member_query_interval: [2s, 3s]
+    query_interval: [1m, 1m30s]
+    query_response_interval: [5s, 15s]
+    robustness: [3, 4]

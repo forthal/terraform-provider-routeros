@@ -655,8 +655,8 @@ test:
 	if strings.Contains(resource, "PropSkipFields") {
 		t.Errorf("an import does not read what is skipped:\n%s", resource)
 	}
-	if text := source(g.importText()); !strings.Contains(text, `"interface=ether1"`) {
-		t.Error(text)
+	if e, err := g.importExample(); err != nil || !strings.Contains(e.command(), `"interface=ether1"`) {
+		t.Error(e, err)
 	}
 	if text := source(f.testTables([]*generated{g})); !strings.Contains(text, `"/queue/interface": "queue",`) {
 		t.Errorf("not in generatedUnmeasured:\n%s", text)

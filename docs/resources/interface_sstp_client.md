@@ -57,7 +57,15 @@ resource "routeros_interface_sstp_client" "office" {
 - `running` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_sstp_client.office
+  id = "name=sstp-office"
+}
+```
+
+The command does the same:
 ```shell
 terraform import routeros_interface_sstp_client.office "name=sstp-office"
 #Or with the ID of RouterOS, which can be found via API or the terminal

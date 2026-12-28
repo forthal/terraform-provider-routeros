@@ -36,11 +36,18 @@ resource "routeros_ip_dhcp_server_option" "tftp_option" {
 - `raw_value` (String, Sensitive) The computed value of the option as an hex value. Terraform always hides it: it repeats `value`, which may come from a sensitive variable.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_dhcp_server_option.jumbo_frame_opt
+  id = "name=jumbo-mtu-opt"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_ip_dhcp_server_option.jumbo_frame_opt "name=jumbo-mtu-opt"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/ip/dhcp-server/option get [print show-ids]]
 terraform import routeros_ip_dhcp_server_option.jumbo_frame_opt "*1"
-#Or you can import a resource using one of its attributes
-terraform import routeros_ip_dhcp_server_option.jumbo_frame_opt "name=jumbo-mtu-opt"
 ```

@@ -68,11 +68,18 @@ Optional:
 - `route_targets` (Set of String) List of route targets that will be used to import VPNv4 routes. The accepted RT format is similar to the one for Route Distinguishers.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_routing_bgp_vpn.test
+  id = "name=bgp-mpls-vpn-test"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_routing_bgp_vpn.test "name=bgp-mpls-vpn-test"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/routing/bgp/vpn get [print show-ids]]
 terraform import routeros_routing_bgp_vpn.test "*1"
-#Or you can import a resource using one of its attributes
-terraform import routeros_routing_bgp_vpn.test "name=bgp-mpls-vpn-test"
 ```

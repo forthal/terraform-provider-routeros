@@ -61,11 +61,18 @@ resource "routeros_zerotier_interface" "zerotier1" {
 - `type` (String) The ZeroTier network type.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_zerotier_interface.zerotier1
+  id = "name=zerotier1"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_zerotier_interface.zerotier1 "name=zerotier1"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/zerotier/interface get [print show-ids]]
-terraform import routeros_zerotier_interface.zerotier1 '*1'
-#Or you can import a resource using one of its attributes
-terraform import routeros_zerotier_interface.zerotier1 "name=xxx"
+terraform import routeros_zerotier_interface.zerotier1 "*1"
 ```

@@ -37,10 +37,18 @@ resource "routeros_ip_arp" "printer" {
 - `vrf` (String) VRF of the interface.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_arp.printer
+  id = "*1"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
-#The command for the terminal is -> /ip/arp/print show-ids
+#The command for the terminal is -> :put [/ip/arp get [print show-ids]]
 terraform import routeros_ip_arp.printer "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_arp.printer "address=192.168.88.20"

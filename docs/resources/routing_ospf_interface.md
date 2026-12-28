@@ -68,10 +68,18 @@ resource "routeros_routing_ospf_interface" "vlink" {
 - `vlink_remote_address` (String) Address of the neighbor at the other end of the virtual link.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_routing_ospf_interface.vlink
+  id = "*1"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
-#The command for the terminal is -> /routing/ospf/interface/print show-ids
+#The command for the terminal is -> :put [/routing/ospf/interface get [print show-ids]]
 terraform import routeros_routing_ospf_interface.vlink "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_routing_ospf_interface.vlink "vlink-neighbor-id=10.0.0.2"

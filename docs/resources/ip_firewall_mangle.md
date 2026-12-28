@@ -104,7 +104,15 @@ resource "routeros_ip_firewall_mangle" "rule" {
 - `invalid` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_firewall_mangle.rule
+  id = "*0"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/ip/firewall/mangle get [print show-ids]]

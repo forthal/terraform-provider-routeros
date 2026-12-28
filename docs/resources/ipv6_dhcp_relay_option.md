@@ -38,11 +38,18 @@ resource "routeros_ipv6_dhcp_relay" "lan" {
 - `raw_value` (String, Sensitive) The value as it is sent, in hexadecimal. Terraform always hides it: it repeats `value`, which may come from a sensitive variable.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ipv6_dhcp_relay_option.site
+  id = "name=site"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_ipv6_dhcp_relay_option.site "name=site"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/ipv6/dhcp-relay/option get [print show-ids]]
 terraform import routeros_ipv6_dhcp_relay_option.site "*1"
-#Or you can import a resource using one of its attributes
-terraform import routeros_ipv6_dhcp_relay_option.site "name=site"
 ```

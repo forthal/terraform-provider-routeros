@@ -33,7 +33,15 @@ resource "routeros_user_manager_attribute" "mikrotik_wireless_comment" {
 - `standard_name` (String)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_user_manager_attribute.mikrotik_wireless_comment
+  id = "name=Mikrotik-Wireless-Comment"
+}
+```
+
+The command does the same:
 ```shell
 terraform import routeros_user_manager_attribute.mikrotik_wireless_comment "name=Mikrotik-Wireless-Comment"
 #Or with the ID of RouterOS, which can be found via API or the terminal

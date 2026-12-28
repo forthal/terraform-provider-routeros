@@ -45,11 +45,18 @@ Now it is also possible to combine data types into one, for example: `0x01'vards
 - `raw_value` (String, Sensitive) Read-only field which shows raw DHCP option value (the format actually sent out). Terraform always hides it: it repeats `value`, which may come from a sensitive variable.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ipv6_dhcp_server_option.test
+  id = "name=domain-search"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_ipv6_dhcp_server_option.test "name=domain-search"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/ipv6/dhcp-server/option get [print show-ids]]
 terraform import routeros_ipv6_dhcp_server_option.test "*1"
-#Or you can import a resource using one of its attributes
-terraform import routeros_ipv6_dhcp_server_option.test "name=domain-search"
 ```

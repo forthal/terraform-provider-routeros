@@ -25,7 +25,15 @@ resource "routeros_tool_graphing_queue" "test" {
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_tool_graphing_queue.test
+  id = "*0"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/tool/graphing/queue get [print show-ids]]

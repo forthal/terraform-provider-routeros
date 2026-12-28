@@ -37,11 +37,18 @@ resource "routeros_ip_ipsec_peer" "test" {
 - `responder` (Boolean) Whether this peer will act as a responder only (listen to incoming requests) and not initiate a connection.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_ipsec_peer.test
+  id = "name=NordVPN"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
-#The command for the terminal is -> :put [/ip/ipsec/peer get [print show-ids]]
-terraform import routeros_ip_ipsec_peer.test *3
-#Or you can import a resource using one of its attributes
 terraform import routeros_ip_ipsec_peer.test "name=NordVPN"
+#Or with the ID of RouterOS, which can be found via API or the terminal
+#The command for the terminal is -> :put [/ip/ipsec/peer get [print show-ids]]
+terraform import routeros_ip_ipsec_peer.test "*3"
 ```

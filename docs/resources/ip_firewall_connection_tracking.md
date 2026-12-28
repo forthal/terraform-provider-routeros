@@ -58,7 +58,15 @@ resource "routeros_ip_firewall_connection_tracking" "data" {
                           Note that the system does not create a maximum_size connection tracking table when it starts, it may increase if the situation demands it and the system still has free ram, but size will not exceed 1048576
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_firewall_connection_tracking.data
+  id = "."
+}
+```
+
+The command does the same:
 ```shell
 terraform import routeros_ip_firewall_connection_tracking.data .
 ```

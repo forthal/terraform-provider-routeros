@@ -26,11 +26,18 @@ resource "routeros_ip_ipsec_policy_group" "test" {
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_ipsec_policy_group.test
+  id = "name=test-group"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_ip_ipsec_policy_group.test "name=test-group"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/ip/ipsec/policy/group get [print show-ids]]
 terraform import routeros_ip_ipsec_policy_group.test "*1"
-#Or you can import a resource using one of its attributes
-terraform import routeros_ip_ipsec_policy_group.test "name=test-group"
 ```

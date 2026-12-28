@@ -107,7 +107,7 @@ part:
 - `routeros/resource_<name>.go`, and the data of its test in
   `routeros/resource_<name>_lifecycle_test.go`, with the test function. A test by
   hand of the same name is an error: what is special in it goes into `test`;
-- `examples/resources/<resource>/`, the example and the import;
+- `examples/resources/<resource>/`: the example, and the import as a block and as a command;
 - its lines in `routeros/provider_generated.go`: the resource, what clears its
   attributes, which can be unset, and the first release with an attribute; and in
   `routeros/provider_generated_test.go` the items on which the tests try that on
@@ -115,6 +115,14 @@ part:
 
 It writes nothing while an own part has a gap, or when the provider would not
 compile. A resource that has no own part any more goes, but for its example.
+
+**The import of the resources by hand** comes from here, too. Write only the commands into
+`examples/resources/<resource>/import.sh`, one for each way, such as `"name=lan"` and `"*1"`.
+`make generate` puts the best one first, adds the comments, and writes the same ID as an `import`
+block to `import-by-string-id.tf`. A value `xxx` becomes what the example has. Other comments
+stay, below the commands. `TestImportExamples` in `routeros/` tries each ID on the import of the
+provider, and fails where a resource has no example.
+
 `TestGenerated` runs in CI and fails on a gap and on a file that is not what the
 generator writes: change the own part, never the file.
 

@@ -46,11 +46,18 @@ resource "routeros_snmp_community" "mything" {
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_snmp_community.test
+  id = "name=private"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_snmp_community.test "name=private"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/snmp/community get [print show-ids]]
 terraform import routeros_snmp_community.test "*0"
-#Or you can import a resource using one of its attributes
-terraform import routeros_snmp_community.test "name=xxx"
 ```

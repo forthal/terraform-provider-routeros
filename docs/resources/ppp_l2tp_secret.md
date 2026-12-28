@@ -31,7 +31,15 @@ resource "routeros_ppp_l2tp_secret" "branch" {
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ppp_l2tp_secret.branch
+  id = "*1"
+}
+```
+
+The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/ppp/l2tp-secret get [print show-ids]]

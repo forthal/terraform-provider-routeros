@@ -28,7 +28,15 @@ resource "routeros_tool_bandwidth_server" "test" {
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_tool_bandwidth_server.test
+  id = "."
+}
+```
+
+The command does the same:
 ```shell
 terraform import routeros_tool_bandwidth_server.test .
 ```

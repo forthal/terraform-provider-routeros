@@ -31,7 +31,15 @@ resource "routeros_ip_cloud" "test" {
 - `warning` (String) Shows a warning message if IP address sent by the device differs from the IP address in UDP packet header as visible by the MikroTik's Cloud server. Typically this happens if the device is behind NAT. Example: 'DDNS server received request from IP 123.123.123.123 but your local IP was 192.168.88.23; DDNS service might not work'
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_cloud.test
+  id = "."
+}
+```
+
+The command does the same:
 ```shell
 terraform import routeros_ip_cloud.test .
 ```

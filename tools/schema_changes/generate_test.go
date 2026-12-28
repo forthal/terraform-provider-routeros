@@ -360,18 +360,19 @@ func TestGenerateNewMenu(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, want := range map[string]string{
-		"routeros/provider_generated.go":                               `"empty": {"on-alert"}`,
-		"routeros/provider_generated_test.go":                          "on-alert=t012a | empty\n\t\tvalid-server=02:00:00:00:01:01 | never`",
-		"routeros/resource_ip_dhcp_server_alert.go":                    "func ResourceIpDhcpServerAlert()",
-		"routeros/resource_ip_dhcp_server_alert_lifecycle_test.go":     "func TestAccIpDhcpServerAlertTest_basic(",
-		"examples/resources/routeros_ip_dhcp_server_alert/import.sh":   `terraform import routeros_ip_dhcp_server_alert.alert "*1"`,
-		"examples/resources/routeros_ip_dhcp_server_alert/resource.tf": `interface    = "bridge"`,
+		"routeros/provider_generated.go":                                          `"empty": {"on-alert"}`,
+		"routeros/provider_generated_test.go":                                     "on-alert=t012a | empty\n\t\tvalid-server=02:00:00:00:01:01 | never`",
+		"routeros/resource_ip_dhcp_server_alert.go":                               "func ResourceIpDhcpServerAlert()",
+		"routeros/resource_ip_dhcp_server_alert_lifecycle_test.go":                "func TestAccIpDhcpServerAlertTest_basic(",
+		"examples/resources/routeros_ip_dhcp_server_alert/import.sh":              `terraform import routeros_ip_dhcp_server_alert.alert "*1"`,
+		"examples/resources/routeros_ip_dhcp_server_alert/import-by-string-id.tf": "to = routeros_ip_dhcp_server_alert.alert\n  id = \"*1\"",
+		"examples/resources/routeros_ip_dhcp_server_alert/resource.tf":            `interface    = "bridge"`,
 	} {
 		if !strings.Contains(files[path], want) {
 			t.Errorf("%s has no %s:\n%s", path, want, files[path])
 		}
 	}
-	if len(files) != 6 {
+	if len(files) != 7 {
 		t.Errorf("%d files", len(files))
 	}
 	if testing.Short() {

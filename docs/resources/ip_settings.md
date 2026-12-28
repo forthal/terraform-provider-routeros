@@ -50,7 +50,15 @@ The current recommended practice in RFC3704 is to enable strict mode to prevent 
 - `id` (String) The ID of this resource.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_ip_settings.settings
+  id = "."
+}
+```
+
+The command does the same:
 ```shell
 terraform import routeros_ip_settings.settings .
 ```

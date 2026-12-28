@@ -100,7 +100,15 @@ resource "routeros_interface_bridge" "mlag_bridge" {
 - `running` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_bridge.bridge
+  id = "name=bridge"
+}
+```
+
+The command does the same:
 ```shell
 terraform import routeros_interface_bridge.bridge "name=bridge"
 #Or with the ID of RouterOS, which can be found via API or the terminal

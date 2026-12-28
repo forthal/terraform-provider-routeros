@@ -36,11 +36,18 @@ resource "routeros_interface_veth" "test" {
 - `running` (Boolean)
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_interface_veth.test
+  id = "name=veth-test"
+}
+```
+
+The command does the same:
 ```shell
-#The ID can be found via API or the terminal
+terraform import routeros_interface_veth.test "name=veth-test"
+#Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/veth get [print show-ids]]
 terraform import routeros_interface_veth.test "*0"
-#Or you can import a resource using one of its attributes
-terraform import routeros_interface_veth.test "name=xxx"
 ```

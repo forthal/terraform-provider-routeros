@@ -100,7 +100,15 @@ Optional:
 - `remove_private_as` (Boolean) If set, then the BGP AS-PATH attribute is removed before sending out route updates if the attribute contains only private AS numbers. The removal process happens before routing filters are applied and before the local, AS number is prepended to the AS path.
 
 ## Import
-Import is supported using the following syntax:
+An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newer:
+```terraform
+import {
+  to = routeros_routing_bgp_template.test
+  id = "name=test-template"
+}
+```
+
+The command does the same:
 ```shell
 terraform import routeros_routing_bgp_template.test "name=test-template"
 #Or with the ID of RouterOS, which can be found via API or the terminal

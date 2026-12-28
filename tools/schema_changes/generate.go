@@ -463,11 +463,14 @@ func (f *facts) arguments(menu string) map[string]string {
 	return out
 }
 
-// menuSince is the first release with a menu that long-term lacks, or "".
+// menuSince is the first release with a menu that long-term lacks, or "". An older release can
+// have the menu without its add, and then no item.
 func (f *facts) menuSince(menu string) string {
 	since := ""
-	for i, v := range slices.DeleteFunc(sortedVersions(f.syntax), func(v string) bool { return strings.Contains(v, "-") }) {
-		if len(f.syntax[v].args(menu)) > 0 {
+	versions := slices.DeleteFunc(sortedVersions(f.syntax), func(v string) bool { return strings.Contains(v, "-") })
+	adds := func(v string) bool { return f.menus[v][menu].has("add") }
+	for i, v := range versions {
+		if len(f.syntax[v].args(menu)) > 0 && (adds(v) || !slices.ContainsFunc(versions[i:], adds)) {
 			if i > 0 {
 				since = minorOf(v)
 			}

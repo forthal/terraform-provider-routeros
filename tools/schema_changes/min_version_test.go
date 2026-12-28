@@ -21,10 +21,8 @@ var minVersionLeftOut = map[string]string{
 // other. An attribute only other hardware or a package has does not show here:
 // a menu the oldest release does not have at all is not compared.
 func TestMinVersionTable(t *testing.T) {
-	dumps, err := loadSyntaxDumps("syntax")
-	if err != nil {
-		t.Fatal(err)
-	}
+	f := testFacts(t)
+	dumps := f.syntax
 	versions := slices.DeleteFunc(sortedVersions(dumps), func(v string) bool { return strings.Contains(v, "-") })
 	if len(versions) < 2 {
 		t.Fatalf("syntax dumps of %v: want two releases or more", versions)
@@ -49,7 +47,8 @@ func TestMinVersionTable(t *testing.T) {
 			_, ok = dumps[v].get(path, arg)
 			return ok
 		}
-		if len(dumps[versions[0]].args(path)) == 0 {
+		// The menu is new, or its add: the documentation of the resource has the release then.
+		if m := f.menus[versions[0]]; len(dumps[versions[0]].args(path)) == 0 || !m[path].has("add") && f.menus[versions[1]][path].has("add") {
 			continue
 		}
 		for attr := range providerArgs(res.Schema, nil) {

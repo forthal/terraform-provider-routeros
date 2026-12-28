@@ -60,7 +60,7 @@ func validateExtCommunity(i interface{}, k string) ([]string, []error) {
 		limit, why = math.MaxUint32, ""
 	}
 	if address, err := netip.ParseAddr(of); !ok && (err != nil || !address.Is4()) {
-		return nil, []error{fmt.Errorf("%s: %q needs the number of an AS or an IPv4 address after %s:", k, v, kind)}
+		return nil, []error{fmt.Errorf("%s: %q needs the number of an AS or an IPv4 address after the type %s", k, v, kind)}
 	}
 	if n, ok := listNumber(number); !ok || n > limit {
 		return nil, []error{fmt.Errorf("%s: %q must end with a number up to %d%s", k, v, limit, why)}

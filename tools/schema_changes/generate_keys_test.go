@@ -35,7 +35,7 @@ func TestGenerateKeys(t *testing.T) {
 		{"a shared attribute", "/ip/dhcp-server/alert", "attributes: {disabled: {use: PropDisabledRw}}", []string{"KeyDisabled: PropDisabledRw,"}, ""},
 		{"absent", "/ip/dhcp-server/alert", "attributes: {color: {description: A test., absent: A test., type: String}}", []string{`"color": {`}, ""},
 		{"absent, without a type", "/ip/dhcp-server/alert", "attributes: {color: {description: A test., absent: A test.}}", nil, "color"},
-		{"since", "/ip/dhcp-server/alert", "attributes: {alert_timeout: {description: A test., since: \"7.25\"}}", []string{"A test. RouterOS 7.25+."}, ""},
+		{"since", "/ip/dhcp-server/alert", "attributes: {alert_timeout: {description: A test., since: \"7.25\"}}", []string{"A test. Removing the line changes nothing on the router. RouterOS 7.25+."}, ""},
 		{"wrap", "/ip/dhcp-server/alert", "wrap: {to: 'upgradeStringsToLists(_, \"a\")', why: A test.}",
 			[]string{"// A test.", "return upgradeStringsToLists(&schema.Resource{", `}, "a")`}, ""},
 		{"meta", "/ip/dhcp-server/alert", "meta: [{kind: own, set: MetaSkipFields, to: 'PropSkipFields(\"a\")', why: A test.}]",

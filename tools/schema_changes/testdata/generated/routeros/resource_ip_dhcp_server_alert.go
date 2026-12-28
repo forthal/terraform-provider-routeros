@@ -17,7 +17,7 @@ func ResourceIpDhcpServerAlert() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "How long an unknown server stays on the list before it raises an alert again; `none` for no " +
-				"limit.",
+				"limit. Removing the line changes nothing on the router.",
 			ValidateFunc:     ValidationTimeOr("none"),
 			DiffSuppressFunc: TimeEqual,
 		},

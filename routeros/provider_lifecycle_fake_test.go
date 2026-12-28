@@ -288,6 +288,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "unknown parameter place-before"})
 			return
 		}
+		if _, ok := sent["key-size"]; ok && menu == "/ip/ipsec/key/rsa" { // Only generate-key takes it.
+			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "unknown parameter key-size"})
+			return
+		}
 		for _, item := range f.menus[menu] {
 			if item[".id"] == id {
 				if yaml, ok := sent["yaml"]; ok && menu == "/app" && yaml != item["yaml"] { // The environment goes, also one in the same write.

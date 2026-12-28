@@ -20,9 +20,7 @@ example: |
 test:
   values:
     key_size: [2048, 4096]
-    name: [lifecycle, lifecycle]
-  fixed:
-    name: "RouterOS refuses the change: the provider sends key_size with it, which set does not know."
+    name: [lifecycle, lifecycle-changed]
 attributes:
   key_size:
     description: Size of this key.
@@ -37,5 +35,5 @@ attributes:
     use: PropName("")
 extra:
   - {kind: old, set: CreateContext, to: generateIpsecKey(resSchema), why: "The menu has no add, and a new key takes a while."}
-  - {kind: old, set: DeleteContext, to: DefaultDelete(resSchema), why: "The resource makes the key, so it also removes it, and writes its name."}
-  - {kind: old, set: UpdateContext, to: DefaultUpdate(resSchema), why: "The resource makes the key, so it also removes it, and writes its name."}
+  - {kind: old, set: DeleteContext, to: DefaultDelete(resSchema), why: "The resource makes the key, so it also removes it."}
+  - {kind: old, set: UpdateContext, to: renameIpsecKey(resSchema), why: "set takes the name and nothing else."}

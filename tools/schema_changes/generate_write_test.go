@@ -402,6 +402,9 @@ func TestHidesRemoval(t *testing.T) {
 	}
 }
 
+// The documentation says which value a removal brings back, measured or from the own part, but not where the comparison of
+// the attribute hides the removal. A list that is never empty on the router takes no empty one (MinItems): port = [] would
+// be in every plan, as RouterOS shows 8080 then.
 func TestGenerateBackTo(t *testing.T) {
 	f := testFacts(t)
 	order := ownAttribute{Description: "A test.", Order: "nothing"}

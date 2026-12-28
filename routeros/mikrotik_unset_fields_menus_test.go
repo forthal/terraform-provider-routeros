@@ -709,9 +709,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/ip/dns/adlist": {
 		item: MikrotikItem{"url": "http://192.0.2.1/x", "ssl-verify": "no", "disabled": "yes"},
 	},
-	"/ip/dns/forwarders": {
-		item: MikrotikItem{"name": "t047", "dns-servers": "192.0.2.1", "disabled": "yes"},
-	},
 	"/ip/dns/static": {
 		item: MikrotikItem{"name": "t047.example", "address": "192.0.2.1", "disabled": "yes"},
 	},

@@ -156,10 +156,6 @@ var clearedMenus = append([]clearedMenu{
 		ns=t070.example type=NS | required
 		srv-target=t070.example type=SRV | required
 		text=t070 type=TXT | empty`},
-	{path: "/ip/dns/forwarders", item: MikrotikItem{"name": "t070", "dns-servers": "192.0.2.1", "disabled": "yes"}, fields: `
-		dns-servers=192.0.2.2 | required
-		doh-servers=https://192.0.2.1/dns-query | empty
-		verify-doh-cert=no | yes`},
 	{path: "/ip/hotspot", item: MikrotikItem{"name": "t070", "interface": "ether4", "disabled": "yes"}, fields: `address-pool=dhcp | none`},
 	{path: "/ip/hotspot/ip-binding", item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"}, fields: `
 		mac-address=02:00:00:00:01:01 | 00:00:00:00:00:00

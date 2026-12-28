@@ -1,0 +1,56 @@
+resource: routeros_ip_dns_forwarders
+menu: /ip/dns/forwarders
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/dns/forwarders/
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  depends: [dns_servers]
+example: |
+  resource "routeros_ip_dns_forwarders" "test" {
+    disabled        = true
+    dns_servers     = ["1.1.1.1"]
+    doh_servers     = ["2.2.2.2"]
+    name            = "test"
+    verify_doh_cert = "false"
+  }
+setup:
+  set:
+    dns-servers: 192.0.2.1
+  other:
+    doh-servers: https://192.0.2.2/dns-query
+test:
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    dns_servers:
+      - [192.0.2.1]
+      - [192.0.2.2]
+    doh_servers:
+      - ['https://192.0.2.1/dns-query']
+      - ['https://192.0.2.2/dns-query']
+    name:
+      - lifecycle
+      - lifecycle-changed
+    verify_doh_cert:
+      - false
+      - true
+attributes:
+  dns_servers:
+    description: IP addresses or DNS names of the servers. RouterOS asks them in turn, one query each.
+    order: nothing
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: PrefixListEqual, why: "Another form of the same address is no change. An element can be the name of a server, too."}
+  doh_servers:
+    description: URLs of the DoH servers. RouterOS asks them in turn, one query each.
+    order: nothing
+    own:
+      - {kind: old, set: Elem, to: withoutValue(ListElem()), why: "An address of a server can have a key in it, so the message about a wrong element does not show it."}
+  name:
+    description: Forwarder name.
+  verify_doh_cert:
+    description: Specifies whether to validate the DoH server, when one is being used. Will use the `/certificate` list in order to verify server validity.

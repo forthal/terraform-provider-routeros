@@ -134,6 +134,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"name": "t012a", "options": "lifecycle-a"},
 	},
+	"/ip/dns/forwarders": {
+		item: MikrotikItem{"disabled": "yes", "dns-servers": "192.0.2.1", "name": "t012a"},
+	},
 	"/ip/firewall/layer7-protocol": {
 		item: MikrotikItem{"regexp": "a"},
 	},
@@ -417,6 +420,12 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 		fields: `
 		force=yes | no`,
+	},
+	{path: "/ip/dns/forwarders",
+		item: MikrotikItem{"disabled": "yes", "dns-servers": "192.0.2.1", "name": "t012a"},
+		fields: `
+		doh-servers=https://192.0.2.1/dns-query | empty
+		verify-doh-cert=no | yes`,
 	},
 	{path: "/ip/pool",
 		needs: []unsettableNeed{

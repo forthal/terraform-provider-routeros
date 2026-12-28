@@ -113,7 +113,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	},
 	"/ip/dns":                          {"empty": {"servers", "use-doh-server"}, "no": {"allow-remote-requests", "verify-doh-cert"}},
 	"/ip/dns/adlist":                   {"empty": {"url"}},
-	"/ip/dns/forwarders":               {"empty": {"doh-servers"}, "yes": {"verify-doh-cert"}},
 	"/ip/dns/static":                   {"empty": {"address-list", "text"}, "no": {"match-subdomain"}},
 	"/ip/firewall/connection/tracking": {"no": {"liberal-tcp-tracking"}},
 	"/ip/firewall/filter":              {"empty": {"address-list", "jump-target", "log-prefix"}},

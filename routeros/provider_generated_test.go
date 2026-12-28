@@ -361,6 +361,11 @@ var generatedClearedMenus = []clearedMenu{
 		esim-channel=at | auto
 		link-recovery-timer=86400 | 120`,
 	},
+	{path: "/interface/macsec/profile",
+		item: MikrotikItem{"ciphers": "aes-gcm-128", "name": "t012a"},
+		fields: `
+		server-priority=1 | 10`,
+	},
 	{path: "/ip/dhcp-server/alert",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},

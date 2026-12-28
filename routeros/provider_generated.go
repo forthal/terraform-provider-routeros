@@ -16,6 +16,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_eoipv6":              ResourceInterfaceEoipv6,
 	"routeros_interface_l2tp_server_binding": ResourceInterfaceL2tpServerBinding,
 	"routeros_interface_lte_settings":        ResourceInterfaceLteSettings,
+	"routeros_interface_macsec_profile":      ResourceInterfaceMacsecProfile,
 	"routeros_interface_ovpn_server":         ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":        ResourceInterfacePppoeServer,
 	"routeros_interface_sstp_server_binding": ResourceInterfaceSstpServerBinding,
@@ -77,12 +78,13 @@ var generatedUnsettableFields = map[string][]string{
 
 // The lists of the new resources that a new item gets only with a value in them.
 var generatedQuietLists = map[string][]string{
-	"/app":                  {"environment"},
-	"/interface/bridge/mdb": {"interface"},
-	"/ip/dhcp-server/alert": {"valid-server"},
-	"/ip/smb/shares":        {"invalid-users", "valid-users"},
-	"/ipv6/dhcp-relay":      {"dhcp-server"},
-	"/ipv6/firewall/raw":    {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
+	"/app":                      {"environment"},
+	"/interface/bridge/mdb":     {"interface"},
+	"/interface/macsec/profile": {"ciphers"},
+	"/ip/dhcp-server/alert":     {"valid-server"},
+	"/ip/smb/shares":            {"invalid-users", "valid-users"},
+	"/ipv6/dhcp-relay":          {"dhcp-server"},
+	"/ipv6/firewall/raw":        {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
 }
 
 var generatedUnsettableSince = map[string]map[string]string{}
@@ -130,6 +132,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/interface/lte/settings": {
 		"120":  {"link-recovery-timer"},
 		"auto": {"esim-channel"},
+	},
+	"/interface/macsec/profile": {
+		"10": {"server-priority"},
 	},
 	"/ip/dhcp-server/alert": {
 		"empty": {"on-alert", "valid-server"},

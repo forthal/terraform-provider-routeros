@@ -235,6 +235,27 @@ func TestPlanCheck(t *testing.T) {
 	}
 }
 
+// The notice about times.txt comes once a version, when more than a tenth of the
+// tests of a full run have no time.
+func TestTimesOutdated(t *testing.T) {
+	for _, tc := range []struct {
+		smoke        bool
+		run          string
+		unknown, all int
+		want         bool
+	}{
+		{true, "", 49, 492, false},
+		{true, "", 50, 492, true},
+		{true, "", 0, 5, false},
+		{false, "", 50, 492, false},       // another part
+		{true, "TestAcc", 50, 492, false}, // with SMOKE=1
+	} {
+		if got := (checkPlan{smoke: tc.smoke}).timesOutdated(tc.run, tc.unknown, tc.all); got != tc.want {
+			t.Errorf("%+v: got %t", tc, got)
+		}
+	}
+}
+
 // A test without a result fails the check, wherever it was lost.
 func TestLostTests(t *testing.T) {
 	groups := []testGroup{{tests: []string{"TestAccA"}}, {tests: []string{"TestAccB", "TestAccC"}}, {}}

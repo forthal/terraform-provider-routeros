@@ -62,9 +62,10 @@ func ResourceIpSocksify() *schema.Resource {
 			"of `routeros_ip_firewall_nat` with `action = \"socksify\"` and the name of the service in " +
 			"`socksify_service`. **A new service is off until `disabled = false`.** RouterOS uses a change " +
 			"only after the service was off, so an update of one that is on turns it off and on again, also " +
-			"for a new name. **Do not rename a service that is on by hand on the router**: when it is " +
-			"removed or gets a third name after that, RouterOS leaves its port open. To close it, add a " +
-			"service with the old name that is off, and remove it.",
+			"for a new name. **Do not rename a service that is on by hand on the router**: RouterOS then " +
+			"leaves the old port open, also when the service is turned off, changed, removed or renamed " +
+			"again. An apply that gives the service back the name that it had when it was turned on closes " +
+			"the port. Without one, add a service with that name that is off, and remove it.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		// UpdateContext (own): RouterOS uses a change only after the service was off, and a new name for one that is on would leave its port open.

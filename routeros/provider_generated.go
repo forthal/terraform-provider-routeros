@@ -31,6 +31,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_firewall_layer7_protocol":   ResourceIpFirewallLayer7Protocol,
 	"routeros_ip_ipsec_key_psk":              ResourceIpIpsecKeyPsk,
 	"routeros_ip_ipsec_policy_group":         ResourceIpIpsecPolicyGroup,
+	"routeros_ip_kid_control":                ResourceIpKidControl,
 	"routeros_ip_pool":                       ResourceIPPool,
 	"routeros_ip_reverse_proxy":              ResourceIpReverseProxy,
 	"routeros_ip_service_webserver":          ResourceIpServiceWebserver,
@@ -85,6 +86,7 @@ var generatedQuietLists = map[string][]string{
 	"/interface/bridge/mdb":     {"interface"},
 	"/interface/macsec/profile": {"ciphers"},
 	"/ip/dhcp-server/alert":     {"valid-server"},
+	"/ip/kid-control":           {"tur-fri", "tur-mon", "tur-sat", "tur-sun", "tur-thu", "tur-tue", "tur-wed"},
 	"/ip/smb/shares":            {"invalid-users", "valid-users"},
 	"/ipv6/dhcp-relay":          {"dhcp-server"},
 	"/ipv6/firewall/raw":        {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
@@ -148,6 +150,13 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/ip/dhcp-server/option": {
 		"no": {"force"},
+	},
+	"/ip/kid-control": {
+		"6h-21h": {"sun"},
+		"6h-22h": {"sat"},
+		"7h-21h": {"mon", "thu", "tue", "wed"},
+		"7h-22h": {"fri"},
+		"empty":  {"rate-limit", "tur-fri", "tur-mon", "tur-sat", "tur-sun", "tur-thu", "tur-tue", "tur-wed"},
 	},
 	"/ip/pool": {
 		"none": {"next-pool"},

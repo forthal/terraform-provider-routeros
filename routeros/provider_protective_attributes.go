@@ -76,6 +76,7 @@ var protectiveAttributes = map[string][]string{
 	"/ip/ipsec/identity":           {"password", "remote_certificate", "remote_key", "secret"},
 	"/ip/ipsec/mode-config":        {"src_address_list"},
 	"/ip/ipsec/peer":               {"address"},
+	"/ip/kid-control":              {"fri", "mon", "sat", "sun", "thu", "tue", "wed"},
 	"/ip/route":                    {"blackhole"},
 	"/ip/smb/shares":               {"invalid_users", "read_only", "require_encryption", "valid_users"},
 	"/ip/smb/users":                {"password", "read_only"},

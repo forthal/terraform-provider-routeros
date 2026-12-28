@@ -401,6 +401,25 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		force=yes | no`,
 	},
+	{path: "/ip/kid-control",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		fri=8h-20h | 7h-22h
+		mon=8h-20h | 7h-21h
+		rate-limit=2M/1M | empty
+		sat=8h-20h | 6h-22h
+		sun=8h-20h | 6h-21h
+		thu=8h-20h | 7h-21h
+		tue=8h-20h | 7h-21h
+		tur-fri=8h-20h | empty
+		tur-mon=8h-20h | empty
+		tur-sat=8h-20h | empty
+		tur-sun=8h-20h | empty
+		tur-thu=8h-20h | empty
+		tur-tue=8h-20h | empty
+		tur-wed=8h-20h | empty
+		wed=8h-20h | 7h-21h`,
+	},
 	{path: "/ip/pool",
 		needs: []unsettableNeed{
 			{"/ip/pool", MikrotikItem{"name": "lifecycle-a", "ranges": "198.51.100.11-198.51.100.19"}},

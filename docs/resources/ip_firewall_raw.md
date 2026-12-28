@@ -4,6 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_ip_firewall_raw" "rule" {
+  comment     = "web server"
   action      = "accept"
   chain       = "prerouting"
   src_address = "10.0.0.1"
@@ -96,7 +97,7 @@ The command does the same:
 #The command for the terminal is -> :put [/ip/firewall/raw get [print show-ids]]
 terraform import routeros_ip_firewall_raw.rule "*1"
 #Or you can import a resource using one of its attributes
-terraform import routeros_ip_firewall_raw.rule "comment=xxx"
+terraform import routeros_ip_firewall_raw.rule "comment=web server"
 ```
 
 The import fails if the ID fits no item, or more than one.

@@ -4,6 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_ipv6_firewall_mangle" "rule" {
+  comment       = "clamp mss"
   action        = "change-mss"
   chain         = "forward"
   out_interface = "pppoe-out"
@@ -112,7 +113,7 @@ The command does the same:
 #The command for the terminal is -> :put [/ipv6/firewall/mangle get [print show-ids]]
 terraform import routeros_ipv6_firewall_mangle.rule "*0"
 #Or you can import a resource using one of its attributes
-terraform import routeros_ipv6_firewall_mangle.rule "comment=xxx"
+terraform import routeros_ipv6_firewall_mangle.rule "comment=clamp mss"
 ```
 
 The import fails if the ID fits no item, or more than one.

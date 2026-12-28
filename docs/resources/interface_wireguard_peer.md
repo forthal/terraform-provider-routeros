@@ -9,6 +9,7 @@ resource "routeros_interface_wireguard" "test_wg_interface" {
 }
 
 resource "routeros_interface_wireguard_peer" "wg_peer" {
+  name       = "branch"
   interface  = routeros_interface_wireguard.test_wg_interface.name
   public_key = "MY_BASE_64_PUBLIC_KEY"
   allowed_address = [
@@ -70,13 +71,13 @@ An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newe
 ```terraform
 import {
   to = routeros_interface_wireguard_peer.wg_peer
-  id = "name=xxx"
+  id = "name=branch"
 }
 ```
 
 The command does the same:
 ```shell
-terraform import routeros_interface_wireguard_peer.wg_peer "name=xxx"
+terraform import routeros_interface_wireguard_peer.wg_peer "name=branch"
 #Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/wireguard/peers get [print show-ids]]
 terraform import routeros_interface_wireguard_peer.wg_peer "*0"

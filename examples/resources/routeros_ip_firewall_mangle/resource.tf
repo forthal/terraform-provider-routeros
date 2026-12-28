@@ -1,4 +1,5 @@
 resource "routeros_ip_firewall_mangle" "rule" {
+  comment       = "clamp mss"
   action        = "change-mss"
   chain         = "forward"
   out_interface = "pppoe-out"

@@ -14,6 +14,7 @@ resource "routeros_routing_ospf_area" "ospf-area-1" {
 }
 
 resource "routeros_routing_ospf_area_range" "test" {
+  comment   = "branches"
   area      = routeros_routing_ospf_area.ospf-area-1.name
   advertise = true
   prefix    = "::/64"
@@ -56,7 +57,7 @@ The command does the same:
 #The command for the terminal is -> :put [/routing/ospf/area/range get [print show-ids]]
 terraform import routeros_routing_ospf_area_range.test "*3"
 #Or you can import a resource using one of its attributes
-terraform import routeros_routing_ospf_area_range.test "comment=xxx"
+terraform import routeros_routing_ospf_area_range.test "comment=branches"
 ```
 
 The import fails if the ID fits no item, or more than one.

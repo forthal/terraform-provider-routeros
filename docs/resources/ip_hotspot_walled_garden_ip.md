@@ -4,6 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_ip_hotspot_walled_garden_ip" "test" {
+  comment          = "blocked network"
   action           = "reject"
   dst_address      = "!0.0.0.0"
   dst_address_list = "dlist"
@@ -51,7 +52,7 @@ The command does the same:
 #The command for the terminal is -> :put [/ip/hotspot/walled-garden/ip get [print show-ids]]
 terraform import routeros_ip_hotspot_walled_garden_ip.test "*3"
 #Or you can import a resource using one of its attributes
-terraform import routeros_ip_hotspot_walled_garden_ip.test "comment=xxx"
+terraform import routeros_ip_hotspot_walled_garden_ip.test "comment=blocked network"
 ```
 
 The import fails if the ID fits no item, or more than one.

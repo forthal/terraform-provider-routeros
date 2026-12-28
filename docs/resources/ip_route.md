@@ -4,6 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_ip_route" "a_route" {
+  comment     = "default route"
   dst_address = "0.0.0.0/0"
   gateway     = "10.0.0.1"
 }
@@ -60,7 +61,7 @@ The command does the same:
 #The command for the terminal is -> :put [/ip/route get [print show-ids]]
 terraform import routeros_ip_route.a_route "*0"
 #Or you can import a resource using one of its attributes
-terraform import routeros_ip_route.a_route "comment=xxx"
+terraform import routeros_ip_route.a_route "comment=default route"
 ```
 
 The import fails if the ID fits no item, or more than one.

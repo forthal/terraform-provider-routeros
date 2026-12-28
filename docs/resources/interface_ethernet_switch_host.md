@@ -5,7 +5,7 @@
 ```terraform
 resource "routeros_interface_ethernet_switch_host" "test" {
   switch      = "switch1"
-  mac_address = "00:00:00:00:00:00"
+  mac_address = "02:00:00:00:01:01"
   ports       = ["ether1"]
   mirror      = true
 }
@@ -51,7 +51,6 @@ The command does the same:
 terraform import routeros_interface_ethernet_switch_host.test "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_interface_ethernet_switch_host.test "mac_address=02:00:00:00:01:01"
-#Or you can import a resource using one of its attributes (a switch host has no name)
 ```
 
 The import fails if the ID fits no item, or more than one.

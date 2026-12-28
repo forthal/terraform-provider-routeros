@@ -4,6 +4,7 @@ Resource for managing CRS (Cloud Router Switch) series device properties.
 ## Example Usage
 ```terraform
 resource "routeros_interface_ethernet_switch_crs_vlan" "test" {
+  comment = "servers"
   ports   = ["ether1"]
   vlan_id = 10
 }
@@ -49,7 +50,7 @@ The command does the same:
 #The command for the terminal is -> :put [/interface/ethernet/switch/vlan get [print show-ids]]
 terraform import routeros_interface_ethernet_switch_crs_vlan.test "*3"
 #Or you can import a resource using one of its attributes
-terraform import routeros_interface_ethernet_switch_crs_vlan.test "comment=xxx"
+terraform import routeros_interface_ethernet_switch_crs_vlan.test "comment=servers"
 ```
 
 The import fails if the ID fits no item, or more than one.

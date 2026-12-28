@@ -1,4 +1,5 @@
 resource "routeros_ip_hotspot_walled_garden_ip" "test" {
+  comment          = "blocked network"
   action           = "reject"
   dst_address      = "!0.0.0.0"
   dst_address_list = "dlist"

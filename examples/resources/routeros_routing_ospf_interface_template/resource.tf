@@ -8,5 +8,6 @@ resource "routeros_routing_ospf_area" "test_routing_ospf_area" {
 }
 
 resource "routeros_routing_ospf_interface_template" "test_routing_ospf_interface_template" {
-  area = routeros_routing_ospf_area.test_routing_ospf_area.name
+  comment = "backbone"
+  area    = routeros_routing_ospf_area.test_routing_ospf_area.name
 }

@@ -4,6 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_ipv6_firewall_nat" "rule" {
+  comment       = "masquerade"
   action        = "masquerade"
   chain         = "srcnat"
   out_interface = "ether16"
@@ -94,7 +95,7 @@ The command does the same:
 #The command for the terminal is -> :put [/ipv6/firewall/nat get [print show-ids]]
 terraform import routeros_ipv6_firewall_nat.rule "*0"
 #Or you can import a resource using one of its attributes
-terraform import routeros_ipv6_firewall_nat.rule "comment=xxx"
+terraform import routeros_ipv6_firewall_nat.rule "comment=masquerade"
 ```
 
 The import fails if the ID fits no item, or more than one.

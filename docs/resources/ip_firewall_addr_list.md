@@ -4,6 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_ip_firewall_addr_list" "example_list" {
+  comment = "resolver"
   address = "1.1.1.1"
   list    = "Example List"
 }
@@ -50,7 +51,7 @@ The command does the same:
 #The command for the terminal is -> :put [/ip/firewall/address-list get [print show-ids]]
 terraform import routeros_ip_firewall_addr_list.example_list "*0"
 #Or you can import a resource using one of its attributes
-terraform import routeros_ip_firewall_addr_list.example_list "comment=xxx"
+terraform import routeros_ip_firewall_addr_list.example_list "comment=resolver"
 ```
 
 The import fails if the ID fits no item, or more than one.

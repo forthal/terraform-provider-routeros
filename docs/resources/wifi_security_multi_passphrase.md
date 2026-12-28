@@ -9,6 +9,7 @@ variable "wifi_passphrase" {
 }
 
 resource "routeros_wifi_security_multi_passphrase" "test" {
+  comment    = "guests"
   group      = "gr-123"
   passphrase = var.wifi_passphrase
 }
@@ -50,7 +51,7 @@ The command does the same:
 #The command for the terminal is -> :put [/interface/wifi/security/multi-passphrase get [print show-ids]]
 terraform import routeros_wifi_security_multi_passphrase.test "*3"
 #Or you can import a resource using one of its attributes
-terraform import routeros_wifi_security_multi_passphrase.test "comment=xxx"
+terraform import routeros_wifi_security_multi_passphrase.test "comment=guests"
 ```
 
 The import fails if the ID fits no item, or more than one.

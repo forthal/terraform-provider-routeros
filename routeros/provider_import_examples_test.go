@@ -54,7 +54,11 @@ func TestImportExamples(t *testing.T) {
 			return string(b)
 		}
 		if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) && documented[r.Schema[MetaResourcePath].Default.(string)] {
-			continue // An older name of a resource: its page links to that one.
+			// An older name of a resource: its page links to that one.
+			if page := read("../docs/resources/" + strings.TrimPrefix(name, "routeros_") + ".md"); !strings.Contains(page, "This is an alias") {
+				t.Errorf("%s: no example, and the page does not say which resource has one (templates/resources/)", name)
+			}
+			continue
 		}
 		example, block, command := read(filepath.Join(dir, "resource.tf")), read(filepath.Join(dir, "import-by-string-id.tf")), read(filepath.Join(dir, "import.sh"))
 		if r.Importer == nil || noImportExample[name] != "" {
@@ -105,10 +109,17 @@ func checkImportExample(name string, r *schema.Resource, example, block, command
 		if err := importFinds(r, id); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %s: %w", name, id, err))
 		}
+		field, value, byField := strings.Cut(id, "=")
+		if s := r.Schema[KebabToSnake(field)]; byField && s != nil && s.Sensitive {
+			errs = append(errs, fmt.Errorf("%s: %s is a secret, and Terraform shows the ID of an import", name, field))
+		}
+		if byField && !regexp.MustCompile(`(^|[^\w.:/-])`+regexp.QuoteMeta(value)+`($|[^\w.:/-])`).MatchString(example) {
+			errs = append(errs, fmt.Errorf("%s: %s: the example does not have the value", name, id))
+		}
 	}
 	// Who has the resource knows its name, and not its ID.
 	s := r.Schema[KeyName]
-	if s != nil && s.Required && !named && importFinds(r, "name=x") == nil {
+	if s != nil && s.Required && !s.Sensitive && !named && importFinds(r, "name=x") == nil {
 		errs = append(errs, fmt.Errorf("%s: the provider takes name=, and no example has it", name))
 	}
 	if named && !strings.HasPrefix(b[2], "name=") {
@@ -146,15 +157,21 @@ func importFinds(r *schema.Resource, id string) error {
 		return err
 	}
 	switch {
-	case !byField && len(c.query) == 0 && d.Id() == id:
-		// Taken as it is: "." for settings, *1 for an item.
-		return nil
+	case !byField && len(c.query) == 0 && d.Id() == id: // Taken as it is: "." for settings, *1 for an item.
 	case !byField && id != "." && slices.Contains(c.query, ".id="+id):
-		return nil
 	case byField && slices.Contains(c.query, field+"="+value) && d.Id() != id:
-		return nil
+	default:
+		return fmt.Errorf("the provider does not understand it: it asks for %q and has the ID %q", c.query, d.Id())
 	}
-	return fmt.Errorf("the provider does not understand it: it asks for %q and has the ID %q", c.query, d.Id())
+	// The read after the import asks for one item, and for the settings of a menu without saying which.
+	c.query = nil
+	if diags := r.ReadContext(context.Background(), d, c); diags.HasError() && id != "." {
+		return fmt.Errorf("the read after the import: %v", diags)
+	}
+	if one := len(c.query) > 0; one != (id != ".") {
+		return fmt.Errorf("%q is for settings, *1 for an item, and the read asks for %q", ".", c.query)
+	}
+	return nil
 }
 
 // The check finds each kind of mistake.
@@ -173,20 +190,25 @@ func TestCheckImportExample(t *testing.T) {
 		return strings.ReplaceAll(s, old, new)
 	}
 	for name, tt := range map[string]struct{ resource, block, command, want string }{
-		"right":                {"routeros_ip_pool", block, command, ""},
-		"no block":             {"routeros_ip_pool", "", command, "missing"},
-		"no command":           {"routeros_ip_pool", block, "", "missing"},
-		"a bare *1":            {"routeros_ip_pool", block, with(command, `"*1"`, "*1"), "2 commands, and 1"},
-		"another resource":     {"routeros_ip_pool", with(block, "ip_pool", "ip_pols"), with(command, "ip_pool", "ip_pols"), "is not in the example"},
-		"another label":        {"routeros_ip_pool", with(block, ".lan", ".wan"), with(command, ".lan", ".wan"), "is not in the example"},
-		"different addresses":  {"routeros_ip_pool", block, with(command, ".lan", ".wan"), "the command for routeros_ip_pool.wan"},
-		"different IDs":        {"routeros_ip_pool", with(block, "name=lan", "name=wan"), command, "and the block for"},
-		"no such attribute":    {"routeros_ip_pool", with(block, "name=", "nam="), with(command, "name=", "nam="), "does not have this attribute"},
-		"the name is left out": {"routeros_ip_pool", with(block, "name=lan", "*1"), "terraform import routeros_ip_pool.lan \"*1\"\n", "the provider takes name="},
-		"the block without it": {"routeros_ip_pool", with(block, "name=lan", "*1"), "terraform import routeros_ip_pool.lan \"*1\"\nterraform import routeros_ip_pool.lan \"name=lan\"\n", "could have the name"},
-		"an item as settings":  {"routeros_ip_pool", with(block, "name=lan", "."), "terraform import routeros_ip_pool.lan .\n", `looking for name="."`},
-		"only the ID is taken": {"routeros_interface_lte", block, command, "does not understand it"},
-		"a bare name":          {"routeros_ip_pool", with(block, "name=lan", "lan"), "terraform import routeros_ip_pool.lan \"lan\"\n", "neither an ID"},
+		"right":                 {"routeros_ip_pool", block, command, ""},
+		"no block":              {"routeros_ip_pool", "", command, "missing"},
+		"no command":            {"routeros_ip_pool", block, "", "missing"},
+		"a bare *1":             {"routeros_ip_pool", block, with(command, `"*1"`, "*1"), "2 commands, and 1"},
+		"another resource":      {"routeros_ip_pool", with(block, "ip_pool", "ip_pols"), with(command, "ip_pool", "ip_pols"), "is not in the example"},
+		"another label":         {"routeros_ip_pool", with(block, ".lan", ".wan"), with(command, ".lan", ".wan"), "is not in the example"},
+		"different addresses":   {"routeros_ip_pool", block, with(command, ".lan", ".wan"), "the command for routeros_ip_pool.wan"},
+		"different IDs":         {"routeros_ip_pool", with(block, "name=lan", "name=wan"), command, "and the block for"},
+		"no such attribute":     {"routeros_ip_pool", with(block, "name=", "nam="), with(command, "name=", "nam="), "does not have this attribute"},
+		"the name is left out":  {"routeros_ip_pool", with(block, "name=lan", "*1"), "terraform import routeros_ip_pool.lan \"*1\"\n", "the provider takes name="},
+		"the block without it":  {"routeros_ip_pool", with(block, "name=lan", "*1"), "terraform import routeros_ip_pool.lan \"*1\"\nterraform import routeros_ip_pool.lan \"name=lan\"\n", "could have the name"},
+		"an item as settings":   {"routeros_ip_pool", with(block, "name=lan", "."), "terraform import routeros_ip_pool.lan .\n", `looking for name="."`},
+		"only the ID is taken":  {"routeros_interface_lte", block, command, "does not understand it"},
+		"an item, for settings": {"routeros_ip_upnp", with(block, "name=lan", "*1"), "terraform import routeros_ip_pool.lan \"*1\"\n", "is for settings"},
+		"settings, for an item": {"routeros_interface_lte", with(block, "name=lan", "."), "terraform import routeros_ip_pool.lan .\n", "is for settings"},
+		"not in the example":    {"routeros_ip_pool", with(block, "name=lan", "name=la"), with(command, "name=lan", "name=la"), "the example does not have the value"},
+		"a secret":              {"routeros_snmp_community", block, command, "name is a secret"},
+		"without the secret":    {"routeros_snmp_community", with(block, "name=lan", "*1"), "terraform import routeros_ip_pool.lan \"*1\"\n", ""},
+		"a bare name":           {"routeros_ip_pool", with(block, "name=lan", "lan"), "terraform import routeros_ip_pool.lan \"lan\"\n", "neither an ID"},
 	} {
 		x := strings.ReplaceAll(example, "routeros_ip_pool", tt.resource)
 		if tt.resource != "routeros_ip_pool" {

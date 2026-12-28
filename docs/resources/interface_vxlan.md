@@ -71,13 +71,13 @@ An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newe
 ```terraform
 import {
   to = routeros_interface_vxlan.test
-  id = "name=vxlan1"
+  id = "name=vxlan1-test"
 }
 ```
 
 The command does the same:
 ```shell
-terraform import routeros_interface_vxlan.test "name=vxlan1"
+terraform import routeros_interface_vxlan.test "name=vxlan1-test"
 #Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/vxlan get [print show-ids]]
 terraform import routeros_interface_vxlan.test "*3"

@@ -4,6 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_routing_rule" "test" {
+  comment     = "lan"
   dst_address = "192.168.1.0/24"
   action      = "lookup-only-in-table"
   interface   = "ether1"
@@ -51,7 +52,7 @@ The command does the same:
 #The command for the terminal is -> :put [/routing/rule get [print show-ids]]
 terraform import routeros_routing_rule.test "*3"
 #Or you can import a resource using one of its attributes
-terraform import routeros_routing_rule.test "comment=xxx"
+terraform import routeros_routing_rule.test "comment=lan"
 ```
 
 The import fails if the ID fits no item, or more than one.

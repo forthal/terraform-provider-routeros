@@ -2,4 +2,4 @@
 #The command for the terminal is -> :put [/routing/rule get [print show-ids]]
 terraform import routeros_routing_rule.test "*3"
 #Or you can import a resource using one of its attributes
-terraform import routeros_routing_rule.test "comment=xxx"
+terraform import routeros_routing_rule.test "comment=lan"

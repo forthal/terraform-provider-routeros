@@ -46,6 +46,7 @@ const (
 	crudMove
 	crudStart
 	crudStop
+	crudRun
 	crudGenerateKey
 )
 

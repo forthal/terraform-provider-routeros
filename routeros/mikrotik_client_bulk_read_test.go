@@ -517,7 +517,7 @@ func TestBulkReadWrite(t *testing.T) {
 			return c.SendRequest(crudMove, &URL{Path: "/ip/firewall/filter"}, MikrotikItem{"numbers": "*1"}, nil)
 		},
 		"script": func(_ *testing.T, c Client) error {
-			return c.SendRequest(crudStart, &URL{Path: "/system/script"}, MikrotikItem{".id": "*1"}, nil)
+			return c.SendRequest(crudRun, &URL{Path: "/system/script"}, MikrotikItem{".id": "*1"}, nil)
 		},
 	} {
 		for _, failed := range []bool{false, true} {

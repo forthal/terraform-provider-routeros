@@ -77,6 +77,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		ipsec-secret=lifecycle-secret
 		keepalive=20s,5`,
 	},
+	"/interface/l2tp-server": {
+		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
+	},
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},

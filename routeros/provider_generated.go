@@ -45,6 +45,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_socks_access":               ResourceIpSocksAccess,
 	"routeros_ip_socks_users":                ResourceIpSocksUsers,
 	"routeros_ip_socksify":                   ResourceIpSocksify,
+	"routeros_ip_ssh_known_hosts":            ResourceIpSshKnownHosts,
 	"routeros_ip_upnp":                       ResourceUPNPSettings,
 	"routeros_ip_vrf":                        ResourceIPVrf,
 	"routeros_ipv6_dhcp_client_option":       ResourceIPv6DhcpClientOption,

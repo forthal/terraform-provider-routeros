@@ -83,6 +83,7 @@ var notSecret = map[string][]string{
 	"a public key, or its fingerprint": {
 		"resource routeros_interface_wireguard.public_key",
 		"resource routeros_interface_wireguard_peer.public_key",
+		"resource routeros_ip_ssh_known_hosts.key",
 		"resource routeros_ip_ssh_server.host_key_fingerprint",
 		"resource routeros_wireguard.public_key",
 		"resource routeros_wireguard_peer.public_key",
@@ -109,6 +110,7 @@ var notSecret = map[string][]string{
 		"resource routeros_interface_wireless_access_list.private_algo",
 		"resource routeros_interface_wireless_security_profiles.static_sta_private_algo",
 		"resource routeros_ip_ipsec_key.key_size",
+		"resource routeros_ip_ssh_known_hosts.key_type",
 		"resource routeros_ip_ssh_server.host_key_size",
 		"resource routeros_ip_ssh_server.host_key_type",
 		"resource routeros_system_certificate.key_size",

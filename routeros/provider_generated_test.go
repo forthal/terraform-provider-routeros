@@ -200,6 +200,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/ip/socksify": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 	},
+	"/ip/ssh/known-hosts": {
+		item: MikrotikItem{"host": "192.0.2.3", "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG"},
+	},
 	"/ip/vrf": {
 		item: MikrotikItem{"disabled": "yes", "interfaces": "none", "name": "t012a"},
 	},

@@ -20,6 +20,9 @@ example: |
 test:
   values:
     key_size: [2048, 4096]
+    name: [lifecycle, lifecycle]
+  fixed:
+    name: "RouterOS refuses the change: the provider sends key_size with it, which set does not know."
 attributes:
   key_size:
     description: Size of this key.

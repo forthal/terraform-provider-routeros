@@ -88,11 +88,7 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vlan-priority=1 mac-protocol=vlan`,
 	},
 	"/interface/dot1x/client": {
-		needs: []unsettableNeed{
-			{"/certificate", MikrotikItem{"common-name": "lifecycle-a", "key-size": "prime256v1", "name": "lifecycle-a"}},
-			{"/certificate", MikrotikItem{"common-name": "lifecycle-b", "key-size": "prime256v1", "name": "lifecycle-b"}},
-		},
-		item: MikrotikItem{"certificate": "lifecycle-a", "disabled": "yes", "eap-methods": "eap-tls", "identity": "lifecycle", "interface": "ether3"},
+		item: MikrotikItem{"disabled": "yes", "eap-methods": "eap-peap", "identity": "lifecycle", "interface": "ether3"},
 	},
 	"/interface/list": {
 		item: MikrotikItem{"name": "t012a"},
@@ -328,7 +324,7 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-a"}},
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-b"}},
 		},
-		item: MikrotikItem{"area-id": "0.0.0.1", "disabled": "yes", "instance": "lifecycle-a"},
+		item: MikrotikItem{"disabled": "yes", "instance": "lifecycle-a"},
 		fields: `
 		default-cost=1
 		no-summaries=yes
@@ -378,7 +374,7 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 		fields: `
 		3gpp-info=260/01
-		3gpp-info-raw=t012a
+		3gpp-info-raw=0102030400
 		authentication-types=dns-redirection
 		connection-capabilities=1
 		domain-names=t012a
@@ -481,11 +477,7 @@ var generatedClearedMenus = []clearedMenu{
 		use-ip-firewall-for-vlan=yes | no`,
 	},
 	{path: "/interface/dot1x/client",
-		needs: []unsettableNeed{
-			{"/certificate", MikrotikItem{"common-name": "lifecycle-a", "key-size": "prime256v1", "name": "lifecycle-a"}},
-			{"/certificate", MikrotikItem{"common-name": "lifecycle-b", "key-size": "prime256v1", "name": "lifecycle-b"}},
-		},
-		item: MikrotikItem{"certificate": "lifecycle-a", "disabled": "yes", "eap-methods": "eap-tls", "identity": "lifecycle", "interface": "ether3"},
+		item: MikrotikItem{"disabled": "yes", "eap-methods": "eap-peap", "identity": "lifecycle", "interface": "ether3"},
 		fields: `
 		anon-identity=t012a | empty
 		check-certificate=no | yes
@@ -679,7 +671,7 @@ var generatedClearedMenus = []clearedMenu{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-a"}},
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-b"}},
 		},
-		item: MikrotikItem{"area-id": "0.0.0.1", "disabled": "yes", "instance": "lifecycle-a"},
+		item: MikrotikItem{"disabled": "yes", "instance": "lifecycle-a"},
 		fields: `
 		area-id=192.0.2.1 | 0.0.0.0
 		type=nssa | default`,

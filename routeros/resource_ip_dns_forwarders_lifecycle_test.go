@@ -17,4 +17,10 @@ var lifecycleIpDnsForwarders = lifecycle{
 	},
 }
 
-func TestAccIpDnsForwardersTest_basic(t *testing.T) { testLifecycle(t, lifecycleIpDnsForwarders) }
+func TestAccIpDnsForwardersTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleIpDnsForwarders, lifecycleOwn{
+		required: why{
+			"RouterOS refuses an item with neither DNS nor DoH servers.": {"dns_servers"},
+		},
+	})
+}

@@ -25,7 +25,7 @@ var lifecycleWifiInterworking = lifecycle{
 		"operational_classes":      {[]string{"1"}, []string{"2"}},
 		"operator_names":           {[]string{"lifecycle"}, []string{"lifecycle-changed"}},
 		"realms":                   {[]string{"lifecycle"}, []string{"lifecycle-changed"}},
-		"realms_raw":               {[]string{"00045465737401020d00"}, []string{"00045465737501020d00"}},
+		"realms_raw":               {[]string{"00045465737401020D00"}, []string{"00045465737501020D00"}},
 		"roaming_ois":              {[]string{"lifecycle"}, []string{"lifecycle-changed"}},
 		"uesa":                     {false, true},
 		"venue":                    {"assembly-amphitheater", "assembly-amusement-park"},

@@ -69,6 +69,7 @@
 /interface/wifi/channel frequency 2412 2437 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/channel/
 /interface/wifi/channel reselect-time 01:00:00..01:30:00 02:00:00..02:30:00 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/channel/
 /interface/wifi/interworking 3gpp-info 260/01 260/02 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/interworking/
+/interface/wifi/interworking 3gpp-info-raw 0102030400 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/interworking/
 /interface/wifi/interworking realms-raw 00045465737401020d00 00045465737501020d00 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/interworking/
 /interface/wifi/provisioning address-ranges 192.0.2.1-192.0.2.10 192.0.2.20-192.0.2.30 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/provisioning/
 /interface/wifi/security/multi-passphrase expires 2030-01-01%2000:00:00 2030-01-02%2000:00:00 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/security/multi-passphrase/

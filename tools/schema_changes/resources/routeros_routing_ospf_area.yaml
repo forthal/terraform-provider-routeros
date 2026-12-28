@@ -32,7 +32,6 @@ setup:
       set:
         name: lifecycle-b
   set:
-    area-id: 0.0.0.1
     instance: lifecycle-a
   other:
     area-id: 0.0.0.2

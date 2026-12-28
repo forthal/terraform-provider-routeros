@@ -20,6 +20,8 @@ setup:
   other:
     doh-servers: https://192.0.2.2/dns-query
 test:
+  required:
+    dns_servers: "RouterOS refuses an item with neither DNS nor DoH servers."
   values:
     comment:
       - lifecycle

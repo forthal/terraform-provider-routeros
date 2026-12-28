@@ -68,8 +68,8 @@ test:
       - [lifecycle]
       - [lifecycle-changed]
     realms_raw:
-      - [00045465737401020d00]
-      - [00045465737501020d00]
+      - [00045465737401020D00]
+      - [00045465737501020D00]
     roaming_ois:
       - [lifecycle]
       - [lifecycle-changed]

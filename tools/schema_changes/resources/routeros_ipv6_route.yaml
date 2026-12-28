@@ -100,9 +100,12 @@ test:
     target_scope:
       - 11
       - 12
-    vrf_interface:
-      - {ref: routeros_interface_bridge.a.name, is: lifecycle-a}
-      - {ref: routeros_interface_bridge.b.name, is: lifecycle-b}
+  apart:
+    - why: Next to one, RouterOS reported the routing table main, not the one of the configuration.
+      values:
+        vrf_interface:
+          - {ref: routeros_interface_bridge.a.name, is: lifecycle-a}
+          - {ref: routeros_interface_bridge.b.name, is: lifecycle-b}
   untested:
     suppress_hw_offload: No router that was measured has it.
 attributes:

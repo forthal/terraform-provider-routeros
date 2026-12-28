@@ -19,7 +19,6 @@ var lifecycleIpv6Route = lifecycle{
 		"routing_table": {ref{"routeros_routing_table.a.name", "lifecycle-a"}, ref{"routeros_routing_table.b.name", "lifecycle-b"}},
 		"scope":         {20, 25},
 		"target_scope":  {11, 12},
-		"vrf_interface": {ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}},
 	},
 }
 
@@ -42,7 +41,46 @@ resource "routeros_routing_table" "b" {
 }
 `},
 		untested: why{
-			"No router that was measured has it.": {"suppress_hw_offload"},
+			"No router that was measured has it.":                               {"suppress_hw_offload"},
+			"it does not go together with the others: it has a test of its own": {"vrf_interface"},
+		},
+	})
+}
+
+// Next to one, RouterOS reported the routing table main, not the one of the configuration.
+var lifecycleIpv6RouteApart1 = lifecycle{
+	resource: "routeros_ipv6_route",
+	path:     "/ipv6/route",
+	values: map[string]pair{
+		"dst_address":   {"2001:db8:1::/64", "2001:db8:1::/64"},
+		"gateway":       {"2001:db8::1", "2001:db8::1"},
+		"vrf_interface": {ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}},
+	},
+}
+
+func TestAccIpv6RouteTest_apart1(t *testing.T) {
+	testLifecycle(t, lifecycleIpv6RouteApart1, lifecycleOwn{
+		config: ownConfig{why: "Bridges and routing tables that the values name.", hcl: `
+resource "routeros_interface_bridge" "a" {
+  name = "lifecycle-a"
+}
+resource "routeros_interface_bridge" "b" {
+  name = "lifecycle-b"
+}
+resource "routeros_routing_table" "a" {
+  name = "lifecycle-a"
+  fib  = true
+}
+resource "routeros_routing_table" "b" {
+  name = "lifecycle-b"
+  fib  = true
+}
+`},
+		untested: why{
+			"in the other tests of the resource": {"blackhole", "check_gateway", "comment", "disabled", "distance", "pref_src", "routing_table", "scope", "suppress_hw_offload", "target_scope"},
+		},
+		fixed: why{
+			"add requires it": {"dst_address", "gateway"},
 		},
 	})
 }

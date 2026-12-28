@@ -18,21 +18,9 @@ example: |
     interface   = "ether2"
   }
 setup:
-  needs:
-    - menu: /certificate
-      set:
-        common-name: lifecycle-a
-        key-size: prime256v1
-        name: lifecycle-a
-    - menu: /certificate
-      set:
-        common-name: lifecycle-b
-        key-size: prime256v1
-        name: lifecycle-b
   set:
-    certificate: lifecycle-a
     disabled: "yes"
-    eap-methods: eap-tls
+    eap-methods: eap-peap
     identity: lifecycle
     interface: ether3
   other:

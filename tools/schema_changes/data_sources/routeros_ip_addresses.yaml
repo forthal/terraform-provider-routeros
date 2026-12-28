@@ -1,0 +1,12 @@
+data_source: routeros_ip_addresses
+menu: /ip/address
+existing: true
+function: DatasourceIPAddresses
+left_out:
+  broadcast: "Only taken: RouterOS reports an address with its prefix length."
+  netmask: "Only taken: RouterOS reports an address with its prefix length."
+attributes:
+  interface: {description: Name of the interface.}
+  vrf: {description: VRF of the address.}
+example: |-
+  data "routeros_ip_addresses" "ip_addresses" {}

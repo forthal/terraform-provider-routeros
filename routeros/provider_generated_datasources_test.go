@@ -5,4 +5,6 @@ package routeros
 import ()
 
 // What the generated data sources leave out, for the common test of the resource.
-var generatedDataSourcesLeaveOut = map[string][]string{}
+var generatedDataSourcesLeaveOut = map[string][]string{
+	"routeros_ip_addresses": {"broadcast", "netmask"},
+}

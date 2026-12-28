@@ -7,4 +7,6 @@ import (
 )
 
 // The generated data sources.
-var generatedDataSources = map[string]func() *schema.Resource{}
+var generatedDataSources = map[string]func() *schema.Resource{
+	"routeros_ip_addresses": DatasourceIPAddresses,
+}

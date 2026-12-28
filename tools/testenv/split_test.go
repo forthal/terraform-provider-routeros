@@ -59,6 +59,14 @@ func TestSplitRunsEveryTestOnce(t *testing.T) {
 	}
 }
 
+func TestWithoutTime(t *testing.T) {
+	tests := []string{"TestAccNew", "TestAccOld", "TestAccSkipped"}
+	times := map[string]testTime{"TestAccOld": {name: "TestAccOld", seconds: 3}, "TestAccSkipped": {name: "TestAccSkipped"}}
+	if got := withoutTime(tests, times); !slices.Equal(got, []string{"TestAccNew"}) || len(tests) != 3 || tests[1] != "TestAccOld" {
+		t.Errorf("got %v, of %v", got, tests)
+	}
+}
+
 func TestSplitByTime(t *testing.T) {
 	tests := []string{"TestAccA", "TestAccB", "TestAccC", "TestAccD", "TestAccE", "TestAccNew"}
 	times := timesOf(t, "60 TestAccA\n10 TestAccB\n20 TestAccC\n25 TestAccD\n5 TestAccE\n10 smoke\n")

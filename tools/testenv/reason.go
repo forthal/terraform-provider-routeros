@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -22,6 +24,10 @@ var (
 	// The same after output without a newline at its end.
 	reLateResult = regexp.MustCompile(`^.+(--- (?:PASS|FAIL|SKIP): (\S+) \(\d+\.\d+s\))$`)
 	reCrash      = regexp.MustCompile(`^(panic|fatal error): `)
+	// What the testing package says when the tests reach -test.timeout: below it
+	// the running tests, each on a line, and then the stacks.
+	reTimeout = regexp.MustCompile(`^panic: test timed out after (\S+)$`)
+	reRunning = regexp.MustCompile(`^\t\t(\S+ \(\S+\))$`)
 )
 
 // testOutput sorts the lines of a go test -v log by test: parallel tests are
@@ -94,6 +100,43 @@ func (o *testOutput) keep(line string) {
 		o.last[o.current] = line
 	}
 	o.lines[top] = append(o.lines[top], outputLine{o.current, line})
+}
+
+// timedOut returns the time limit that ended the tests, "" when none did, and
+// the tests that were running then, with their time: seconds for tests that
+// only came too late, and most of the limit for one that hangs.
+func (o *testOutput) timedOut() (limit string, running []string) {
+	if len(o.crash) == 0 {
+		return "", nil
+	}
+	m := reTimeout.FindStringSubmatch(o.crash[0])
+	if m == nil {
+		return "", nil
+	}
+	for _, line := range o.crash[1:] {
+		if r := reRunning.FindStringSubmatch(line); r != nil {
+			running = append(running, r[1])
+		} else if len(running) > 0 {
+			break
+		}
+	}
+	return m[1], running
+}
+
+// timeoutReason says which tests ran when the time was up and which did not
+// start any more, instead of the stacks, which stay in the log.
+func (o *testOutput) timeoutReason(running []string, log string) []string {
+	waiting := maps.Clone(o.missing)
+	var lines []string
+	for _, r := range running {
+		name, _, _ := strings.Cut(r, " ")
+		delete(waiting, name)
+		lines = append(lines, "running: "+r)
+	}
+	for names := range slices.Chunk(slices.Sorted(maps.Keys(waiting)), 5) {
+		lines = append(lines, "no time left for: "+strings.Join(names, ", "))
+	}
+	return append(lines, "the stacks are in "+log)
 }
 
 // reason returns what the test of a FAIL line printed, without its subtests

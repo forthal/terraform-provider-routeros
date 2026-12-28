@@ -287,12 +287,18 @@ func cmdPlan(ctx context.Context, out io.Writer) error {
 			}
 		}
 	}
-	for _, name := range tests {
-		if _, ok := now[name]; !ok {
-			logf("no time yet: %s", name)
-		}
+	for _, name := range withoutTime(tests, now) {
+		logf("no time yet: %s", name)
 	}
 	return nil
+}
+
+// withoutTime returns the tests that times.txt does not have.
+func withoutTime(tests []string, times map[string]testTime) []string {
+	return slices.DeleteFunc(slices.Clone(tests), func(name string) bool {
+		_, ok := times[name]
+		return ok
+	})
 }
 
 // loggedTime starts a line with a time in the output of check, where

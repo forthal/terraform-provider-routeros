@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -111,6 +112,14 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 	}
 	_, _ = fmt.Fprintf(out, "Acceptance tests: %d%s on %d version(s), %d routers each, logs in %s\n",
 		plan.tests, which, len(targets), shards, logDir)
+	if unknown := withoutTime(tests, now); len(unknown) > 0 {
+		_, _ = fmt.Fprintf(out, "No time in %s: %d of %d tests, which count as average ones\n", timesPath, len(unknown), len(tests))
+		// A few new tests are fine. In the first part of a full run only, once a version.
+		if os.Getenv("GITHUB_ACTIONS") == "true" && plan.smoke && run == "" && len(unknown) > len(tests)/10 {
+			githubactions.New().Noticef("%d of %d tests have no time in %s, so the routers may end far apart: update it (TESTING.md, \"Times of the tests\")",
+				len(unknown), len(tests), timesPath)
+		}
+	}
 	results := make([]checkResult, len(targets))
 	var wg sync.WaitGroup
 	for i, t := range targets {
@@ -491,6 +500,13 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 	}
 	r.addSkippedSubtests(mask, results, output.last)
 
+	if limit, running := output.timedOut(); limit != "" && len(output.missing) > 0 {
+		r.fail++
+		r.failures = append(r.failures, r.withReason(mask, fmt.Sprintf(
+			"--- FAIL: %s: the tests reached the time limit of %s (TESTACC_TIMEOUT); %d of %d have no result",
+			run.name, limit, len(output.missing), len(run.tests)), output.timeoutReason(running, shard+".log"), shard+".log"))
+		return
+	}
 	var why []string
 	if run.exit != "" && !end["FAIL"] {
 		why = append(why, run.exit+" before the end of the tests")
@@ -621,11 +637,15 @@ func runShard(ctx context.Context, root, self, version, name string, tests []str
 	if err != nil {
 		return broken(err)
 	}
+	// GOGC: the provider and Terraform read the schema of every resource with each
+	// command, and nearly a third of the CPU time went to the garbage collector. The four
+	// routers and their tests share four CPUs in CI, and there is memory to spare.
 	// paniconexit0, as go test sets it: an os.Exit(0) in a test is a panic.
 	cmd := exec.CommandContext(ctx, testBin, "-test.v", "-test.count=1", "-test.paniconexit0", "-test.timeout", timeout,
 		"-test.run", "^("+strings.Join(quoteTests(tests), "|")+")$")
 	cmd.Dir = filepath.Join(root, "routeros")
-	cmd.Env = append(append(os.Environ(), renv...), "TF_ACC=1", "ROS_STRICT_SCHEMA="+strict)
+	cmd.Env = append(append(os.Environ(), renv...), "TF_ACC=1", "ROS_STRICT_SCHEMA="+strict,
+		"GOGC="+cmp.Or(os.Getenv("GOGC"), "400"))
 	cmd.Stdout, cmd.Stderr = logFile, logFile
 	err = cmd.Run()
 	logFile.Close()

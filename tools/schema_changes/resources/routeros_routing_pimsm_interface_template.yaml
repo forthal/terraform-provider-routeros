@@ -51,6 +51,8 @@ attributes:
     order: nothing
     description: >-
       The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
+    own:
+      - {kind: own, set: MinItems, to: "1", why: "RouterOS takes an empty list for all interfaces, and a list that turns out empty is no wish for that."}
   join_prune_period:
     description: >-
       The time between two messages with the groups that the router wants.

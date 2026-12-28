@@ -123,20 +123,24 @@ func ResourceRoutingIsisInterfaceTemplate() *schema.Resource {
 		},
 		// Required (own): RouterOS refuses a template without it (failure: interfaces must be configured).
 		// Optional (own): The same.
+		// MinItems (own): The same for an empty list.
 		"interfaces": {
 			Type:        schema.TypeSet,
 			Description: "The interfaces, and interface lists.",
 			Elem:        ListElem(),
 			Required:    true,
+			MinItems:    1,
 		},
 		// Required (own): RouterOS refuses a template without it (failure: levels must be configured).
 		// Optional (own): The same.
+		// MinItems (own): The same for an empty list.
 		"levels": {
 			Type: schema.TypeSet,
 			Description: "The levels, `l1` within an area and `l2` between the areas. Two routers become neighbors at a " +
 				"level that both have.",
 			Elem:     ListElem("l1", "l2"),
 			Required: true,
+			MinItems: 1,
 		},
 		"passive": {
 			Type:     schema.TypeBool,
@@ -152,9 +156,10 @@ func ResourceRoutingIsisInterfaceTemplate() *schema.Resource {
 				"those with `bcast` only without it.",
 		},
 		"ptp_hello_3way": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Tell the other router that its packets arrive (RFC 5303). It needs the same.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Tell the other router that its packets arrive (RFC 5303). It works only when both routers have " +
+				"it.",
 		},
 		"ptp_hello_interval": {
 			Type:         schema.TypeInt,

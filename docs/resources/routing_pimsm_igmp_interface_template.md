@@ -30,7 +30,7 @@ resource "routeros_routing_pimsm_igmp_interface_template" "lan" {
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
 - `query_interval` (String) The time between two questions to all hosts. RouterOS has `2m5s` without it, and cannot clear it: write `2m5s` to go back.
 - `query_response_interval` (String) How long hosts have to answer such a question. RouterOS has `10s` without it, and cannot clear it: write `10s` to go back.
-- `robustness` (Number) How many packets may get lost before the router forgets a host. Removing the line sets it back to `2`.
+- `robustness` (Number) How many packets have to get lost before the router forgets a host. Removing the line sets it back to `2`.
 
 ### Read-Only
 

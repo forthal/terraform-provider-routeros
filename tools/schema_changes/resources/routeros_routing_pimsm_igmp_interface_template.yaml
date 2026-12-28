@@ -38,6 +38,8 @@ attributes:
     order: nothing
     description: >-
       The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
+    own:
+      - {kind: own, set: MinItems, to: "1", why: "RouterOS takes an empty list for all interfaces, and a list that turns out empty is no wish for that."}
   last_member_query_interval:
     description: >-
       How long hosts have to answer after one has left a group. RouterOS has `1s` without it, and
@@ -52,7 +54,7 @@ attributes:
       cannot clear it: write `10s` to go back.
   robustness:
     description: >-
-      How many packets may get lost before the router forgets a host.
+      How many packets have to get lost before the router forgets a host.
 test:
   spelled:
     query_interval: {as: 90s, why: RouterOS writes it in minutes.}

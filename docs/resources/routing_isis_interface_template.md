@@ -48,7 +48,7 @@ resource "routeros_routing_isis_interface_template" "core" {
 - `disabled` (Boolean)
 - `passive` (Boolean) Advertise the networks of the interfaces, and look for no neighbors there. For the loopback, and for networks with hosts only.
 - `ptp` (Boolean) The link has only one other router. It needs the same there. Without it, or with `false`, any number of routers can be on the link. The values with `ptp` in the name go only with it, and those with `bcast` only without it.
-- `ptp_hello_3way` (Boolean) Tell the other router that its packets arrive (RFC 5303). It needs the same.
+- `ptp_hello_3way` (Boolean) Tell the other router that its packets arrive (RFC 5303). It works only when both routers have it.
 - `ptp_hello_interval` (Number) How many seconds lie between two hello packets. RouterOS has 3 without it.
 - `ptp_hello_multiplier` (Number) After how many missed hello packets a neighbor is gone. RouterOS has 10 without it.
 - `ptp_l1_csnp_interval` (Number) How many seconds lie between two lists of all that the router knows, on a link with `ptp` at level 1. Without it the router sends one when it finds the neighbor.

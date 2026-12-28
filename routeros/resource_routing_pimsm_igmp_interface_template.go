@@ -19,12 +19,14 @@ func ResourceRoutingPimsmIgmpInterfaceTemplate() *schema.Resource {
 			Required:    true,
 			Description: "Name of the instance, a `routeros_routing_pimsm_instance`.",
 		},
+		// MinItems (own): RouterOS takes an empty list for all interfaces, and a list that turns out empty is no wish for that.
 		"interfaces": {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "The interfaces, and interface lists. **Without it these are all interfaces of the router**, " +
 				"also the one to the internet.",
-			Elem: ListElem(),
+			Elem:     ListElem(),
+			MinItems: 1,
 		},
 		"last_member_query_interval": {
 			Type:     schema.TypeString,
@@ -54,8 +56,8 @@ func ResourceRoutingPimsmIgmpInterfaceTemplate() *schema.Resource {
 		"robustness": {
 			Type:     schema.TypeInt,
 			Optional: true,
-			Description: "How many packets may get lost before the router forgets a host. Removing the line sets it back " +
-				"to `2`.",
+			Description: "How many packets have to get lost before the router forgets a host. Removing the line sets it " +
+				"back to `2`.",
 			ValidateFunc: validation.IntBetween(1, 7),
 		},
 	}

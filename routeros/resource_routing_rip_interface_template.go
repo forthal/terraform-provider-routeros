@@ -26,12 +26,14 @@ func ResourceRoutingRipInterfaceTemplate() *schema.Resource {
 			Required:    true,
 			Description: "Name of the instance, a `routeros_routing_rip_instance`.",
 		},
+		// MinItems (own): RouterOS takes an empty list for all interfaces, and a list that turns out empty is no wish for that.
 		"interfaces": {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "The interfaces, and interface lists. **Without it these are all interfaces of the router**, " +
 				"also the one to the internet.",
-			Elem: ListElem(),
+			Elem:     ListElem(),
+			MinItems: 1,
 		},
 		"key_chain": {
 			Type:     schema.TypeString,
@@ -86,7 +88,8 @@ func ResourceRoutingRipInterfaceTemplate() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	// RouterOS 7.24.8, 7.25.3 and 7.26rc4 can refuse the name of a key chain that was added or renamed a moment ago. It took it 0.4 s later at most. The probe adds a chain with a name that was there before, and does not see that.
+	return waitForReference(&schema.Resource{
 		Description: "Which interfaces an instance of RIP uses, and how. **Without `key_chain` everybody on the " +
 			"network can send the router routes**, and with `password` everybody who listens there.",
 		CreateContext: DefaultCreate(resSchema),
@@ -99,5 +102,5 @@ func ResourceRoutingRipInterfaceTemplate() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "key-chain", "/routing/rip/keys")
 }

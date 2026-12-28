@@ -113,12 +113,14 @@ attributes:
     own:
       - {kind: own, set: Required, to: "true", why: "RouterOS refuses a template without it (failure: interfaces must be configured)."}
       - {kind: own, set: Optional, to: "", why: The same.}
+      - {kind: own, set: MinItems, to: "1", why: "The same for an empty list."}
   levels:
     description: >-
       The levels, `l1` within an area and `l2` between the areas. Two routers become neighbors at a level that both have.
     own:
       - {kind: own, set: Required, to: "true", why: "RouterOS refuses a template without it (failure: levels must be configured)."}
       - {kind: own, set: Optional, to: "", why: The same.}
+      - {kind: own, set: MinItems, to: "1", why: "The same for an empty list."}
   passive:
     description: >-
       Advertise the networks of the interfaces, and look for no neighbors there. For the loopback, and for networks with hosts only.
@@ -128,7 +130,7 @@ attributes:
       link. The values with `ptp` in the name go only with it, and those with `bcast` only without it.
   ptp_hello_3way:
     description: >-
-      Tell the other router that its packets arrive (RFC 5303). It needs the same.
+      Tell the other router that its packets arrive (RFC 5303). It works only when both routers have it.
   ptp_hello_interval:
     description: >-
       How many seconds lie between two hello packets. RouterOS has 3 without it.

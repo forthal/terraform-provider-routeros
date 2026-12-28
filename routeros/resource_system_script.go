@@ -27,9 +27,17 @@ func ResourceSystemScript() *schema.Resource {
 			Description: "Date and time when the script was last invoked.",
 		},
 		"launch_trigger": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Changing the attribute value causes the script to run.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Changing the attribute value causes the script to run, also when it is set for the first time. " +
+				"Any other change does not run it: to run the script when it changes, use `sha256()` of its " +
+				"source here. The apply waits for the script. If the script fails, or does not end in time, the " +
+				"apply fails, and the next one runs the script again; after a failed create Terraform replaces " +
+				"the script. A script has `rest_timeout`, over REST at most 60 seconds, and with `safe_mode` at " +
+				"most `safe_mode_timeout` minus 16.5 seconds. RouterOS stops one that takes longer: over the " +
+				"API when the connection ends, over REST after 60 seconds. Start work that takes longer, " +
+				"restarts the router or cuts the connection in the background, such as `:execute {:delay 10s; " +
+				"/system/reboot}`: the apply does not wait for it, and does not show its errors.",
 		},
 		KeyName: PropName("Name of the script."),
 		// Old: no_description, read_only (tools/schema_changes/habits.go).
@@ -77,11 +85,11 @@ func ResourceSystemScript() *schema.Resource {
 	resSchema[MetaSkipFields] = PropSkipFields("launch_trigger")
 
 	return &schema.Resource{
-		// CreateContext (old): A launch_trigger runs the script after the write.
-		CreateContext: thenStartScript(resSchema, ResourceCreate),
+		// CreateContext (old): A new launch_trigger runs the script after the write.
+		CreateContext: thenRead(thenRunScript(resSchema, DefaultCreate(resSchema)), DefaultRead(resSchema)),
 		ReadContext:   DefaultRead(resSchema),
-		// UpdateContext (old): A launch_trigger runs the script after the write.
-		UpdateContext: thenStartScript(resSchema, ResourceUpdate),
+		// UpdateContext (old): A new launch_trigger runs the script after the write.
+		UpdateContext: thenRead(thenRunScript(resSchema, DefaultUpdate(resSchema)), DefaultRead(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

@@ -35,9 +35,9 @@ func ResourceIpIpsecKey() *schema.Resource {
 		// CreateContext (old): The menu has no add, and a new key takes a while.
 		CreateContext: generateIpsecKey(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		// UpdateContext (old): The resource makes the key, so it also removes it, and writes its name.
-		UpdateContext: DefaultUpdate(resSchema),
-		// DeleteContext (old): The resource makes the key, so it also removes it, and writes its name.
+		// UpdateContext (old): set takes the name and nothing else.
+		UpdateContext: renameIpsecKey(resSchema),
+		// DeleteContext (old): The resource makes the key, so it also removes it.
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

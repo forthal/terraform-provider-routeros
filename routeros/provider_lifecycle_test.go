@@ -1524,7 +1524,7 @@ func (r *lifecycleRun) nothingElse(address string, item MikrotikItem, want map[s
 	for field := range want {
 		r.asked[field] = true
 	}
-	known := map[string]bool{".id": true}
+	known := map[string]bool{".id": true, "run-count": r.path == "/system/script"} // The fake router counts the runs.
 	for name, attr := range r.schema {
 		if attr.Default != nil {
 			known[r.field(name)] = true

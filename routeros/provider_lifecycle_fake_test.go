@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -287,6 +288,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "unknown parameter place-before"})
 			return
 		}
+		if _, ok := sent["key-size"]; ok && menu == "/ip/ipsec/key/rsa" { // Only generate-key takes it.
+			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "unknown parameter key-size"})
+			return
+		}
 		for _, item := range f.menus[menu] {
 			if item[".id"] == id {
 				if yaml, ok := sent["yaml"]; ok && menu == "/app" && yaml != item["yaml"] { // The environment goes, also one in the same write.
@@ -334,6 +339,24 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			f.menus["/ip/ipsec/key/rsa"] = append(f.menus["/ip/ipsec/key/rsa"], sent)
 			reply(http.StatusOK, []MikrotikItem{})
 			return
+		case "/system/script/run":
+			for _, item := range f.menus["/system/script"] {
+				if item[".id"] != sent[".id"] {
+					continue
+				}
+				count, _ := strconv.Atoi(item["run-count"])
+				item["run-count"] = strconv.Itoa(count + 1) // One that fails counts, too.
+				if wait, ok := strings.CutPrefix(item["source"], ":delay "); ok {
+					took, _ := time.ParseDuration(wait)
+					time.Sleep(took)
+				}
+				if message, failed := strings.CutPrefix(item["source"], ":error "); failed {
+					reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": message})
+					return
+				}
+				reply(http.StatusOK, []MikrotikItem{})
+				return
+			}
 		case "/tool/sniffer/start", "/tool/sniffer/stop":
 			reply(http.StatusOK, []MikrotikItem{})
 			return

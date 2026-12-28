@@ -12,7 +12,20 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
-func ResourceMoveItems() *schema.Resource {
+// menuOfResource is the menu of a resource by its name. The path that a resource has decides, as its name does not tell a
+// hyphen from a slash: routeros_routing_filter_select_rule is /routing/filter/select-rule. Any other name is taken for
+// the path itself.
+func menuOfResource(name string, resource func(string) *schema.Resource) string {
+	if r := resource(name); r != nil && r.Schema[MetaResourcePath] != nil {
+		if path, ok := r.Schema[MetaResourcePath].Default.(string); ok {
+			return path
+		}
+	}
+	return "/" + strings.ReplaceAll(strings.TrimPrefix(name, "routeros_"), "_", "/")
+}
+
+// ResourceMoveItems puts items in an order. resource finds a resource of the provider by its name.
+func ResourceMoveItems(resource func(string) *schema.Resource) *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/path"),
 		MetaId:           PropId(Id),
@@ -48,14 +61,13 @@ func ResourceMoveItems() *schema.Resource {
 		// 		"the rules will be placed before the last element of the ```sequence```.",
 		// },
 	}
-	// resPath is the menu path of the rules: resource_path, or resource_name converted to a path. The API needs
+	// resPath is the menu path of the rules: resource_path, or that of resource_name. The API needs
 	// the leading slash ("/ip/firewall/mangle/move"); without it the router answers "no such command prefix".
 	resPath := func(d *schema.ResourceData) string {
 		if path, ok := d.GetOk("resource_path"); ok {
 			return path.(string)
 		}
-		path := strings.TrimPrefix(d.Get("resource_name").(string), "routeros_")
-		return "/" + strings.ReplaceAll(path, "_", "/")
+		return menuOfResource(d.Get("resource_name").(string), resource)
 	}
 
 	resRead := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {

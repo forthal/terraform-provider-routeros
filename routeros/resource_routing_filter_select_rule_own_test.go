@@ -41,7 +41,7 @@ func TestAccRoutingFilterSelectRuleOneOf(t *testing.T) {
 // RouterOS goes through the rules of a chain in their order.
 func TestAccRoutingFilterSelectRuleOrder(t *testing.T) {
 	const menu, rule = "/routing/filter/select-rule", "routeros_routing_filter_select_rule"
-	config := func(first, second string) string {
+	config := func(menu, first, second string) string {
 		return providerConfig + fmt.Sprintf(`
 resource "routeros_routing_filter_select_rule" "two" {
   chain    = "t-move"
@@ -60,10 +60,10 @@ resource "routeros_routing_filter_select_rule" "own" {
 }
 
 resource "routeros_move_items" "test" {
-  resource_path = "/routing/filter/select-rule"
+  %s
   sequence      = [routeros_routing_filter_select_rule.%s.id, routeros_routing_filter_select_rule.%s.id]
 }
-`, first, second)
+`, menu, first, second)
 	}
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
@@ -75,8 +75,8 @@ resource "routeros_move_items" "test" {
 				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy:             testCheckResourceDestroy(menu, rule),
 				Steps: []resource.TestStep{
-					{Config: config("own", "two"), Check: testMoveItemsOrder(menu, "t-move-own", "t-move-two")},
-					{Config: config("two", "own"), Check: testMoveItemsOrder(menu, "t-move-two", "t-move-own")},
+					{Config: config(`resource_name = "`+rule+`"`, "own", "two"), Check: testMoveItemsOrder(menu, "t-move-own", "t-move-two")},
+					{Config: config(`resource_path = "`+menu+`"`, "two", "own"), Check: testMoveItemsOrder(menu, "t-move-two", "t-move-own")},
 				},
 			})
 		})

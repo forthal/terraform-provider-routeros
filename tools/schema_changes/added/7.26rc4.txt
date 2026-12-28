@@ -1,0 +1,14 @@
+/routing/filter/community-ext-list * required=list filled=communities compared
+/routing/filter/community-large-list * required=list filled=communities compared
+/routing/filter/community-list * required=list filled=communities compared
+/routing/filter/num-list * required=list filled=range compared
+/routing/filter/select-rule * required=chain filled=do-take compared
+/routing/gmp * required= compared
+/routing/igmp-proxy/mfc * required=group,source,upstream-interface
+/routing/igmp-proxy/mfc downstream-interfaces default= json=array
+/routing/rip/instance * required= compared
+/routing/rip/instance name picked=rip-instance-1 json=string
+/routing/rip/interface-template * required=instance compared
+/routing/rip/keys * required=chain,key,key-id compared
+/routing/rip/static-neighbor * required= compared
+/routing/rpki * required= compared

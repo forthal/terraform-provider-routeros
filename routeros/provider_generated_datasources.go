@@ -9,6 +9,7 @@ import (
 // The generated data sources.
 var generatedDataSources = map[string]func() *schema.Resource{
 	"routeros_interface_list_members": DatasourceInterfaceListMembers,
+	"routeros_interface_lists":        DatasourceInterfaceLists,
 	"routeros_ip_addresses":           DatasourceIPAddresses,
 	"routeros_ip_arp":                 DatasourceIpArp,
 	"routeros_ip_dhcp_server_leases":  DatasourceIpDhcpServerLeases,

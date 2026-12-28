@@ -1,0 +1,8 @@
+data_source: routeros_interface_lists
+menu: /interface/list
+example: |
+  data "routeros_interface_lists" "all" {}
+
+  output "names" {
+    value = data.routeros_interface_lists.all.lists[*].name
+  }

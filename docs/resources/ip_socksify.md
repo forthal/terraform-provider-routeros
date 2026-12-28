@@ -1,5 +1,5 @@
 # routeros_ip_socksify (Resource)
-A service that sends TCP connections on to a SOCKS5 server. The connections come from a rule of `routeros_ip_firewall_nat` with `action = "socksify"`. **A new service is off until `disabled = false`.** RouterOS uses a change only after the service was off, so an update of one that is on turns it off and on again.
+A service that sends TCP connections on to a SOCKS5 server. The connections come from a rule of `routeros_ip_firewall_nat` with `action = "socksify"`. **A new service is off until `disabled = false`.** RouterOS uses a change only after the service was off, so an update of one that is on turns it off and on again, also for a new name. **Do not rename a service that is on by hand on the router**: when it is removed or gets a third name after that, RouterOS leaves its port open. To close it, add a service with the old name that is off, and remove it.
 
 ## Example Usage
 ```terraform

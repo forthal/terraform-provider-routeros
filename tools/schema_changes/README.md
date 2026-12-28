@@ -271,6 +271,8 @@ test:
     timeout: [10s, 1m30s]             # the second is not the default: the test removes it
   spelled:
     timeout: {as: 90s, why: RouterOS writes it in minutes.}
+  defaults:
+    refresh_interval: {as: 3600, why: RouterOS shows it after an unset.}
   from:
     - {release: "7.26", why: The word is new., values: {mode: [auto, fast]}}
   apart:

@@ -32,6 +32,8 @@ type ownTest struct {
 	From []ownFrom `yaml:"from"`
 	// Spelled is another way to write the second value: the plan is empty then.
 	Spelled map[string]ownSpelling `yaml:"spelled"`
+	// Defaults are what RouterOS shows after an unset, where it shows a default then.
+	Defaults map[string]ownSpelling `yaml:"defaults"`
 
 	// The exceptions: attribute and why.
 	Untested    map[string]string `yaml:"untested"`
@@ -834,6 +836,26 @@ func (f *facts) testReleases(g *generated, plan map[string]testPair) (string, er
 	}
 	if spelled != "" {
 		out += "spelled: map[string]ownSpelling{\n" + spelled + "},\n"
+	}
+	defaults := ""
+	for _, name := range slices.Sorted(maps.Keys(o.Test.Defaults)) {
+		s := o.Test.Defaults[name]
+		if strings.TrimSpace(s.Why) == "" {
+			fail("test.defaults: no reason for %s", name)
+		}
+		if a, ok := in("test.defaults", name); ok {
+			v, err := goValue(&s.As, a.kind)
+			if err != nil {
+				fail("test.defaults: %s: %w", name, err)
+			}
+			if !a.clear.unset {
+				fail("test.defaults: %s: a removal is no unset: leave it out", name)
+			}
+			defaults += fmt.Sprintf("%q: {as: %s, why: %s},\n", name, v, goText(s.Why))
+		}
+	}
+	if defaults != "" {
+		out += "defaults: map[string]ownSpelling{\n" + defaults + "},\n"
 	}
 	return out, errors.Join(errs...)
 }

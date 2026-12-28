@@ -354,6 +354,7 @@ a reason, and the test fails without one:
 | `values`, `config` | values the standard part cannot know: another resource (`ref`), or something of this router (`lookup`) |
 | `from` | other values for a release and the newer ones, such as a word that an older one lacks. Against the fake router the test then runs once for each of them |
 | `spelled` | another way to write the second value (`90s` for `1m30s`): the plan has to be empty |
+| `defaults` | what RouterOS shows after an unset, where it is a default and not nothing |
 | `untested`, `fixed` | an argument without values, or with the same one in every step |
 | `required` | an argument that RouterOS wants in an add, and the schema has as optional |
 | `replaced` | a change that replaces the item |

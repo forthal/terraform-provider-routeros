@@ -93,6 +93,28 @@ func TestWifiTimeLimits(t *testing.T) {
 	}
 }
 
+// The generator writes text for lists of numbers, so the own parts set the type.
+func TestWifiNumberLists(t *testing.T) {
+	r := Provider().ResourcesMap
+	for _, tt := range []struct {
+		resource, attribute string
+		list                schema.ValueType
+	}{
+		{"routeros_wifi_network", "interworking_operational_classes", schema.TypeList},
+		{"routeros_wifi_network", "security_dh_groups", schema.TypeSet},
+		{"routeros_wifi_network_radio", "configuration_chains", schema.TypeSet},
+		{"routeros_wifi_network_radio", "configuration_tx_chains", schema.TypeSet},
+	} {
+		s := r[tt.resource].Schema[tt.attribute]
+		if s.Type != tt.list {
+			t.Errorf("%s: %s is a %v, want a %v", tt.resource, tt.attribute, s.Type, tt.list)
+		}
+		if elem, ok := s.Elem.(*schema.Schema); !ok || elem.Type != schema.TypeInt {
+			t.Errorf("%s: %s does not have numbers: %#v", tt.resource, tt.attribute, s.Elem)
+		}
+	}
+}
+
 func TestWifiZeroAsWord(t *testing.T) {
 	equal := wifiTimeOrWordEqual("disabled")
 	for _, tt := range []struct {

@@ -11,6 +11,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 func TestAccWifiTest_basic(t *testing.T) {
@@ -214,6 +215,14 @@ func TestAccWifiMld(t *testing.T) {
 	for i, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			const address = "routeros_wifi.mld"
+			// What the documentation says about the removal: only a radio can be the master interface, not an MLD interface.
+			radio, noRadio := "wifi1", regexp.MustCompile(`master-interface`)
+			if os.Getenv(resource.EnvTfAcc) != "" && testHasRadio(t) {
+				radio, noRadio = testRequireItem(t, "/interface/wifi", "a wifi radio")[0]["name"], nil
+			}
+			replaced := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction(address, plancheck.ResourceActionReplace),
+			}}
 			config := func(mld string) string {
 				return fmt.Sprintf(`%s
 resource "routeros_wifi" "mld" {
@@ -250,6 +259,22 @@ resource "routeros_wifi" "mld" {
 						Config:      config(""),
 						ExpectError: regexp.MustCompile(`RouterOS\s+has\s+no\s+way\s+to\s+clear\s+it`),
 					},
+					{
+						Taint:       []string{address},
+						Config:      config(""),
+						ExpectError: regexp.MustCompile(`must\s+specify\s+exactly\s+one\s+of\s+radio-mac`),
+					},
+					{Config: config(first)},
+					{
+						Taint:            []string{address},
+						Config:           config(fmt.Sprintf("master_interface = %q", radio)),
+						ConfigPlanChecks: replaced,
+						ExpectError:      noRadio,
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(address, "master_interface", radio),
+							resource.TestCheckResourceAttr(address, "mld_name", ""),
+						),
+					},
 				},
 			})
 		})
@@ -272,10 +297,11 @@ func TestAccWifiLimits(t *testing.T) {
 		values   map[string][]string
 	}{
 		{"routeros_wifi_network", map[string][]string{
-			"beacon-interval":           {"99ms", "100ms", "1s", "1001ms", "2s"},
-			"security.connect-priority": {"0", "4294967295", "4294967296", "0/1", "0/4294967295", "0/4294967296"},
-			"security.dh-groups":        {"18", "19", "20", "21", "22"},
-			"security.group-key-update": {"29s", "30s", "7101w3d6h28m15s", "7101w3d6h28m16s"},
+			"interworking.operational-classes": {"0", "4294967295", "4294967296"},
+			"beacon-interval":                  {"99ms", "100ms", "1s", "1001ms", "2s"},
+			"security.connect-priority":        {"0", "4294967295", "4294967296", "0/1", "0/4294967295", "0/4294967296"},
+			"security.dh-groups":               {"18", "19", "20", "21", "22"},
+			"security.group-key-update":        {"29s", "30s", "7101w3d6h28m15s", "7101w3d6h28m16s"},
 		}},
 		{"routeros_wifi_network_radio", map[string][]string{
 			"channel.reselect-interval": {"0s", "1s", "42w6d", "42w6d1s", "1s..42w6d", "0s..1h", "1h..43w"},
@@ -297,6 +323,9 @@ func TestAccWifiLimits(t *testing.T) {
 		})
 		for argument, values := range menu.values {
 			attribute := strings.NewReplacer(".", "_", "-", "_").Replace(argument)
+			if since := minVersionAttributes[path][attribute]; since != "" && !testCheckMinVersion(t, since) {
+				continue
+			}
 			for _, value := range values {
 				var errs []error
 				if s := r.Schema[attribute]; s.Elem == nil {
@@ -312,8 +341,49 @@ func TestAccWifiLimits(t *testing.T) {
 					t.Errorf("%s %s=%s: %v", path, argument, value, err)
 				case (err == nil) != (errs == nil):
 					t.Errorf("%s %s=%s: RouterOS says %v, the plan %v", path, argument, value, err, errs)
+				case err == nil && r.Schema[attribute].Elem != nil:
+					// hasNumbers takes a 0 that RouterOS does not report for one that somebody cleared.
+					items, err := ReadItems(id, path, c)
+					if err != nil || len(*items) != 1 {
+						t.Fatalf("reading %s: %v", path, err)
+					}
+					if got := (*items)[0][argument]; got != value {
+						t.Errorf("%s %s=%s: RouterOS reports %q", path, argument, value, got)
+					}
 				}
 			}
+		}
+	}
+}
+
+// The words that the documentation gives to RouterOS 7.26 and newer: an older one refuses them.
+func TestAccWifiNewerWords(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skip("needs a router (TF_ACC)")
+	}
+	testAccPreCheck(t)
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeClient)
+	for _, tt := range []struct{ path, argument, value string }{
+		{"/interface/wifi/network", "mode", "meshpoint"},
+		{"/interface/wifi/network", "security.authentication-types", "wpa3-psk-gd"},
+		{"/interface/wifi/network/radio", "security.authentication-types", "wpa3-psk-gd"},
+		{"/interface/wifi/network/radio", "channel.width", "1080mhz"},
+	} {
+		res, err := CreateItem(t.Context(), MikrotikItem{"disabled": "yes", tt.argument: tt.value}, tt.path, c)
+		if err == nil {
+			if err := DeleteItem(&ItemId{Type: Id, Value: res.GetID(Id)}, tt.path, c); err != nil {
+				t.Errorf("deleting the item of %s: %v", tt.path, err)
+			}
+		} else if !reRefusedValue.MatchString(err.Error()) {
+			t.Errorf("%s %s=%s: %v", tt.path, tt.argument, tt.value, err)
+			continue
+		}
+		if newer := testCheckMinVersion(t, "7.26"); (err == nil) != newer {
+			t.Errorf("%s %s=%s on %s: RouterOS says %v", tt.path, tt.argument, tt.value, RouterOSVersion, err)
 		}
 	}
 }

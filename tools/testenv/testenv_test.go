@@ -355,7 +355,7 @@ func TestParsePackages(t *testing.T) {
 		set  bool
 		want string
 	}{
-		{"", false, "container,wireless,user-manager,zerotier"},
+		{"", false, "container,wireless,user-manager,zerotier,iot,rose-storage,tr069-client"},
 		{"none", true, ""},
 		{"", true, ""},
 		{"container, iot", true, "container,iot"},

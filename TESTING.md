@@ -735,8 +735,8 @@ runs RouterOS CHR in QEMU:
   published sha256, and cached in `~/.cache/routeros-chr/<version>/`.
 - **Disposable**: each router runs on a qcow2 overlay of the cached image,
   so every `up` starts from factory state. `down` deletes the overlay.
-- **Packages**: `up` installs `container`, `wireless`, `user-manager` and
-  `zerotier` by default. They come from MikroTik's `all_packages` zip for
+- **Packages**: `up` installs `container`, `wireless`, `user-manager`,
+  `zerotier`, `iot`, `rose-storage` and `tr069-client` by default. They come from MikroTik's `all_packages` zip for
   that version, which is checked and cached the same way as the image. A
   default package that does not exist for the architecture is skipped
   (zerotier is arm64 only). `PACKAGES=none` skips all of them,

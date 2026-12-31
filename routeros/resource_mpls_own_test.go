@@ -89,8 +89,9 @@ func TestMplsRefusedInPlan(t *testing.T) {
 		{"routeros_mpls_traffic_eng_tunnel", "", config{"name": "a", "to_address": "192.0.2.1", "primary_path": "main"}},
 		{"routeros_mpls_traffic_eng_tunnel", "auto_bandwidth_avg_interval", config{"name": "a", "to_address": "192.0.2.1", "auto_bandwidth_avg_interval": "500ms"}},
 		{"routeros_mpls_traffic_eng_tunnel", "auto_bandwidth_update_interval", config{"name": "a", "to_address": "192.0.2.1", "auto_bandwidth_update_interval": "59s"}},
-		{"routeros_mpls_traffic_eng_tunnel", "auto_bandwidth_update_interval", config{"name": "a", "to_address": "192.0.2.1", "auto_bandwidth_update_interval": "72w"}},
+		{"routeros_mpls_traffic_eng_tunnel", "auto_bandwidth_update_interval", config{"name": "a", "to_address": "192.0.2.1", "auto_bandwidth_update_interval": "71w2h27m53s"}},
 		{"routeros_mpls_traffic_eng_tunnel", "", config{"name": "a", "to_address": "192.0.2.1", "auto_bandwidth_avg_interval": "1s", "auto_bandwidth_update_interval": "1m"}},
+		{"routeros_mpls_traffic_eng_tunnel", "", config{"name": "a", "to_address": "192.0.2.1", "auto_bandwidth_avg_interval": "71w2h27m52s950ms"}},
 	} {
 		var got []string
 		for _, d := range Provider().ValidateResource(c.resource, terraform.NewResourceConfigRaw(c.config)) {

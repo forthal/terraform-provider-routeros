@@ -20,7 +20,7 @@ func ResourceMplsTrafficEngTunnel() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Over which time the router measures the traffic, for `auto_bandwidth_range`. At least 1 second.",
-			ValidateFunc:     ValidationDurationBetween(1, 42949672),
+			ValidateFunc:     validateBandwidthAverage,
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		// Type (dump): The dumps have only the first number.
@@ -48,7 +48,7 @@ func ResourceMplsTrafficEngTunnel() *schema.Resource {
 			Optional: true,
 			Description: "How often the router sets the bandwidth, to the most of what it has measured since then. At " +
 				"least 1 minute.",
-			ValidateFunc:     ValidationDurationBetween(60, 42949672),
+			ValidateFunc:     validateBandwidthUpdate,
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"bandwidth": {

@@ -38,10 +38,11 @@ func ResourceMplsInterface() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description: "The MPLS settings of an interface or of an interface list. **The first entry that matches an " +
-			"interface counts**, and a new one comes last: `routeros_move_items` sets the order. A new " +
-			"virtual router has no entry. Where RouterOS has a built-in one (`builtin` in " +
-			"`/mpls/interface/print`) for all interfaces, put yours before it: `place_before` takes its ID.",
+		Description: "The MPLS settings of an interface or of an interface list. A new entry comes last, and **the " +
+			"first one that matches an interface counts** (measured on RouterOS 7.26rc4): " +
+			"`routeros_move_items` sets the order. A new virtual router has no entry. Where RouterOS has a " +
+			"built-in one (`builtin` in `/mpls/interface/print`) for all interfaces, put yours before it: " +
+			"`place_before` takes its ID.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),

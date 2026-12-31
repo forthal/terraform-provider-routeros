@@ -58,7 +58,7 @@ attributes:
   auto_bandwidth_avg_interval:
     description: Over which time the router measures the traffic, for `auto_bandwidth_range`. At least 1 second.
     own:
-      - {kind: dump, set: ValidateFunc, to: "ValidationDurationBetween(1, 42949672)", why: &least "RouterOS refuses a shorter time. The longest one ends in milliseconds, and the generator reads no such range."}
+      - {kind: dump, set: ValidateFunc, to: validateBandwidthAverage, why: &least "RouterOS refuses a shorter time. The longest one ends in milliseconds, and the generator reads no such range."}
       - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
   auto_bandwidth_range:
     description: >-
@@ -76,7 +76,7 @@ attributes:
   auto_bandwidth_update_interval:
     description: How often the router sets the bandwidth, to the most of what it has measured since then. At least 1 minute.
     own:
-      - {kind: dump, set: ValidateFunc, to: "ValidationDurationBetween(60, 42949672)", why: *least}
+      - {kind: dump, set: ValidateFunc, to: validateBandwidthUpdate, why: *least}
       - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
   bandwidth:
     description: >-

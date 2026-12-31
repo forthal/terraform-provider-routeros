@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -92,4 +93,23 @@ func addressInVrfEqual(_, old, new string, _ *schema.ResourceData) bool {
 	o, oldVrf := cutVrf(old)
 	n, newVrf := cutVrf(new)
 	return oldVrf == newVrf && strings.HasSuffix(old, "@") == strings.HasSuffix(new, "@") && ipTextEqual("", o, n, nil)
+}
+
+func validateBandwidthAverage(i interface{}, k string) ([]string, []error) {
+	return nil, checkBandwidthInterval(i, k, time.Second)
+}
+
+func validateBandwidthUpdate(i interface{}, k string) ([]string, []error) {
+	return nil, checkBandwidthInterval(i, k, time.Minute)
+}
+
+// checkBandwidthInterval takes the times of the automatic bandwidth of a tunnel. The longest one that RouterOS takes ends
+// in milliseconds (7.24.8, 7.25.3 and 7.26rc4).
+func checkBandwidthInterval(i interface{}, k string, least time.Duration) []error {
+	const most = 42949672950 * time.Millisecond
+	v, _ := i.(string)
+	if d, err := ParseDuration(v, time.Second); err != nil || d < least || d > most {
+		return []error{fmt.Errorf("%s: %q is not a time from %v to 71w2h27m52s950ms", k, v, least)}
+	}
+	return nil
 }

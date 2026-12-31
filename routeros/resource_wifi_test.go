@@ -51,11 +51,11 @@ resource "routeros_wifi" "b" {
 
 func TestAccWifiAccessListTest_basic(t *testing.T) {
 	own := lifecycleOwn{}
-	if testWifiWordsLost(t) {
-		// Seen on 7.24.8 and 7.26rc4, on the routers that had lost owe-transition-interface=auto, too.
-		t.Log("interface is tested with all only: RouterOS shows any as an empty value, as this router had a MACsec interface since its start")
+	if os.Getenv(resource.EnvTfAcc) != "" && !testHasRadio(t) {
+		// Seen on 7.24.8, 7.25.3 and 7.26rc4, with owe-transition-interface=auto. It can begin in the middle of the test.
+		t.Log("interface is tested with all only: without a radio RouterOS can show any as an empty value")
 		own.values = map[string]ownValue{"interface": {pair{"all", "all"}, "see fixed"}}
-		own.fixed = why{"RouterOS shows any as an empty value, see testTransitionInterfaceLost": {"interface"}}
+		own.fixed = why{"RouterOS can show any as an empty value, see testTransitionInterfaceLost": {"interface"}}
 	}
 	testLifecycle(t, lifecycleWifiAccessList, own)
 }
@@ -151,6 +151,19 @@ func TestAccWifiSecurityTest_basic(t *testing.T) {
 		own.fixed, own.untested = nil, why{"RouterOS does not show it any more, see testTransitionInterfaceLost": {"owe_transition_interface"}}
 	}
 	testLifecycle(t, lifecycleWifiSecurity, own)
+}
+
+// testHasRadio tells whether the router has a Wi-Fi interface.
+func testHasRadio(t *testing.T) bool {
+	t.Helper()
+	testRequireTestRouter(t)
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeClient()
+	items, err := ReadItems(nil, "/interface/wifi", c)
+	return err == nil && len(*items) > 0
 }
 
 // testWifiWordsLost is testTransitionInterfaceLost for a test that has no client yet.

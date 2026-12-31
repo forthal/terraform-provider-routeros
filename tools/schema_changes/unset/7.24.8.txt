@@ -73,6 +73,7 @@
 /mpls/ldp/accept-filter accept,neighbor,prefix,vrf
 /mpls/ldp/advertise-filter advertise,neighbor,prefix,vrf
 /mpls/ldp/interface accept-dynamic-neighbors,afi,hello-interval,hold-time,transport-addresses
+/mpls/ldp/local-mapping dst-address,vrf
 /mpls/ldp/neighbor send-targeted
 /mpls/mangle chain,exp,set-exp,set-mark
 /ppp/profile bridge,bridge-horizon,bridge-path-cost,bridge-port-priority,bridge-port-trusted,bridge-port-vid,dhcpv6-lease-time,dhcpv6-use-radius,dns-server,idle-timeout,incoming-filter,insert-queue-before,interface-list,local-address,outgoing-filter,parent-queue,queue-type,rate-limit,remote-address,remote-ipv6-prefix-reuse,session-timeout,wins-server

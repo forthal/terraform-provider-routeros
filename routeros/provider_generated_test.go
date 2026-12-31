@@ -425,6 +425,18 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		hold-time=20s
 		transport-addresses=192.0.2.1`,
 	},
+	"/mpls/ldp/local-mapping": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "dst-address": "192.0.2.0/24", "label": "1001"},
+		fields: `
+		dst-address=192.0.2.0/24
+		vrf=lifecycle-vrf-a`,
+	},
 	"/mpls/ldp/neighbor": {
 		item: MikrotikItem{"disabled": "yes", "transport": "192.0.2.1"},
 		fields: `
@@ -1326,6 +1338,9 @@ var generatedHarmless = map[string]map[string]string{
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
 			"nobody else.",
+	},
+	"/mpls/ldp/local-mapping": {
+		"vrf": "It is the table that the network is in. Without it that is the main one.",
 	},
 	"/ppp/l2tp-secret": {
 		"address": "Without it the secret is for more clients, and each of them has to have it.",

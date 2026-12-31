@@ -92,6 +92,7 @@ var newItems = []struct {
 	{"/mpls/ldp/interface", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"afi": "ipv6"}}},
 	{"/mpls/ldp/neighbor", nil, MikrotikItem{"transport": "192.0.2.75", "disabled": "yes"}, []MikrotikItem{{}, {"transport": "2001:db8:75::1"}}},
 	{"/mpls/traffic-eng/interface", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"bandwidth": "1000000"}}},
+	{"/mpls/traffic-eng/path", nil, MikrotikItem{"name": "t075", "disabled": "yes"}, []MikrotikItem{{}, {"use-cspf": "no", "hops": "192.0.2.75/strict"}}},
 	{"/routing/bgp/vpls", nil, MikrotikItem{"name": "t075", "site-id": "75", "disabled": "yes"},
 		[]MikrotikItem{{}, {"site-id": "", "cisco-id": "192.0.2.75&65000:75"}}},
 	{"/routing/bfd/configuration", nil, MikrotikItem{"disabled": "yes"}, []MikrotikItem{{}, {"interfaces": "ether4"}, {"addresses": "192.0.2.0/24"}}},

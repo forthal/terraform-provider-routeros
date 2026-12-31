@@ -480,6 +480,19 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		up-flood-thresholds=50
 		use-udp=yes`,
 	},
+	"/mpls/traffic-eng/path": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		affinity-exclude=1
+		affinity-include-all=1
+		affinity-include-any=1
+		holding-priority=1
+		hops=192.0.2.1/strict
+		record-route=yes
+		reoptimize-interval=10s
+		setup-priority=1
+		use-cspf=yes`,
+	},
 	"/ppp/l2tp-secret": {
 		item: MikrotikItem{},
 	},

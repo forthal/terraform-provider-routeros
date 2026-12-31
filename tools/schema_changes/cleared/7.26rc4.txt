@@ -540,7 +540,7 @@
 /interface/eoip disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/eoip disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/eoip disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/eoip disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/eoip dont-fragment cleared ways=no value=inherit items=needed,other,full new=no,no,no
 /interface/eoip dscp unknown # measured on 0 item(s), and it takes two: needed: inherit is what a new item has; other: inherit is what a new item has; full: inherit is what a new item has
-/interface/eoip ipsec-secret unknown # measured on 1 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet, t012b refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet; other: t012a refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet, t012b refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet
+/interface/eoip ipsec-secret cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /interface/eoip keepalive cleared ways=10s%2C10 value=20s items=needed,other,full new=10s%2C10,10s%2C10,10s%2C10
 /interface/eoip local-address cleared ways=0.0.0.0 value=192.0.2.1 items=needed,other,full new=0.0.0.0,0.0.0.0,0.0.0.0
 /interface/eoip loop-protect cleared ways=default value=off items=needed,other,full new=default,default,default
@@ -602,7 +602,7 @@
 /interface/gre disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/gre disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/gre disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/gre disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/gre dont-fragment cleared ways=no value=inherit items=needed,other,full new=no,no,no
 /interface/gre dscp unknown # measured on 0 item(s), and it takes two: needed: inherit is what a new item has; other: inherit is what a new item has; full: inherit is what a new item has
-/interface/gre ipsec-secret unknown # measured on 1 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet, t012b refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet; other: t012a refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet, t012b refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet
+/interface/gre ipsec-secret cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /interface/gre keepalive cleared ways=10s%2C10 value=20s items=needed,other,full new=10s%2C10,10s%2C10,10s%2C10
 /interface/gre local-address cleared ways=0.0.0.0 value=192.0.2.1 items=needed,other,full new=0.0.0.0,0.0.0.0,0.0.0.0
 /interface/gre mtu unknown # measured on 0 item(s), and it takes two: needed: auto is what a new item has; other: auto is what a new item has; full: auto is what a new item has
@@ -619,7 +619,7 @@
 /interface/ipip disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/ipip disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/ipip disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/ipip disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/ipip dont-fragment cleared ways=no value=inherit items=needed,other,full new=no,no,no
 /interface/ipip dscp unknown # measured on 0 item(s), and it takes two: needed: inherit is what a new item has; other: inherit is what a new item has; full: inherit is what a new item has
-/interface/ipip ipsec-secret unknown # measured on 1 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet, t012b refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet; other: t012a refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet, t012b refused: from RouterOS device: failure: cannot enable fastpath together with ipsec yet
+/interface/ipip ipsec-secret cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /interface/ipip keepalive cleared ways=10s%2C10 value=20s items=needed,other,full new=10s%2C10,10s%2C10,10s%2C10
 /interface/ipip local-address cleared ways=0.0.0.0 value=192.0.2.1 items=needed,other,full new=0.0.0.0,0.0.0.0,0.0.0.0
 /interface/ipip mtu unknown # measured on 0 item(s), and it takes two: needed: auto is what a new item has; other: auto is what a new item has; full: auto is what a new item has

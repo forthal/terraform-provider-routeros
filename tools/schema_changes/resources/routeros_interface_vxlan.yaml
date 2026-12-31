@@ -32,6 +32,9 @@ setup:
     bridge: lifecycle-a
     vni: "4712"
 test:
+  next_to: # failure: Both Interface and Group must be specified
+    group: {interface: bridge}
+    interface: {group: 239.0.0.2}
   config:
     why: Bridges and VRFs that the values name.
     hcl: |

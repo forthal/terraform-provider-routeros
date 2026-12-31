@@ -117,6 +117,7 @@ func NewProviderServer() tfprotov5.ProviderServer { return providerServer(Provid
 
 func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
 	describeRemovals(p.ResourcesMap)
+	describeTunnels(p.ResourcesMap)
 	s := &leftOutServer{GRPCProviderServer: schema.NewGRPCProviderServer(p), provider: p, resources: map[string]leftOutResource{}}
 	for name, r := range p.ResourcesMap {
 		if _, ok := r.Schema[MetaResourcePath]; !ok {
@@ -563,6 +564,8 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 		resp.Diagnostics = append(resp.Diagnostics, w.warning()...)
 	}
 	resp.Diagnostics = append(resp.Diagnostics, r.serviceOffWarning(req.TypeName, routerHost(s.provider.Meta()), prior, config, planned, record)...)
+	resp.Diagnostics = append(resp.Diagnostics, r.encryptionOffWarning(req.TypeName, routerHost(s.provider.Meta()), prior, config, planned, record)...)
+	resp.Diagnostics = append(resp.Diagnostics, r.fastPathError(prior, config, planned)...)
 	if len(resp.RequiresReplace) > 0 {
 		resp.Diagnostics = append(resp.Diagnostics, dataLostWarning(req.TypeName, prior, true)...)
 	}

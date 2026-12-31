@@ -35,7 +35,7 @@ resource "routeros_interface_eoipv6" "branch" {
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dont_fragment` (String) The bit of the outer packets that forbids fragments: `no` leaves it off, `inherit` takes it from the packet inside.
 - `dscp` (String) DSCP value of the outer packets, 0 to 63, or `inherit` for that of the packet inside. Removing the line sets it back to `inherit`.
-- `ipsec_secret` (String, Sensitive) A shared secret that turns on IPsec for the tunnel: the router then makes a peer and a policy for the remote address by itself. The other end needs the same one.
+- `ipsec_secret` (String, Sensitive) A shared secret that turns on IPsec for the tunnel: the router then makes a peer and a policy for the remote address by itself. The other end needs the same one. Removing the line turns the encryption of the tunnel off, and the plan warns.
 - `keepalive` (String) Tunnel keepalive parameter sets the time interval in which the tunnel running flag will remain even if the remote end of tunnel goes down. If configured time,retries fail, interface running flag is removed. Parameters are written in following format: `KeepaliveInterval,KeepaliveRetries` where `KeepaliveInterval` is time interval and `KeepaliveRetries` - number of retry attempts. `KeepaliveInterval` is integer 0..4294967295. Removing the line changes nothing on the router.
 - `local_address` (String) The address of this router that the tunnel comes from. Without it the route decides.
 - `loop_protect` (String) Look for a loop on the interface and switch it off when there is one: `on`, `off` or `default`. Removing the line sets it back to `default`.

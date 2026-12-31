@@ -46,6 +46,9 @@ type ownTest struct {
 
 	// Apart are values that cannot be in one item with the others: a test each.
 	Apart []ownApart `yaml:"apart"`
+	// NextTo are the arguments that RouterOS takes one only together with, in the same write, for the
+	// test of what clears it. The probe sets with= of samples.txt before it, which RouterOS refuses then.
+	NextTo map[string]map[string]string `yaml:"next_to"`
 
 	Before       []ownCall `yaml:"before"`
 	BeforeImport []ownStep `yaml:"before_import"`

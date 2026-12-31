@@ -445,6 +445,13 @@ func (f *facts) clearLine(own *ownPart, a genAttribute) (string, error) {
 	}
 	escape := func(v string) string { return strings.ReplaceAll(v, " ", "%20") }
 	line := a.arg + "=" + escape(v)
+	for _, arg := range slices.Sorted(maps.Keys(own.Test.NextTo[a.name])) {
+		value := own.Test.NextTo[a.name][arg]
+		if c, ok := rules[snake(arg)]; ok && !c.allows(value, disabled) {
+			return "", fmt.Errorf("test.next_to: %s: careful does not allow %s=%s: %s", a.name, arg, value, c.Why)
+		}
+		line += " " + arg + "=" + escape(value)
+	}
 	if s, ok := samplesFor(f.samples, menu, a.arg); ok {
 		for _, kv := range s.with {
 			if c, ok := rules[snake(kv[0])]; ok && !c.allows(kv[1], disabled) {

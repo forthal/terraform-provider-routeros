@@ -263,8 +263,12 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    4. *`disabled`*, everywhere, last and in a release of its own: an item without the
       line is on, so that a removed `disabled = true` turns on a rule or an account.
 
-   The plan is there to be read, so only two kinds get a warning, too: a service that
-   goes off, and an item that goes on, because its line was removed. It names the
+   The plan is there to be read, so only three kinds get a warning, too: a service that
+   goes off, an item that goes on, and a tunnel that goes on without encryption
+   (`ipsec_secret`, `encryptedTunnels`), because its line was removed. The third came
+   later: such a tunnel works as before, so nobody notices that its traffic can be read,
+   and Terraform hides the value of a secret in the plan. It is for the secrets that
+   turn encryption on alone, and for no other secret. The warning names the
    resource and the attribute, and the line that keeps things as they are. Terraform shows
    one of several warnings with the same summary, and in 1.17 without a hint of the
    others. So the summary has the host of the router, for one module with several of them.
@@ -272,6 +276,10 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    `hosturl` that is not known in the plan; the lines of the plan show each resource. An
    `enabled` that is known only in the apply warns there. The pages of these resources
    recommend `safe_mode` (ADR-0006), and say what it does not cover.
+
+   What RouterOS would refuse after a removed line is an error in the plan, as in the
+   other cases: `allow_fast_path` goes back to `true`, which RouterOS does not take next
+   to an `ipsec_secret`.
 
    The price is that of `log`: only an apply that changes the resource records anything.
    Who updates the provider and removes a line of a resource that nobody changed since,

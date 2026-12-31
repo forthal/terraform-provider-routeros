@@ -328,6 +328,8 @@ test:
 - `{lookup: function, offline: value}` is a value that only the router knows, such as
   the name of its radio. The function is in the own test file, and the tests without a
   router have `offline`.
+- `next_to: {group: {interface: bridge}}` is for the test of what clears an argument, where RouterOS takes it
+  only in one write with another. `with=` in `samples.txt` is for one that has to be there before.
 - `skip` names a step of the common test (TESTING.md), with the reason.
 - What `careful` or `risky.go` does not allow is an error in each of these places, and
   one that is safe only while the item is disabled wherever a step enables the item or

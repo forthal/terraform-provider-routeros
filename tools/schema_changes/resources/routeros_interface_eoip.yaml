@@ -8,7 +8,6 @@ secrets: {}
 removal:
   hidden: [allow_fast_path, arp, clamp_tcp_mss, dont_fragment, local_address, loop_protect]
   old: [tunnel_id]
-  unset: [ipsec_secret]
 left_out:
   current_remote_address: Nobody has asked for it.
 example: |
@@ -60,7 +59,7 @@ attributes:
   ipsec_secret:
     description: When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key and policy (by default phase2 uses sha1/aes128cbc).
     own:
-      - {kind: old, set: DiffSuppressFunc, to: AlwaysPresentNotUserProvided, why: "Without the fast path the probe has not measured it, so the plan does not show a removal yet."}
+      - {kind: old, set: DiffSuppressFunc, to: AlwaysPresentNotUserProvided, why: "A removal shows only when an apply has recorded the line."}
   keepalive:
     use: PropKeepaliveRw
   l2mtu:

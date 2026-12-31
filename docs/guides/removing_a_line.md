@@ -13,6 +13,7 @@ the resource stays? The plan tells:
 | `- comment = "lan" -> null` | It clears the attribute: the router has what a new item has |
 | `~ vlan_filtering = true -> false`<br>`~ arp = "disabled" -> "enabled"` | It sets the attribute to what a new item has |
 | `~ enabled = true -> false` | It turns the service off, and the plan warns. See [Services](#services) |
+| `- ipsec_secret = (sensitive value) -> null` of a tunnel | It turns the encryption off, and the plan warns. See [Tunnels](#tunnels) |
 | `~ log = true -> false` | It turns the logging of a firewall rule off |
 | `~ distance = 5 -> 1` | It sets the attribute to the default of the provider |
 | `# forces replacement` | It deletes the object, and creates it again without the attribute |
@@ -87,6 +88,25 @@ resource "routeros_interface_l2tp_server" "vpn" {
   enabled = true
 }
 ```
+
+## Tunnels
+
+Without the line `ipsec_secret`, the apply takes the secret off the router. **The
+tunnel stays up and goes on without encryption**, unless an IPsec policy of your own
+covers it. The plan warns:
+
+```
+Warning: The GRE tunnel branch of router.example loses its encryption: ipsec_secret was removed from this routeros_interface_gre
+```
+
+This is so for `routeros_interface_6to4`, `routeros_interface_eoip`,
+`routeros_interface_eoipv6`, `routeros_interface_gre`, `routeros_interface_gre6` and
+`routeros_interface_ipip`. Safe Mode does not undo it. To keep the tunnel encrypted, put
+the line back.
+
+RouterOS encrypts `routeros_interface_eoip`, `routeros_interface_gre` and
+`routeros_interface_ipip` only with `allow_fast_path = false`. If you remove that line and
+keep `ipsec_secret`, the plan is an error and nothing changes.
 
 ## What Safe Mode covers
 

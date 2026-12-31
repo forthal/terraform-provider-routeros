@@ -663,6 +663,7 @@ var generatedNewValues = map[string]map[string][]string{
 		"yes": {"check-certificate"},
 	},
 	"/interface/eoip": {
+		"-":       {"ipsec-secret"},
 		"0.0.0.0": {"local-address"},
 		"10s,10":  {"keepalive"},
 		"5m":      {"loop-protect-disable-time"},
@@ -674,6 +675,7 @@ var generatedNewValues = map[string]map[string][]string{
 		"true":    {"allow-fast-path", "clamp-tcp-mss"},
 	},
 	"/interface/gre": {
+		"-":       {"ipsec-secret"},
 		"0.0.0.0": {"local-address"},
 		"10s,10":  {"keepalive"},
 		"no":      {"dont-fragment"},
@@ -687,6 +689,7 @@ var generatedNewValues = map[string]map[string][]string{
 		"true":   {"clamp-tcp-mss"},
 	},
 	"/interface/ipip": {
+		"-":       {"ipsec-secret"},
 		"0.0.0.0": {"local-address"},
 		"10s,10":  {"keepalive"},
 		"no":      {"dont-fragment"},

@@ -49,7 +49,7 @@ func ResourceInterfaceEoip() *schema.Resource {
 		KeyDisabled:     PropDisabledRw,
 		"dont_fragment": PropDontFragmentRw,
 		"dscp":          PropDscpRw,
-		// DiffSuppressFunc (old): Without the fast path the probe has not measured it, so the plan does not show a removal yet.
+		// DiffSuppressFunc (old): A removal shows only when an apply has recorded the line.
 		"ipsec_secret": {
 			Type:      schema.TypeString,
 			Optional:  true,

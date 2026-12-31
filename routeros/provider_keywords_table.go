@@ -239,6 +239,9 @@ var keywordTable = []keywordSet{
 	{"DNS|IP|email", false, []string{
 		"/certificate subject_alt_name",
 	}},
+	{"routeros-testenv", false, []string{
+		"/certificate/scep-server/ra template",
+	}},
 	{"unlimited", false, []string{
 		"/container memory_high",
 		"/container memory_max",

@@ -768,6 +768,15 @@ var generatedClearedMenus = []clearedMenu{
 		name-prefix=192.0.2.0/24 | empty
 		radio-mac=02:00:00:00:01:01 | 00:00:00:00:00:00`,
 	},
+	{path: "/certificate/scep-server/ra",
+		item: MikrotikItem{"disabled": "yes", "name": "t012a", "server-url": "http://127.0.0.1:9/scep", "template": "routeros-testenv"},
+		fields: `
+		ca-identity=t012a | DummyCAIdentity
+		challenge-password=t012a | empty
+		fingerprint-algorithm=md5 | sha256
+		ra-path=/scep/a | empty
+		ra-transaction-lifetime=30m | 1h`,
+	},
 	{path: "/container/mounts",
 		item: MikrotikItem{"disabled": "yes", "dst": "t012a", "list": "t012a"},
 		fields: `

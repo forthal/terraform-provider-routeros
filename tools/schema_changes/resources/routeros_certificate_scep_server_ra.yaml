@@ -1,0 +1,87 @@
+resource: routeros_certificate_scep_server_ra
+menu: /certificate/scep-server/ra
+docs: https://manual.mikrotik.com/docs/cli-reference/certificate/scep-server/ra/
+description: >-
+  A registration authority: it takes the requests for certificates (SCEP) from devices and hands them on to another server,
+  which the devices do not have to reach. It gets a certificate of its own from there first.
+replaced:
+  on_smart_card: "RouterOS refuses the change: Cannot change on-smart-card parameter!"
+skipped:
+  ca_fingerprint: It comes from the other server, while the router talks to it.
+  req_fingerprint: It belongs to the request that the router makes at the moment.
+  smart_card_key: It says the same as on_smart_card.
+  status: It says how far the router is with its own certificate, and changes by itself.
+secrets: {}
+not_secrets:
+  ca_identity: It names the authority in a request that is not encrypted.
+example: |
+  # A certificate that is not signed serves as the template.
+  resource "routeros_system_certificate" "template" {
+    name        = "ra-template"
+    common_name = "ra.example.com"
+  }
+
+  variable "scep_challenge" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_certificate_scep_server_ra" "ra" {
+    name               = "ra"
+    server_url         = "http://ca.example.com/scep"
+    template           = routeros_system_certificate.template.name
+    challenge_password = var.scep_challenge
+    ra_path            = "/scep/ra"
+  }
+setup:
+  # The template is a certificate that is not signed, and the probe signs those of needs. This one is on every test router.
+  set: {server-url: "http://127.0.0.1:9/scep", template: routeros-testenv}
+  other: {server-url: "http://127.0.0.1:9/other", template: routeros-testenv}
+extra:
+  - {kind: own, set: DeleteContext, to: turnOffAndRemove(resSchema), why: "RouterOS does not remove one that waits for an answer of the other server: action timed out. One that is off goes at once."}
+attributes:
+  ca_identity:
+    description: Which authority to ask, where the other server has several.
+  challenge_password:
+    description: The password for one certificate, which the other server gives out.
+  fingerprint_algorithm:
+    words: closed
+    description: The kind of the fingerprints, `sha256`, `sha1` or `md5`.
+  name:
+    description: Name of the registration authority.
+  on_smart_card:
+    description: Keep the private key on a smart card.
+  ra_path:
+    description: The path in the address that the devices ask, such as `/scep/ra`.
+  ra_transaction_lifetime:
+    description: How long a request of a device can take, `5m` or more.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "A line that is removed brings back the default."}
+  server_url:
+    description: Where the other server is.
+  template:
+    list: false
+    own:
+      - {kind: own, set: ValidateFunc, to: "", why: "The dump has the name of the only certificate of the test router."}
+    description: >-
+      Name of a certificate that is not signed. The certificate of the registration authority gets its names and its key
+      usage.
+test:
+  config:
+    why: Two templates that the values name. A certificate that is not signed is one.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-1"
+        common_name = "lifecycle-1"
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-2"
+        common_name = "lifecycle-2"
+      }
+  values:
+    ra_path: [/scep/lifecycle-1, /scep/lifecycle-2]
+    ra_transaction_lifetime: [30m, 2h]
+    server_url: ["http://127.0.0.1:9/a", "http://127.0.0.1:9/b"]
+    template:
+      - {ref: routeros_system_certificate.a.name, is: lifecycle-1}
+      - {ref: routeros_system_certificate.b.name, is: lifecycle-2}

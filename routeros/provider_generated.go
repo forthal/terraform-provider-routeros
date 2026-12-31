@@ -13,6 +13,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_capsman_channel":                          ResourceCapsManChannel,
 	"routeros_capsman_manager_interface":                ResourceCapsManManagerInterface,
 	"routeros_capsman_provisioning":                     ResourceCapsManProvisioning,
+	"routeros_certificate_scep_server_ra":               ResourceCertificateScepServerRa,
 	"routeros_container_envs":                           ResourceContainerEnvs,
 	"routeros_container_mounts":                         ResourceContainerMounts,
 	"routeros_disk":                                     ResourceDisk,
@@ -220,6 +221,12 @@ var generatedClearingWays = map[string]map[string][]string{
 		"cap":               {"name-format"},
 		"empty":             {"common-name-regexp", "hw-supported-modes", "identity-regexp", "ip-address-ranges", "name-prefix"},
 		"none":              {"action"},
+	},
+	"/certificate/scep-server/ra": {
+		"1h":              {"ra-transaction-lifetime"},
+		"DummyCAIdentity": {"ca-identity"},
+		"empty":           {"challenge-password", "ra-path"},
+		"sha256":          {"fingerprint-algorithm"},
 	},
 	"/container/mounts": {
 		"rw": {"mode"},

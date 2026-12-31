@@ -42,6 +42,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_vxlan_vteps":                    ResourceInterfaceVxlanVteps,
 	"routeros_interface_xfrm":                           ResourceInterfaceXfrm,
 	"routeros_iot_mqtt_brokers":                         ResourceIotMqttBrokers,
+	"routeros_iot_mqtt_subscriptions":                   ResourceIotMqttSubscriptions,
 	"routeros_ip_address":                               ResourceIPAddress,
 	"routeros_ip_cloud_advanced":                        ResourceIpCloudAdvanced,
 	"routeros_ip_dhcp_client_option":                    ResourceDhcpClientOption,
@@ -524,6 +525,10 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"empty": {"client-id", "password", "username", "will-message", "will-topic"},
 		"no":    {"auto-connect", "ssl", "will-retain"},
 		"none":  {"certificate"},
+	},
+	"/iot/mqtt/subscriptions": {
+		"0":     {"qos"},
+		"empty": {"on-message"},
 	},
 	"/ip/dhcp-client/option": {
 		"empty": {"value"},

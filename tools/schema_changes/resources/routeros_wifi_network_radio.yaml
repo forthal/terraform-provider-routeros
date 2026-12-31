@@ -65,7 +65,7 @@ attributes:
   channel_preamble_puncturing:
     description: "Whether an 802.11be (Wi-Fi 7) access point may leave out a part of a wide channel that is not usable, for example because of radar, and keep the rest. The provider is tested without a Wi-Fi 7 radio."
   channel_reselect_interval:
-    description: "How often to look for a better channel: a time, or a range to choose from, such as `1h..2h`."
+    description: "How often to look for a better channel: a time from `1s` to `42w6d`, or a range to choose from, such as `1h..2h`."
     own:
       - {kind: own, set: ValidateFunc, to: "validateWifiReselectInterval", why: "The dumps have the limits for one time only."}
       - {kind: own, set: DiffSuppressFunc, to: "wifiTimesEqual", why: "Another form of the same times is no change, and the plan shows a removal."}
@@ -85,7 +85,7 @@ attributes:
     description: "Which channels to leave out where the radio first has to listen for radar: none (`disabled`), those where it takes ten minutes (`10min-cac`) or `all`."
     words: closed
   channel_width:
-    description: "Width of the channel."
+    description: "Width of the channel. `1080mhz` needs RouterOS 7.26+."
     words: closed
   configuration_antenna_gain:
     description: "Gain of the antennas in dBi, instead of the one that the device has by itself."
@@ -119,7 +119,7 @@ attributes:
     description: "Which radios get the settings: those with one of these labels. Every radio has the label of its band (`2ghz`, `5ghz`, `6ghz`) and of its MAC address. A `-` in front leaves out the radios with the label. Without `labels` the settings are for all radios."
     order: matters
   security_authentication_types:
-    description: "Authentication types of the networks on these radios."
+    description: "Authentication types of the networks on these radios. `wpa3-psk-gd` needs RouterOS 7.26+."
     order: nothing
   managed:
     description: "Whether the entry comes from the MikroTik app or another manager."

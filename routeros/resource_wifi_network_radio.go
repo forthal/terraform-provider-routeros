@@ -49,9 +49,10 @@ func ResourceWifiNetworkRadio() *schema.Resource {
 		// ValidateFunc (own): The dumps have the limits for one time only.
 		// DiffSuppressFunc (own): Another form of the same times is no change, and the plan shows a removal.
 		"channel_reselect_interval": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "How often to look for a better channel: a time, or a range to choose from, such as `1h..2h`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "How often to look for a better channel: a time from `1s` to `42w6d`, or a range to choose " +
+				"from, such as `1h..2h`.",
 			ValidateFunc:     validateWifiReselectInterval,
 			DiffSuppressFunc: wifiTimesEqual,
 		},
@@ -84,7 +85,7 @@ func ResourceWifiNetworkRadio() *schema.Resource {
 		"channel_width": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "Width of the channel.",
+			Description:  "Width of the channel. `1080mhz` needs RouterOS 7.26+.",
 			ValidateFunc: validation.StringInSlice([]string{"1/2/4/8mhz", "1/2/4mhz", "1/2mhz", "1080mhz", "1mhz", "20/40/80+80mhz", "20/40/80/160/320mhz", "20/40/80/160mhz", "20/40/80mhz", "20/40mhz", "20/40mhz-Ce", "20/40mhz-eC", "20mhz", "2160mhz"}, false),
 		},
 		KeyComment: PropCommentRw,
@@ -161,7 +162,7 @@ func ResourceWifiNetworkRadio() *schema.Resource {
 		"security_authentication_types": {
 			Type:        schema.TypeSet,
 			Optional:    true,
-			Description: "Authentication types of the networks on these radios.",
+			Description: "Authentication types of the networks on these radios. `wpa3-psk-gd` needs RouterOS 7.26+.",
 			Elem:        ListElem("owe", "wpa-eap", "wpa-psk", "wpa2-eap", "wpa2-psk", "wpa2-psk-sha2", "wpa3-eap", "wpa3-eap-192", "wpa3-psk", "wpa3-psk-gd"),
 		},
 	}

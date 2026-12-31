@@ -362,7 +362,7 @@ func ResourceWifiNetwork() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Mode of the interfaces of the network: an access point (`ap`), a client (`station`, " +
-				"`station-bridge`, `station-pseudobridge`) or a part of a mesh (`meshpoint`).",
+				"`station-bridge`, `station-pseudobridge`) or a part of a mesh (`meshpoint`, RouterOS 7.26+).",
 			ValidateFunc: validation.StringInSlice([]string{"ap", "meshpoint", "station", "station-bridge", "station-pseudobridge"}, false),
 		},
 		"multicast_enhance": {
@@ -382,7 +382,8 @@ func ResourceWifiNetwork() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "How clients authenticate. Left out, the network is open without `security_passphrase`, and " +
-				"with it RouterOS chooses the types that fit the band and the radio.",
+				"with it RouterOS chooses the types that fit the band and the radio. `wpa3-psk-gd` needs " +
+				"RouterOS 7.26+.",
 			Elem: ListElem("owe", "wpa-eap", "wpa-psk", "wpa2-eap", "wpa2-psk", "wpa2-psk-sha2", "wpa3-eap", "wpa3-eap-192", "wpa3-psk", "wpa3-psk-gd"),
 		},
 		"security_beacon_protection": {

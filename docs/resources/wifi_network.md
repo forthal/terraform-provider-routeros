@@ -94,10 +94,10 @@ resource "routeros_wifi_network" "guests" {
 - `labels` (List of String) Which radios run the network: those with one of these labels. Every radio has the label of its band (`2ghz`, `5ghz`, `6ghz`) and of its MAC address, and `routeros_wifi_network_radio` adds more. A `-` in front leaves out the radios with the label. Without `labels` all radios run the network.
 - `max_clients` (Number) Maximum number of clients that can be connected at the same time.
 - `mlo` (Boolean) Whether the network uses Multi-Link Operation of Wi-Fi 7, which joins its interfaces on several radios. RouterOS does it unless this is `false`, and a change disconnects the clients. The provider is tested without a Wi-Fi 7 radio.
-- `mode` (String) Mode of the interfaces of the network: an access point (`ap`), a client (`station`, `station-bridge`, `station-pseudobridge`) or a part of a mesh (`meshpoint`).
+- `mode` (String) Mode of the interfaces of the network: an access point (`ap`), a client (`station`, `station-bridge`, `station-pseudobridge`) or a part of a mesh (`meshpoint`, RouterOS 7.26+).
 - `multicast_enhance` (String) Whether the access point sends multicast as a unicast frame to each client.
 - `qos_classifier` (String) What decides on the priority of a frame: the `priority` that the firewall or the bridge has set, or the first three bits of the DSCP field.
-- `security_authentication_types` (Set of String) How clients authenticate. Left out, the network is open without `security_passphrase`, and with it RouterOS chooses the types that fit the band and the radio.
+- `security_authentication_types` (Set of String) How clients authenticate. Left out, the network is open without `security_passphrase`, and with it RouterOS chooses the types that fit the band and the radio. `wpa3-psk-gd` needs RouterOS 7.26+.
 - `security_beacon_protection` (String) Whether clients can check that a beacon is from the access point. The radio needs the capability `beacon-protection`.
 - `security_connect_group` (String) Access points with the same group do not let two clients with one MAC address connect at the same time.
 - `security_connect_priority` (String) What happens to a client whose MAC address is already connected to another access point: the priority to accept a new one, and after a `/` the one to keep the old one, such as `0/1`.

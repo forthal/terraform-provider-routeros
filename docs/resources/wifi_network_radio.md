@@ -28,11 +28,11 @@ resource "routeros_wifi_network_radio" "upstairs" {
 - `channel_deprioritize_unii_3_4` (Boolean) Whether to choose the channels at 5720 MHz and from 5825 to 5885 MHz last, as some clients do not support them. Left out, RouterOS does so in the countries of ETSI.
 - `channel_frequency` (List of String) Frequencies in MHz to choose from, each a number or a range such as `5180-5320`, with a step after a colon.
 - `channel_preamble_puncturing` (Boolean) Whether an 802.11be (Wi-Fi 7) access point may leave out a part of a wide channel that is not usable, for example because of radar, and keep the rest. The provider is tested without a Wi-Fi 7 radio.
-- `channel_reselect_interval` (String) How often to look for a better channel: a time, or a range to choose from, such as `1h..2h`.
+- `channel_reselect_interval` (String) How often to look for a better channel: a time from `1s` to `42w6d`, or a range to choose from, such as `1h..2h`.
 - `channel_reselect_time` (String) Time of day to look for a better channel, or a range to choose from, such as `01:00:00..01:30:00`.
 - `channel_secondary_frequency` (List of String) Frequencies in MHz of the second part of an 80+80 MHz channel, or `disabled`.
 - `channel_skip_dfs_channels` (String) Which channels to leave out where the radio first has to listen for radar: none (`disabled`), those where it takes ten minutes (`10min-cac`) or `all`.
-- `channel_width` (String) Width of the channel.
+- `channel_width` (String) Width of the channel. `1080mhz` needs RouterOS 7.26+.
 - `comment` (String)
 - `configuration_antenna_gain` (Number) Gain of the antennas in dBi, instead of the one that the device has by itself.
 - `configuration_chains` (Set of Number) Radio chains for receiving, from `0` to `7`.
@@ -44,7 +44,7 @@ resource "routeros_wifi_network_radio" "upstairs" {
 - `disabled` (Boolean)
 - `extra_labels` (Set of String) More labels for these radios, for `labels` of `routeros_wifi_network`.
 - `labels` (List of String) Which radios get the settings: those with one of these labels. Every radio has the label of its band (`2ghz`, `5ghz`, `6ghz`) and of its MAC address. A `-` in front leaves out the radios with the label. Without `labels` the settings are for all radios.
-- `security_authentication_types` (Set of String) Authentication types of the networks on these radios.
+- `security_authentication_types` (Set of String) Authentication types of the networks on these radios. `wpa3-psk-gd` needs RouterOS 7.26+.
 
 ### Read-Only
 

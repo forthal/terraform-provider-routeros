@@ -365,7 +365,7 @@ attributes:
   mlo:
     description: "Whether the network uses Multi-Link Operation of Wi-Fi 7, which joins its interfaces on several radios. RouterOS does it unless this is `false`, and a change disconnects the clients. The provider is tested without a Wi-Fi 7 radio."
   mode:
-    description: "Mode of the interfaces of the network: an access point (`ap`), a client (`station`, `station-bridge`, `station-pseudobridge`) or a part of a mesh (`meshpoint`)."
+    description: "Mode of the interfaces of the network: an access point (`ap`), a client (`station`, `station-bridge`, `station-pseudobridge`) or a part of a mesh (`meshpoint`, RouterOS 7.26+)."
     words: closed
   multicast_enhance:
     description: "Whether the access point sends multicast as a unicast frame to each client."
@@ -374,7 +374,7 @@ attributes:
     description: "What decides on the priority of a frame: the `priority` that the firewall or the bridge has set, or the first three bits of the DSCP field."
     words: closed
   security_authentication_types:
-    description: "How clients authenticate. Left out, the network is open without `security_passphrase`, and with it RouterOS chooses the types that fit the band and the radio."
+    description: "How clients authenticate. Left out, the network is open without `security_passphrase`, and with it RouterOS chooses the types that fit the band and the radio. `wpa3-psk-gd` needs RouterOS 7.26+."
     order: nothing
   security_beacon_protection:
     description: "Whether clients can check that a beacon is from the access point. The radio needs the capability `beacon-protection`."

@@ -112,6 +112,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_system_script":                            ResourceSystemScript,
 	"routeros_system_user_settings":                     ResourceSystemUserSettings,
 	"routeros_system_user_sshkeys":                      ResourceUserSshKeys,
+	"routeros_system_watchdog":                          ResourceSystemWatchdog,
 	"routeros_tool_graphing":                            ResourceToolGraphing,
 	"routeros_tool_mac_server":                          ResourceToolMacServer,
 	"routeros_tool_mac_server_winbox":                   ResourceToolMacServerWinBox,
@@ -508,6 +509,14 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/routing/rip/interface-template": {
 		"1":   {"cost"},
 		"yes": {"poison-reverse"},
+	},
+	"/system/watchdog": {
+		"1m":    {"ping-timeout"},
+		"5m":    {"ping-start-after-boot"},
+		"empty": {"send-email-from", "send-email-to", "send-smtp-server"},
+		"no":    {"auto-send-supout"},
+		"none":  {"watch-address"},
+		"yes":   {"automatic-supout", "watchdog-timer"},
 	},
 	"/user-manager/advanced": {
 		"empty": {"paypal-password", "paypal-signature", "paypal-user", "web-private-password", "web-private-username"},

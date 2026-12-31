@@ -146,6 +146,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/pptp-client": {
 		item: MikrotikItem{"connect-to": "192.0.2.11", "disabled": "yes", "user": "lifecycle-3"},
 	},
+	"/interface/pptp-server": {
+		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
+	},
 	"/interface/sstp-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
 	},

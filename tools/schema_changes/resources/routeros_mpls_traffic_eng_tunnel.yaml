@@ -1,5 +1,33 @@
 resource: routeros_mpls_traffic_eng_tunnel
 menu: /mpls/traffic-eng/tunnel
+docs: https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/
+description: >-
+  A tunnel for MPLS packets with a bandwidth of its own, on the router where it begins. A VPLS to `to_address` goes through
+  it. Priorities, affinities, `record_route` and the interval of a new calculation are in `routeros_mpls_traffic_eng_path`.
+replaced: {}
+secrets: {}
+harmless:
+  vrf: It is the table where the router looks for the way of the tunnel.
+example: |
+  resource "routeros_mpls_traffic_eng_path" "dynamic" {
+    name     = "dynamic"
+    use_cspf = true
+  }
+
+  resource "routeros_mpls_traffic_eng_path" "via_r1" {
+    name     = "via-r1"
+    use_cspf = false
+    hops     = ["10.0.12.1/strict", "10.0.14.2/strict"]
+  }
+
+  resource "routeros_mpls_traffic_eng_tunnel" "r4" {
+    name            = "te-r4"
+    from_address    = "10.255.255.2"
+    to_address      = "10.255.255.4"
+    bandwidth       = 1000000
+    primary_path    = routeros_mpls_traffic_eng_path.dynamic.name
+    secondary_paths = [routeros_mpls_traffic_eng_path.via_r1.name]
+  }
 setup:
   needs:
     - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
@@ -10,3 +38,87 @@ setup:
     - {menu: /mpls/traffic-eng/path, set: {name: lifecycle-2}}
   set: {to-address: 192.0.2.1}
   other: {to-address: 192.0.2.2, primary-path: lifecycle-1, vrf: lifecycle-vrf-a}
+skipped:
+  forwarding: How the tunnel stands, which changes by itself.
+  forwarding_on: The same.
+  primary: The same.
+  primary_pending: The same.
+  secondary: The same.
+  secondary_pending: The same.
+  session: The same.
+left_out:
+  affinity_exclude: &hidden "RouterOS takes it here without a word, and has it nowhere then: print and export (verbose, too) do not know it. The path has the same argument."
+  affinity_include_all: *hidden
+  affinity_include_any: *hidden
+  holding_priority: *hidden
+  record_route: *hidden
+  reoptimize_interval: *hidden
+  setup_priority: *hidden
+attributes:
+  auto_bandwidth_avg_interval:
+    description: Over which time the router measures the traffic, for `auto_bandwidth_range`.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
+  auto_bandwidth_range:
+    description: >-
+      The least and the most bits per second, such as `1000000-2000000`, when the router sets the bandwidth of the tunnel by
+      the traffic that it measures.
+    own:
+      - {kind: dump, set: Type, to: schema.TypeString, why: The dumps have only the first number.}
+      - {kind: own, set: DiffSuppressFunc, to: "", why: "The check takes only the form that RouterOS shows, and not 1M-2M."}
+      - {kind: own, set: ValidateFunc, to: validateBandwidthRange, why: The same.}
+  auto_bandwidth_reserve:
+    description: How many percent to add to the traffic that the router has measured.
+    own:
+      - {kind: dump, set: Type, to: schema.TypeInt, why: "It is a number, and RouterOS shows 10% as 10."}
+      - {kind: dump, set: ValidateFunc, to: "ValidationInt(0, 4294967295)", why: The same.}
+  auto_bandwidth_update_interval:
+    description: How often the router sets the bandwidth, to the most of what it has measured since then.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
+  bandwidth:
+    description: >-
+      How many bits per second the tunnel gets on its way. The traffic can be more, see `bandwidth_limit`.
+  bandwidth_limit:
+    words: open
+    description: The most traffic in the tunnel, in percent of its bandwidth, or `disabled`.
+    own:
+      - {kind: own, set: ValidateFunc, to: 'validateNumberOrWord("disabled", 1, 4294967295)', why: "RouterOS takes 0 for disabled and 110%, and shows disabled and 110 then."}
+  from_address:
+    description: The IPv4 address where the tunnel begins, such as the one of a loopback interface.
+  name:
+    description: Name of the tunnel.
+  primary_path:
+    description: Name of the path, a `routeros_mpls_traffic_eng_path`, that the tunnel takes first.
+    own:
+      - {kind: own, set: ValidateFunc, to: validation.StringIsNotEmpty, why: "RouterOS takes the only path that it has for an empty name."}
+  primary_retry_interval:
+    description: How often a tunnel on another path tries the first one again.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
+  secondary_paths:
+    order: matters
+    description: Names of the other paths.
+  secondary_standby:
+    description: >-
+      The manual of RouterOS has only the name of the argument. By its name the other paths are set up before they are needed.
+  to_address:
+    description: The address of the router where the tunnel ends, such as the one of its loopback interface.
+  vrf:
+    description: Name of the VRF that the tunnel runs in.
+test:
+  spelled:
+    auto_bandwidth_avg_interval: {as: 90s, why: RouterOS writes it in minutes.}
+    auto_bandwidth_update_interval: {as: 90m, why: RouterOS writes it in hours.}
+    primary_retry_interval: {as: 90s, why: RouterOS writes it in minutes.}
+  values:
+    auto_bandwidth_avg_interval: [2m, 1m30s]
+    auto_bandwidth_update_interval: [30m, 1h30m]
+    primary_retry_interval: [20s, 1m30s]
+    auto_bandwidth_range: [1000000-2000000, 1000000-3000000]
+    bandwidth: [1000000, 2000000]
+    from_address: [192.0.2.10, 192.0.2.11]
+    primary_path: {object: /mpls/traffic-eng/path}
+    secondary_paths: {object: /mpls/traffic-eng/path}
+    to_address: [192.0.2.1, 192.0.2.2]
+    vrf: {object: /ip/vrf}

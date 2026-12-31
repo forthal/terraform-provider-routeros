@@ -493,6 +493,30 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		setup-priority=1
 		use-cspf=yes`,
 	},
+	"/mpls/traffic-eng/tunnel": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+			{"/mpls/traffic-eng/path", MikrotikItem{"name": "lifecycle-1"}},
+			{"/mpls/traffic-eng/path", MikrotikItem{"name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "name": "t012a", "to-address": "192.0.2.1"},
+		fields: `
+		auto-bandwidth-avg-interval=2m
+		auto-bandwidth-range=1000000-2000000
+		auto-bandwidth-reserve=10
+		auto-bandwidth-update-interval=30m
+		bandwidth=1000000
+		bandwidth-limit=110
+		from-address=192.0.2.10
+		primary-path=lifecycle-1
+		primary-retry-interval=10s
+		secondary-paths=lifecycle-1
+		secondary-standby=yes
+		vrf=lifecycle-vrf-a`,
+	},
 	"/ppp/l2tp-secret": {
 		item: MikrotikItem{},
 	},
@@ -1386,6 +1410,9 @@ var generatedHarmless = map[string]map[string]string{
 	},
 	"/mpls/ldp/remote-mapping": {
 		"vrf": "It is the table that the network is in. Without it that is the main one.",
+	},
+	"/mpls/traffic-eng/tunnel": {
+		"vrf": "It is the table where the router looks for the way of the tunnel.",
 	},
 	"/ppp/l2tp-secret": {
 		"address": "Without it the secret is for more clients, and each of them has to have it.",

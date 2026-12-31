@@ -243,6 +243,7 @@
 /mpls/ldp/remote-mapping label rejects=1048576                         # ok: a label has 20 bits, up to 1048575; RouterOS takes one more
 /mpls/ldp/remote-mapping nexthop not-probed                            # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /mpls/traffic-eng/interface interface not-probed                       # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/mpls/traffic-eng/tunnel auto_bandwidth_reserve int-other              # ok: a number of percent; RouterOS also takes 10% for 10, and shows 10
 /ppp/l2tp-secret secret not-required                                   # ok: RouterOS takes an empty secret, which proves nothing
 /ppp/profile address_list set-order                                    # ok: the order means nothing (address lists); a set fits
 /ppp/profile insert_queue_before enum=bottom,first                     # ok: also takes queue names; the completion lists only the keywords

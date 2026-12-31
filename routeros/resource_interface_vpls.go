@@ -52,9 +52,10 @@ func ResourceInterfaceVpls() *schema.Resource {
 		},
 		// ExactlyOneOf (own): RouterOS refuses an interface with none, and with both (failure: must set either vpls-id or cisco-static-id).
 		"cisco_static_id": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "The number of the pseudowire in the style of Cisco. Both ends need the same one.",
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "The number of the pseudowire in the style of Cisco. Both ends need the same one. Give it or " +
+				"`vpls_id`.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 			ExactlyOneOf: []string{"vpls_id", "cisco_static_id"},
 		},
@@ -112,7 +113,7 @@ func ResourceInterfaceVpls() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The number of the VPLS, such as `65000:10`. Both ends need the same one, and each customer " +
-				"another one.",
+				"another one. Give it or `cisco_static_id`.",
 			ExactlyOneOf: []string{"vpls_id", "cisco_static_id"},
 			ValidateFunc: validateRouteDistinguisher,
 		},
@@ -120,8 +121,9 @@ func ResourceInterfaceVpls() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "A VPLS interface: one pseudowire through the MPLS network to another router, for the frames of " +
-			"an Ethernet network. The other router needs one with the same number. The interfaces that " +
-			"`routeros_routing_bgp_vpls` makes are not in Terraform.",
+			"an Ethernet network. The other router needs one with the same number: **exactly one of " +
+			"`vpls_id` and `cisco_static_id` is needed**. The interfaces that `routeros_routing_bgp_vpls` " +
+			"makes are not in Terraform.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

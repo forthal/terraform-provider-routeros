@@ -3,7 +3,7 @@ menu: /interface/vpls
 docs: https://manual.mikrotik.com/docs/cli-reference/interface/vpls/
 description: >-
   A VPLS interface: one pseudowire through the MPLS network to another router, for the frames of an Ethernet network. The other
-  router needs one with the same number. The interfaces that `routeros_routing_bgp_vpls` makes are not in Terraform.
+  router needs one with the same number: **exactly one of `vpls_id` and `cisco_static_id` is needed**. The interfaces that `routeros_routing_bgp_vpls` makes are not in Terraform.
 replaced: {}
 secrets: {}
 removal:
@@ -57,7 +57,7 @@ attributes:
   bridge_pvid:
     description: The VLAN of the bridge port, where the bridge has `vlan_filtering`.
   cisco_static_id:
-    description: The number of the pseudowire in the style of Cisco. Both ends need the same one.
+    description: The number of the pseudowire in the style of Cisco. Both ends need the same one. Give it or `vpls_id`.
     reads: {"?": "It is a number, which RouterOS shows as it was written (7.24.8, 7.25.3 and 7.26rc4): the probe has no interface without a vpls-id to write it to."}
     own:
       - &one {kind: own, set: ExactlyOneOf, to: '[]string{"vpls_id", "cisco_static_id"}', why: "RouterOS refuses an interface with none, and with both (failure: must set either vpls-id or cisco-static-id)."}
@@ -91,7 +91,8 @@ attributes:
       ends need the same one.
   vpls_id:
     description: >-
-      The number of the VPLS, such as `65000:10`. Both ends need the same one, and each customer another one.
+      The number of the VPLS, such as `65000:10`. Both ends need the same one, and each customer another one. Give it or
+      `cisco_static_id`.
     own:
       - *one
       - {kind: own, set: ValidateFunc, to: validateRouteDistinguisher, why: "RouterOS says only that the value is invalid, and reads a number with a 0 in front as another one."}

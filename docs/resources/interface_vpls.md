@@ -1,5 +1,5 @@
 # routeros_interface_vpls (Resource)
-A VPLS interface: one pseudowire through the MPLS network to another router, for the frames of an Ethernet network. The other router needs one with the same number. The interfaces that `routeros_routing_bgp_vpls` makes are not in Terraform.
+A VPLS interface: one pseudowire through the MPLS network to another router, for the frames of an Ethernet network. The other router needs one with the same number: **exactly one of `vpls_id` and `cisco_static_id` is needed**. The interfaces that `routeros_routing_bgp_vpls` makes are not in Terraform.
 
 ## Example Usage
 ```terraform
@@ -32,7 +32,7 @@ resource "routeros_interface_vpls" "r3" {
 - `bridge_cost` (Number) The cost of the bridge port.
 - `bridge_horizon` (String) The bridge sends nothing between ports with the same number. Give one number to all VPLS interfaces of a bridge where three or more sites are all connected to each other: without it frames go round in a loop. `none` for no number.
 - `bridge_pvid` (Number) The VLAN of the bridge port, where the bridge has `vlan_filtering`.
-- `cisco_static_id` (Number) The number of the pseudowire in the style of Cisco. Both ends need the same one.
+- `cisco_static_id` (Number) The number of the pseudowire in the style of Cisco. Both ends need the same one. Give it or `vpls_id`.
 - `comment` (String)
 - `disable_running_check` (Boolean) Whether the interface counts as running at any time, also when the other router is not there.
 - `disabled` (Boolean)
@@ -41,7 +41,7 @@ resource "routeros_interface_vpls" "r3" {
 - `pw_control_word` (String) Whether the packets have the control word, with which the routers can cut a frame that is too big into parts. `default` is yes, but for the VPLS of the style of Cisco.
 - `pw_l2mtu` (Number) The size of a frame that the router tells the other one.
 - `pw_type` (String) The kind of the pseudowire, `raw-ethernet`, `tagged-ethernet` or `vpls`. RouterOS uses `raw-ethernet` without it. Both ends need the same one.
-- `vpls_id` (String) The number of the VPLS, such as `65000:10`. Both ends need the same one, and each customer another one.
+- `vpls_id` (String) The number of the VPLS, such as `65000:10`. Both ends need the same one, and each customer another one. Give it or `cisco_static_id`.
 
 ### Read-Only
 

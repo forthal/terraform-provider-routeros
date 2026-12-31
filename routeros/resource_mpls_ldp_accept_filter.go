@@ -29,9 +29,11 @@ func ResourceMplsLdpAcceptFilter() *schema.Resource {
 		},
 		KeyPlaceBefore: PropPlaceBefore,
 		"prefix": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "The network that the label is for. Without it the rule is for all.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "The network that the label is for. By the manual of RouterOS the rule is also for the smaller " +
+				"networks inside it: with `10.255.255.0/24` for `10.255.255.1/32`, too. Without it the rule is " +
+				"for all.",
 			ValidateFunc:     validateAddressOrNetwork,
 			DiffSuppressFunc: addressOrNetworkEqual,
 		},

@@ -1,5 +1,5 @@
 # routeros_routing_bgp_vpls (Resource)
-A VPLS where BGP finds the other routers: RouterOS makes an interface to each router that has a matching route target. The connections of BGP need the address family `l2vpn`. **Every router that BGP talks to there can join with the right route target**, so let the connections take routes only from your own routers.
+A VPLS where BGP finds the other routers: RouterOS makes an interface to each router that has a matching route target. The connections of BGP need the address family `l2vpn`. **Every router that BGP talks to there can join with the right route target**, so let the connections take routes only from your own routers. **Exactly one of `site_id` and `cisco_id` is needed.** `local-pref` is left out: RouterOS takes it without a word, and has it nowhere then.
 
 ## Example Usage
 ```terraform

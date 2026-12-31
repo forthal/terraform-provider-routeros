@@ -26,7 +26,7 @@ resource "routeros_mpls_ldp_accept_filter" "rest" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
-- `prefix` (String) The network that the label is for. Without it the rule is for all.
+- `prefix` (String) The network that the label is for. By the manual of RouterOS the rule is also for the smaller networks inside it: with `10.255.255.0/24` for `10.255.255.1/32`, too. Without it the rule is for all.
 - `vrf` (String) Name of a VRF, or `any`.
 
 ### Read-Only

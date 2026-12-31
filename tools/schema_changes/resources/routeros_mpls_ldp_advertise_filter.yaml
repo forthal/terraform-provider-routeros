@@ -33,7 +33,8 @@ attributes:
     description: The neighbor, an address or a network. Without it the rule is for all.
   prefix:
     description: >-
-      The network that the label is for. Without it the rule is for all.
+      The network that the label is for. By the manual of RouterOS the rule is also for the smaller networks inside it: with
+      `10.255.255.0/24` for `10.255.255.1/32`, too. Without it the rule is for all.
   vrf:
     words: open
     description: Name of a VRF, or `any`.

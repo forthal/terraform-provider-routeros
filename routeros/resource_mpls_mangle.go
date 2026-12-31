@@ -49,9 +49,9 @@ func ResourceMplsMangle() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "Rules for the EXP bits of MPLS packets, the traffic class: they give a packet mark, for a " +
-			"queue tree, or other bits. **All rules for the bits that a packet has when it arrives apply at " +
-			"once**, so the order of the rules means nothing. RouterOS refuses a second rule with the same " +
-			"action for the same bits and chain.",
+			"queue tree, or other bits. **At least one of `set_exp` and `set_mark` is needed.** **All rules " +
+			"for the bits that a packet has when it arrives apply at once**, so the order of the rules " +
+			"means nothing. RouterOS refuses a second rule with the same action for the same bits and chain.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

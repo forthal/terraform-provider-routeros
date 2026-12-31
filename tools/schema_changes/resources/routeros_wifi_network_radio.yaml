@@ -1,0 +1,9 @@
+resource: routeros_wifi_network_radio
+menu: /interface/wifi/network/radio
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the settings go to every radio that the labels match.
+setup:
+  set: {disabled: "yes"}
+  other: {disabled: "yes", labels: 2ghz}

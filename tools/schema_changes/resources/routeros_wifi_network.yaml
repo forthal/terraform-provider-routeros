@@ -1,0 +1,9 @@
+resource: routeros_wifi_network
+menu: /interface/wifi/network
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the network is on the air on every radio that its labels match.
+setup:
+  set: {disabled: "yes"}
+  other: {disabled: "yes", mode: ap, ssid: lifecycle}

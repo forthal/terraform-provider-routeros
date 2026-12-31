@@ -23,6 +23,7 @@ test:
       }
   values:
     authentication_types: [[wpa2-psk, wpa3-psk], [wpa2-eap, wpa3-eap]]
+    beacon_protection: [disabled, enabled]
     comment: [lifecycle, lifecycle changed]
     connect_group: [lifecycle, lifecycle-changed]
     connect_priority: ["1", "2"]

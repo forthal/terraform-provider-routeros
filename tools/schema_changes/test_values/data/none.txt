@@ -8,7 +8,11 @@
 /interface/vlan l3-hw-offloading # no router that was measured has it
 /interface/vxlan group # the provider takes the words IPv4 and IPv6 only, and RouterOS an address
 /interface/vxlan interface # RouterOS takes it with a group only, and the provider refuses every address in group
+/interface/wifi mld-interface # only the interface of a Wi-Fi 7 radio can be a link, which no test router has
+/interface/wifi mld-name # an MLD interface has no master interface, which the item of the test has: see TestAccWifiMld
 /interface/wifi/access-list place-before # the order of items, not a value of one: a test with several items
+/interface/wifi/datapath batman-adv # needs the package batman-adv, and RouterOS 7.26
+/interface/wifi/datapath openflow-switch # needs the package openflow
 /ip/firewall/filter hw-offload # no router that was measured has it
 /ip/firewall/filter place-before # the order of items, not a value of one: a test with several items
 /ip/firewall/mangle place-before # the order of items, not a value of one: a test with several items

@@ -459,6 +459,13 @@
 /interface/wifi/cap mld-static no yes # yes or no
 /interface/wifi/cap slaves-datapath lifecycle-a lifecycle-b needs=/interface/wifi/datapath # names of the two items in setup.txt
 /interface/wifi/cap slaves-static no yes # yes or no
+/interface/wifi/configuration aaa lifecycle-a lifecycle-b needs=/interface/wifi/aaa # names of the two items in setup.txt
+/interface/wifi/configuration channel lifecycle-a lifecycle-b needs=/interface/wifi/channel # names of the two items in setup.txt
+/interface/wifi/configuration datapath lifecycle-a lifecycle-b needs=/interface/wifi/datapath # names of the two items in setup.txt
+/interface/wifi/configuration interworking lifecycle-a lifecycle-b needs=/interface/wifi/interworking # names of the two items in setup.txt
+/interface/wifi/configuration security lifecycle-a lifecycle-b needs=/interface/wifi/security # names of the two items in setup.txt
+/interface/wifi/configuration steering lifecycle-a lifecycle-b needs=/interface/wifi/steering # names of the two items in setup.txt
+/interface/wifi/datapath bridge lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /interface/wifi/interworking 3gpp-info 260/01 260/02 # measured, see samples.txt
 /interface/wifi/interworking 3gpp-info-raw 0102030400 0102030401 # chosen by hand from the syntax, not tried
 /interface/wifi/interworking authentication-types dns-redirection https-redirection # measured, see lists/
@@ -491,6 +498,8 @@
 /interface/wifi/interworking wan-symmetric no yes # yes or no
 /interface/wifi/interworking wan-uplink 1 2 # taken by a router in the tests of the client, and from the syntax
 /interface/wifi/interworking wan-uplink-load 1 2 # taken by a router in the tests of the client, and from the syntax
+/interface/wifi/provisioning master-configuration lifecycle-a lifecycle-b needs=/interface/wifi/configuration # names of the two items in setup.txt
+/interface/wifi/provisioning slave-configurations lifecycle-a lifecycle-b needs=/interface/wifi/configuration # names of the two items in setup.txt
 /interface/wifi/security/multi-passphrase comment lifecycle lifecycle%20changed # text
 /interface/wifi/security/multi-passphrase disabled no yes # yes or no
 /interface/wifi/security/multi-passphrase expires 2030-01-01%2000:00:00 2030-01-02%2000:00:00 # measured, see samples.txt

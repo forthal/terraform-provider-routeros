@@ -7,6 +7,8 @@ replaced:
 secrets: {}
 removal:
   hidden: [arp, l3_hw_offloading, loop_protect, mvrp]
+harmless:
+  mvrp: A new item has the value that lets in less.
 meta:
   - {kind: old, set: MetaSetUnsetFields, to: PropSetUnsetFields("forced_mac_address"), why: An empty text unsets it.}
 example: |-

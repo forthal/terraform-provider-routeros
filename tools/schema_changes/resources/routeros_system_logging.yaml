@@ -6,6 +6,8 @@ replaced: {}
 secrets: {}
 removal:
   old: [action] # The plan refuses an empty one after another value.
+harmless:
+  action: It says where the messages go, and lets nothing through.
 example: |-
   resource "routeros_system_logging" "log_snmp_disk" {
     action = "disk"

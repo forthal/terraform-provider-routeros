@@ -7,6 +7,23 @@ secrets: {}
 ordered: false
 removal:
   hidden: [auto_isolate, bpdu_guard, broadcast_flood, edge, fast_leave, frame_types, horizon, internal_path_cost, learn, multicast_router, mvrp_applicant_state, mvrp_registrar_state, path_cost, point_to_point, priority, pvid, restricted_role, restricted_tcn, tag_stacking, trusted, unknown_multicast_flood, unknown_unicast_flood]
+harmless:
+  auto_isolate: It is about how the bridges find a way without a loop, and not about who may use it.
+  edge: It is about how the bridges find a way without a loop, and not about who may use it.
+  fast_leave: It says how soon a group ends on the port.
+  ingress_filtering: A new item has the value that lets in less.
+  internal_path_cost: It is about how the bridges find a way without a loop, and not about who may use it.
+  learn: It says whether the bridge learns addresses. A port that learns none takes the same packets.
+  multicast_router: Everybody on the port may join a group, too.
+  mvrp_applicant_state: It says what the router announces, and not what it takes.
+  path_cost: It is about how the bridges find a way without a loop, and not about who may use it.
+  point_to_point: It is about how the bridges find a way without a loop, and not about who may use it.
+  priority: It is about how the bridges find a way without a loop, and not about who may use it.
+  trusted: A new item has the value that lets in less.
+  trusted_arp: A new item has the value that lets in less.
+  trusted_dhcpv6: A new item has the value that lets in less.
+  trusted_ipsg: A new item has the value that lets in less.
+  trusted_ra: A new item has the value that lets in less.
 skipped:
   debug_info: A text for the support of MikroTik that changes all the time.
   discard_transitions: A counter.

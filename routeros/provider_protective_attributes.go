@@ -19,25 +19,37 @@ var protectiveAttributes = map[string][]string{
 		"action", "interface", "mac_address", "mac_address_mask", "private_passphrase", "signal_range", "ssid_regexp",
 		"time", "vlan_mode",
 	},
-	"/caps-man/datapath":          {"interface_list", "vlan_mode"},
+	"/caps-man/datapath":          {"arp", "interface_list", "vlan_mode"},
 	"/caps-man/manager":           {"ca_certificate", "certificate", "require_peer_certificate"},
 	"/caps-man/manager/interface": {"forbid"},
 	"/caps-man/provisioning":      {"common_name_regexp", "hw_supported_modes", "identity_regexp", "ip_address_ranges", "radio_mac"},
 	"/caps-man/security": {
 		"authentication_types", "disable_pmkid", "eap_methods", "encryption", "group_encryption", "passphrase",
 	},
-	"/container":                                {"user"},
-	"/interface/bridge":                         {"dhcp_snooping"},
+	"/container":        {"user"},
+	"/container/mounts": {"mode"}, // Without ro the container writes to the files of the router.
+	"/interface/6to4":   {"ipsec_secret"},
+	"/interface/bridge": {"arp", "dhcp_snooping", "dhcpv6_snooping", "ra_guard", "vlan_filtering"},
+	"/interface/bridge/port": {
+		"bpdu_guard", "frame_types", "mvrp_registrar_state", "pvid", "restricted_role", "restricted_tcn", "tag_stacking",
+	},
 	"/interface/bridge/settings":                {"use_ip_firewall", "use_ip_firewall_for_pppoe", "use_ip_firewall_for_vlan"},
 	"/interface/ethernet/switch":                {"drop_if_no_vlan_assignment_on_ports"},
 	"/interface/ethernet/switch/host":           {"drop"},
 	"/interface/ethernet/switch/port-isolation": {"forwarding_override"},
-	"/interface/eoipv6":                         {"ipsec_secret"},
+	"/interface/eoip":                           {"arp", "ipsec_secret"},
+	"/interface/eoipv6":                         {"arp", "ipsec_secret"},
+	"/interface/gre":                            {"ipsec_secret"},
+	"/interface/gre6":                           {"ipsec_secret"},
+	"/interface/ipip":                           {"ipsec_secret"},
 	"/interface/l2tp-client":                    {"ipsec_secret", "use_ipsec"},
 	"/interface/list":                           {"exclude"},
+	"/interface/macvlan":                        {"arp"},
 	"/interface/ovpn-server/server":             {"default_profile", "require_client_certificate", "tls_version"},
-	"/interface/vpls":                           {"bridge_horizon"},
+	"/interface/vlan":                           {"arp"},
+	"/interface/vpls":                           {"arp", "bridge_horizon"},
 	"/interface/vrrp":                           {"password"},
+	"/interface/vxlan":                          {"arp"},
 	"/interface/wifi/access-list": {
 		"action", "allow_signal_out_of_range", "client_isolation", "interface", "mac_address", "mac_address_mask",
 		"passphrase", "signal_range", "ssid_regexp", "time",
@@ -149,9 +161,16 @@ var protectiveAttributes = map[string][]string{
 // server whose certificate it cannot check, or every router on the link becomes a neighbor
 // that it takes labels from. An app can open connections to the outside, or
 // gets a rule of the reverse proxy, and the web server offers again what somebody turned off.
+// A tunnel with the fast path goes past the firewall and IPsec, a VXLAN learns where to send
+// to from every packet, and a port of a bridge gets the traffic for others.
 var protectiveFalses = map[string][]string{
 	"/app":                     {"network_outgoing_access", "use_https"},
 	"/caps-man/access-list":    {"client_to_client_forwarding"},
+	"/interface/bridge/port":   {"broadcast_flood", "unknown_multicast_flood", "unknown_unicast_flood"},
+	"/interface/eoip":          {"allow_fast_path"},
+	"/interface/gre":           {"allow_fast_path"},
+	"/interface/ipip":          {"allow_fast_path"},
+	"/interface/vxlan":         {"allow_fast_path", "learning"},
 	"/ip/dns/forwarders":       {"verify_doh_cert"},
 	"/ip/hotspot/user/profile": {"add_mac_cookie"},
 	"/ip/service/webserver": {
@@ -225,6 +244,32 @@ var noMatchers = map[string][]string{
 	},
 	"/routing/rule":      {"comment"},
 	"/ipv6/firewall/nat": {"address_list", "comment", "jump_target", "log_prefix", "place_before", "to_address", "to_ports"},
+}
+
+// neverProtects are attributes that a removed line sets back, which let in or through no more
+// than before in any menu, and why. One whose meaning depends on the menu is not here.
+var neverProtects = map[string][]string{
+	"It says for how long or how often, and lets nobody in.":         {"arp_timeout", "keepalive", "loop_protect_disable_time", "loop_protect_send_interval"},
+	"It looks for a loop, and no more: without it, all others stay.": {"loop_protect"},
+	"It is about the size of the packets, and not whose they are.":   {"clamp_tcp_mss", "dont_fragment"},
+	"The switch chip or the CPU does the same work.":                 {"hw"},
+}
+
+// UndecidedResets says what a person has to decide before a removed line sets an attribute back to what a new item has
+// (generatedNewValues): whether the router or its clients had protection from it. Each is in protectiveAttributes, in
+// protectiveFalses, in noMatchers or in neverProtects, or harmless says why it protects nothing here.
+func UndecidedResets(menu string, resets []string, harmless func(attribute string) bool) (out []string) {
+	for _, name := range resets {
+		decided := protects(menu, name) || slices.Contains(protectiveFalses[menu], name) || slices.Contains(noMatchers[menu], name)
+		for _, names := range neverProtects {
+			decided = decided || slices.Contains(names, name)
+		}
+		if !decided && !harmless(name) {
+			out = append(out, name+": a removed line sets it back to what a new item has: add it to protectiveAttributes for "+menu+
+				" (routeros/provider_protective_attributes.go), or to protectiveFalses where its false protects, or say in harmless why it lets nothing in or through")
+		}
+	}
+	return out
 }
 
 // Protects tells the generator the same of an attribute.

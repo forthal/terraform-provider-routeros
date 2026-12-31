@@ -122,6 +122,33 @@ func TestGenerateProtection(t *testing.T) {
 	}
 }
 
+// An attribute that a removed line sets back needs a decision, whatever other menus have.
+func TestGenerateResetProtection(t *testing.T) {
+	f := testFacts(t)
+	b, err := os.ReadFile(filepath.Join("resources", "routeros_interface_gre.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := readOwnPart("routeros_interface_gre", b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.generate(own); err != nil {
+		t.Fatal(err)
+	}
+	for name, why := range own.Harmless {
+		delete(own.Harmless, name)
+		if _, err := f.generate(own); err == nil || !strings.Contains(err.Error(), "gap: "+name+": a removed line sets it back") {
+			t.Errorf("%s without a decision: %v", name, err)
+		}
+		own.Harmless[name] = why
+	}
+	own.Harmless["ipsec_secret"] = "A test."
+	if _, err := f.generate(own); err == nil || !strings.Contains(err.Error(), "harmless: ipsec_secret is protective here") {
+		t.Errorf("harmless for a secret: %v", err)
+	}
+}
+
 // Without an answer from RouterOS about an address the generator stops, for IPv4 and where the
 // standard has a comparison, too, unless the own part has both the comparison and the check.
 func TestGenerateAddressWithoutAnswer(t *testing.T) {

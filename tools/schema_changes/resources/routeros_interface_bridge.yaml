@@ -11,6 +11,20 @@ removal:
   hidden: [ageing_time, arp, auto_mac, ether_type, forward_delay, forward_reserved_addresses, frame_types, igmp_snooping, igmp_version, ingress_filtering, last_member_interval, last_member_query_count, max_hops, max_learned_entries, max_message_age, membership_interval, mlag_heartbeat, mlag_init_delay, mld_version, mtu, mvrp, port_cost_mode, priority, protocol_mode, pvid, querier_interval, query_interval, query_response_interval, startup_query_count, startup_query_interval, transmit_hold_count, vlan_filtering]
   no: [multicast_querier]
   old: [admin_mac, arp_inspection, dhcp_snooping_option82_policy, ip_source_guard, mlag_lacp_fallback, multicast_router, querier_uses_bridge_address]
+harmless:
+  ageing_time: It says for how long the bridge keeps an address that it has learned.
+  fast_forward: It is a faster way for a bridge with two ports, and changes nothing about who may use it.
+  forward_delay: It is about how the bridges find a way without a loop, and not about who may use it.
+  igmp_snooping: It saves traffic. Everybody on the bridge may join a group with it, too.
+  max_learned_entries: With auto the bridge has a limit, too, by the memory of the router.
+  max_message_age: It is about how the bridges find a way without a loop, and not about who may use it.
+  mlag_heartbeat: It is about the two bridges of an MLAG.
+  mlag_peer_port: Without it the bridge is in no MLAG, and lets in no more.
+  mlag_priority: It is about the two bridges of an MLAG.
+  port_cost_mode: It is about how the bridges find a way without a loop, and not about who may use it.
+  priority: It is about how the bridges find a way without a loop, and not about who may use it.
+  protocol_mode: It is about how the bridges find a way without a loop, and not about who may use it.
+  transmit_hold_count: It is about how the bridges find a way without a loop, and not about who may use it.
 left_out:
   dhcp_snooping_vlan_ids: New in the release candidates of 7.26, and the probe has not measured yet what clears it.
   last_member_query_interval: The resource has it as last_member_interval, which the provider translates.

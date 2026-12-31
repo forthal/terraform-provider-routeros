@@ -8,6 +8,8 @@ secrets: {}
 removal:
   old: [dscp]
   hidden: [clamp_tcp_mss, dont_fragment, ipsec_secret, local_address]
+harmless:
+  local_address: It is the address of the router. Who may be on the other end depends on remote_address.
 left_out:
   current_remote_address: Nobody has asked for it.
 example: |

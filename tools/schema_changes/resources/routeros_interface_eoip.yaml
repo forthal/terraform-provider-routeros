@@ -8,6 +8,8 @@ secrets: {}
 removal:
   hidden: [allow_fast_path, arp, clamp_tcp_mss, dont_fragment, local_address, loop_protect]
   old: [tunnel_id]
+harmless:
+  local_address: It is the address of the router. Who may be on the other end depends on remote_address.
 left_out:
   current_remote_address: Nobody has asked for it.
 example: |

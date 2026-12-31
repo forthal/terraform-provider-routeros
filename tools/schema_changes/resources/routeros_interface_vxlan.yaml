@@ -9,6 +9,10 @@ removal:
   keep: [mac_address]
   old: [ttl]
   unset: [group, interface]
+harmless:
+  max_fdb_size: It is the size of a table.
+  port: It is a UDP port of the router, and the firewall says who may use it.
+  rem_csum: With none the router checks more.
 rename:
   vrf: vtep-vrf
 meta:

@@ -281,6 +281,11 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    other cases: `allow_fast_path` goes back to `true`, which RouterOS does not take next
    to an `ipsec_secret`.
 
+   Each attribute that a removed line sets back needs a decision: it protects
+   (`protectiveAttributes`, `protectiveFalses`), or it does not, and why (`neverProtects`,
+   or `harmless` in the own part). The generator stops without one, and a test looks at
+   every resource.
+
    The price is that of `log`: only an apply that changes the resource records anything.
    Who updates the provider and removes a line of a resource that nobody changed since,
    sees no change, as today. The same goes for an import. Blocks are not covered.

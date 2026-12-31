@@ -1555,11 +1555,71 @@ var generatedUnmeasured = map[string]string{
 
 // What protects in another menu, and not here.
 var generatedHarmless = map[string]map[string]string{
+	"/interface/6to4": {
+		"local_address": "It is the address of the router. A 6to4 tunnel without remote_address takes packets from every " +
+			"address anyway.",
+	},
+	"/interface/bridge": {
+		"ageing_time":         "It says for how long the bridge keeps an address that it has learned.",
+		"fast_forward":        "It is a faster way for a bridge with two ports, and changes nothing about who may use it.",
+		"forward_delay":       "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"igmp_snooping":       "It saves traffic. Everybody on the bridge may join a group with it, too.",
+		"max_learned_entries": "With auto the bridge has a limit, too, by the memory of the router.",
+		"max_message_age":     "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"mlag_heartbeat":      "It is about the two bridges of an MLAG.",
+		"mlag_peer_port":      "Without it the bridge is in no MLAG, and lets in no more.",
+		"mlag_priority":       "It is about the two bridges of an MLAG.",
+		"port_cost_mode":      "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"priority":            "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"protocol_mode":       "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"transmit_hold_count": "It is about how the bridges find a way without a loop, and not about who may use it.",
+	},
+	"/interface/bridge/port": {
+		"auto_isolate":         "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"edge":                 "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"fast_leave":           "It says how soon a group ends on the port.",
+		"ingress_filtering":    "A new item has the value that lets in less.",
+		"internal_path_cost":   "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"learn":                "It says whether the bridge learns addresses. A port that learns none takes the same packets.",
+		"multicast_router":     "Everybody on the port may join a group, too.",
+		"mvrp_applicant_state": "It says what the router announces, and not what it takes.",
+		"path_cost":            "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"point_to_point":       "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"priority":             "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"trusted":              "A new item has the value that lets in less.",
+		"trusted_arp":          "A new item has the value that lets in less.",
+		"trusted_dhcpv6":       "A new item has the value that lets in less.",
+		"trusted_ipsg":         "A new item has the value that lets in less.",
+		"trusted_ra":           "A new item has the value that lets in less.",
+	},
+	"/interface/dot1x/client": {
+		"check_certificate": "A new item has the value that lets in less.",
+	},
+	"/interface/eoip": {
+		"local_address": "It is the address of the router. Who may be on the other end depends on remote_address.",
+	},
+	"/interface/gre": {
+		"local_address": "It is the address of the router. Who may be on the other end depends on remote_address.",
+	},
+	"/interface/gre6": {
+		"local_address": "It is the address of the router. Who may be on the other end depends on remote_address.",
+	},
+	"/interface/ipip": {
+		"local_address": "It is the address of the router. Who may be on the other end depends on remote_address.",
+	},
 	"/interface/lte/settings": {
 		"mode": "How the router talks to the modem.",
 	},
 	"/interface/macsec": {
 		"profile": "Without it the interface has the profile default, which encrypts, too.",
+	},
+	"/interface/vlan": {
+		"mvrp": "A new item has the value that lets in less.",
+	},
+	"/interface/vxlan": {
+		"max_fdb_size": "It is the size of a table.",
+		"port":         "It is a UDP port of the router, and the firewall says who may use it.",
+		"rem_csum":     "With none the router checks more.",
 	},
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
@@ -1594,5 +1654,8 @@ var generatedHarmless = map[string]map[string]string{
 	},
 	"/routing/rpki": {
 		"vrf": "It is where the router looks for the server. Without it that is the main table.",
+	},
+	"/system/logging": {
+		"action": "It says where the messages go, and lets nothing through.",
 	},
 }

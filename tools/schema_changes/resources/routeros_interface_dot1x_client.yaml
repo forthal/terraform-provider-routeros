@@ -9,6 +9,8 @@ not_secrets:
   identity: "The name of the user, not the password."
 removal:
   old: [certificate]
+harmless:
+  check_certificate: A new item has the value that lets in less.
 left_out:
   inactive: "Read only, and the resource has never had it."
 example: |

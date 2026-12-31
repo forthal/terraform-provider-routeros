@@ -1131,6 +1131,23 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			gap("example: %s: %w", a.name, err)
 		}
 	}
+	if err := f.resets(own, g.attributes); err != nil {
+		errs = append(errs, err)
+	}
+	asked := map[string]bool{}
+	harmless := func(name string) bool {
+		asked[name] = true
+		return own.Harmless[name] != ""
+	}
+	var resets []string
+	for _, a := range g.attributes {
+		if a.clear.newValue != nil {
+			resets = append(resets, a.name)
+		}
+	}
+	for _, problem := range routeros.UndecidedResets(own.Menu, resets, harmless) {
+		gap("%s", problem)
+	}
 	if !own.Existing {
 		var clears []string
 		for _, a := range g.attributes {
@@ -1138,22 +1155,15 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 				clears = append(clears, a.name)
 			}
 		}
-		asked := map[string]bool{}
 		_, action := args["action"]
-		for _, problem := range routeros.UndecidedProtection(own.Menu, item && action, clears, func(name string) bool {
-			asked[name] = true
-			return own.Harmless[name] != ""
-		}) {
+		for _, problem := range routeros.UndecidedProtection(own.Menu, item && action, clears, harmless) {
 			gap("%s", problem)
 		}
-		for _, name := range slices.Sorted(maps.Keys(own.Harmless)) {
-			if !asked[name] {
-				wrong("harmless: %s is protective here, or nothing clears it", name)
-			}
-		}
 	}
-	if err := f.resets(own, g.attributes); err != nil {
-		errs = append(errs, err)
+	for _, name := range slices.Sorted(maps.Keys(own.Harmless)) {
+		if !asked[name] {
+			wrong("harmless: %s is protective here, or nothing clears it", name)
+		}
 	}
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)

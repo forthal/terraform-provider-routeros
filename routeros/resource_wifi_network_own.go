@@ -29,7 +29,7 @@ func validateWifiConnectPriority(v any, k string) ([]string, []error) {
 
 // wifiTimeBetween is ValidationDurationBetween for limits that are no whole seconds, or that do not
 // fit into an int of a 32-bit system. The limits are as RouterOS writes them.
-func wifiTimeBetween(shortest, longest string) schema.SchemaValidateFunc {
+func wifiTimeBetween(shortest, longest string) func(any, string) ([]string, []error) {
 	return func(v any, k string) ([]string, []error) {
 		s, _ := v.(string)
 		lo, errLo := ParseDuration(shortest, time.Second)

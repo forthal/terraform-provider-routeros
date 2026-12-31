@@ -14,6 +14,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
+// minVersionElement is an element for a list or set: of the configuration, of the state, and as the SDK has it.
+func minVersionElement(s *schema.Schema) (cty.Value, string, any) {
+	if elem, ok := s.Elem.(*schema.Schema); ok && elem.Type == schema.TypeInt {
+		return cty.NumberIntVal(1), "1", 1
+	}
+	return cty.StringVal("x"), "x", "x"
+}
+
 // eachMinVersionAttribute runs f for every attribute of minVersionAttributes in
 // every resource of the provider that has it, with a value for the
 // configuration and the same value as state attributes. An entry that no
@@ -39,9 +47,11 @@ func eachMinVersionAttribute(t *testing.T, f func(t *testing.T, res *schema.Reso
 				case schema.TypeInt:
 					config, state[attr] = cty.NumberIntVal(1), "1"
 				case schema.TypeSet:
-					config, state[attr+".#"], state[attr+".1"] = cty.SetVal([]cty.Value{cty.StringVal("x")}), "1", "x"
+					element, value, _ := minVersionElement(res.Schema[attr])
+					config, state[attr+".#"], state[attr+".1"] = cty.SetVal([]cty.Value{element}), "1", value
 				case schema.TypeList:
-					config, state[attr+".#"], state[attr+".0"] = cty.ListVal([]cty.Value{cty.StringVal("x")}), "1", "x"
+					element, value, _ := minVersionElement(res.Schema[attr])
+					config, state[attr+".#"], state[attr+".0"] = cty.ListVal([]cty.Value{element}), "1", value
 				default:
 					t.Fatalf("%s.%s: no test value for a %s", name, attr, typ)
 				}
@@ -114,19 +124,20 @@ func TestMinVersionAttributes_unchanged(t *testing.T) {
 			{"no value before", nil, map[string]string{"id": "*1"}, true},
 		} {
 			raw := map[string]interface{}{attr: "x"}
+			_, _, element := minVersionElement(res.Schema[attr])
 			switch res.Schema[attr].Type {
 			case schema.TypeBool:
 				raw[attr] = true
 			case schema.TypeInt:
 				raw[attr] = 1
 			case schema.TypeList, schema.TypeSet:
-				raw[attr] = []interface{}{"x"}
+				raw[attr] = []interface{}{element}
 			}
 			// The hash of an element is not 1, as in state.
 			attrs := map[string]string{}
 			for k, v := range tt.attrs {
 				if k == attr+".1" {
-					k = attr + "." + strconv.Itoa(schema.HashSchema(res.Schema[attr].Elem.(*schema.Schema))("x"))
+					k = attr + "." + strconv.Itoa(schema.HashSchema(res.Schema[attr].Elem.(*schema.Schema))(element))
 				}
 				attrs[k] = v
 			}

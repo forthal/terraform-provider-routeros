@@ -120,6 +120,57 @@ func TestAccMoveItemsOfRouterOS(t *testing.T) {
 	}
 }
 
+// Only the item that is out of place passes one that is not listed. And one that is not listed is removed just before the
+// others move to its place: RouterOS puts them at the end of the menu, and the provider brings them back.
+func TestAccMoveItemsTest_unlisted(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			testAccPreCheck(t)
+			testSetTransportEnv(t, name)
+			c, closeClient, err := testRouterClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(closeClient)
+			ids := testMoveRules(t, c, "a", "other", "b", "c", "last")
+			has := func(want string) {
+				t.Helper()
+				if got := testMoveNames(t, c); got != want {
+					t.Errorf("the router has %s, want %s", got, want)
+				}
+			}
+			if diags := testMoveCreate(t, c, testMoveMenu, []string{ids["b"], ids["c"], ids["a"]}, ids["last"], ""); len(diags) > 0 {
+				t.Error(diags)
+			}
+			has("other b c a last")
+
+			gone, err := CreateItem(t.Context(), MikrotikItem{"chain": "t-move", "action": "passthrough", "place-before": ids["b"]}, testMoveMenu, c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := testMove(c, []string{ids["c"], ids["a"]}, ids["other"]); err != nil {
+				t.Fatal(err)
+			}
+			has("c a other b last")
+			stray := &strayRouter{Client: c, before: []func(){func() {
+				if err := DeleteItem(&ItemId{Id, gone.GetID(Id)}, testMoveMenu, c); err != nil {
+					t.Error(err)
+				}
+			}}}
+			if diags := testMoveCreate(t, stray, testMoveMenu, []string{ids["c"], ids["a"]}, "", ids["other"]); len(diags) > 0 {
+				t.Error(diags)
+			}
+			has("other c a b last")
+			if len(stray.moves) != 3 {
+				t.Errorf("moves %v, want 2 and one back", stray.moves)
+			}
+		})
+	}
+}
+
 func testMove(c Client, numbers []string, destination string) error {
 	url, item := &URL{Path: testMoveMenu}, MikrotikItem{"numbers": strings.Join(numbers, ",")}
 	if c.GetTransport() == TransportREST {
@@ -270,6 +321,20 @@ func TestAccMoveItemsTest_safeMode(t *testing.T) {
 		t.Fatal(err)
 	}
 	client := safe()
+
+	// Two moves in one check, the second one cuts the provider off: RouterOS puts the order back, although its history has
+	// no undo for a move, and the error does not doubt it.
+	made, err := client.SendInOrder(crudMove, &URL{Path: testMoveMenu}, []MikrotikItem{
+		{"numbers": many[0], "destination": many[1]}, {"numbers": drop, "destination": accept}})
+	wantSafeModeError(t, err, "the router undid it")
+	if err != nil && (made != 0 || strings.Contains(err.Error(), "no undo") || strings.Contains(err.Error(), "did not put back")) {
+		t.Errorf("made %d: %v", made, err)
+	}
+	if err := onRouter(atFirst); err != nil {
+		t.Error(err)
+	}
+
+	var start time.Time
 	resource.Test(t, resource.TestCase{
 		ProtoV5ProviderFactories: testAccProviderFactories,
 		Steps: []resource.TestStep{
@@ -296,6 +361,20 @@ func TestAccMoveItemsTest_safeMode(t *testing.T) {
 				Check: func(*terraform.State) error {
 					checkSafeModeFree(t, client)
 					return onRouter(inOrder)
+				},
+			},
+			{
+				// Down each item needs a move of its own. They share the checks: one for each would take more than 3 minutes.
+				PreConfig: func() { start = time.Now() },
+				Config:    strings.Replace(config(many, last), "place_before", "place_after", 1),
+				Check: func(*terraform.State) error {
+					took := time.Since(start)
+					t.Logf("%d items down took %v", len(many), took)
+					if took > time.Minute {
+						t.Errorf("%d items down took %v", len(many), took)
+					}
+					checkSafeModeFree(t, client)
+					return onRouter(slices.Concat([]string{accept, drop, last}, many))
 				},
 			},
 		},

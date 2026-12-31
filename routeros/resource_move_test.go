@@ -319,13 +319,44 @@ func testMoveIds(rows []MikrotikItem) (ids []string) {
 	return ids
 }
 
-// Every order that a menu of six items can have, and every kind of anchor: the items get in order, and no step on the
-// way has two of them in a wrong order that they did not have before. Those that are not in the list are left alone.
+// fewestMoves tries every choice of items that stay: how few have to move, and how few of these then go up past one that
+// is not listed.
+func fewestMoves(o itemOrder, rows []MikrotikItem) (moved, past int) {
+	at, all := itemPlaces(rows), o.all()
+	moved = len(all)
+	for choice := range 1 << len(all) {
+		var stay []string
+		up := 0
+		for i, id := range all {
+			if choice>>i&1 == 1 {
+				stay = append(stay, id)
+			}
+		}
+		if !slices.Contains(stay, o.anchor) || !slices.IsSortedFunc(stay, func(a, b string) int { return at[a] - at[b] }) {
+			continue
+		}
+		for i, id := range all {
+			next := slices.IndexFunc(all[i:], func(id string) bool { return slices.Contains(stay, id) })
+			if next > 0 && at[id] > at[all[i+next]] && slices.ContainsFunc(rows[at[all[i+next]]:at[id]],
+				func(row MikrotikItem) bool { return !slices.Contains(all, row[".id"]) }) {
+				up++
+			}
+		}
+		if n := len(all) - len(stay); n < moved || n == moved && up < past {
+			moved, past = n, up
+		}
+	}
+	return moved, past
+}
+
+// Every order that a menu of seven items can have, and every kind of anchor: the items get in order with as few moves as
+// possible, and no step on the way has two of them in a wrong order that they did not have before. Those that are not in
+// the list are left alone, and no more items than necessary go up past them.
 func TestMoveItemsEveryStep(t *testing.T) {
 	const menu = "/ip/firewall/filter"
 	wants := map[string]itemOrder{
-		"before":    newItemOrder([]string{"a", "b", "c"}, "D", ""),
-		"after":     newItemOrder([]string{"a", "b", "c"}, "", "D"),
+		"before":    newItemOrder([]string{"a", "b", "c", "d"}, "D", ""),
+		"after":     newItemOrder([]string{"a", "b", "c", "d"}, "", "D"),
 		"the last":  newItemOrder([]string{"a", "b", "c", "D"}, "", ""),
 		"one":       newItemOrder([]string{"a"}, "D", ""),
 		"one after": newItemOrder([]string{"a"}, "", "D"),
@@ -341,7 +372,7 @@ func TestMoveItemsEveryStep(t *testing.T) {
 	}
 	tried := 0
 	for name, o := range wants {
-		every(nil, []string{"a", "b", "c", "D", "x", "!y"}, func(ids []string) {
+		every(nil, []string{"a", "b", "c", "d", "D", "x", "!y"}, func(ids []string) {
 			tried++
 			rows := testMoveRows(ids...)
 			if err := o.refused(menu, rows); err != nil {
@@ -377,8 +408,20 @@ func TestMoveItemsEveryStep(t *testing.T) {
 			if why := o.wrong(end); why != "" {
 				t.Fatalf("%s, %v: %v gives %v: %s", name, start, moves, testMoveIds(end), why)
 			}
-			if (o.wrong(rows) == "") != (steps == 0) {
-				t.Fatalf("%s, %v: %d steps", name, start, steps)
+			if !slices.Equal(testMoveIds(end), afterMoves(rows, moves)) {
+				t.Fatalf("%s, %v: %v gives %v, and afterMoves %v", name, start, moves, testMoveIds(end), afterMoves(rows, moves))
+			}
+			first, last, past := itemPlaces(rows), itemPlaces(end), 0
+			for _, id := range moved {
+				for _, other := range start {
+					if !slices.Contains(all, other) && first[other] < first[id] && last[other] > last[id] {
+						past++
+						break
+					}
+				}
+			}
+			if fewest, fewestPast := fewestMoves(o, rows); steps != fewest || past != fewestPast {
+				t.Fatalf("%s, %v: %d steps, %d of them up past others, want %d and %d", name, start, steps, past, fewest, fewestPast)
 			}
 			slices.Sort(moved)
 			if len(moved) != len(slices.Compact(slices.Clone(moved))) || slices.Contains(moved, "D") || slices.Contains(moved, "x") || slices.Contains(moved, "y") {
@@ -386,7 +429,7 @@ func TestMoveItemsEveryStep(t *testing.T) {
 			}
 		})
 	}
-	if tried != 5*720 {
+	if tried != 5*5040 {
 		t.Errorf("tried %d", tried)
 	}
 }
@@ -411,6 +454,12 @@ func TestMoveItemsMoves(t *testing.T) {
 		"to the end of the menu":            {[]string{"a", "D"}, []string{"a"}, "", "D", []itemMove{{[]string{"a"}, ""}}},
 		"before what follows the anchor":    {[]string{"a", "b", "D", "x"}, []string{"a", "b"}, "", "D", []itemMove{{[]string{"b"}, "x"}, {[]string{"a"}, "b"}}},
 		"not before a dynamic one":          {[]string{"a", "D", "!y", "x"}, []string{"a"}, "", "D", []itemMove{{[]string{"a"}, "x"}}},
+		"one goes down, not the others up":  {[]string{"a", "x", "b", "c", "D"}, []string{"b", "c", "a", "D"}, "", "", []itemMove{{[]string{"a"}, "D"}}},
+		"one by hand to the top":            {[]string{"c", "x", "a", "b", "D"}, []string{"a", "b", "c"}, "D", "", []itemMove{{[]string{"c"}, "D"}}},
+		"the same behind an anchor":         {[]string{"P", "c", "x", "a", "b", "D"}, []string{"a", "b", "c"}, "", "P", []itemMove{{[]string{"c"}, "D"}}},
+		"a choice: not up past another":     {[]string{"b", "x", "a", "D"}, []string{"a", "b"}, "D", "", []itemMove{{[]string{"b"}, "D"}}},
+		"a choice that is the same":         {[]string{"b", "a", "x", "D"}, []string{"a", "b"}, "D", "", []itemMove{{[]string{"a"}, "b"}}},
+		"up and down":                       {[]string{"c", "a", "b", "e", "D", "d"}, []string{"a", "b", "c", "d", "e"}, "D", "", []itemMove{{[]string{"d"}, "e"}, {[]string{"c"}, "d"}}},
 		"behind the last one that is below": {[]string{"b", "D", "x", "a", "x2"}, []string{"a", "b"}, "", "D", []itemMove{{[]string{"b"}, "x2"}}},
 		"at most 50 at once, for Safe Mode": {rows, long, "D", "", []itemMove{{long[:50], "D"}, {long[50:100], "D"}, {long[100:], "D"}}},
 	} {
@@ -476,7 +525,7 @@ func TestMoveItemsAnchor(t *testing.T) {
 		has("*1 *2 *D", 1)
 		set("*1", "*D", "*2")
 		run(first, "plan", "1 to change", `+ place_before = "*D"`, "The items are not where place_before places them",
-			"on the router *2 is on the other side of *D")
+			"on the router *2 is on the other side of *D. It has changed since the last apply")
 		run(first, "apply -auto-approve", "1 changed")
 		has("*1 *2 *D", 1)
 		set("*D", "*1", "*2")
@@ -496,13 +545,18 @@ func TestMoveItemsAnchor(t *testing.T) {
 		set("*D", "*1", "*2")
 		run(config(`"*1", "*2"`, ""), "apply -auto-approve", `- place_after = "*D" -> null`, "1 changed")
 		has("*D *1 *2", 0)
-		run(config(`"*1", "*2"`, `place_before = ""`), "plan", "No changes")
+		for _, name := range []string{KeyPlaceBefore, KeyPlaceAfter} {
+			run(config(`"*1", "*2"`, name+` = ""`), "!plan", name+" is an empty text, which names no item")
+		}
 		run(config(`"*2", "*1"`, ""), "apply -auto-approve", "1 changed")
 		has("*D *2 *1", 1)
 		run(config(`"*1"`, `place_before = "*D"`), "apply -auto-approve", "1 changed", "!Warning")
 		has("*1 *D *2", 1)
 		run(config("", `place_before = "*D"`), "apply -auto-approve", "1 changed", "Nothing to move")
 		run(config("", `place_before = "*D"`), "plan", "No changes", "!Warning")
+		// Without a change there is nothing to check: the refresh is what finds out that the anchor is gone.
+		set("*1", "*2")
+		run(config("", `place_before = "*D"`), "plan -refresh=false", "No changes")
 
 		// What the plan refuses.
 		set("!*F", "*1", "*2", "*D")
@@ -626,6 +680,165 @@ func TestMoveItemsAtTheSameTime(t *testing.T) {
 	if got := testMoveIds(f.menus[menu]); !slices.Equal(got, []string{"*2", "*D", "*1"}) {
 		t.Errorf("the router has %v", got)
 	}
+}
+
+// strayRouter removes or adds items just before a move arrives, as another resource of the same apply does.
+type strayRouter struct {
+	Client
+	before []func()
+	moves  []string
+}
+
+func (c *strayRouter) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
+	if method == crudMove {
+		c.moves = append(c.moves, item["numbers"]+">"+item["destination"])
+		if len(c.before) > 0 {
+			c.before[0]()
+			c.before = c.before[1:]
+		}
+	}
+	return c.Client.SendRequest(method, url, item, result)
+}
+
+// RouterOS puts items at the end of the menu, without an error, if the one to put them before is gone. That can be behind
+// the last drop *D, and in order all the same, so the apply has to bring them back.
+func TestMoveItemsStray(t *testing.T) {
+	staticTestSetVersion(t)
+	const menu = "/ip/firewall/filter"
+	for name, tt := range map[string]struct {
+		rows, list    string
+		before, after string
+		gone          []string // before each move; with a + the item is added at the end
+		want, moves   string
+		err           string
+	}{
+		"the next one":               {"*1 *A *2 *8 *D", "*1", "", "*A", []string{"*2"}, "*A *1 *8 *D", "*1>*2 *1>*8", ""},
+		"the next two":               {"*1 *A *2 *8 *D", "*1", "", "*A", []string{"*2 *8"}, "*A *1 *D", "*1>*2 *1>*D", ""},
+		"again on the way back":      {"*1 *A *2 *8 *D", "*1", "", "*A", []string{"*2", "*8"}, "*A *1 *D", "*1>*2 *1>*8 *1>*D", ""},
+		"none is left":               {"*1 *A *2", "*1", "", "*A", []string{"*2"}, "*A *1", "*1>*2", ""},
+		"a new last one instead":     {"*1 *A *D", "*1", "", "*A", []string{"*D +*E"}, "*A *1 *E", "*1>*D *1>*E", ""},
+		"a new one, and none before": {"*1 *A", "*1", "", "*A", []string{"+*E"}, "*A *1 *E", "*1> *1>*E", ""},
+		"not before a dynamic one":   {"*1 *A *2 !*F *D", "*1", "", "*A", []string{"*2"}, "*A *F *1 *D", "*1>*2 *1>*D", ""},
+		"those that follow it":       {"*1 *3 *A *2 *D", "*1 *3", "", "*A", []string{"*2"}, "*A *1 *3 *D", "*3>*2 *1>*3 *1,*3>*D", ""},
+		"after the move":             {"*1 *3 *A *2 *D", "*1 *3", "", "*A", []string{"", "*2"}, "*A *1 *3 *D", "*3>*2 *1>*3", ""},
+		"a listed one": {"*1 *3 *A *2 *D", "*1 *3", "", "*A", []string{"", "*3"}, "*A *1 *2 *D", "*3>*2 *1>*3 *1>*2",
+			`sequence has the item "*3", and the menu`},
+		"a listed one, up": {"*A *3 *D *1", "*1 *3", "*D", "", []string{"*3"}, "*A *1 *D", "*1>*3 *1>*D", `sequence has the item "*3", and the menu`},
+		"the anchor":       {"*A *8 *D *1", "*1", "*8", "", []string{"*8"}, "*A *1 *D", "*1>*8 *1>*D", `place_before has the item "*8", and the menu`},
+		"and then an error": {"*1 *3 *A *2 *D", "*1 *3", "", "*A", []string{"*2", "*1"}, "*A *3 *D", "*3>*2 *1>*3 *3>*D",
+			"(move 2 of 2)"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := &fakeRouter{menus: map[string][]MikrotikItem{menu: testMoveRows(strings.Fields(tt.rows)...)}}
+			srv := httptest.NewServer(f)
+			defer srv.Close()
+			c := &strayRouter{Client: &RestClient{ctx: t.Context(), HostURL: srv.URL, Transport: TransportREST, extra: &ExtraParams{}, Client: srv.Client()}}
+			for _, gone := range tt.gone {
+				c.before = append(c.before, func() {
+					f.mu.Lock()
+					defer f.mu.Unlock()
+					for _, id := range strings.Fields(gone) {
+						if id, ok := strings.CutPrefix(id, "+"); ok {
+							f.menus[menu] = append(f.menus[menu], MikrotikItem{".id": id})
+							continue
+						}
+						f.menus[menu] = slices.DeleteFunc(slices.Clone(f.menus[menu]), func(i MikrotikItem) bool { return i[".id"] == id })
+					}
+				})
+			}
+			diags := testMoveCreate(t, c, menu, strings.Fields(tt.list), tt.before, tt.after)
+			if got := strings.Join(testMoveIds(f.menus[menu]), " "); got != tt.want {
+				t.Errorf("the router has %s, want %s", got, tt.want)
+			}
+			if got := strings.Join(c.moves, " "); got != tt.moves {
+				t.Errorf("moves %s, want %s", got, tt.moves)
+			}
+			if tt.err == "" && len(diags) > 0 || tt.err != "" && (len(diags) != 1 || !strings.Contains(diags[0].Summary, tt.err)) {
+				t.Errorf("%v, want %q", diags, tt.err)
+			}
+		})
+	}
+}
+
+// If moving them back fails, the error says where they are, as a later plan may not show it.
+func TestMoveItemsStrayStays(t *testing.T) {
+	staticTestSetVersion(t)
+	const menu = "/ip/firewall/filter"
+	f := &fakeRouter{menus: map[string][]MikrotikItem{menu: testMoveRows("*1", "*A", "*2", "*D")}}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	remove := func() { f.menus[menu] = testMoveRows("*1", "*A", "*D") }
+	c := &strayRouter{Client: &RestClient{ctx: t.Context(), HostURL: srv.URL, Transport: TransportREST, extra: &ExtraParams{}, Client: srv.Client()}}
+	c.before = []func(){remove, func() {
+		f.broken = func(_, path string, sent MikrotikItem) bool { sent["numbers"] = "*7"; return false }
+	}}
+	diags := testMoveCreate(t, c, menu, []string{"*1"}, "", "*A")
+	if len(diags) != 1 || !strings.Contains(diags[0].Summary, "RouterOS has put *1 at the end of the menu. Moving them back failed (move 1 of 1)") {
+		t.Error(diags)
+	}
+}
+
+func testMoveCreate(t *testing.T, c Client, menu string, list []string, before, after string) diag.Diagnostics {
+	t.Helper()
+	r := ResourceMoveItems(func(string) *schema.Resource { return nil })
+	d := r.TestResourceData()
+	for k, v := range map[string]any{"resource_path": menu, "sequence": list, KeyPlaceBefore: before, KeyPlaceAfter: after} {
+		if err := d.Set(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return r.CreateContext(t.Context(), d, c)
+}
+
+// An empty list: an anchor that is known only at the apply is checked there, too.
+func TestMoveItemsEmptyWithAnchor(t *testing.T) {
+	staticTestSetVersion(t)
+	c := &staticTestClient{items: testMoveRows("*1", "!*2")}
+	for anchor, want := range map[string]string{"*1": "", "*2": "place_before has the item *2, which is dynamic", "*7": `place_before has the item "*7", and the menu`} {
+		diags := testMoveCreate(t, c, "/ip/firewall/filter", nil, anchor, "")
+		if want == "" {
+			if len(diags) != 1 || diags[0].Summary != "Nothing to move" {
+				t.Errorf("%s: %v", anchor, diags)
+			}
+		} else if len(diags) != 1 || !diags.HasError() || !strings.Contains(diags[0].Summary, want) {
+			t.Errorf("%s: %v, want %s", anchor, diags, want)
+		}
+	}
+}
+
+// With safe_mode the moves wait for their group, and the reads do not: the item that the first move goes before is
+// removed in the same group. The moves share a check, and the ones that bring the items back have another one.
+func TestMoveItemsStraySafeMode(t *testing.T) {
+	staticTestSetVersion(t)
+	r := newSafeModeRouter(t)
+	for _, id := range []string{"*1", "*3", "*A", "*2", "*8", "*D"} {
+		r.items = append(r.items, MikrotikItem{".id": id, "path": safeModeFilter})
+	}
+	c := r.patientClient()
+	errs := inOneGroup(c,
+		func() error { return DeleteItem(&ItemId{Id, "*2"}, safeModeFilter, c) },
+		func() error {
+			if diags := testMoveCreate(t, newBulkReadClient(t.Context(), c), safeModeFilter, []string{"*1", "*3"}, "", "*A"); len(diags) > 0 {
+				return fmt.Errorf("%v", diags)
+			}
+			return nil
+		})
+	if err := errors.Join(errs...); err != nil {
+		t.Error(err)
+	}
+	if got := strings.Join(testMoveIds(r.items), " "); got != "*A *1 *3 *8 *D" {
+		t.Error("the router has", got)
+	}
+	groups := 0
+	for _, command := range r.commands() {
+		if command == "/safe-mode/take" {
+			groups++
+		}
+	}
+	if groups != 2 {
+		t.Errorf("%d groups, want 2", groups)
+	}
+	r.clean()
 }
 
 // The example of the documentation: the firewall comes in the order of its lists, and so does a rule that is added later.

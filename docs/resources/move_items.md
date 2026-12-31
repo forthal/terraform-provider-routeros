@@ -8,16 +8,22 @@ the plan when the router has another one.
   either, the last element of the list stays where it is, and the others go before it. When Terraform replaces the item
   that is named there, the new one is at the end of the menu: with `place_after` the list follows it there, also behind
   a last rule that drops the rest. So use `place_before` with that last rule where you can.
+- **One list for rules that depend on each other.** Do not name an item of another `routeros_move_items` in `place_before`
+  or `place_after`: Terraform puts both lists in order in any sequence, so that item can move away again, and a second apply
+  is needed. Put the items in one list instead.
 - **What a plan shows.** Terraform reads the order from the router. If somebody has moved a listed item, the plan shows
   the other order, or `place_before` or `place_after` as a new value, and the apply moves it back.
 - **What an apply checks.** Before it moves anything: that all items exist and none is dynamic. RouterOS would move the
   list to the end of the menu, behind a last rule that drops the rest, if the item to place it before does not exist.
-  Afterwards: that the router has the order of the configuration. If not, the apply fails.
-- **While it moves.** RouterOS moves one item after another, and the firewall may use the rules in between. Each item
-  goes directly to its place, the first of the list first, and two items that are in the right order stay so all the
-  time. So a new rule that accepts something is never ahead of a listed rule that has to come before it.
-- **With `safe_mode`** each move is checked and undone like any other change. A list that needs several moves can stay
-  partly in order after an error; the next apply goes on from there.
+  Afterwards: that the router has the order of the configuration. If not, the apply fails. If the item that others are
+  moved before is removed at that moment, RouterOS puts them at the end of the menu, and the apply moves them back.
+- **While it moves.** RouterOS moves one item after another, and the firewall may use the rules in between. As few items
+  as possible are moved, each once and directly to its place: first those that go up, the first of the list first, then
+  those that go down, the last of the list first. Two items that are in the right order stay so all the time. So a new
+  rule that accepts something is never ahead of a listed rule that has to come before it. If there is a choice, fewer
+  items go up past one that is not listed.
+- **With `safe_mode`** the moves are checked and undone like any other change, and up to about 50 items share a check. A longer
+  list can stay partly in order after an error; the next apply goes on from there.
 
 Destroying the resource moves nothing. There is no import: creating it for items that are in order already changes
 nothing on the router.

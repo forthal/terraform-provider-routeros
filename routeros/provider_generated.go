@@ -30,6 +30,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_ovpn_server":                    ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":                   ResourceInterfacePppoeServer,
 	"routeros_interface_sstp_server_binding":            ResourceInterfaceSstpServerBinding,
+	"routeros_interface_vpls":                           ResourceInterfaceVpls,
 	"routeros_interface_vxlan_vteps":                    ResourceInterfaceVxlanVteps,
 	"routeros_interface_xfrm":                           ResourceInterfaceXfrm,
 	"routeros_ip_address":                               ResourceIPAddress,
@@ -143,6 +144,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/interface/bridge/mdb":                  {"vid"},
 	"/interface/bridge/nat":                  {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
 	"/interface/eoipv6":                      {"ipsec-secret", "keepalive"},
+	"/interface/vpls":                        {"bridge", "bridge-cost", "bridge-horizon", "bridge-pvid", "cisco-static-id", "pw-control-word", "pw-l2mtu", "pw-type", "vpls-id"},
 	"/interface/wifi/aaa":                    {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
 	"/interface/wifi/interworking":           {"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names", "esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability", "network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois", "uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load", "wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load"},
 	"/interface/wifi/steering":               {"neighbor-group", "rrm", "wnm"},
@@ -465,6 +467,10 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"auto":     {"mode"},
 		"firmware": {"firmware-path"},
 	},
+	"/interface/vpls": {
+		"enabled": {"arp"},
+		"no":      {"disable-running-check"},
+	},
 	"/ip/dhcp-client/option": {
 		"empty": {"value"},
 	},
@@ -529,6 +535,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 }
 
 var generatedNeverCleared = map[string]map[string]string{
+	"/interface/vpls": {
+		"mtu": orReplace,
+	},
 	"/ipv6/route": {
 		"routing-table": orReplace,
 	},

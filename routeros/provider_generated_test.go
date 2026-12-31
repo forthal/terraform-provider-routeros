@@ -138,6 +138,23 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/sstp-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
 	},
+	"/interface/vpls": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "peer": "192.0.2.1", "vpls-id": "65001:1"},
+		fields: `
+		bridge=lifecycle-a
+		bridge-cost=1
+		bridge-horizon=none
+		bridge-pvid=1
+		cisco-static-id=1
+		pw-control-word=disabled
+		pw-l2mtu=1500
+		pw-type=raw-ethernet
+		vpls-id=65001:3`,
+	},
 	"/interface/vxlan/vteps": {
 		needs: []unsettableNeed{
 			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},

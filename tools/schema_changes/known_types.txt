@@ -65,6 +65,7 @@
 /interface/pppoe-server/server pppoe_over_vlan_range set-order         # ok: the order means nothing (VLAN IDs); a set fits
 /interface/sstp-client password not-required                           # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /interface/veth address set-order                                      # ok: the order means nothing (addresses or prefixes); a set fits
+/interface/vpls arp rejects=local-proxy-arp                            # ok: RouterOS offers it and refuses it (arp wrong; 7.24.8, 7.25.3, 7.26rc4)
 /interface/wifi/access-list signal_range not-number                    # ok: a compound value (min..max); the syntax shows its first part
 /interface/wifi/cap discovery_interfaces set-order                     # ok: the order means nothing (interfaces); a set fits
 /interface/wifi/interworking connection_capabilities not-number        # ok: a compound value (protocol:port); the syntax shows its first part

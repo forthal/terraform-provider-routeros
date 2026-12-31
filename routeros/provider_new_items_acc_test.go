@@ -48,6 +48,8 @@ var newItems = []struct {
 		[]MikrotikItem{{}, {"add-default-route": "yes"}, {"l2tp-proto-version": "l2tpv3-udp", "l2tpv3-circuit-id": "t075"}, {"dial-on-demand": "yes"}}},
 	{"/interface/macsec", nil, MikrotikItem{"name": "t075", "interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"profile": "default"}}},
 	{"/interface/macsec/profile", nil, MikrotikItem{"name": "t075", "ciphers": "aes-gcm-128"}, []MikrotikItem{{}, {"ciphers": "aes-gcm-xpn-128"}}},
+	{"/interface/vpls", nil, MikrotikItem{"name": "t075", "peer": "192.0.2.75", "vpls-id": "65000:75", "disabled": "yes"},
+		[]MikrotikItem{{}, {"vpls-id": "", "cisco-static-id": "75"}}},
 	{"/interface/wifi/access-list", nil, MikrotikItem{"disabled": "yes"},
 		[]MikrotikItem{{}, {"action": "accept"}, {"action": "reject"}, {"action": "query-radius"}, {"mac-address": "02:00:00:00:00:75"}}},
 	{"/interface/wifi/configuration", nil, MikrotikItem{"name": "t075", "disabled": "yes"},

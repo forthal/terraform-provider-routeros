@@ -319,6 +319,7 @@ var unstable = []string{"inactive", "invalid"}
 type facts struct {
 	dir     string // tools/schema_changes
 	syntax  map[string]syntaxDump
+	args    map[string]map[string][]string // the arguments in syntax, by release and menu
 	menus   map[string]map[string]menuInfo
 	probes  map[string]probeDump
 	cleared map[string]map[string]clearBehavior
@@ -339,7 +340,7 @@ var syntaxOrder = []string{"7.25.3", "7.25.3-arm64", "7.25.3-hapax3", "7.25.3-ha
 
 // loadFacts reads the files below dir (tools/schema_changes).
 func loadFacts(dir string) (*facts, error) {
-	f := &facts{dir: dir, menus: map[string]map[string]menuInfo{}}
+	f := &facts{dir: dir, args: map[string]map[string][]string{}, menus: map[string]map[string]menuInfo{}}
 	var err error
 	if f.syntax, err = loadSyntaxDumps(filepath.Join(dir, "syntax")); err != nil {
 		return nil, err
@@ -348,6 +349,9 @@ func loadFacts(dir string) (*facts, error) {
 		if f.syntax[v] == nil {
 			return nil, fmt.Errorf("no syntax dump of %s", v)
 		}
+	}
+	for v, dump := range f.syntax {
+		f.args[v] = dump.byMenu()
 	}
 	files, err := filepath.Glob(filepath.Join(dir, "menus", "*.txt"))
 	if err != nil {
@@ -441,6 +445,15 @@ func (f *facts) info(menu string) (menuInfo, bool) {
 	return out, found
 }
 
+// argsOf lists the arguments of a menu in a release. To look through the whole dump for each menu took a third of the time
+// of the generator.
+func (f *facts) argsOf(version, menu string) []string {
+	if byMenu, ok := f.args[version]; ok {
+		return byMenu[menu]
+	}
+	return f.syntax[version].args(menu)
+}
+
 // arguments lists the arguments of a menu, with the first release that has one
 // the first release with the menu lacks. That a real router has one more does not
 // tell since when.
@@ -448,7 +461,7 @@ func (f *facts) arguments(menu string) map[string]string {
 	out := map[string]string{}
 	first := ""
 	for _, v := range sortedVersions(f.syntax) {
-		args := f.syntax[v].args(menu)
+		args := f.argsOf(v, menu)
 		if strings.Contains(v, "-") || len(args) == 0 {
 			continue
 		}
@@ -463,8 +476,9 @@ func (f *facts) arguments(menu string) map[string]string {
 		}
 	}
 	for _, v := range syntaxOrder {
-		for _, arg := range f.syntax[v].args(menu) {
-			if strings.Contains(v, "-") && (out[arg] == minorOf(v) || !slices.Contains(slices.Collect(maps.Keys(out)), arg)) {
+		for _, arg := range f.argsOf(v, menu) {
+			since, known := out[arg]
+			if strings.Contains(v, "-") && (since == minorOf(v) || !known) {
 				out[arg] = ""
 			}
 		}
@@ -479,7 +493,7 @@ func (f *facts) menuSince(menu string) string {
 	versions := slices.DeleteFunc(sortedVersions(f.syntax), func(v string) bool { return strings.Contains(v, "-") })
 	adds := func(v string) bool { return f.menus[v][menu].has("add") }
 	for i, v := range versions {
-		if len(f.syntax[v].args(menu)) > 0 && (adds(v) || !slices.ContainsFunc(versions[i:], adds)) {
+		if len(f.argsOf(v, menu)) > 0 && (adds(v) || !slices.ContainsFunc(versions[i:], adds)) {
 			if i > 0 {
 				since = minorOf(v)
 			}

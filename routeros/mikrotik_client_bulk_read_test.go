@@ -658,7 +658,7 @@ func TestBulkReadLog(t *testing.T) {
 
 // Every method but a read is a write, one that is new, too.
 func TestIsWrite(t *testing.T) {
-	for m := crudUnknown; m <= crudGenerateKey; m++ {
+	for m := crudUnknown; m <= crudDisconnect; m++ {
 		if got := isWrite(m, &URL{Path: "/ip/pool"}); got != (m != crudRead) {
 			t.Errorf("method %d is a write: %v", m, got)
 		}

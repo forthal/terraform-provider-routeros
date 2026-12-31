@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"maps"
+	"net/url"
 	"os"
 	"regexp"
 	"slices"
@@ -47,6 +48,10 @@ var clearNothing = []string{"action", "required", "never", "?"}
 // clearWay is the way of a line of clearedMenus for the release.
 func clearWay(t *testing.T, way string) string {
 	t.Helper()
+	way, err := url.PathUnescape(way) // A space in the value is %20.
+	if err != nil {
+		t.Fatalf("%q: %v", way, err)
+	}
 	old, now, ok := strings.Cut(way, ", ")
 	if !ok {
 		return way

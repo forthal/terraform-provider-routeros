@@ -48,6 +48,8 @@ const (
 	crudStop
 	crudRun
 	crudGenerateKey
+	crudConnect
+	crudDisconnect
 )
 
 type ExtraParams struct {

@@ -32,10 +32,12 @@ type secretItem struct {
 	needs                 []unsettableNeed
 	item                  MikrotikItem
 	hidden, shown, either MikrotikItem
+	since                 string // the first release with the secret; before, RouterOS refuses the item
 }
 
 // secretItems has the sensitive attributes of the provider that an item can be
-// given. Measured on 7.25.3 (hAP ax3), without either.
+// given. Measured on 7.25.3 (hAP ax3), without either; those with since on
+// that release (CHR).
 func secretItems() []secretItem {
 	ospf := []unsettableNeed{
 		{"/routing/ospf/instance", MikrotikItem{"name": "t047", "version": "2", "disabled": "yes"}},
@@ -309,6 +311,9 @@ func TestAccHiddenSecretFields(t *testing.T) {
 			}
 			for n, i := range append(secretItems(), secretSettings...) {
 				t.Run(fmt.Sprintf("%02d%s", n, strings.ReplaceAll(i.path, "/", ".")), func(t *testing.T) {
+					if i.since != "" && !testCheckMinVersion(t, i.since) {
+						t.Skipf("RouterOS %s and later have it", i.since)
+					}
 					var id *ItemId
 					if i.item != nil {
 						for _, fields := range []MikrotikItem{i.hidden, i.shown, i.either} {

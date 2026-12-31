@@ -79,6 +79,7 @@
 /routing/bgp/evpn export.route-targets,import.route-targets,name,rd,vni,vrf
 /routing/bgp/instance always-compare-med,as,cluster-id,ignore-as-path-len,multipath,router-id,routing-table,vrf
 /routing/bgp/template afi,as,cisco-vpls-nlri-len-fmt,hold-time,input.accept-communities,input.accept-ext-communities,input.accept-large-communities,input.accept-nlri,input.add-path,input.affinity,input.allow-as,input.filter,input.filter-communities,input.filter-ext-communities,input.filter-large-communities,input.filter-nlri,input.filter-unknown,input.limit-process-routes-ipv4,input.limit-process-routes-ipv6,keepalive-time,multihop,nexthop-choice,output.add-path,output.affinity,output.as-override,output.default-originate,output.default-prepend,output.filter-chain,output.filter-select,output.keep-sent-attributes,output.network,output.network-blackhole,output.no-client-to-client-reflection,output.no-early-cut,output.redistribute,output.remove-private-as,routing-table,save-to,templates,use-bfd,vrf
+/routing/bgp/vpls bridge,bridge-cost,bridge-horizon,bridge-pvid,cisco-id,export-route-targets,import-route-targets,interface-list,local-pref,name,pw-control-word,pw-l2mtu,pw-type,rd,site-id,vrf
 /routing/bgp/vpn export.filter-chain,export.filter-select,export.redistribute,export.route-targets,import.filter-chain,import.route-targets,name
 /routing/filter/community-ext-list communities,regexp
 /routing/filter/community-large-list communities,regexp

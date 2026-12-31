@@ -110,6 +110,7 @@ var protectiveAttributes = map[string][]string{
 		"input.limit_process_routes_ipv6", "output.filter_chain", "output.filter_select", "templates",
 	},
 	"/routing/bgp/vpn":                       {"export.filter_chain", "export.filter_select", "import.filter_chain"},
+	"/routing/bgp/vpls":                      {"bridge_horizon", "interface_list", "vrf"},
 	"/routing/isis/instance":                 {"in_filter_chain", "l1_out_filter_chain", "l1_out_filter_select", "l2_out_filter_chain", "l2_out_filter_select"},
 	"/routing/isis/interface-template":       {"passive"},
 	"/routing/ospf/instance":                 {"in_filter_chain", "out_filter_chain", "out_filter_select"},

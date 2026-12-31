@@ -377,6 +377,35 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vni=1010
 		vrf=main`,
 	},
+	"/routing/bgp/vpls": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+			{"/interface/list", MikrotikItem{"name": "lifecycle-list-a"}},
+			{"/interface/list", MikrotikItem{"name": "lifecycle-list-b"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "rd": "65001:1", "site-id": "1"},
+		fields: `
+		bridge=lifecycle-a
+		bridge-cost=1
+		bridge-horizon=none
+		bridge-pvid=1
+		cisco-id=192.0.2.1&65001:3
+		export-route-targets=65001:1
+		import-route-targets=65001:1
+		interface-list=lifecycle-list-a
+		name=lifecycle-1
+		pw-control-word=disabled
+		pw-l2mtu=32
+		pw-type=raw-ethernet
+		rd=65001:3
+		site-id=1
+		vrf=lifecycle-vrf-a`,
+	},
 	"/routing/bgp/vpn": {
 		needs: []unsettableNeed{
 			{"/routing/bgp/instance", MikrotikItem{"as": "65001", "name": "lifecycle-a"}},
@@ -829,6 +858,15 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		server-priority=1 | 10`,
 	},
+	{path: "/interface/vpls",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "peer": "192.0.2.1", "vpls-id": "65001:1"},
+		fields: `
+		mtu=1400 | never`,
+	},
 	{path: "/ip/dhcp-server/alert",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -1017,6 +1055,12 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"disabled": "yes", "dst-address": "2001:db8:47::/64", "gateway": "2001:db8::1"},
 		fields: `
 		routing-table=main | never`,
+	},
+	{path: "/mpls/settings",
+		fields: `
+		allow-fast-path=no | yes
+		dynamic-label-range=1000-2999 | 16-1048575
+		propagate-ttl=no | yes`,
 	},
 	{path: "/ppp/l2tp-secret",
 		item: MikrotikItem{},

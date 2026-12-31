@@ -251,6 +251,8 @@
 /routing/bgp/evpn export.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
 /routing/bgp/evpn import.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
 /routing/bgp/template as not-required                                  # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
+/routing/bgp/vpls export_route_targets set-order                       # ok: the order means nothing (route targets); a set fits
+/routing/bgp/vpls import_route_targets set-order                       # ok: the order means nothing (route targets); a set fits
 /routing/bgp/vpn export.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
 /routing/bgp/vpn import.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
 /routing/filter/community-ext-list communities set-order               # ok: the order means nothing (communities); a set fits

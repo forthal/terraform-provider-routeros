@@ -85,6 +85,8 @@ var newItems = []struct {
 	{"/ppp/profile", nil, MikrotikItem{"name": "t075"}, []MikrotikItem{{}, {"use-ipv6": "no"}, {"use-ipv6": "required"}, {"local-address": "192.0.2.1"}}},
 	{"/queue/simple", nil, MikrotikItem{"name": "t075", "target": "192.0.2.1/32", "disabled": "yes"},
 		[]MikrotikItem{{}, {"max-limit": "1M/1M"}, {"total-max-limit": "1M"}, {"total-queue": "default"}}},
+	{"/routing/bgp/vpls", nil, MikrotikItem{"name": "t075", "site-id": "75", "disabled": "yes"},
+		[]MikrotikItem{{}, {"site-id": "", "cisco-id": "192.0.2.75&65000:75"}}},
 	{"/routing/bfd/configuration", nil, MikrotikItem{"disabled": "yes"}, []MikrotikItem{{}, {"interfaces": "ether4"}, {"addresses": "192.0.2.0/24"}}},
 	{"/routing/bgp/connection", []unsettableNeed{{"/routing/bgp/instance", MikrotikItem{"name": "t075", "as": "65000", "disabled": "yes"}}},
 		MikrotikItem{"name": "t075", "instance": "t075", "local.role": "ebgp", "remote.address": "192.0.2.1", "disabled": "yes"},

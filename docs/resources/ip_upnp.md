@@ -1,6 +1,8 @@
 # routeros_ip_upnp (Resource)
 *<span style="color:red">If you do not disable the `allow-disable-external-interface`, any user from the local network will be able (without any authentication procedures) to disable the router's external interface.</span>*
 
+~> **Removing the line `enabled = true` turns UPnP off.** The plan shows it and warns. [Safe Mode](../index.md#safe-mode) undoes it only if the provider itself cannot log in right after it, as when Terraform comes through a VPN that goes off. It does not help others who use the service, so read the plan. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ip_upnp" "test" {

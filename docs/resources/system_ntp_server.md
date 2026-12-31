@@ -1,5 +1,5 @@
 # routeros_system_ntp_server (Resource)
-
+~> **Removing the line `enabled = true` turns the NTP server off.** The plan shows it and warns. [Safe Mode](../index.md#safe-mode) undoes it only if the provider itself cannot log in right after it, as when Terraform comes through a VPN that goes off. It does not help others who use the service, so read the plan. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform

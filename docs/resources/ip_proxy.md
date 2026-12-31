@@ -1,6 +1,8 @@
 # routeros_ip_proxy (Resource)
 The web proxy of the router. **An enabled proxy without rules in `routeros_ip_proxy_access` that refuse the rest is open to everybody who reaches its port**, on every address of the router, also from the internet: they can use its connection, and open what only the router reaches. The proxy asks nobody for a password. So write those rules, close the port in the firewall for all others, and give this resource a `depends_on` with the rules: only then does the proxy start after them, and stop before them in a `terraform destroy`, which turns it off. Every change here empties the cache.
 
+~> **Removing the line `enabled = true` turns the web proxy off.** The plan shows it and warns. [Safe Mode](../index.md#safe-mode) undoes it only if the provider itself cannot log in right after it, as when Terraform comes through a VPN that goes off. It does not help others who use the service, so read the plan. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ip_proxy_access" "lan" {

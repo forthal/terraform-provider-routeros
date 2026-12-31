@@ -227,9 +227,13 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
       another one: a removed line does not change what somebody has switched by hand.
       Any other attribute stays recorded, as it does for the attributes whose removal
       the plan shows today. No plan changes with this step.
-   2. *`enabled` of the services.* A removed `enabled = true` turns the service off. The
-      bandwidth test server is an exception: it is on in a new router, so that a removed
-      line would turn it on. It stays as it is.
+   2. *`enabled` of the services* (`services` in `routeros/provider_services_off.go`). A
+      removed `enabled = true` turns the service off. The bandwidth test server is an
+      exception: it is on in a new router, so that a removed line would turn it on. It
+      stays as it is. So does the MAC ping server, which turned out to be on in a new
+      router, too (7.24.8, 7.25.3 and 7.26rc4). `routeros_interface_wireless_cap` stays
+      until somebody has measured it: RouterOS turns that CAP on only with a wireless
+      interface, which the routers of the tests do not have.
    3. *What has a measured way to clear it*, menu by menu, when the resource moves to the
       generator (ADR-0007). What has none stays on the router and the plan says nothing,
       as today. The page of the resource says so.

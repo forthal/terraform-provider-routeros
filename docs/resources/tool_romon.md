@@ -1,6 +1,8 @@
 # routeros_tool_romon (Resource)
 The RoMON (Router Management Overlay Network) service of the router. The ports it uses are in `routeros_tool_romon_port`. Destroying the resource leaves the service on the router as it is, running if it was: set `enabled = false` first to stop it.
 
+~> **Removing the line `enabled = true` turns RoMON off.** The plan shows it and warns. [Safe Mode](../index.md#safe-mode) undoes it only if the provider itself cannot log in right after it, as when Terraform comes through a VPN that goes off. It does not help others who use the service, so read the plan. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "romon_secret" {

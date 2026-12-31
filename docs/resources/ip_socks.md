@@ -1,6 +1,8 @@
 # routeros_ip_socks (Resource)
 The SOCKS server of the router. **Without `auth_method = "password"`, and without rules in `routeros_ip_socks_access` that refuse the rest, it is an open proxy**: everybody who reaches the port can connect through the router, also to the networks behind it. The resource needs a `depends_on` with those rules and with the users: only then does the server start after them, and stop before them in a `terraform destroy`, which turns it off. The removal of `enabled` from the configuration turns it off, too. **To remove rules or users and keep this resource, turn the server off and apply that first**: in one apply, Terraform removes the rules before it turns the server off.
 
+~> **Removing the line `enabled = true` turns the SOCKS server off.** The plan shows it and warns. [Safe Mode](../index.md#safe-mode) undoes it only if the provider itself cannot log in right after it, as when Terraform comes through a VPN that goes off. It does not help others who use the service, so read the plan. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "socks_password" {

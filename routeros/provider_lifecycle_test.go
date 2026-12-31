@@ -1028,6 +1028,8 @@ func (r *lifecycleRun) expectLeftOut(want map[string]expected, name string, v an
 		for field := range cleared {
 			want[field] = expected{none: true, value: how.value, because: "left out, and the plan showed that it goes away"}
 		}
+	case slices.Contains(switches(r.schema), name):
+		r.expect(want, name, false, "left out, and turned off")
 	default:
 		r.expect(want, name, v, "left out: the router keeps it (ADR-0003, decision 8)")
 	}

@@ -1,15 +1,21 @@
 package routeros
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // The rules with a log whose removal the provider hides, and the start of one.
@@ -205,6 +211,194 @@ func TestRemovedLog(t *testing.T) {
 			plan(rule(other), "!log")
 			onRouter("yes")
 		})
+	}
+}
+
+// Every attribute whose removal a plan hides is recorded when it was in the
+// configuration, and nothing that a user sees changes with it.
+func TestConfiguredHidden(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{})
+	const path, none = "/interface/bridge", "No changes"
+	bridge := func(args ...string) string {
+		return "resource \"routeros_interface_bridge\" \"test\" {\n  name = \"lan\"\n  " + strings.Join(args, "\n  ") + "\n}\n"
+	}
+	tf := testTerraform{t, t.TempDir()}
+	run := func(config, command string, want ...string) {
+		t.Helper()
+		tf.contains(tf.run(NewProviderServer, config, command), want...)
+	}
+	// private changes the private data in the state, and returns what hiddenKey has.
+	private := func(change func(map[string]any)) string {
+		t.Helper()
+		file := filepath.Join(tf.dir, "terraform.tfstate")
+		b, err := os.ReadFile(file)
+		var state map[string]any
+		if err != nil || json.Unmarshal(b, &state) != nil {
+			t.Fatal("no state", err)
+		}
+		instance := state["resources"].([]any)[0].(map[string]any)["instances"].([]any)[0].(map[string]any)
+		var data []byte // In base64, as encoding/json has it.
+		if text, _ := json.Marshal(instance["private"]); json.Unmarshal(text, &data) != nil {
+			t.Fatalf("private: %s", text)
+		}
+		m, err := privateData(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if change != nil {
+			change(m)
+			instance["private"], _ = json.Marshal(m)
+			b, _ = json.Marshal(state)
+			if err := os.WriteFile(file, b, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		text, _ := json.Marshal(m[hiddenKey])
+		return string(text)
+	}
+	recorded := func(want string) {
+		t.Helper()
+		if got := private(nil); got != want {
+			t.Errorf("recorded %s, want %s", got, want)
+		}
+	}
+	router := func(change func(item MikrotikItem)) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		change(f.menus[path][0])
+	}
+	refuse := func(refused map[string]string) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		f.refuses = refused
+	}
+
+	run(bridge("mtu = 1400", "vlan_filtering = true", "disabled = false", "comment = \"a\""), "apply -auto-approve", "1 added")
+	const all = `{"disabled":false,"mtu":null,"vlan_filtering":true}`
+	recorded(all)
+
+	// A removed line shows nothing yet, and what is left is recorded with the next change.
+	run(bridge("comment = \"a\""), "plan", none, "!Warning")
+	run(bridge("comment = \"a\""), "apply -auto-approve", none)
+	recorded(all)
+	router(func(item MikrotikItem) {
+		if item["mtu"] != "1400" || item["vlan-filtering"] != "yes" {
+			t.Errorf("a removed line changed the router: %v", item)
+		}
+	})
+	run(bridge("mtu = 1400", "comment = \"b\""), "apply -auto-approve", "1 changed", "!Warning", "!vlan_filtering = true ->")
+	recorded(`{"mtu":null}`)
+
+	// What only ignore_changes puts into the plan was not configured.
+	run(bridge("vlan_filtering = true", "comment = \"c\"", "lifecycle { ignore_changes = [mtu] }"), "apply -auto-approve", "1 changed")
+	recorded(`{"vlan_filtering":true}`)
+
+	// Switched by hand: the bool is not of the configuration any more. A number that somebody has changed still is.
+	run(bridge("mtu = 1500", "vlan_filtering = true", "comment = \"c\""), "apply -auto-approve", "1 changed")
+	router(func(item MikrotikItem) { item["mtu"], item["vlan-filtering"] = "1300", "no" })
+	run(bridge("comment = \"c\""), "apply -refresh-only -auto-approve")
+	recorded(`{"mtu":null}`)
+
+	// What the router refuses is not recorded, and what was there before stays.
+	run(bridge("vlan_filtering = true", "comment = \"d\""), "apply -auto-approve", "1 changed")
+	refuse(map[string]string{"mtu=1200": "not now"})
+	run(bridge("mtu = 1200", "comment = \"e\""), "!apply -auto-approve", "not now")
+	refuse(nil)
+	recorded(`{"vlan_filtering":true}`)
+
+	// A log of 2.21 to 2.23 is taken over. Nothing is recorded for a state of a release before that, or of an import.
+	private(func(m map[string]any) { delete(m, hiddenKey); m[switchesKey] = []string{"vlan_filtering"} })
+	run(bridge("comment = \"d\""), "apply -refresh-only -auto-approve")
+	if got := private(func(m map[string]any) {
+		if m[switchesKey] != nil {
+			t.Errorf("the old key is still there: %v", m)
+		}
+		delete(m, hiddenKey)
+	}); got != "null" {
+		t.Errorf("not deleted: %s", got)
+	}
+	run(bridge("vlan_filtering = true", "comment = \"d\""), "plan")
+	recorded("null")
+	id := ""
+	router(func(item MikrotikItem) { id = item[".id"] })
+	run(bridge("vlan_filtering = true"), "state rm routeros_interface_bridge.test")
+	run(bridge("vlan_filtering = true"), "import routeros_interface_bridge.test "+id)
+	recorded("null")
+}
+
+// What an apply records, after an error too.
+func TestHiddenConfigured(t *testing.T) {
+	r := leftOutResource{hidden: []string{"mtu", "on"}}
+	object := func(mtu, on cty.Value) cty.Value {
+		return cty.ObjectVal(map[string]cty.Value{"mtu": mtu, "on": on})
+	}
+	noMtu, noOn := cty.NullVal(cty.Number), cty.NullVal(cty.Bool)
+	mtu := cty.NumberIntVal(1400)
+	for name, tt := range map[string]struct {
+		config, now cty.Value
+		before      string
+		failed      bool
+		want        string
+	}{
+		"nothing":                       {object(noMtu, noOn), object(mtu, cty.True), `{"mtu":null,"on":true}`, false, `{}`},
+		"both":                          {object(mtu, cty.True), object(mtu, cty.True), ``, false, `{"mtu":null,"on":true}`},
+		"a false":                       {object(noMtu, cty.False), object(noMtu, cty.False), ``, false, `{"on":false}`},
+		"a false that is not reported":  {object(noMtu, cty.False), object(noMtu, noOn), ``, false, `{"on":false}`},
+		"a true that it did not take":   {object(noMtu, cty.True), object(noMtu, cty.False), ``, false, `{}`},
+		"refused":                       {object(mtu, cty.True), object(mtu, cty.False), ``, true, `{}`},
+		"refused, removed":              {object(noMtu, noOn), object(mtu, cty.True), `{"mtu":null,"on":true}`, true, `{"mtu":null,"on":true}`},
+		"refused, maybe turned on":      {object(noMtu, cty.True), object(noMtu, cty.True), `{"on":false}`, true, `{"on":true}`},
+		"refused, maybe not turned off": {object(noMtu, cty.False), object(noMtu, cty.False), `{"on":true}`, true, `{"on":true}`},
+	} {
+		before := map[string]*bool{}
+		if tt.before != "" {
+			before = recordedHidden([]byte(`{"` + hiddenKey + `":` + tt.before + `}`))
+		}
+		if got, _ := json.Marshal(r.hiddenConfigured(tt.config, tt.now, before, tt.failed)); string(got) != tt.want {
+			t.Errorf("%s: %s, want %s", name, got, tt.want)
+		}
+	}
+}
+
+// Each attribute that a user can remove is in one of the groups, so that none is forgotten.
+func TestRemovalGroups(t *testing.T) {
+	hidden := 0
+	for name, r := range Provider().ResourcesMap {
+		path, _ := r.Schema[MetaResourcePath].Default.(string)
+		shown, kept := shownWhenLeftOut(r.Schema), hiddenWhenLeftOut(r.Schema)
+		hidden += len(kept)
+		for _, group := range [][]string{shown, alwaysManaged[path]} {
+			for _, attr := range group {
+				if slices.Contains(kept, attr) {
+					t.Errorf("%s: the removal of %s is shown and hidden", name, attr)
+				}
+			}
+		}
+		for _, attr := range switches(r.Schema) {
+			if !slices.Contains(kept, attr) {
+				t.Errorf("%s: nothing records %s, which its removal turns off", name, attr)
+			}
+		}
+		for attr, a := range r.Schema {
+			_, block := a.Elem.(*schema.Resource)
+			if !a.Optional || block || a.Default != nil || reMetadataFields.MatchString(attr) || onlyInProvider(r.Schema, attr) {
+				continue
+			}
+			if !slices.Contains(shown, attr) && !slices.Contains(kept, attr) && !slices.Contains(alwaysManaged[path], attr) {
+				t.Errorf("%s: a plan does not show the removal of %s, and nothing records it", name, attr)
+			}
+			if slices.Contains(kept, attr) && !slices.Contains(shown, attr) {
+				if s := providerServer(&schema.Provider{ResourcesMap: map[string]*schema.Resource{name: r}}).(*leftOutServer); !slices.Contains(s.resources[name].hidden, attr) {
+					t.Errorf("%s: the server does not record %s", name, attr)
+				}
+			}
+		}
+	}
+	if hidden < 1000 {
+		t.Errorf("only %d attributes with a hidden removal", hidden)
 	}
 }
 

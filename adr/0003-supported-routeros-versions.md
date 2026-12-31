@@ -22,6 +22,9 @@ bump and a `StateUpgrader`).
 **Amended:** 2026-12-25 — decision 8: the state has only what the configuration
 has, and an attribute that is removed from the configuration is cleared on the
 router, or its removal is an error.
+**Amended:** 2026-12-31 — decision 8: the attributes whose removal a plan hides
+follow in steps, each in the release notes. The provider records first which of
+them the configuration had.
 
 Records the policy the fork has followed since 2.0.0 (commit `21dfa2a`,
 pull request #2).
@@ -213,6 +216,34 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    an apply that ended with an error, in most cases only without `safe_mode`. The
    price: a rule that nobody changed since the update, or since an import, still
    shows nothing. The rules with a `Default` for `log` stay as they are.
+   *Amended 2026-12-31 (the owner's decision):* what `log` does becomes the rule for
+   all attributes whose removal a plan hides, `Computed` ones included. One that was
+   in the configuration and is removed from it is set to what a new item has, and the
+   plan shows it. One that only the router has stays, and the first plan after an
+   update changes nothing. It comes in steps:
+   1. *The record.* The private data has the names of these attributes that the
+      configuration had in the last apply (`hiddenKey`), without their values, which can
+      be secrets. A bool has its value there, and leaves the record when the router has
+      another one: a removed line does not change what somebody has switched by hand.
+      Any other attribute stays recorded, as it does for the attributes whose removal
+      the plan shows today. No plan changes with this step.
+   2. *`enabled` of the services.* A removed `enabled = true` turns the service off. The
+      bandwidth test server is an exception: it is on in a new router, so that a removed
+      line would turn it on. It stays as it is.
+   3. *What has a measured way to clear it*, menu by menu, when the resource moves to the
+      generator (ADR-0007). What has none stays on the router and the plan says nothing,
+      as today. The page of the resource says so.
+   4. *`disabled`*, everywhere, last and in a release of its own: an item without the
+      line is on, so that a removed `disabled = true` turns on a rule or an account.
+
+   The plan is there to be read, so only two kinds get a warning, too: a service that
+   goes off, and an item that goes on, because its line was removed. It names the
+   resource and the attribute, and the line that keeps things as they are. The pages of
+   these resources recommend `safe_mode` (ADR-0006), and say what it does not cover.
+
+   The price is that of `log`: only an apply that changes the resource records anything.
+   Who updates the provider and removes a line of a resource that nobody changed since,
+   sees no change, as today. The same goes for an import. Blocks are not covered.
 9. **Schema completeness.** Every field RouterOS reports gets a schema entry
    with the type and access RouterOS gives it (settable fields `Optional`,
    status values `Computed`); `PropSkipFields` is only for counters and

@@ -1,5 +1,5 @@
 # routeros_interface_macsec (Resource)
-An encrypted Ethernet link (MACsec) to the device at the other end of the cable. Both ends need the same `cak` and `ckn`. On a router without a WiFi radio, RouterOS can stop to show `owe_transition_interface` of `routeros_wifi_security` once it has had a MACsec interface, until it starts again. A plan then shows that value as a change, each time.
+An encrypted Ethernet link (MACsec) to the device at the other end of the cable. Both ends need the same `cak` and `ckn`.
 
 ## Example Usage
 ```terraform

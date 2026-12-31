@@ -80,7 +80,11 @@
 /interface/ovpn-server/server push-routes 198.51.100.0%20255.255.255.0 203.0.113.0%20255.255.255.0 # https://manual.mikrotik.com/docs/cli-reference/interface/ovpn-server/server/
 /interface/ovpn-server/server push-routes-ipv6 2001:db8:1::/64 2001:db8:2::/64 # https://manual.mikrotik.com/docs/cli-reference/interface/ovpn-server/server/
 /interface/ovpn-server/server tun-server-ipv6 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/interface/ovpn-server/server/
-/interface/vxlan group 239.0.0.2 239.0.0.3 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/
+/interface/vxlan group 239.0.0.2 239.0.0.3 with=interface=bridge # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/
+/interface/vxlan interface bridge ether2 with=group=239.0.0.2 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/
+/interface/eoip ipsec-secret t012a t012b with=allow-fast-path=no # https://manual.mikrotik.com/docs/cli-reference/interface/eoip/
+/interface/gre ipsec-secret t012a t012b with=allow-fast-path=no # https://manual.mikrotik.com/docs/cli-reference/interface/gre/
+/interface/ipip ipsec-secret t012a t012b with=allow-fast-path=no # https://manual.mikrotik.com/docs/cli-reference/interface/ipip/
 /interface/vxlan local-address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/
 /interface/veth gateway 192.0.2.1 192.0.2.2 with=address=192.0.2.10/24 # https://manual.mikrotik.com/docs/cli-reference/interface/veth/
 /interface/veth gateway6 2001:db8::1 2001:db8::2 with=address=192.0.2.10/24%2C2001:db8::10/64 # https://manual.mikrotik.com/docs/cli-reference/interface/veth/

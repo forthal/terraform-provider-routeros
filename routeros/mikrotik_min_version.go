@@ -29,20 +29,7 @@ var minVersionAttributes = withGenerated(map[string]map[string]string{
 	"/interface/bonding": {
 		"lacp_strict": "7.26",
 	},
-	"/interface/eoip": {
-		"arp_accept": "7.25",
-	},
 	"/interface/ethernet": {
-		"arp_accept": "7.25",
-	},
-	"/interface/macvlan": {
-		"arp_accept": "7.25",
-	},
-	"/interface/vlan": {
-		"arp_accept":         "7.25",
-		"forced_mac_address": "7.25",
-	},
-	"/interface/vxlan": {
 		"arp_accept": "7.25",
 	},
 	"/interface/wireguard/peers": {

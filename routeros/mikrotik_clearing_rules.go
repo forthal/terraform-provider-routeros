@@ -53,9 +53,7 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	"/interface/ovpn-client":         {"empty": {"password"}},
 	"/interface/pppoe-server/server": {"empty": {"pppoe-over-vlan-range", "service-name"}},
 	"/interface/veth":                {"empty": {"address", "gateway", "gateway6"}},
-	"/interface/vlan":                {"no": {"use-service-tag"}},
 	"/interface/vrrp":                {"empty": {"on-backup", "on-fail", "on-master", "password"}, "no": {"sync-connection-tracking"}, "0.0.0.0": {"remote-address"}},
-	"/interface/vxlan":               {"no": {"checksum"}},
 	"/interface/wifi/cap": {
 		"unset": {
 			"caps-man-addresses", "caps-man-certificate-common-names", "caps-man-names", "certificate",

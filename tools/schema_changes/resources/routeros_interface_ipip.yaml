@@ -1,0 +1,64 @@
+resource: routeros_interface_ipip
+menu: /interface/ipip
+function: ResourceInterfaceIPIP
+docs: https://wiki.mikrotik.com/wiki/Manual:Interface/IPIP
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  hidden: [allow_fast_path, clamp_tcp_mss, dont_fragment, local_address]
+  unset: [ipsec_secret]
+left_out:
+  current_remote_address: Nobody has asked for it.
+  dynamic: Nobody has asked for it.
+example: |
+  resource "routeros_interface_ipip" "ipip_hq" {
+    name           = "ipip-hq-1"
+    remote_address = "10.77.3.26"
+    disabled       = true
+  }
+test:
+  values:
+    dscp: [inherit, "10"]
+    keepalive: ["20s,5", "1m,6"]
+    local_address: [192.0.2.1, 192.0.2.2]
+    mtu: [auto, "1400"]
+    remote_address: [192.0.2.11, 192.0.2.12]
+  spelled:
+    keepalive: {as: "60s,6", why: RouterOS writes it in minutes.}
+  apart:
+    - why: RouterOS takes the secret only without the fast path.
+      with: {allow_fast_path: false, remote_address: 192.0.2.13}
+      values:
+        ipsec_secret: [lifecycle-Test-1, lifecycle-Test-2]
+attributes:
+  actual_mtu:
+    use: PropActualMtuRo
+  allow_fast_path:
+    description: Whether to allow FastPath processing. Must be disabled if IPsec tunneling is used.
+  clamp_tcp_mss:
+    description: Controls whether to change MSS size for received TCP SYN packets. When enabled, a router will change the MSS size for received TCP SYN packets if the current MSS size exceeds the tunnel interface MTU (taking into account the TCP/IP overhead). The received encapsulated packet will still contain the original MSS, and only after decapsulation the MSS is changed.
+  dont_fragment:
+    use: PropDontFragmentRw
+  dscp:
+    use: PropDscpRw
+  ipsec_secret:
+    description: When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key and policy (by default phase2 uses sha1/aes128cbc).
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: AlwaysPresentNotUserProvided, why: "Without the fast path the probe has not measured it, so the plan does not show a removal yet."}
+  keepalive:
+    use: PropKeepaliveRw
+  l2mtu:
+    use: PropL2MtuRo
+    absent: No dump shows it, and the resource keeps what older releases of the provider had.
+  local_address:
+    use: PropLocalAddressRw
+  mtu:
+    use: PropMtuRw()
+  name:
+    description: Name of the ipip interface.
+  remote_address:
+    use: PropTunnelRemoteAddressRw
+extra:
+  - {kind: old, set: CreateContext, to: resourceInterfaceIPIPCreateContext(resSchema), why: "RouterOS refuses ipsec_secret next to allow_fast_path, and the check says so before it is asked."}
+  - {kind: old, set: UpdateContext, to: resourceInterfaceIPIPUpdateContext(resSchema), why: "RouterOS refuses ipsec_secret next to allow_fast_path, and the check says so before it is asked."}

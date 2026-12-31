@@ -37,6 +37,12 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/container/mounts": {
 		item: MikrotikItem{"disabled": "yes", "dst": "t012a", "list": "t012a"},
 	},
+	"/interface/6to4": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		ipsec-secret=t012a
+		keepalive=10s`,
+	},
 	"/interface/bridge": {
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `
@@ -123,11 +129,35 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/dot1x/client": {
 		item: MikrotikItem{"disabled": "yes", "eap-methods": "eap-peap", "identity": "lifecycle", "interface": "ether3"},
 	},
+	"/interface/eoip": {
+		item: MikrotikItem{"disabled": "yes", "remote-address": "192.0.2.1", "tunnel-id": "1"},
+		fields: `
+		ipsec-secret=t012a allow-fast-path=no
+		keepalive=20s`,
+	},
 	"/interface/eoipv6": {
 		item: MikrotikItem{"disabled": "yes", "remote-address": "2001:db8::11", "tunnel-id": "11"},
 		fields: `
 		ipsec-secret=lifecycle-secret
 		keepalive=20s,5`,
+	},
+	"/interface/gre": {
+		item: MikrotikItem{"disabled": "yes", "remote-address": "192.0.2.1"},
+		fields: `
+		ipsec-secret=t012a allow-fast-path=no
+		keepalive=20s`,
+	},
+	"/interface/gre6": {
+		item: MikrotikItem{"disabled": "yes", "remote-address": "2001:db8::1"},
+		fields: `
+		ipsec-secret=t012a
+		keepalive=20s`,
+	},
+	"/interface/ipip": {
+		item: MikrotikItem{"disabled": "yes", "remote-address": "192.0.2.1"},
+		fields: `
+		ipsec-secret=t012a allow-fast-path=no
+		keepalive=20s`,
 	},
 	"/interface/l2tp-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
@@ -149,6 +179,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "ether2"},
 	},
+	"/interface/macvlan": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+	},
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},
@@ -157,6 +194,15 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	},
 	"/interface/sstp-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
+	},
+	"/interface/vlan": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a", "vlan-id": "47"},
+		fields: `
+		forced-mac-address=02:00:00:00:01:01`,
 	},
 	"/interface/vpls": {
 		needs: []unsettableNeed{
@@ -174,6 +220,18 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		pw-l2mtu=1500
 		pw-type=raw-ethernet
 		vpls-id=65001:3`,
+	},
+	"/interface/vxlan": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "vni": "4711"},
+		fields: `
+		bridge=bridge
+		group=239.0.0.2 interface=bridge
+		interface=bridge group=239.0.0.2
+		local-address=192.0.2.1`,
 	},
 	"/interface/vxlan/vteps": {
 		needs: []unsettableNeed{
@@ -1046,6 +1104,11 @@ var generatedClearedMenus = []clearedMenu{
 		check-certificate=no | yes
 		password=t012a | empty`,
 	},
+	{path: "/interface/eoip",
+		item: MikrotikItem{"disabled": "yes", "remote-address": "192.0.2.1", "tunnel-id": "1"},
+		fields: `
+		arp-accept=yes | no`,
+	},
 	{path: "/interface/eoipv6",
 		item: MikrotikItem{"disabled": "yes", "remote-address": "2001:db8::11", "tunnel-id": "11"},
 		fields: `
@@ -1086,6 +1149,28 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		server-priority=1 | 10`,
 	},
+	{path: "/interface/macvlan",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		arp-accept=yes | no
+		mode=private | bridge
+		mtu=68 | 1500`,
+	},
+	{path: "/interface/vlan",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a", "vlan-id": "47"},
+		fields: `
+		arp-accept=yes | no
+		mtu=68 | 1500
+		use-service-tag=yes | no`,
+	},
 	{path: "/interface/vpls",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -1094,6 +1179,17 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"disabled": "yes", "peer": "192.0.2.1", "vpls-id": "65001:1"},
 		fields: `
 		mtu=1400 | never`,
+	},
+	{path: "/interface/vxlan",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "vni": "4711"},
+		fields: `
+		arp-accept=yes | no
+		checksum=yes | no
+		mtu=68 | 1500`,
 	},
 	{path: "/ip/dhcp-server/alert",
 		needs: []unsettableNeed{

@@ -251,13 +251,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			workdir=/tmp
 		`,
 	},
-	"/interface/6to4": {
-		item: MikrotikItem{"name": "t047", "remote-address": "192.0.2.1", "disabled": "yes"},
-		fields: `
-			ipsec-secret=none
-			keepalive=10s
-		`,
-	},
 	"/interface/bonding": {
 		item: MikrotikItem{"name": "t047", "slaves": "ether3,ether4", "disabled": "yes"},
 		fields: `
@@ -346,34 +339,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			server-fail-vlan-id=1
 		`,
 	},
-	"/interface/eoip": {
-		item: MikrotikItem{"name": "t047", "remote-address": "192.0.2.1", "tunnel-id": "47", "allow-fast-path": "no", "disabled": "yes"},
-		fields: `
-			ipsec-secret=none
-			keepalive=10s
-		`,
-	},
-	"/interface/gre": {
-		item: MikrotikItem{"name": "t047", "remote-address": "192.0.2.1", "allow-fast-path": "no", "disabled": "yes"},
-		fields: `
-			ipsec-secret=none
-			keepalive=10s
-		`,
-	},
-	"/interface/gre6": {
-		item: MikrotikItem{"name": "t047", "remote-address": "2001:db8::1", "disabled": "yes"},
-		fields: `
-			ipsec-secret=none
-			keepalive=10s
-		`,
-	},
-	"/interface/ipip": {
-		item: MikrotikItem{"name": "t047", "remote-address": "192.0.2.1", "allow-fast-path": "no", "disabled": "yes"},
-		fields: `
-			ipsec-secret=none
-			keepalive=10s
-		`,
-	},
 	"/interface/ipipv6": {
 		item: MikrotikItem{"name": "t047", "remote-address": "2001:db8::1", "disabled": "yes"},
 		fields: `
@@ -392,9 +357,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	},
 	"/interface/lte/apn": {
 		item: MikrotikItem{"name": "t047", "apn": "t"},
-	},
-	"/interface/macvlan": {
-		item: MikrotikItem{"name": "t047", "interface": "ether4", "disabled": "yes"},
 	},
 	"/interface/ovpn-client": {
 		item: MikrotikItem{"name": "t047", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},
@@ -417,23 +379,8 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/interface/veth": {
 		item: MikrotikItem{"name": "t047", "address": "192.0.2.9/24"},
 	},
-	"/interface/vlan": {
-		item: MikrotikItem{"name": "t047", "vlan-id": "47", "interface": "ether4", "disabled": "yes"},
-		fields: `
-			forced-mac-address=02:00:00:00:01:01
-		`,
-	},
 	"/interface/vrrp": {
 		item: MikrotikItem{"name": "t047", "interface": "ether4", "vrid": "47", "disabled": "yes"},
-	},
-	"/interface/vxlan": {
-		item: MikrotikItem{"name": "t047", "vni": "4711", "disabled": "yes"},
-		fields: `
-			bridge=bridge
-			group=239.0.0.1 interface=ether4
-			interface=ether4 group=239.0.0.1
-			local-address=192.0.2.1
-		`,
 	},
 	"/interface/wifi": {
 		needs: []unsettableNeed{

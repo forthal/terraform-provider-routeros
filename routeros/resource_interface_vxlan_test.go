@@ -9,7 +9,7 @@ import (
 
 const testInterfaceVxlan = "routeros_interface_vxlan.test"
 
-func TestAccInterfaceVxlanTest_basic(t *testing.T) {
+func TestAccInterfaceVxlanTest_bridge(t *testing.T) {
 	// t.Parallel()
 	for i, name := range testNames {
 		// Another VNI each time: RouterOS 7.24.8 failed once to create an interface

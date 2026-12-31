@@ -27,14 +27,14 @@ resource "routeros_interface_macvlan" "test" {
   * enabled - the interface will use ARP
   * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
   * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
-  * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist. Removing the line changes nothing on the router.
+  * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist. Removing the line sets it back to `enabled`.
 - `arp_accept` (Boolean) RouterOS `arp-accept` setting of the interface. RouterOS 7.25+. Removing the line changes nothing on the router.
-- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line changes nothing on the router.
+- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line sets it back to `auto`.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.
-- `loop_protect` (String) Removing the line changes nothing on the router.
-- `loop_protect_disable_time` (String) Removing the line changes nothing on the router.
-- `loop_protect_send_interval` (String) Removing the line changes nothing on the router.
+- `loop_protect` (String) Removing the line sets it back to `default`.
+- `loop_protect_disable_time` (String) Removing the line sets it back to `5m`.
+- `loop_protect_send_interval` (String) Removing the line sets it back to `5s`.
 - `mac_address` (String) Static MAC address of the interface. A randomly generated MAC address will be assigned when not specified. Removing the line changes nothing on the router.
 - `mode` (String) Sets MACVLAN interface mode:
   *	private - does not allow communication between MACVLAN instances on the same parent interface.
@@ -62,7 +62,7 @@ The command does the same:
 terraform import routeros_interface_macvlan.test "name=macvlan1"
 #Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/macvlan get [print show-ids]]
-terraform import routeros_interface_macvlan.test "*0"
+terraform import routeros_interface_macvlan.test "*1"
 ```
 
 The import fails if the ID fits no item, or more than one.

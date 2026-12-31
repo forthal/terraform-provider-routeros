@@ -15,24 +15,32 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_capsman_provisioning":                     ResourceCapsManProvisioning,
 	"routeros_container_envs":                           ResourceContainerEnvs,
 	"routeros_container_mounts":                         ResourceContainerMounts,
+	"routeros_interface_6to4":                           ResourceInterface6to4,
 	"routeros_interface_bridge":                         ResourceInterfaceBridge,
 	"routeros_interface_bridge_mdb":                     ResourceInterfaceBridgeMdb,
 	"routeros_interface_bridge_nat":                     ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_port":                    ResourceInterfaceBridgePort,
 	"routeros_interface_bridge_settings":                ResourceInterfaceBridgeSettings,
 	"routeros_interface_dot1x_client":                   ResourceInterfaceDot1xClient,
+	"routeros_interface_eoip":                           ResourceInterfaceEoip,
 	"routeros_interface_eoipv6":                         ResourceInterfaceEoipv6,
 	"routeros_interface_ethernet_switch_port_isolation": ResourceInterfaceEthernetSwitchPortIsolation,
+	"routeros_interface_gre":                            ResourceInterfaceGre,
+	"routeros_interface_gre6":                           ResourceInterfaceGre6,
+	"routeros_interface_ipip":                           ResourceInterfaceIPIP,
 	"routeros_interface_l2tp_server_binding":            ResourceInterfaceL2tpServerBinding,
 	"routeros_interface_list":                           ResourceInterfaceList,
 	"routeros_interface_list_member":                    ResourceInterfaceListMember,
 	"routeros_interface_lte_settings":                   ResourceInterfaceLteSettings,
 	"routeros_interface_macsec":                         ResourceInterfaceMacsec,
 	"routeros_interface_macsec_profile":                 ResourceInterfaceMacsecProfile,
+	"routeros_interface_macvlan":                        ResourceInterfaceMacVlan,
 	"routeros_interface_ovpn_server":                    ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":                   ResourceInterfacePppoeServer,
 	"routeros_interface_sstp_server_binding":            ResourceInterfaceSstpServerBinding,
+	"routeros_interface_vlan":                           ResourceInterfaceVlan,
 	"routeros_interface_vpls":                           ResourceInterfaceVpls,
+	"routeros_interface_vxlan":                          ResourceInterfaceVxlan,
 	"routeros_interface_vxlan_vteps":                    ResourceInterfaceVxlanVteps,
 	"routeros_interface_xfrm":                           ResourceInterfaceXfrm,
 	"routeros_ip_address":                               ResourceIPAddress,
@@ -143,12 +151,19 @@ var generatedResources = map[string]func() *schema.Resource{
 var generatedUnsettableFields = map[string][]string{
 	"/app":                                   {"auto-update"},
 	"/caps-man/channel":                      {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
+	"/interface/6to4":                        {"ipsec-secret", "keepalive"},
 	"/interface/bridge":                      {"dhcp-agent-circuit-id", "dhcp-agent-remote-id", "dhcpv6-agent-circuit-id", "dhcpv6-agent-remote-id"},
 	"/interface/bridge/mdb":                  {"vid"},
 	"/interface/bridge/nat":                  {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
 	"/interface/bridge/port":                 {"internal-path-cost", "path-cost"},
+	"/interface/eoip":                        {"ipsec-secret", "keepalive"},
 	"/interface/eoipv6":                      {"ipsec-secret", "keepalive"},
+	"/interface/gre":                         {"ipsec-secret", "keepalive"},
+	"/interface/gre6":                        {"ipsec-secret", "keepalive"},
+	"/interface/ipip":                        {"ipsec-secret", "keepalive"},
+	"/interface/vlan":                        {"forced-mac-address"},
 	"/interface/vpls":                        {"bridge", "bridge-cost", "bridge-horizon", "bridge-pvid", "cisco-static-id", "pw-control-word", "pw-l2mtu", "pw-type", "vpls-id"},
+	"/interface/vxlan":                       {"bridge", "group", "interface", "local-address"},
 	"/interface/wifi/aaa":                    {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
 	"/interface/wifi/interworking":           {"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names", "esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability", "network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois", "uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load", "wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load"},
 	"/interface/wifi/steering":               {"neighbor-group", "rrm", "wnm"},
@@ -226,6 +241,9 @@ var generatedQuietLists = map[string][]string{
 var generatedUnsettableSince = map[string]map[string]string{}
 
 var generatedUnreportedValues = map[string]map[string][]string{
+	"/interface/gre6": {
+		"dscp": nil,
+	},
 	"/ip/ipsec/policy/group": {
 		"comment": nil,
 	},
@@ -283,6 +301,9 @@ var generatedClearingWays = map[string]map[string][]string{
 		"empty": {"anon-identity", "password"},
 		"yes":   {"check-certificate"},
 	},
+	"/interface/eoip": {
+		"no": {"arp-accept"},
+	},
 	"/interface/eoipv6": {
 		"5m":      {"loop-protect-disable-time"},
 		"5s":      {"loop-protect-send-interval"},
@@ -307,6 +328,19 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/interface/macsec/profile": {
 		"10": {"server-priority"},
+	},
+	"/interface/macvlan": {
+		"1500":   {"mtu"},
+		"bridge": {"mode"},
+		"no":     {"arp-accept"},
+	},
+	"/interface/vlan": {
+		"1500": {"mtu"},
+		"no":   {"arp-accept", "use-service-tag"},
+	},
+	"/interface/vxlan": {
+		"1500": {"mtu"},
+		"no":   {"arp-accept", "checksum"},
 	},
 	"/ip/dhcp-server/alert": {
 		"empty": {"on-alert", "valid-server"},
@@ -486,6 +520,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"auto":     {"mode"},
 		"firmware": {"firmware-path"},
 	},
+	"/interface/vlan": {
+		"hidden": {"l3-hw-offloading"},
+	},
 	"/interface/vpls": {
 		"enabled": {"arp"},
 		"no":      {"disable-running-check"},
@@ -588,6 +625,12 @@ var generatedNewValues = map[string]map[string][]string{
 	"/container/mounts": {
 		"rw": {"mode"},
 	},
+	"/interface/6to4": {
+		"-":       {"ipsec-secret", "keepalive"},
+		"0.0.0.0": {"local-address"},
+		"no":      {"dont-fragment"},
+		"true":    {"clamp-tcp-mss"},
+	},
 	"/interface/bridge": {
 		"0x8000":  {"priority"},
 		"128":     {"mlag-priority"},
@@ -619,6 +662,62 @@ var generatedNewValues = map[string]map[string][]string{
 	"/interface/dot1x/client": {
 		"yes": {"check-certificate"},
 	},
+	"/interface/eoip": {
+		"0.0.0.0": {"local-address"},
+		"10s,10":  {"keepalive"},
+		"5m":      {"loop-protect-disable-time"},
+		"5s":      {"loop-protect-send-interval"},
+		"auto":    {"arp-timeout"},
+		"default": {"loop-protect"},
+		"enabled": {"arp"},
+		"no":      {"dont-fragment"},
+		"true":    {"allow-fast-path", "clamp-tcp-mss"},
+	},
+	"/interface/gre": {
+		"0.0.0.0": {"local-address"},
+		"10s,10":  {"keepalive"},
+		"no":      {"dont-fragment"},
+		"true":    {"allow-fast-path", "clamp-tcp-mss"},
+	},
+	"/interface/gre6": {
+		"-":      {"ipsec-secret"},
+		"10s,10": {"keepalive"},
+		"::":     {"local-address"},
+		"no":     {"dont-fragment"},
+		"true":   {"clamp-tcp-mss"},
+	},
+	"/interface/ipip": {
+		"0.0.0.0": {"local-address"},
+		"10s,10":  {"keepalive"},
+		"no":      {"dont-fragment"},
+		"true":    {"allow-fast-path", "clamp-tcp-mss"},
+	},
+	"/interface/macvlan": {
+		"5m":      {"loop-protect-disable-time"},
+		"5s":      {"loop-protect-send-interval"},
+		"auto":    {"arp-timeout"},
+		"default": {"loop-protect"},
+		"enabled": {"arp"},
+	},
+	"/interface/vlan": {
+		"5m":      {"loop-protect-disable-time"},
+		"5s":      {"loop-protect-send-interval"},
+		"auto":    {"arp-timeout"},
+		"default": {"loop-protect"},
+		"enabled": {"arp"},
+		"false":   {"mvrp"},
+	},
+	"/interface/vxlan": {
+		"4096":    {"max-fdb-size"},
+		"4789":    {"port"},
+		"5m":      {"loop-protect-disable-time"},
+		"5s":      {"loop-protect-send-interval"},
+		"auto":    {"arp-timeout", "dont-fragment"},
+		"default": {"loop-protect"},
+		"enabled": {"arp"},
+		"none":    {"rem-csum"},
+		"true":    {"allow-fast-path", "hw", "learning"},
+	},
 	"/system/logging": {
 		"memory": {"action"},
 	},
@@ -639,7 +738,20 @@ var generatedMinVersions = map[string]map[string]string{
 	"/interface/dot1x/client": {
 		"check_certificate": "7.26",
 	},
+	"/interface/eoip": {
+		"arp_accept": "7.25",
+	},
 	"/interface/eoipv6": {
+		"arp_accept": "7.25",
+	},
+	"/interface/macvlan": {
+		"arp_accept": "7.25",
+	},
+	"/interface/vlan": {
+		"arp_accept":         "7.25",
+		"forced_mac_address": "7.25",
+	},
+	"/interface/vxlan": {
 		"arp_accept": "7.25",
 	},
 	"/ip/ipsec/policy/group": {

@@ -235,6 +235,7 @@ func ResourceWifiConfiguration() *schema.Resource {
 }
 
 // wifiDistance reads a distance in kilometers as RouterOS keeps it: a 32-bit number of meters.
+// The distances are read, checked and compared after the example of the fork of TohaUA (Anton Petryk, MPL-2.0).
 func wifiDistance(s string) (uint64, bool) {
 	km, m, point := strings.Cut(s, ".")
 	if km == "" || point && m == "" || len(m) > 3 {

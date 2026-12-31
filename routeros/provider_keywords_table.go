@@ -587,6 +587,9 @@ var keywordTable = []keywordSet{
 		"/routing/bgp/connection hold_time",
 		"/routing/bgp/template hold_time",
 	}},
+	{"any|main", false, []string{
+		"/mpls/ldp/accept-filter vrf",
+	}},
 	{"aggressive|filter|none", false, []string{
 		"/queue/type cake_ack_filter",
 	}},

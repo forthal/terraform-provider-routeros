@@ -73,6 +73,7 @@
 /ipv6/route blackhole,check-gateway,distance,gateway,pref-src,scope,target-scope,vrf-interface
 /mpls/interface input,mpls-mtu
 /mpls/ldp afi,distribute-for-default,hop-limit,loop-detect,lsr-id,path-vector-limit,preferred-afi,tcp-md5-key,transport-addresses,use-explicit-null,vrf
+/mpls/ldp/accept-filter accept,neighbor,prefix,vrf
 /mpls/ldp/interface accept-dynamic-neighbors,afi,hello-interval,hold-time,transport-addresses
 /mpls/ldp/neighbor send-targeted,tcp-md5-key
 /mpls/mangle chain,exp,set-exp,set-mark

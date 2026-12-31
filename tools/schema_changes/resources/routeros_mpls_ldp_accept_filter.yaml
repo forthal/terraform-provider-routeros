@@ -1,5 +1,23 @@
 resource: routeros_mpls_ldp_accept_filter
 menu: /mpls/ldp/accept-filter
+docs: https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/accept-filter/
+description: >-
+  A rule for the labels that come from the neighbors. The first rule that matches decides, and **what no rule matches is
+  accepted**: write a last rule without `prefix` to refuse the rest. `routeros_move_items` sets the order of the rules. A
+  change works after the next start of the LDP instance.
+replaced: {}
+ordered: true
+secrets: {}
+example: |
+  resource "routeros_mpls_ldp_accept_filter" "loopbacks" {
+    prefix = "10.255.255.0/24"
+    accept = true
+  }
+
+  resource "routeros_mpls_ldp_accept_filter" "rest" {
+    accept     = false
+    depends_on = [routeros_mpls_ldp_accept_filter.loopbacks]
+  }
 setup:
   needs:
     - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
@@ -7,3 +25,20 @@ setup:
     - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
     - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
   other: {vrf: lifecycle-vrf-a, prefix: 192.0.2.0/24}
+attributes:
+  accept:
+    description: >-
+      Whether to take from the neighbors the labels that the rule matches. Without it the rule refuses them, too.
+  neighbor:
+    description: The neighbor, an address or a network. Without it the rule is for all.
+  prefix:
+    description: >-
+      The network that the label is for. Without it the rule is for all.
+  vrf:
+    words: open
+    description: Name of a VRF, or `any`.
+test:
+  values:
+    neighbor: [192.0.2.1, 192.0.2.2]
+    prefix: [192.0.2.0/24, 198.51.100.0/24]
+    vrf: {object: /ip/vrf}

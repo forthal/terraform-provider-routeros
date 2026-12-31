@@ -87,6 +87,7 @@ var newItems = []struct {
 		[]MikrotikItem{{}, {"max-limit": "1M/1M"}, {"total-max-limit": "1M"}, {"total-queue": "default"}}},
 	{"/mpls/interface", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"interface": "all"}}},
 	{"/mpls/ldp", nil, MikrotikItem{"lsr-id": "192.0.2.75", "disabled": "yes"}, []MikrotikItem{{}, {"afi": "ipv6"}, {"vrf": "main"}}},
+	{"/mpls/ldp/accept-filter", nil, MikrotikItem{"disabled": "yes"}, []MikrotikItem{{}, {"prefix": "192.0.2.0/24"}}},
 	{"/mpls/ldp/interface", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"afi": "ipv6"}}},
 	{"/mpls/ldp/neighbor", nil, MikrotikItem{"transport": "192.0.2.75", "disabled": "yes"}, []MikrotikItem{{}, {"transport": "2001:db8:75::1"}}},
 	{"/routing/bgp/vpls", nil, MikrotikItem{"name": "t075", "site-id": "75", "disabled": "yes"},

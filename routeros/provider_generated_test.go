@@ -384,6 +384,20 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		use-explicit-null=yes
 		vrf=lifecycle-vrf-a`,
 	},
+	"/mpls/ldp/accept-filter": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		accept=yes
+		neighbor=192.0.2.1
+		prefix=192.0.2.0/24
+		vrf=lifecycle-vrf-a`,
+	},
 	"/mpls/ldp/interface": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},

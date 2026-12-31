@@ -2,9 +2,11 @@ package routeros
 
 import (
 	"maps"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
@@ -161,6 +163,18 @@ func TestCompatReadFields(t *testing.T) {
 		{"user group, empty reply to a set over the API", "/user-manager/user/group",
 			MikrotikItem{},
 			MikrotikItem{}},
+		{"bonding, none without its name", "/interface/bonding",
+			MikrotikItem{".id": "*1", "primary": "", "comment": ""},
+			MikrotikItem{".id": "*1", "primary": "none", "comment": ""}},
+		{"wifi configuration, auto without its name", "/interface/wifi/configuration",
+			MikrotikItem{"security.owe-transition-interface": ""},
+			MikrotikItem{"security.owe-transition-interface": "auto"}},
+		{"bonding, an interface", "/interface/bonding",
+			MikrotikItem{".id": "*1", "primary": "ether3"},
+			MikrotikItem{".id": "*1", "primary": "ether3"}},
+		{"bonding, no primary in the reply", "/interface/bonding",
+			MikrotikItem{".id": "*1"},
+			MikrotikItem{".id": "*1"}},
 		{"gre6, empty reply to a set over the API", "/interface/gre6",
 			MikrotikItem{},
 			MikrotikItem{}},
@@ -176,6 +190,28 @@ func TestCompatReadFields(t *testing.T) {
 				t.Errorf("compatReadFields() changed its input: %v", in)
 			}
 		})
+	}
+}
+
+// Each field with a word is one of the resource of its menu.
+func TestInterfaceWords(t *testing.T) {
+	attributes := map[string]map[string]*schema.Schema{}
+	for _, r := range Provider().ResourcesMap {
+		if path := r.Schema[MetaResourcePath]; path != nil {
+			attributes[path.Default.(string)] = r.Schema
+		}
+	}
+	for menu, fields := range interfaceWords {
+		for field := range fields {
+			name, _, _ := strings.Cut(KebabToSnake(field), ".")
+			s := attributes[menu][name]
+			if s != nil && s.Elem != nil { // a list or a map of texts
+				s, _ = s.Elem.(*schema.Schema)
+			}
+			if s == nil || s.Type != schema.TypeString {
+				t.Errorf("%s %s: no attribute for a word", menu, field)
+			}
+		}
 	}
 }
 

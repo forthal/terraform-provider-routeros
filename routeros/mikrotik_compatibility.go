@@ -136,7 +136,33 @@ func compatUnsetFields(item MikrotikItem, path string) {
 	}
 }
 
+// interfaceWords are the fields that take a word next to the names of interfaces, and that RouterOS can show as empty, by
+// menu. Once a MACsec interface was there, also one that is gone, these words can lose their names, at times until the
+// router starts again (7.24.8, 7.25.3 and 7.26rc4). It still takes and follows them. Every other word for interfaces keeps
+// its name (all-ethernet, none for a bridge, the lists; measured on 7.24.8 and 7.25.3), and a router that shows the names
+// refuses an empty value for these fields, or ignores it. The one of /interface/wifi is taken from the menus of its
+// profiles: the test routers have no radio.
+var interfaceWords = map[string]map[string]string{
+	"/caps-man/access-list":           {"interface": "any"},
+	"/interface/bonding":              {"primary": "none"},
+	"/interface/wifi":                 {"security.owe-transition-interface": "auto"},
+	"/interface/wifi/access-list":     {"interface": "any"},
+	"/interface/wifi/configuration":   {"security.owe-transition-interface": "auto"},
+	"/interface/wifi/security":        {"owe-transition-interface": "auto"},
+	"/interface/wireless/access-list": {"interface": "any"},
+	"/ip/smb":                         {"interfaces": "all"},
+	"/ipv6/nd":                        {"interface": "all"},
+	"/routing/igmp-proxy/interface":   {"interface": "all"},
+	"/tool/graphing/interface":        {"interface": "all"},
+}
+
 func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) MikrotikItem {
+	for field, word := range interfaceWords[path] {
+		if v, ok := item[field]; ok && v == "" {
+			item = maps.Clone(item)
+			item[field] = word
+		}
+	}
 	switch path {
 	case "/routing/bgp/connection", "/routing/bgp/template":
 		// add_path_out follows output.add-path, also when only output.add_path

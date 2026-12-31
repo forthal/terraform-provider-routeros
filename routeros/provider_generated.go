@@ -41,6 +41,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_sstp_server_binding":            ResourceInterfaceSstpServerBinding,
 	"routeros_interface_vxlan_vteps":                    ResourceInterfaceVxlanVteps,
 	"routeros_interface_xfrm":                           ResourceInterfaceXfrm,
+	"routeros_iot_mqtt_brokers":                         ResourceIotMqttBrokers,
 	"routeros_ip_address":                               ResourceIPAddress,
 	"routeros_ip_cloud_advanced":                        ResourceIpCloudAdvanced,
 	"routeros_ip_dhcp_client_option":                    ResourceDhcpClientOption,
@@ -514,6 +515,15 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/interface/lte/settings": {
 		"auto":     {"mode"},
 		"firmware": {"firmware-path"},
+	},
+	"/iot/mqtt/brokers": {
+		"0":     {"will-qos"},
+		"1883":  {"port"},
+		"3":     {"parallel-scripts-limit"},
+		"60":    {"keep-alive"},
+		"empty": {"client-id", "password", "username", "will-message", "will-topic"},
+		"no":    {"auto-connect", "ssl", "will-retain"},
+		"none":  {"certificate"},
 	},
 	"/ip/dhcp-client/option": {
 		"empty": {"value"},

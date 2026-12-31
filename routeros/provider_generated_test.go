@@ -1314,6 +1314,11 @@ var generatedHarmless = map[string]map[string]string{
 			"secret with PPTP.",
 		"use_peer_dns": "Without it the router does not ask the DNS servers of the other side.",
 	},
+	"/iot/mqtt/brokers": {
+		"certificate": "It is what the router shows to the server, and protects nothing on the router.",
+		"password": "It is what the router sends to the server. A server that wants one refuses the router without " +
+			"it.",
+	},
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
 			"nobody else.",

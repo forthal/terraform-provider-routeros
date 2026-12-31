@@ -510,6 +510,9 @@ var keywordTable = []keywordSet{
 		"vehicular-ship|vehicular-train|vehicular-unspecified", false, []string{
 		"/interface/wireless/connect-list iw_venue",
 	}},
+	{"off", false, []string{
+		"/iot/mqtt/brokers parallel_scripts_limit",
+	}},
 	{"enabled|revoked-and-disabled", false, []string{
 		"/ip/cloud back_to_home_vpn",
 	}},

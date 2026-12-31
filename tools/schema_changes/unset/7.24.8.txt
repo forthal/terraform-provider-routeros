@@ -68,6 +68,7 @@
 /ipv6/firewall/raw content,dscp,dst-address,dst-address-list,dst-address-type,dst-limit,dst-port,headers,hop-limit,icmp-options,in-bridge-port,in-bridge-port-list,in-interface,in-interface-list,ingress-priority,ipsec-policy,limit,nth,out-bridge-port,out-bridge-port-list,out-interface,out-interface-list,packet-mark,packet-size,per-connection-classifier,port,priority,protocol,random,src-address,src-address-list,src-address-type,src-mac-address,src-port,tcp-flags,tcp-mss,time,tls-host,tos
 /ipv6/nd dns,pref64
 /ipv6/route blackhole,check-gateway,distance,gateway,pref-src,scope,target-scope,vrf-interface
+/mpls/interface input,mpls-mtu
 /ppp/profile bridge,bridge-horizon,bridge-path-cost,bridge-port-priority,bridge-port-trusted,bridge-port-vid,dhcpv6-lease-time,dhcpv6-use-radius,dns-server,idle-timeout,incoming-filter,insert-queue-before,interface-list,local-address,outgoing-filter,parent-queue,queue-type,rate-limit,remote-address,remote-ipv6-prefix-reuse,session-timeout,wins-server
 /ppp/secret local-address,remote-address,remote-ipv6-prefix
 /queue/simple dst,target,time

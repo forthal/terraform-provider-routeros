@@ -353,6 +353,16 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		target-scope=1
 		vrf-interface=bridge`,
 	},
+	"/mpls/interface": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		input=yes
+		mpls-mtu=1508`,
+	},
 	"/ppp/l2tp-secret": {
 		item: MikrotikItem{},
 	},

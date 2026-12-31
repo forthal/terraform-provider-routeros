@@ -1,8 +1,38 @@
 resource: routeros_mpls_interface
 menu: /mpls/interface
+docs: https://manual.mikrotik.com/docs/cli-reference/mpls/interface/
+description: >-
+  The MPLS settings of an interface or of an interface list. `routeros_move_items` sets the order of the entries.
+replaced: {}
+ordered: true
+secrets: {}
+example: |
+  resource "routeros_mpls_interface" "core" {
+    interface = "ether2"
+    mpls_mtu  = 1526
+    comment   = "to the next MPLS router"
+  }
 setup:
   needs:
     - {menu: /interface/bridge, set: {name: lifecycle-a}}
     - {menu: /interface/bridge, set: {name: lifecycle-b}}
   set: {interface: lifecycle-a}
   other: {interface: lifecycle-b, mpls-mtu: "1500"}
+skipped:
+  builtin: It is true only for the entry that RouterOS has by itself, and that is not one of Terraform.
+attributes:
+  input:
+    description: >-
+      The manual of RouterOS has only the name of the argument. By its name it says whether the router takes MPLS packets
+      that come in on the interface.
+  interface:
+    list: false
+    description: The interface, or an interface list.
+  mpls_mtu:
+    description: >-
+      The most bytes of an MPLS packet with its labels that the router sends on the interface. What does not fit is cut into
+      parts by a VPLS with the control word, and lost by one without.
+test:
+  values:
+    interface: {object: /interface/bridge}
+    mpls_mtu: [1508, 1600]

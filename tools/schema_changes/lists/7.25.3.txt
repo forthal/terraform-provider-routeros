@@ -625,29 +625,62 @@
 /interface/wifi/interworking venue-names list order=kept dup=kept values=t012a,t012b
 /interface/wifi/interworking wan-status single values=down,reserved
 /interface/wifi/network datapath.bridge single values=none
+/interface/wifi/network datapath.bridge-horizon single values=1,2
 /interface/wifi/network datapath.interface-list single values=all,dynamic
-/interface/wifi/network datapath.openflow-switch unknown # no sample value
+/interface/wifi/network datapath.openflow-switch single values=lifecycle-a,lifecycle-b
+/interface/wifi/network datapath.traffic-processing single values=on-cap,on-capsman
+/interface/wifi/network datapath.vlan-id single values=10,20
+/interface/wifi/network hw-protection-mode single values=cts-to-self,none
 /interface/wifi/network interworking.3gpp-info list order=kept dup=kept values=260/01,260/02
+/interface/wifi/network interworking.authentication-types list order=kept dup=kept values=dns-redirection,https-redirection
 /interface/wifi/network interworking.connection-capabilities list order=kept dup=kept values=1,2
 /interface/wifi/network interworking.domain-names list order=kept dup=kept values=t012a,t012b
 /interface/wifi/network interworking.hessid single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/wifi/network interworking.ipv4-availability single values=double-nated,not-available
+/interface/wifi/network interworking.ipv6-availability single values=available,not-available
+/interface/wifi/network interworking.network-type single values=emergency-only,personal-device
 /interface/wifi/network interworking.operational-classes list order=kept dup=kept values=1,2
 /interface/wifi/network interworking.operator-names list order=kept dup=kept values=t012a,t012b
 /interface/wifi/network interworking.realms list order=kept dup=kept values=t012a,t012b
 /interface/wifi/network interworking.realms-raw list order=kept dup=kept values=00045465737401020d00,00045465737501020d00 read=00045465737401020D00,00045465737501020D00
 /interface/wifi/network interworking.roaming-ois list order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.venue single values=assembly-amphitheater,assembly-amusement-park
 /interface/wifi/network interworking.venue-names list order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.wan-status single values=down,reserved
 /interface/wifi/network labels list order=kept dup=kept values=2ghz,5ghz
+/interface/wifi/network mode single values=ap,station
+/interface/wifi/network multicast-enhance single values=disabled,enabled
+/interface/wifi/network qos-classifier single values=dscp-high-3-bits,priority
 /interface/wifi/network security.authentication-types list order=sorted dup=dropped values=owe,wpa-eap
+/interface/wifi/network security.beacon-protection single values=disabled,enabled
 /interface/wifi/network security.connect-priority single values=1,2
 /interface/wifi/network security.dh-groups list order=sorted dup=dropped values=19,20
+/interface/wifi/network security.eap-certificate-mode single values=dont-verify-certificate,no-certificates
+/interface/wifi/network security.eap-methods list order=kept dup=kept values=peap,tls
 /interface/wifi/network security.eap-tls-certificate single values=ssl
 /interface/wifi/network security.encryption list order=sorted dup=dropped values=ccmp,ccmp-256
+/interface/wifi/network security.ft-mobility-domain single values=1,2 read=0x1,0x2
+/interface/wifi/network security.group-encryption single values=ccmp,ccmp-256
+/interface/wifi/network security.management-encryption single values=cmac,cmac-256
+/interface/wifi/network security.management-protection single values=allowed,disabled
+/interface/wifi/network security.owe-transition-interface single values=auto
+/interface/wifi/network security.sae-anti-clogging-threshold single values=5,10
+/interface/wifi/network security.sae-max-failure-rate single values=40,50
+/interface/wifi/network security.sae-pwe single values=both,hash-to-element
+/interface/wifi/network security.wps single values=disable,push-button
+/interface/wifi/network steering.neighbor-group list order=kept dup=kept values=t012a,t012b
+/interface/wifi/network steering.transition-request-count single values=5,unlimited
+/interface/wifi/network/radio channel.band single values=2ghz-ax,2ghz-be
 /interface/wifi/network/radio channel.frequency list order=kept dup=kept values=2412,2437
 /interface/wifi/network/radio channel.reselect-interval single values=10s,20s
 /interface/wifi/network/radio channel.reselect-time single values=01:00:00..01:30:00,02:00:00..02:30:00
+/interface/wifi/network/radio channel.secondary-frequency list order=kept dup=kept values=5530,6265
+/interface/wifi/network/radio channel.skip-dfs-channels single values=10min-cac,all
+/interface/wifi/network/radio channel.width single values=1/2/4/8mhz,1/2/4mhz
 /interface/wifi/network/radio configuration.chains list order=sorted dup=dropped values=0,1
 /interface/wifi/network/radio configuration.country single values=Afghanistan,Aland%20Islands
+/interface/wifi/network/radio configuration.distance single values=2.5,3
+/interface/wifi/network/radio configuration.installation single values=indoor,outdoor
 /interface/wifi/network/radio configuration.tx-chains list order=sorted dup=dropped values=0,1
 /interface/wifi/network/radio extra-labels list order=kept dup=kept values=t012a,t012b
 /interface/wifi/network/radio labels list order=kept dup=kept values=2ghz,5ghz
@@ -655,9 +688,11 @@
 /interface/wifi/provisioning action single values=create-disabled,create-dynamic-enabled
 /interface/wifi/provisioning address-ranges list order=kept dup=kept values=192.0.2.1-192.0.2.10,192.0.2.20-192.0.2.30
 /interface/wifi/provisioning master-configuration unknown # no sample value
+/interface/wifi/provisioning multi-link-mode single values=all,auto
 /interface/wifi/provisioning radio-mac single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/wifi/provisioning slave-configurations unknown # no sample value
 /interface/wifi/provisioning supported-bands list order=kept dup=kept values=2ghz-ax,2ghz-be
+/interface/wifi/provisioning supported-hw-caps list order=kept dup=kept values=beacon-protection,channel-switch
 /interface/wifi/security authentication-types list order=sorted dup=dropped values=owe,wpa-eap
 /interface/wifi/security connect-priority single values=1,2
 /interface/wifi/security dh-groups unknown # no sample value

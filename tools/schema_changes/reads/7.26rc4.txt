@@ -222,7 +222,7 @@
 /interface/wifi/network datapath.bridge-horizon 0=none 1=1 2=2
 /interface/wifi/network datapath.client-isolation no=false yes=true
 /interface/wifi/network datapath.interface-list all=all dynamic=dynamic no=none
-/interface/wifi/network datapath.openflow-switch unknown # no sample read
+/interface/wifi/network datapath.openflow-switch lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/openflow=(number)
 /interface/wifi/network datapath.traffic-processing on-cap=on-cap on-capsman=on-capsman
 /interface/wifi/network datapath.vlan-id 10=10 20=20
 /interface/wifi/network dtim-period 1=1 2=2
@@ -326,6 +326,8 @@
 /interface/wifi/network/radio extra-labels t012a=t012a t012b=t012b
 /interface/wifi/network/radio labels 2ghz=2ghz 5ghz=5ghz
 /interface/wifi/network/radio security.authentication-types owe=owe wpa-eap=wpa-eap
+/interface/wifi/provisioning multi-link-mode all=all auto=auto
+/interface/wifi/provisioning supported-hw-caps beacon-protection=beacon-protection channel-switch=channel-switch
 /interface/wireless/cap bridge by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
 /interface/wireless/cap caps-man-addresses 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
 /interface/wireless/cap caps-man-certificate-common-names t012a=t012a t012b=t012b by@*=(kept)

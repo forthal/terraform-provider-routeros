@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"regexp"
 	"testing"
@@ -31,7 +32,14 @@ func TestAccWifiTest_basic(t *testing.T) {
 }
 
 func TestAccWifiAccessListTest_basic(t *testing.T) {
-	testLifecycle(t, lifecycleWifiAccessList, lifecycleOwn{})
+	own := lifecycleOwn{}
+	if testWifiWordsLost(t) {
+		// Seen on 7.24.8 and 7.26rc4, on the routers that had lost owe-transition-interface=auto, too.
+		t.Log("interface is tested with all only: RouterOS shows any as an empty value, as this router had a MACsec interface since its start")
+		own.values = map[string]ownValue{"interface": {pair{"all", "all"}, "see fixed"}}
+		own.fixed = why{"RouterOS shows any as an empty value, see testTransitionInterfaceLost": {"interface"}}
+	}
+	testLifecycle(t, lifecycleWifiAccessList, own)
 }
 
 func TestAccWifiChannelTest_basic(t *testing.T) {
@@ -116,20 +124,30 @@ func TestAccWifiSecurityTest_basic(t *testing.T) {
 		values: map[string]ownValue{"eap_tls_certificate": lifecycleCertificate},
 		fixed:  why{"every other value is an interface": {"owe_transition_interface"}},
 	}
-	if os.Getenv(resource.EnvTfAcc) != "" {
-		testRequireTestRouter(t)
-		c, closeClient, err := testRouterClient()
-		if err != nil {
-			t.Fatal(err)
-		}
-		lost := testTransitionInterfaceLost(t, c)
-		closeClient()
-		if lost {
-			t.Log("owe_transition_interface is not tested: RouterOS does not show it any more, as this router had a MACsec interface since its start")
-			own.fixed, own.untested = nil, why{"RouterOS does not show it any more, see testTransitionInterfaceLost": {"owe_transition_interface"}}
-		}
+	if testWifiWordsLost(t) {
+		t.Log("owe_transition_interface is not tested: RouterOS does not show it any more, as this router had a MACsec interface since its start")
+		values := lifecycleWifiSecurity.values
+		defer func() { lifecycleWifiSecurity.values = values }()
+		lifecycleWifiSecurity.values = maps.Clone(values)
+		delete(lifecycleWifiSecurity.values, "owe_transition_interface")
+		own.fixed, own.untested = nil, why{"RouterOS does not show it any more, see testTransitionInterfaceLost": {"owe_transition_interface"}}
 	}
 	testLifecycle(t, lifecycleWifiSecurity, own)
+}
+
+// testWifiWordsLost is testTransitionInterfaceLost for a test that has no client yet.
+func testWifiWordsLost(t *testing.T) bool {
+	t.Helper()
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		return false
+	}
+	testRequireTestRouter(t)
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeClient()
+	return testTransitionInterfaceLost(t, c)
 }
 
 // testTransitionInterfaceLost tells whether RouterOS takes owe-transition-interface=auto and shows an empty value. Once a

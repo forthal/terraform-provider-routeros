@@ -151,11 +151,13 @@ func ResourceWifiNetwork() *schema.Resource {
 				"RouterOS 7.25+.",
 			Elem: ListElem(),
 		},
+		// DiffSuppressFunc (own): RouterOS writes the digits in capitals, and the plan shows a removal.
 		"interworking_3gpp_info_raw": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The same as `interworking_3gpp_info` as hexadecimal digits, for what that one cannot say. " +
 				"RouterOS 7.25+.",
+			DiffSuppressFunc: wifiHexadecimalEqual,
 		},
 		// Elem (own): An address can follow the type.
 		"interworking_authentication_types": {

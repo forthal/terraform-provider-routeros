@@ -126,8 +126,6 @@ example: |
     datapath_vlan_id              = "20"
     datapath_client_isolation     = true
   }
-removal:
-  unset: [datapath_openflow_switch]
 harmless:
   mode: Without it the network is an access point, as it is for almost everybody.
 careful:
@@ -143,20 +141,20 @@ setup:
 test:
   fixed:
     datapath_batman_adv: No resource of the provider makes a batman-adv interface.
-    security_owe_transition_interface: Another value is a Wi-Fi interface, which a CHR has none of.
   values:
     aaa_interim_update: [disabled, 1m30s]
     aaa_mac_caching: [disabled, 1m30s]
     datapath_batman_adv: [none, none]
     datapath_bridge: {object: /interface/bridge}
     datapath_interface_list: {object: /interface/list}
+    interworking_3gpp_info_raw: ["0102030400", 010203040A]
+    interworking_realms_raw: [[00045465737401020D00], [00045465737401020D00, 00045465737501020D00]]
     security_eap_tls_certificate: {object: /certificate}
     security_connect_priority: ["1", 0/1]
     security_ft_mobility_domain: ["0x1", "0x2"]
     security_ft_r0_key_lifetime: [20s, 1m30s]
     security_ft_reassociation_deadline: [10s, 1m]
     security_group_key_update: [1m, 1m30s]
-    security_owe_transition_interface: [auto, auto]
     steering_transition_request_count: ["5", unlimited]
     steering_transition_request_period: [20s, 1m30s]
     steering_transition_threshold: [-75, -70]
@@ -165,6 +163,8 @@ test:
   spelled:
     aaa_interim_update: {as: "90", why: A number of seconds is the same time.}
     aaa_mac_caching: {as: "90", why: A number of seconds is the same time.}
+    interworking_3gpp_info_raw: {as: 010203040a, why: RouterOS writes the digits in capitals.}
+    interworking_realms_raw: {as: [00045465737401020d00, 00045465737501020d00], why: RouterOS writes the digits in capitals.}
     security_ft_mobility_domain: {as: "2", why: RouterOS shows a hexadecimal number.}
     security_ft_r0_key_lifetime: {as: "90", why: A number of seconds is the same time.}
     security_ft_reassociation_deadline: {as: "60", why: A number of seconds is the same time.}
@@ -174,6 +174,7 @@ test:
     steering_transition_time: {as: "90", why: A number of seconds is the same time.}
   untested:
     datapath_openflow_switch: No resource of the provider makes an OpenFlow switch.
+    security_owe_transition_interface: A CHR takes only auto, and shows it empty once it has had a MACsec interface (testTransitionInterfaceLost).
 attributes:
   aaa_called_format:
     description: "Format of the `Called-Station-Id` RADIUS attribute."
@@ -223,7 +224,6 @@ attributes:
   datapath_openflow_switch:
     description: "OpenFlow switch to add the interfaces of the network to as ports. The router needs the package `openflow`."
     list: false
-    reads: {"?": "It is the name of an item, which RouterOS shows as it is."}
   datapath_traffic_processing:
     description: "Where the traffic of the clients is processed when a CAP runs the network: `on-cap`, `on-capsman`, or `on-capsman-secure` (sent to CAPsMAN encrypted)."
     words: closed
@@ -246,6 +246,8 @@ attributes:
   interworking_3gpp_info_raw:
     description: "The same as `interworking_3gpp_info` as hexadecimal digits, for what that one cannot say."
     since: "7.25"
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: wifiHexadecimalEqual, why: "RouterOS writes the digits in capitals, and the plan shows a removal."}
   interworking_authentication_types:
     description: "What a client has to do for access, each a type (`dns-redirection`, `https-redirection`, `online-enrollment`, `terms-and-conditions`), and an address after a colon where it needs one."
     list: true

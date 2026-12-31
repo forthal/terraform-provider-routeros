@@ -81,3 +81,14 @@ func TestWifiZeroAsWord(t *testing.T) {
 		}
 	}
 }
+
+func TestWifiHexadecimal(t *testing.T) {
+	for _, tt := range []struct {
+		old, new string
+		want     bool
+	}{{"010A", "010a", true}, {"010A", "010B", false}, {"010A", "", false}, {"", "010a", false}} {
+		if got := wifiHexadecimalEqual("", tt.old, tt.new, nil); got != tt.want {
+			t.Errorf("%q and %q: got %v", tt.old, tt.new, got)
+		}
+	}
+}

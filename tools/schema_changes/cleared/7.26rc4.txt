@@ -1275,7 +1275,7 @@
 /interface/wifi/network datapath.bridge-horizon cleared ways=unset value=1 items=needed,other,full new=-,-,-
 /interface/wifi/network datapath.client-isolation cleared ways=unset value=yes items=needed,other,full new=-,-,-
 /interface/wifi/network datapath.interface-list cleared ways=unset value=all items=needed,other,full new=-,-,-
-/interface/wifi/network datapath.openflow-switch unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/interface/wifi/network datapath.openflow-switch cleared ways=unset value=lifecycle-a items=needed,other,full new=-,-,-
 /interface/wifi/network datapath.traffic-processing cleared ways=unset value=on-cap items=needed,other,full new=-,-,-
 /interface/wifi/network datapath.vlan-id cleared ways=unset value=10 items=needed,other,full new=-,-,-
 /interface/wifi/network disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/wifi/network disabled=no: Enabled, the network is on the air on every radio that its labels match.; other: no item without it: the probe does not write /interface/wifi/network disabled=no: Enabled, the network is on the air on every radio that its labels match.; full: no item without it: the probe does not write /interface/wifi/network disabled=no: Enabled, the network is on the air on every radio that its labels match.

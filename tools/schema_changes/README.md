@@ -1221,6 +1221,8 @@ manual.
   in the syntax; a CHR with 7.24.8, 7.25.3 and 7.26rc4 takes a list.
 * A probe of an arm64 router and of 7.26rc2 with xfrm interfaces: `/ip/ipsec/policy/group interface`. A CHR with
   7.25.3 and 7.26rc4 takes one value.
+* A probe of an arm64 router and of 7.26rc2: `/interface/wifi/provisioning supported_hw_caps`. A CHR with 7.24.8,
+  7.25.3 and 7.26rc4 takes a list.
 * A probe that writes several words at once: `/interface/macsec/profile ciphers`, which the manual has as `multi`,
   and the test of the resource writes with two.
 * None: `/ip/ipsec/key/psk key`, as its menu has no `set`.

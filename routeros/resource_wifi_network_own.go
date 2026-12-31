@@ -66,3 +66,9 @@ func wifiNoFrequency(s string) string {
 	}
 	return s
 }
+
+// wifiHexadecimalEqual takes the same digits in small letters and in capitals for no change.
+// HexEqual hides a removal.
+func wifiHexadecimalEqual(_, old, new string, _ *schema.ResourceData) bool {
+	return strings.EqualFold(old, new)
+}

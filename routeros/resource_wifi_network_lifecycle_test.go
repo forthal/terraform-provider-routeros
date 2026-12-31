@@ -30,7 +30,7 @@ var lifecycleWifiNetwork = lifecycle{
 		"hide_ssid":                             {false, true},
 		"hw_protection_mode":                    {"cts-to-self", "none"},
 		"interworking_3gpp_info":                {[]string{"260/01"}, []string{"260/01", "260/02"}},
-		"interworking_3gpp_info_raw":            {"0102030400", "0102030401"},
+		"interworking_3gpp_info_raw":            {"0102030400", "010203040A"},
 		"interworking_authentication_types":     {[]string{"dns-redirection"}, []string{"dns-redirection", "https-redirection"}},
 		"interworking_connection_capabilities":  {[]string{"1"}, []string{"1", "2"}},
 		"interworking_domain_names":             {[]string{"lifecycle"}, []string{"lifecycle", "lifecycle-changed"}},
@@ -45,7 +45,7 @@ var lifecycleWifiNetwork = lifecycle{
 		"interworking_operational_classes":      {[]string{"1"}, []string{"1", "2"}},
 		"interworking_operator_names":           {[]string{"lifecycle"}, []string{"lifecycle", "lifecycle-changed"}},
 		"interworking_realms":                   {[]string{"lifecycle"}, []string{"lifecycle", "lifecycle-changed"}},
-		"interworking_realms_raw":               {[]string{"00045465737401020d00"}, []string{"00045465737401020d00", "00045465737501020d00"}},
+		"interworking_realms_raw":               {[]string{"00045465737401020D00"}, []string{"00045465737401020D00", "00045465737501020D00"}},
 		"interworking_roaming_ois":              {[]string{"lifecycle"}, []string{"lifecycle", "lifecycle-changed"}},
 		"interworking_uesa":                     {false, true},
 		"interworking_venue":                    {"assembly-amphitheater", "assembly-amusement-park"},
@@ -90,7 +90,6 @@ var lifecycleWifiNetwork = lifecycle{
 		"security_management_encryption":        {"cmac", "cmac-256"},
 		"security_management_protection":        {"allowed", "disabled"},
 		"security_multi_passphrase_group":       {"lifecycle", "lifecycle-changed"},
-		"security_owe_transition_interface":     {"auto", "auto"},
 		"security_passphrase":                   {"lifecycle-Test-1", "lifecycle-Test-2"},
 		"security_sae_anti_clogging_threshold":  {"5", "10"},
 		"security_sae_max_failure_rate":         {"40", "50"},
@@ -143,6 +142,8 @@ resource "routeros_interface_list" "b" {
 		spelled: map[string]ownSpelling{
 			"aaa_interim_update":                 {as: "90", why: "A number of seconds is the same time."},
 			"aaa_mac_caching":                    {as: "90", why: "A number of seconds is the same time."},
+			"interworking_3gpp_info_raw":         {as: "010203040a", why: "RouterOS writes the digits in capitals."},
+			"interworking_realms_raw":            {as: []string{"00045465737401020d00", "00045465737501020d00"}, why: "RouterOS writes the digits in capitals."},
 			"security_ft_mobility_domain":        {as: "2", why: "RouterOS shows a hexadecimal number."},
 			"security_ft_r0_key_lifetime":        {as: "90", why: "A number of seconds is the same time."},
 			"security_ft_reassociation_deadline": {as: "60", why: "A number of seconds is the same time."},
@@ -152,10 +153,11 @@ resource "routeros_interface_list" "b" {
 			"steering_transition_time":           {as: "90", why: "A number of seconds is the same time."},
 		},
 		untested: why{
+			"A CHR takes only auto, and shows it empty once it has had a MACsec interface " +
+				"(testTransitionInterfaceLost).": {"security_owe_transition_interface"},
 			"No resource of the provider makes an OpenFlow switch.": {"datapath_openflow_switch"},
 		},
 		fixed: why{
-			"Another value is a Wi-Fi interface, which a CHR has none of.":             {"security_owe_transition_interface"},
 			"Enabled, the network is on the air on every radio that its labels match.": {"disabled"},
 			"No resource of the provider makes a batman-adv interface.":                {"datapath_batman_adv"},
 		},

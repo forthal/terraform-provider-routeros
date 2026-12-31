@@ -200,7 +200,8 @@ func PropNameOptional(description string) *schema.Schema {
 	}
 }
 
-// PropEnabled
+// PropEnabled is an enabled that keeps its value on the router without a line in the configuration. In a menu of
+// services, the plan turns it off when the line enabled = true was there and is removed.
 func PropEnabled(description string) *schema.Schema {
 	return &schema.Schema{
 		Type:             schema.TypeBool,

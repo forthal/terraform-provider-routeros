@@ -274,7 +274,9 @@ attributes:
       - {kind: own, set: DiffSuppressFunc, to: AlwaysPresentNotUserProvided, why: ...}
 ```
 
-A resource with `existing` stays as it is: there a removal leaves the service as it was.
+A resource with `existing` keeps its schema: there a removal leaves the service as it was. Except for a menu
+in `services` (`routeros/provider_services_off.go`), such as `/ip/upnp`: when the last apply had
+`enabled = true`, its removal turns the service off.
 
 Which value a removal brings back, the generator writes into the description, from `cleared/` or `removal`: "Removing the
 line sets it back to `1468`." Leave it out of the text. It says nothing where that is no value (`0`, `none`, `no`, an empty

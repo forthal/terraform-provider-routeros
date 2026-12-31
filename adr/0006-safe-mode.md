@@ -224,6 +224,10 @@ decision 2 is in the table above.
 - It protects the connection of this provider, not that of other people, and
   only against what shows within the check, not against a lease that expires
   an hour later.
+  *Measured 2026-12-31* on 7.24.8, 7.25.3 and 7.26rc4 with an SSTP server that
+  goes off (`TestAccServiceOffSafeMode`): when the provider reaches the router
+  through the tunnel, the router turns the server on again and the apply
+  fails. When only others use it, the server stays off and the apply succeeds.
 - Two runs of Terraform, or two `provider` blocks, for one router are
   "somebody else" to each other: one can fail after waiting for 30 s.
 - Earlier writes of the same apply stay: it is not a transaction.

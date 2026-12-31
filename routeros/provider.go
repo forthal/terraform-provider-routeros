@@ -475,6 +475,7 @@ func Provider() *schema.Provider {
 	addMacForms(p.ResourcesMap)
 	keepHiddenSecrets(p.ResourcesMap)
 	keepUndoneState(p.ResourcesMap)
+	describeServices(p.ResourcesMap)
 	addMatchBlocks(p.DataSourcesMap)
 	return p
 }

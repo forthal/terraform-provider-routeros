@@ -75,6 +75,7 @@
 /mpls/ldp/neighbor send-targeted
 /mpls/ldp/remote-mapping vrf
 /mpls/mangle chain,exp,set-exp,set-mark
+/mpls/traffic-eng/interface bandwidth,blockade-k-factor,down-flood-thresholds,igp-flood-period,k-factor,refresh-time,resource-class,te-metric,up-flood-thresholds,use-udp
 /ppp/profile bridge,bridge-horizon,bridge-path-cost,bridge-port-priority,bridge-port-trusted,bridge-port-vid,dhcpv6-lease-time,dhcpv6-use-radius,dns-server,idle-timeout,incoming-filter,insert-queue-before,interface-list,local-address,outgoing-filter,parent-queue,queue-type,rate-limit,remote-address,remote-ipv6-prefix-reuse,session-timeout,wins-server
 /ppp/secret local-address,remote-address,remote-ipv6-prefix
 /queue/simple dst,target,time

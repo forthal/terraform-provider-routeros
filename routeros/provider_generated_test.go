@@ -462,6 +462,24 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		set-exp=3
 		set-mark=lifecycle-1`,
 	},
+	"/mpls/traffic-eng/interface": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		bandwidth=1000000
+		blockade-k-factor=1
+		down-flood-thresholds=40
+		igp-flood-period=10s
+		k-factor=1
+		refresh-time=10s
+		resource-class=1
+		te-metric=1
+		up-flood-thresholds=50
+		use-udp=yes`,
+	},
 	"/ppp/l2tp-secret": {
 		item: MikrotikItem{},
 	},

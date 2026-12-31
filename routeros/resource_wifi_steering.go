@@ -66,14 +66,14 @@ func ResourceWifiSteering() *schema.Resource {
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeValueEqual,
 		},
-		// DiffSuppressFunc (own): Another form of the same time is no change, and the plan shows a removal.
+		// DiffSuppressFunc (own): RouterOS shows 0 as immediate, as measured in /interface/wifi/network, and the plan shows a removal.
 		"transition_time": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Time after which a client that has not moved is disconnected: `immediate`, `unlimited` (never) " +
 				"or a time.",
 			ValidateFunc:     ValidationTimeOr("immediate", "unlimited"),
-			DiffSuppressFunc: TimeValueEqual,
+			DiffSuppressFunc: wifiTimeOrWordEqual("immediate"),
 		},
 		"wnm": {
 			Type:        schema.TypeBool,

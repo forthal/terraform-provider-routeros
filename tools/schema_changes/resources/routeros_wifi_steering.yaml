@@ -88,6 +88,6 @@ attributes:
     description: >-
       Time after which a client that has not moved is disconnected: `immediate`, `unlimited` (never) or a time.
     own:
-      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+      - {kind: own, set: DiffSuppressFunc, to: "wifiTimeOrWordEqual(\"immediate\")", why: "RouterOS shows 0 as immediate, as measured in /interface/wifi/network, and the plan shows a removal."}
   wnm:
     description: An option to enable sending 802.11v BSS transition management requests.

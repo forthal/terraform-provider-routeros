@@ -1186,6 +1186,19 @@ var generatedClearedMenus = []clearedMenu{
 		max-poll=11 | 10
 		min-poll=4 | 6`,
 	},
+	{path: "/system/package/update",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		fields: `
+		channel=development | stable
+		ip-version=ipv4 | auto
+		mode=http | https
+		vrf=lifecycle-vrf-a | main`,
+	},
 	{path: "/system/script",
 		item: MikrotikItem{},
 		fields: `
@@ -1270,5 +1283,9 @@ var generatedHarmless = map[string]map[string]string{
 	},
 	"/routing/rpki": {
 		"vrf": "It is where the router looks for the server. Without it that is the main table.",
+	},
+	"/system/package/update": {
+		"mode": "It says how the router fetches a list of versions, and opens nothing.",
+		"vrf":  "It says which way the router takes to the server, and opens nothing.",
 	},
 }

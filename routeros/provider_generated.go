@@ -113,6 +113,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_system_logging":                           ResourceSystemLogging,
 	"routeros_system_ntp_client_servers":                ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":                           ResourceSystemNtpKey,
+	"routeros_system_package_update":                    ResourceSystemPackageUpdate,
 	"routeros_system_script":                            ResourceSystemScript,
 	"routeros_system_user_settings":                     ResourceSystemUserSettings,
 	"routeros_system_user_sshkeys":                      ResourceUserSshKeys,
@@ -415,6 +416,12 @@ var generatedClearingWays = map[string]map[string][]string{
 		"none": {"auth-key"},
 		"yes":  {"iburst"},
 	},
+	"/system/package/update": {
+		"auto":   {"ip-version"},
+		"https":  {"mode"},
+		"main":   {"vrf"},
+		"stable": {"channel"},
+	},
 	"/system/script": {
 		"no": {"dont-require-permissions"},
 	},
@@ -539,6 +546,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/routing/settings": {
 		"empty": {"connected-in-chain", "dynamic-in-chain"},
 	},
+	"/system/package/update": {
+		"yes": {"check-certificate"},
+	},
 	"/system/watchdog": {
 		"1m":    {"ping-timeout"},
 		"5m":    {"ping-start-after-boot"},
@@ -597,5 +607,8 @@ var generatedMinVersions = map[string]map[string]string{
 	"/routing/igmp-proxy": {
 		"last_member_query_interval": "7.25",
 		"robustness":                 "7.25",
+	},
+	"/system/package/update": {
+		"vrf": "7.26",
 	},
 }

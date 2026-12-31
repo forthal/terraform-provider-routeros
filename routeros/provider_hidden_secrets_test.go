@@ -125,6 +125,23 @@ func TestHiddenSecretsOfAllResources(t *testing.T) {
 				item["interface-type"] = "IPQ4019"
 			case "routeros_routing_bgp_connection":
 				config["instance"] = cty.StringVal("x")
+			case "routeros_disk":
+				config["type"], item["type"], state["type"] = cty.StringVal("ramdisk"), "ramdisk", "ramdisk"
+				for prefix, more := range map[string][]string{"smb_server_": {"smb_sharing"}, "nvme_tcp_server_": {"nvme_tcp_export", "nvme_tcp_server_allow_host_name"}} {
+					if !strings.HasPrefix(name, prefix) {
+						continue
+					}
+					for _, n := range more {
+						if config[n], item[routerOSField(r)(n)], state[n] = cty.StringVal("x"), "x", "x"; r.Schema[n].Type == schema.TypeBool {
+							config[n], item[routerOSField(r)(n)], state[n] = cty.True, "true", "true"
+						}
+					}
+				}
+				for kind, attributes := range diskArguments {
+					if slices.Contains(attributes, name) {
+						config["type"], item["type"], state["type"] = cty.StringVal(kind), kind, kind
+					}
+				}
 			}
 			client := func(secret string) *staticTestClient {
 				i := maps.Clone(item)

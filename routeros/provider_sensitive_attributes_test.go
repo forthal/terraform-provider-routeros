@@ -80,6 +80,9 @@ func TestMayHoldSecret(t *testing.T) {
 
 // notSecret are the attributes with such a name, and the maps, that Terraform may show, by the reason.
 var notSecret = map[string][]string{
+	"the name of an authority, which every request has": {
+		"resource routeros_certificate_scep_server_ra.ca_identity",
+	},
 	"a public key, or its fingerprint": {
 		"resource routeros_interface_wireguard.public_key",
 		"resource routeros_interface_wireguard_peer.public_key",

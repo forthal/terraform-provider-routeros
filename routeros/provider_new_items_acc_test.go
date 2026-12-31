@@ -48,6 +48,8 @@ var newItems = []struct {
 		[]MikrotikItem{{}, {"add-default-route": "yes"}, {"l2tp-proto-version": "l2tpv3-udp", "l2tpv3-circuit-id": "t075"}, {"dial-on-demand": "yes"}}},
 	{"/interface/macsec", nil, MikrotikItem{"name": "t075", "interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"profile": "default"}}},
 	{"/interface/macsec/profile", nil, MikrotikItem{"name": "t075", "ciphers": "aes-gcm-128"}, []MikrotikItem{{}, {"ciphers": "aes-gcm-xpn-128"}}},
+	{"/interface/pptp-client", nil, MikrotikItem{"name": "t075", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},
+		[]MikrotikItem{{}, {"add-default-route": "yes"}, {"dial-on-demand": "yes"}}},
 	{"/interface/wifi/access-list", nil, MikrotikItem{"disabled": "yes"},
 		[]MikrotikItem{{}, {"action": "accept"}, {"action": "reject"}, {"action": "query-radius"}, {"mac-address": "02:00:00:00:00:75"}}},
 	{"/interface/wifi/configuration", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
@@ -133,8 +135,9 @@ var newItems = []struct {
 // The fields of settings, which have no items. The export of a router leaves the
 // default out, and none of these is there with a false.
 var newSettings = []string{
-	"/app/settings", "/interface/lte/settings", "/interface/wifi/cap", "/interface/wifi/capsman", "/ip/proxy", "/ip/service/webserver", "/ip/socks",
-	"/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings",
+	"/app/settings", "/console/settings", "/interface/lte/settings", "/interface/pptp-server/server", "/interface/wifi/cap", "/interface/wifi/capsman",
+	"/ip/proxy", "/ip/service/webserver", "/ip/socks", "/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings", "/routing/igmp-proxy",
+	"/routing/settings", "/tr069-client",
 }
 
 // zeroFields returns the attributes with a false or a 0 that the first apply clears

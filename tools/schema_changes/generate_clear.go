@@ -47,10 +47,13 @@ func (c clearRule) backTo(kind string) string {
 	case "Bool":
 		v = "true"
 	case "List", "Set":
-		if v = strconv.Quote(v); !strings.ContainsFunc(c.way, func(r rune) bool { return r < '0' || r > '9' }) {
-			v = c.way
+		items := strings.Split(v, ",")
+		for i, item := range items {
+			if strings.ContainsFunc(item, func(r rune) bool { return r < '0' || r > '9' }) {
+				items[i] = strconv.Quote(item)
+			}
 		}
-		v = "[" + v + "]"
+		v = "[" + strings.Join(items, ", ") + "]"
 	}
 	return " Removing the line sets it back to `" + v + "`."
 }

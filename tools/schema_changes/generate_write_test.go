@@ -463,3 +463,20 @@ func TestGenerateBackTo(t *testing.T) {
 		}
 	}
 }
+
+// The value that a removal brings back is written as in a configuration.
+func TestBackTo(t *testing.T) {
+	for _, tt := range [][3]string{
+		{"String", "a,b", "a,b"},
+		{"Bool", "yes", "true"},
+		{"Int", "2048", "2048"},
+		{"List", "main,interface", `["main", "interface"]`},
+		{"Set", "10,20", "[10, 20]"},
+		{"Set", "auto", `["auto"]`},
+	} {
+		want := " Removing the line sets it back to `" + tt[2] + "`."
+		if got := (clearRule{way: tt[1]}).backTo(tt[0]); got != want {
+			t.Errorf("%s %s: %s, want %s", tt[0], tt[1], got, want)
+		}
+	}
+}

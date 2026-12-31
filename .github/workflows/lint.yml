@@ -1,9 +1,10 @@
-# golangci-lint on pull requests (.golangci.yml), and the use of the shared
-# helpers (tools/helpers). Only issues on lines the pull request adds or changes
-# fail it, changed files that are not formatted, and new code that writes a
-# helper again: the code has older issues, which are cleaned up separately. It
-# needs no router. Repeat it locally with `make lint` (`make lint-all` lists the
-# older issues of golangci-lint too).
+# golangci-lint on pull requests (.golangci.yml), the use of the shared helpers
+# (tools/helpers), and a build for a 32-bit system. Only issues on lines the
+# pull request adds or changes fail it, changed files that are not formatted, new
+# code that writes a helper again, and code that does not build: the code has
+# older issues, which are cleaned up separately. It needs no router. Repeat it
+# locally with `make lint` (`make lint-all` lists the older issues of
+# golangci-lint too).
 #
 # Actions are pinned to a commit, as in release.yml; the comment names the tag.
 name: Lint

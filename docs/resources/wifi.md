@@ -62,7 +62,7 @@ resource "routeros_wifi" "wifi2" {
 - `mac_address` (String) MAC address (BSSID) to use for the interface.
 - `master_interface` (String) The corresponding master interface of the virtual one.
 - `mld_interface` (String) Name of the MLD interface (Wi-Fi 7 multi-link) that this interface is a link of: one with `mld_name`. Both need the same SSID and the same security settings. The provider is tested without a Wi-Fi 7 radio.
-- `mld_name` (String) Makes the interface an MLD interface (Wi-Fi 7 multi-link), with this name of the multi-link device. Other interfaces become its links with `mld_interface`. Such an interface has no `master_interface`. The provider is tested without a Wi-Fi 7 radio.
+- `mld_name` (String) Makes the interface an MLD interface (Wi-Fi 7 multi-link), with this name of the multi-link device. Other interfaces become its links with `mld_interface`. Such an interface has no `master_interface`. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one. The provider is tested without a Wi-Fi 7 radio.
 - `mtu` (Number) Layer3 maximum transmission unit
 - `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_wifi_security` and only its name here (`config`).
 - `steering` (Map of String) Steering inline settings.

@@ -1,0 +1,53 @@
+resource: routeros_file_sync
+menu: /file/sync
+docs: https://manual.mikrotik.com/docs/cli-reference/file/sync/
+description: >-
+  Keeps a file or a folder the same on two routers. The other router runs `routeros_file_rsync_daemon`. **The target
+  becomes a copy of the source**: with `mode = "upload"` files on the other router change, and with `mode = "download"`
+  those of this router. It needs the package `rose-storage`.
+replaced: {}
+skipped:
+  status: It says what the router does at the moment, and changes by itself.
+secrets: {}
+harmless:
+  password: It is what the router sends to the other one, which refuses it without one.
+  user: It is a name on the other router.
+needs: {package: rose-storage}
+example: |
+  variable "backup_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_file_sync" "backup" {
+    mode           = "upload"
+    local_path     = "backup"
+    remote_address = "192.0.2.11"
+    remote_path    = "backup-of-router-a"
+    user           = "backup"
+    password       = var.backup_password
+  }
+setup:
+  set: {remote-address: 192.0.2.11, mode: upload, local-path: t012-sync1, remote-path: lifecycle-1}
+  other: {remote-address: 192.0.2.12, mode: download, local-path: t012-sync2, remote-path: lifecycle-2}
+attributes:
+  local_path:
+    list: false
+    description: The file or folder on this router.
+  mode:
+    words: closed
+    description: "`upload` copies to the other router, and `download` from it."
+  password:
+    description: >-
+      The password of the user. With one, RouterOS sends everything through an IPsec connection that it makes by itself;
+      without one, nothing is encrypted.
+  remote_address:
+    description: Address of the other router.
+  remote_path:
+    description: The file or folder on the other router.
+  user:
+    description: The user on the other router.
+test:
+  values:
+    local_path: [lifecycle-1, lifecycle-2]
+    remote_path: [lifecycle-1, lifecycle-2]

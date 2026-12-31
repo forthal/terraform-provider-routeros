@@ -42,6 +42,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		fields: `
 		mount-point-template=t012a`,
 	},
+	"/file/sync": {
+		item: MikrotikItem{"disabled": "yes", "local-path": "t012-sync1", "mode": "upload", "remote-address": "192.0.2.11", "remote-path": "lifecycle-1"},
+	},
 	"/interface/bridge/mdb": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"igmp-snooping": "yes", "name": "lifecycle-a"}},
@@ -788,6 +791,14 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		mode=ro | rw`,
 	},
+	{path: "/file/sync",
+		item: MikrotikItem{"disabled": "yes", "local-path": "t012-sync1", "mode": "upload", "remote-address": "192.0.2.11", "remote-path": "lifecycle-1"},
+		fields: `
+		local-path=t012-sync2 | empty
+		password=t012a | empty
+		remote-path=lifecycle-2 | empty
+		user=t012a | admin`,
+	},
 	{path: "/interface/bridge/nat",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
@@ -1252,6 +1263,10 @@ var generatedHarmless = map[string]map[string]string{
 		"smb_user":          "It is a name on the other machine.",
 		"sshfs_password":    "The same.",
 		"sshfs_user":        "The same.",
+	},
+	"/file/sync": {
+		"password": "It is what the router sends to the other one, which refuses it without one.",
+		"user":     "It is a name on the other router.",
 	},
 	"/interface/lte/settings": {
 		"mode": "How the router talks to the modem.",

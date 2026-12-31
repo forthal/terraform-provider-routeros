@@ -18,6 +18,8 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_container_envs":                           ResourceContainerEnvs,
 	"routeros_container_mounts":                         ResourceContainerMounts,
 	"routeros_disk":                                     ResourceDisk,
+	"routeros_file_rsync_daemon":                        ResourceFileRsyncDaemon,
+	"routeros_file_sync":                                ResourceFileSync,
 	"routeros_interface_bridge_mdb":                     ResourceInterfaceBridgeMdb,
 	"routeros_interface_bridge_nat":                     ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":                ResourceInterfaceBridgeSettings,
@@ -241,6 +243,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/container/mounts": {
 		"rw": {"mode"},
+	},
+	"/file/sync": {
+		"admin": {"user"},
+		"empty": {"local-path", "password", "remote-path"},
 	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
@@ -473,6 +479,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"no":        {"compress", "iscsi-export", "media-sharing", "mount-read-only", "nfs-sharing", "nvme-tcp-export", "smb-encryption", "smb-server-encryption", "smb-sharing"},
 		"none":      {"media-interface"},
 		"yes":       {"mount-filesystem"},
+	},
+	"/file/rsync-daemon": {
+		"no": {"enabled"},
 	},
 	"/interface/bridge/nat": {
 		"no":  {"log"},

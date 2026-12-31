@@ -1,5 +1,54 @@
 resource: routeros_mpls_ldp_neighbor
 menu: /mpls/ldp/neighbor
+docs: https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/neighbor/
+description: >-
+  A neighbor of LDP that is written down: one that is not on a common network, such as the other end of a VPLS, or one with
+  a key of its own. The neighbors that the router finds by itself are not in Terraform.
+replaced: {}
+secrets: {}
+example: |
+  variable "ldp_key" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_mpls_ldp_neighbor" "branch" {
+    transport     = "10.255.255.4"
+    send_targeted = true
+    tcp_md5_key   = var.ldp_key
+  }
 setup:
   set: {transport: 192.0.2.1}
   other: {transport: "2001:db8::1"}
+skipped:
+  active_connect: How the connection stands, which changes by itself.
+  addresses: What the neighbor says, which changes by itself.
+  local_transport: The same.
+  on_demand: The same.
+  operational: The same.
+  passive: The same.
+  passive_wait: The same.
+  path_vector_limit: The same.
+  peer: The same.
+  sending_targeted_hello: The same.
+  throttled: The same.
+  used_afi: The same.
+  vpls: The same.
+attributes:
+  send_targeted:
+    description: >-
+      Whether to send hello packets to the address itself, which a neighbor behind other routers needs.
+  tcp_md5_key:
+    description: >-
+      The key that signs the connection to this neighbor with MD5, at most 80 characters, in place of the one of
+      `routeros_mpls_ldp`. The neighbor needs the same one. A change ends the connection.
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationSecretLen(1, 80)", why: "An empty one is none: leave the attribute out."}
+  transport:
+    description: >-
+      The transport address of the neighbor. An interface and a VRF can stand behind it: `fe80::1%ether2@vrf1`.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: addressInVrfEqual, despite: ipTextEqual, why: "It can have a VRF, too, which the probe does not ask about."}
+test:
+  values:
+    transport: [192.0.2.1, 192.0.2.2]

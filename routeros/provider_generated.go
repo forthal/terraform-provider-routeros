@@ -76,6 +76,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_mpls_interface":                           ResourceMplsInterface,
 	"routeros_mpls_ldp":                                 ResourceMplsLdp,
 	"routeros_mpls_ldp_interface":                       ResourceMplsLdpInterface,
+	"routeros_mpls_ldp_neighbor":                        ResourceMplsLdpNeighbor,
 	"routeros_mpls_mangle":                              ResourceMplsMangle,
 	"routeros_mpls_settings":                            ResourceMplsSettings,
 	"routeros_ppp_l2tp_secret":                          ResourcePppL2tpSecret,
@@ -148,6 +149,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/mpls/interface":                        {"input", "mpls-mtu"},
 	"/mpls/ldp":                              {"afi", "distribute-for-default", "hop-limit", "loop-detect", "lsr-id", "path-vector-limit", "preferred-afi", "tcp-md5-key", "transport-addresses", "use-explicit-null", "vrf"},
 	"/mpls/ldp/interface":                    {"accept-dynamic-neighbors", "afi", "hello-interval", "hold-time", "transport-addresses"},
+	"/mpls/ldp/neighbor":                     {"send-targeted", "tcp-md5-key"},
 	"/mpls/mangle":                           {"chain", "exp", "set-exp", "set-mark"},
 	"/ppp/secret":                            {"local-address", "remote-address", "remote-ipv6-prefix"},
 	"/routing/bgp/evpn":                      {"export", "import", "name", "rd", "vni", "vrf"},
@@ -547,6 +549,9 @@ var generatedMinVersions = map[string]map[string]string{
 		"interface": "7.25",
 	},
 	"/mpls/ldp": {
+		"tcp_md5_key": "7.26",
+	},
+	"/mpls/ldp/neighbor": {
 		"tcp_md5_key": "7.26",
 	},
 }

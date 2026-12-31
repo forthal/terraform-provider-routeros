@@ -397,6 +397,12 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		hold-time=20s
 		transport-addresses=192.0.2.1`,
 	},
+	"/mpls/ldp/neighbor": {
+		item: MikrotikItem{"disabled": "yes", "transport": "192.0.2.1"},
+		fields: `
+		send-targeted=yes
+		tcp-md5-key=lifecycle-key-1`,
+	},
 	"/mpls/mangle": {
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `

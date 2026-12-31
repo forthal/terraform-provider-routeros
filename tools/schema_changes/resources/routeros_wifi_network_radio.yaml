@@ -67,7 +67,7 @@ attributes:
   channel_reselect_interval:
     description: "How often to look for a better channel: a time, or a range to choose from, such as `1h..2h`."
     own:
-      - {kind: own, set: ValidateFunc, to: "validateWifiTimes", why: "The dumps do not have the range."}
+      - {kind: own, set: ValidateFunc, to: "validateWifiReselectInterval", why: "The dumps have the limits for one time only."}
       - {kind: own, set: DiffSuppressFunc, to: "wifiTimesEqual", why: "Another form of the same times is no change, and the plan shows a removal."}
   channel_reselect_time:
     description: "Time of day to look for a better channel, or a range to choose from, such as `01:00:00..01:30:00`."
@@ -93,7 +93,7 @@ attributes:
     description: "Radio chains for receiving, from `0` to `7`."
     order: nothing
     own:
-      - {kind: own, set: Elem, to: "ListElemFunc(ValidationWholeNumber(0, 7))", why: "RouterOS has no other chain."}
+      - {kind: own, set: Elem, to: "&schema.Schema{Type: schema.TypeInt, ValidateFunc: validation.IntBetween(0, 7)}", why: "The numbers of a list are numbers (ADR-0005), and the generator writes text."}
   configuration_country:
     description: "Country whose rules for channels and power apply."
   configuration_distance:
@@ -109,7 +109,7 @@ attributes:
     description: "Radio chains for sending, from `0` to `7`."
     order: nothing
     own:
-      - {kind: own, set: Elem, to: "ListElemFunc(ValidationWholeNumber(0, 7))", why: "RouterOS has no other chain."}
+      - {kind: own, set: Elem, to: "&schema.Schema{Type: schema.TypeInt, ValidateFunc: validation.IntBetween(0, 7)}", why: "The numbers of a list are numbers (ADR-0005), and the generator writes text."}
   configuration_tx_power:
     description: "Limit of the transmit power in dBm."
   extra_labels:

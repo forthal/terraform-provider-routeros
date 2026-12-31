@@ -8,6 +8,11 @@ variable "passphrase" {
   sensitive = true
 }
 
+variable "guest_passphrase" {
+  type      = string
+  sensitive = true
+}
+
 resource "routeros_wifi_network" "home" {
   comment                       = "Home"
   ssid                          = "Home"
@@ -23,7 +28,7 @@ resource "routeros_wifi_network" "guests" {
   ssid                          = "Guests"
   labels                        = ["5ghz"]
   security_authentication_types = ["wpa3-psk"]
-  security_passphrase           = var.passphrase
+  security_passphrase           = var.guest_passphrase
   datapath_bridge               = "bridge"
   datapath_vlan_id              = "20"
   datapath_client_isolation     = true
@@ -70,7 +75,7 @@ resource "routeros_wifi_network" "guests" {
 - `interworking_ipv4_availability` (String) What to announce about IPv4 addresses. RouterOS 7.25+.
 - `interworking_ipv6_availability` (String) What to announce about IPv6 addresses. RouterOS 7.25+.
 - `interworking_network_type` (String) What kind of access the network gives. RouterOS 7.25+.
-- `interworking_operational_classes` (List of String) Numbers of the operating classes of the other bands of the network. RouterOS 7.25+.
+- `interworking_operational_classes` (List of Number) Numbers of the operating classes of the other bands of the network. RouterOS 7.25+.
 - `interworking_operator_names` (List of String) Names of the operator, each with a language code after a colon, such as `Operator:eng`. RouterOS 7.25+.
 - `interworking_realms` (List of String) Realms of the network, each with the EAP method after a colon, such as `example.com:eap-tls`. RouterOS 7.25+.
 - `interworking_realms_raw` (List of String) Realms as hexadecimal digits, for what `interworking_realms` cannot say: an `NAI Realm Tuple` without the field for its length. RouterOS 7.25+.
@@ -96,7 +101,7 @@ resource "routeros_wifi_network" "guests" {
 - `security_beacon_protection` (String) Whether clients can check that a beacon is from the access point. The radio needs the capability `beacon-protection`.
 - `security_connect_group` (String) Access points with the same group do not let two clients with one MAC address connect at the same time.
 - `security_connect_priority` (String) What happens to a client whose MAC address is already connected to another access point: the priority to accept a new one, and after a `/` the one to keep the old one, such as `0/1`.
-- `security_dh_groups` (Set of String) Groups of elliptic curves for WPA3 (SAE): `19`, `20` and `21`.
+- `security_dh_groups` (Set of Number) Groups of elliptic curves for WPA3 (SAE): `19`, `20` and `21`.
 - `security_disable_pmkid` (Boolean) Whether the access point leaves the PMKID out of the EAPOL frames.
 - `security_eap_accounting` (Boolean) Whether to send accounting data of the clients that use EAP to the RADIUS server.
 - `security_eap_anonymous_identity` (String) Identity for the outer authentication of EAP.
@@ -114,7 +119,7 @@ resource "routeros_wifi_network" "guests" {
 - `security_ft_r0_key_lifetime` (String) How long the first 802.11r key is valid.
 - `security_ft_reassociation_deadline` (String) How long a client may take to move with 802.11r.
 - `security_group_encryption` (String) Cipher for broadcast and multicast frames.
-- `security_group_key_update` (String) How often the key for broadcast and multicast frames changes.
+- `security_group_key_update` (String) How often the key for broadcast and multicast frames changes, `30s` or longer.
 - `security_management_encryption` (String) Cipher for protected management frames.
 - `security_management_protection` (String) Whether management frames are protected (802.11w).
 - `security_multi_passphrase_group` (String) Group of `routeros_wifi_security_multi_passphrase` with the passphrases of the clients.

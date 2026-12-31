@@ -1,18 +1,58 @@
 package routeros
 
 import (
+	"errors"
 	"fmt"
-	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 // validateWifiConnectPriority is for the priority to accept a client, and the one to hold it.
-var validateWifiConnectPriority = validation.StringMatch(regexp.MustCompile(`^(\d+(/\d+)?)?$`),
-	"has to be a number, or two with a / between them (0/1)")
+func validateWifiConnectPriority(v any, k string) ([]string, []error) {
+	s, ok := v.(string)
+	if s == "" && ok {
+		return nil, nil
+	}
+	for _, part := range strings.SplitN(s, "/", 2) {
+		if _, err := strconv.ParseUint(part, 10, 32); err != nil {
+			return nil, []error{fmt.Errorf("expected %s to be a number from 0 to 4294967295, or two with a / between them (0/1), "+
+				"got %q", k, v)}
+		}
+	}
+	return nil, nil
+}
+
+// wifiTimeBetween is ValidationDurationBetween for limits that are no whole seconds, or that do not
+// fit into an int of a 32-bit system. The limits are as RouterOS writes them.
+func wifiTimeBetween(shortest, longest string) schema.SchemaValidateFunc {
+	return func(v any, k string) ([]string, []error) {
+		s, _ := v.(string)
+		lo, errLo := ParseDuration(shortest, time.Second)
+		hi, errHi := ParseDuration(longest, time.Second)
+		if d, err := ParseDuration(s, time.Second); errors.Join(errLo, errHi, err) != nil || d < lo || d > hi {
+			return nil, []error{fmt.Errorf("expected %s to be a time from %s to %s, got %q", k, shortest, longest, v)}
+		}
+		return nil, nil
+	}
+}
+
+// validateWifiReselectInterval is validateWifiTimes with the limits of RouterOS for each time.
+func validateWifiReselectInterval(v any, k string) ([]string, []error) {
+	if warnings, errs := validateWifiTimes(v, k); errs != nil || v == "" {
+		return warnings, errs
+	}
+	for _, part := range strings.Split(v.(string), "..") {
+		if _, errs := wifiTimeBetween("1s", "42w6d")(part, k); errs != nil {
+			return nil, errs
+		}
+	}
+	return nil, nil
+}
 
 // validateWifiAccessType is for what a client has to do for access: a type, and after a colon the
 // address of the page.

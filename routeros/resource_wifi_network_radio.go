@@ -46,13 +46,13 @@ func ResourceWifiNetworkRadio() *schema.Resource {
 				"usable, for example because of radar, and keep the rest. The provider is tested without a " +
 				"Wi-Fi 7 radio.",
 		},
-		// ValidateFunc (own): The dumps do not have the range.
+		// ValidateFunc (own): The dumps have the limits for one time only.
 		// DiffSuppressFunc (own): Another form of the same times is no change, and the plan shows a removal.
 		"channel_reselect_interval": {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "How often to look for a better channel: a time, or a range to choose from, such as `1h..2h`.",
-			ValidateFunc:     validateWifiTimes,
+			ValidateFunc:     validateWifiReselectInterval,
 			DiffSuppressFunc: wifiTimesEqual,
 		},
 		// ValidateFunc (own): The dumps do not have the range.
@@ -94,12 +94,12 @@ func ResourceWifiNetworkRadio() *schema.Resource {
 			Description:  "Gain of the antennas in dBi, instead of the one that the device has by itself.",
 			ValidateFunc: validation.IntBetween(0, 30),
 		},
-		// Elem (own): RouterOS has no other chain.
+		// Elem (own): The numbers of a list are numbers (ADR-0005), and the generator writes text.
 		"configuration_chains": {
 			Type:        schema.TypeSet,
 			Optional:    true,
 			Description: "Radio chains for receiving, from `0` to `7`.",
-			Elem:        ListElemFunc(ValidationWholeNumber(0, 7)),
+			Elem:        &schema.Schema{Type: schema.TypeInt, ValidateFunc: validation.IntBetween(0, 7)},
 		},
 		"configuration_country": {
 			Type:        schema.TypeString,
@@ -125,12 +125,12 @@ func ResourceWifiNetworkRadio() *schema.Resource {
 				"allowed only indoors.",
 			ValidateFunc: validation.StringInSlice([]string{"indoor", "outdoor"}, false),
 		},
-		// Elem (own): RouterOS has no other chain.
+		// Elem (own): The numbers of a list are numbers (ADR-0005), and the generator writes text.
 		"configuration_tx_chains": {
 			Type:        schema.TypeSet,
 			Optional:    true,
 			Description: "Radio chains for sending, from `0` to `7`.",
-			Elem:        ListElemFunc(ValidationWholeNumber(0, 7)),
+			Elem:        &schema.Schema{Type: schema.TypeInt, ValidateFunc: validation.IntBetween(0, 7)},
 		},
 		"configuration_tx_power": {
 			Type:         schema.TypeInt,

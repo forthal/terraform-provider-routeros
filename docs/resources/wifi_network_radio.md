@@ -35,11 +35,11 @@ resource "routeros_wifi_network_radio" "upstairs" {
 - `channel_width` (String) Width of the channel.
 - `comment` (String)
 - `configuration_antenna_gain` (Number) Gain of the antennas in dBi, instead of the one that the device has by itself.
-- `configuration_chains` (Set of String) Radio chains for receiving, from `0` to `7`.
+- `configuration_chains` (Set of Number) Radio chains for receiving, from `0` to `7`.
 - `configuration_country` (String) Country whose rules for channels and power apply.
 - `configuration_distance` (String) Maximum link distance in kilometers, a decimal number with up to three digits after the point, such as `2.5`. It is for long outdoor links: a larger value than needed makes the link slower, and not all radios support it.
 - `configuration_installation` (String) Where the device is installed. With `outdoor` the radios do not use the channels that are allowed only indoors.
-- `configuration_tx_chains` (Set of String) Radio chains for sending, from `0` to `7`.
+- `configuration_tx_chains` (Set of Number) Radio chains for sending, from `0` to `7`.
 - `configuration_tx_power` (Number) Limit of the transmit power in dBm.
 - `disabled` (Boolean)
 - `extra_labels` (Set of String) More labels for these radios, for `labels` of `routeros_wifi_network`.

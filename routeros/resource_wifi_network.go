@@ -59,13 +59,14 @@ func ResourceWifiNetwork() *schema.Resource {
 			Optional:    true,
 			Description: "Format of the MAC address in the `User-Name` RADIUS attribute. RouterOS 7.25+.",
 		},
+		// ValidateFunc (own): The generator writes only ranges of whole seconds.
 		// DiffSuppressFunc (own): Another form of the same time is no change, and the plan shows a removal.
 		"beacon_interval": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Time between two beacons of the access point, from `100ms` to `1s`. All access points on one " +
 				"radio need the same.",
-			ValidateFunc:     ValidationTime,
+			ValidateFunc:     wifiTimeBetween("100ms", "1s"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		KeyComment: PropCommentRw,
@@ -228,12 +229,12 @@ func ResourceWifiNetwork() *schema.Resource {
 			Description:  "What kind of access the network gives. RouterOS 7.25+.",
 			ValidateFunc: validation.StringInSlice([]string{"emergency-only", "personal-device", "private", "private-with-guest", "public-chargeable", "public-free", "test", "wildcard"}, false),
 		},
-		// Elem (own): The dumps have the range for one number.
+		// Elem (own): The numbers of a list are numbers (ADR-0005), and the generator writes text.
 		"interworking_operational_classes": {
 			Type:        schema.TypeList,
 			Optional:    true,
 			Description: "Numbers of the operating classes of the other bands of the network. RouterOS 7.25+.",
-			Elem:        ListElemFunc(ValidationWholeNumber(0, 4294967295)),
+			Elem:        &schema.Schema{Type: schema.TypeInt, ValidateFunc: ValidationInt(0, 4294967295)},
 		},
 		"interworking_operator_names": {
 			Type:     schema.TypeList,
@@ -406,12 +407,12 @@ func ResourceWifiNetwork() *schema.Resource {
 				"priority to accept a new one, and after a `/` the one to keep the old one, such as `0/1`.",
 			ValidateFunc: validateWifiConnectPriority,
 		},
-		// Elem (own): RouterOS has no other group.
+		// Elem (own): The numbers of a list are numbers (ADR-0005), and the generator writes text.
 		"security_dh_groups": {
 			Type:        schema.TypeSet,
 			Optional:    true,
 			Description: "Groups of elliptic curves for WPA3 (SAE): `19`, `20` and `21`.",
-			Elem:        ListElem("19", "20", "21"),
+			Elem:        &schema.Schema{Type: schema.TypeInt, ValidateFunc: validation.IntInSlice([]int{19, 20, 21})},
 		},
 		"security_disable_pmkid": {
 			Type:        schema.TypeBool,
@@ -477,7 +478,6 @@ func ResourceWifiNetwork() *schema.Resource {
 			ValidateFunc:     ValidationWholeNumber(0, 65535),
 			DiffSuppressFunc: maskedNumberEqual,
 		},
-		// ValidateFunc (own): The dumps have no length, and RouterOS refuses another one.
 		"security_ft_nas_identifier": {
 			Type:         schema.TypeString,
 			Optional:     true,
@@ -516,12 +516,13 @@ func ResourceWifiNetwork() *schema.Resource {
 			Description:  "Cipher for broadcast and multicast frames.",
 			ValidateFunc: validation.StringInSlice([]string{"ccmp", "ccmp-256", "gcmp", "gcmp-256", "tkip"}, false),
 		},
+		// ValidateFunc (own): The longest time does not fit into an int of a 32-bit system.
 		// DiffSuppressFunc (own): Another form of the same time is no change, and the plan shows a removal.
 		"security_group_key_update": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "How often the key for broadcast and multicast frames changes.",
-			ValidateFunc:     ValidationTime,
+			Description:      "How often the key for broadcast and multicast frames changes, `30s` or longer.",
+			ValidateFunc:     wifiTimeBetween("30s", "7101w3d6h28m15s"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"security_management_encryption": {

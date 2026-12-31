@@ -47,7 +47,8 @@ func TestWifiTimes(t *testing.T) {
 }
 
 func TestWifiValues(t *testing.T) {
-	for v, want := range map[string]bool{"": true, "0": true, "0/1": true, "10/20": true, "0/": false, "/1": false, "0/1/2": false, "a": false} {
+	for v, want := range map[string]bool{"": true, "0": true, "0/1": true, "10/20": true, "0/": false, "/1": false, "0/1/2": false, "a": false,
+		"4294967295": true, "4294967296": false, "0/4294967295": true, "0/4294967296": false, "-1": false, "+1": false, " 1": false} {
 		if _, errs := validateWifiConnectPriority(v, "security_connect_priority"); (errs == nil) != want {
 			t.Errorf("priority %q: got %v, want it to be valid: %v", v, errs, want)
 		}
@@ -57,6 +58,33 @@ func TestWifiValues(t *testing.T) {
 	} {
 		if _, errs := validateWifiAccessType(v, "interworking_authentication_types"); (errs == nil) != want {
 			t.Errorf("type %q: got %v, want it to be valid: %v", v, errs, want)
+		}
+	}
+}
+
+func TestWifiTimeLimits(t *testing.T) {
+	r := Provider().ResourcesMap
+	for _, tt := range []struct {
+		resource, attribute string
+		valid, refused      []string
+	}{
+		{"routeros_wifi_network", "beacon_interval", []string{"100ms", "0.1", "1s", "1", "1000ms", "00:00:01"},
+			[]string{"99ms", "1001ms", "0", "2s", "100", "often", ""}},
+		{"routeros_wifi_network", "security_group_key_update", []string{"30s", "30", "00:00:30", "1h", "7101w3d6h28m15s", "4294967295"},
+			[]string{"29s", "0", "7101w3d6h28m16s", "never", ""}},
+		{"routeros_wifi_network_radio", "channel_reselect_interval", []string{"1s", "42w6d", "1s..42w6d", "1h..2h", ""},
+			[]string{"0", "42w6d1s", "0s..1h", "1h..43w", "1h..", "never"}},
+	} {
+		validate := r[tt.resource].Schema[tt.attribute].ValidateFunc
+		for _, v := range tt.valid {
+			if _, errs := validate(v, tt.attribute); errs != nil {
+				t.Errorf("%s: %v", tt.resource, errs)
+			}
+		}
+		for _, v := range tt.refused {
+			if _, errs := validate(v, tt.attribute); errs == nil {
+				t.Errorf("%s: %s takes %q", tt.resource, tt.attribute, v)
+			}
 		}
 	}
 }

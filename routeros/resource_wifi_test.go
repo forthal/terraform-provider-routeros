@@ -5,8 +5,11 @@ import (
 	"maps"
 	"os"
 	"regexp"
+	"strconv"
+	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -237,5 +240,67 @@ resource "routeros_wifi" "mld" {
 				},
 			})
 		})
+	}
+}
+
+// The limits that the plan checks are the ones of RouterOS: it takes the values that pass, and refuses the others.
+func TestAccWifiLimits(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skip("needs a router (TF_ACC)")
+	}
+	testAccPreCheck(t)
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeClient)
+	for _, menu := range []struct {
+		resource string
+		values   map[string][]string
+	}{
+		{"routeros_wifi_network", map[string][]string{
+			"beacon-interval":           {"99ms", "100ms", "1s", "1001ms", "2s"},
+			"security.connect-priority": {"0", "4294967295", "4294967296", "0/1", "0/4294967295", "0/4294967296"},
+			"security.dh-groups":        {"18", "19", "20", "21", "22"},
+			"security.group-key-update": {"29s", "30s", "7101w3d6h28m15s", "7101w3d6h28m16s"},
+		}},
+		{"routeros_wifi_network_radio", map[string][]string{
+			"channel.reselect-interval": {"0s", "1s", "42w6d", "42w6d1s", "1s..42w6d", "0s..1h", "1h..43w"},
+			"configuration.chains":      {"0", "7", "8"},
+			"configuration.tx-chains":   {"0", "7", "8"},
+		}},
+	} {
+		r := Provider().ResourcesMap[menu.resource]
+		path, _ := r.Schema[MetaResourcePath].Default.(string)
+		res, err := CreateItem(t.Context(), MikrotikItem{"disabled": "yes"}, path, c)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		id := &ItemId{Type: Id, Value: res.GetID(Id)}
+		t.Cleanup(func() {
+			if err := DeleteItem(id, path, c); err != nil {
+				t.Errorf("deleting the item %s of %s: %v", id.Value, path, err)
+			}
+		})
+		for argument, values := range menu.values {
+			attribute := strings.NewReplacer(".", "_", "-", "_").Replace(argument)
+			for _, value := range values {
+				var errs []error
+				if s := r.Schema[attribute]; s.Elem == nil {
+					_, errs = s.ValidateFunc(value, attribute)
+				} else if n, err := strconv.Atoi(value); err != nil {
+					t.Fatal(err)
+				} else {
+					_, errs = s.Elem.(*schema.Schema).ValidateFunc(n, attribute)
+				}
+				_, err := UpdateItem(id, path, MikrotikItem{argument: value}, c)
+				switch {
+				case err != nil && !reRefusedValue.MatchString(err.Error()):
+					t.Errorf("%s %s=%s: %v", path, argument, value, err)
+				case (err == nil) != (errs == nil):
+					t.Errorf("%s %s=%s: RouterOS says %v, the plan %v", path, argument, value, err, errs)
+				}
+			}
+		}
 	}
 }

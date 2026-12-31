@@ -15,6 +15,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_capsman_provisioning":                     ResourceCapsManProvisioning,
 	"routeros_container_envs":                           ResourceContainerEnvs,
 	"routeros_container_mounts":                         ResourceContainerMounts,
+	"routeros_disk":                                     ResourceDisk,
 	"routeros_interface_bridge_mdb":                     ResourceInterfaceBridgeMdb,
 	"routeros_interface_bridge_nat":                     ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":                ResourceInterfaceBridgeSettings,
@@ -126,6 +127,7 @@ var generatedResources = map[string]func() *schema.Resource{
 var generatedUnsettableFields = map[string][]string{
 	"/app":                                   {"auto-update"},
 	"/caps-man/channel":                      {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
+	"/disk":                                  {"mount-point-template"},
 	"/interface/bridge/mdb":                  {"vid"},
 	"/interface/bridge/nat":                  {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
 	"/interface/eoipv6":                      {"ipsec-secret", "keepalive"},
@@ -416,6 +418,21 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/caps-man/provisioning": {
 		"empty": {"slave-configurations"},
 	},
+	"/disk": {
+		"0":         {"file-offset", "tmpfs-max-size"},
+		"10485760":  {"ramdisk-size"},
+		"127.0.0.1": {"iscsi-address", "nfs-address", "nvme-tcp-address", "smb-address", "sshfs-address"},
+		"22":        {"sshfs-port"},
+		"3260":      {"iscsi-port", "iscsi-server-port"},
+		"4420":      {"nvme-tcp-port", "nvme-tcp-server-port"},
+		"MikroTik":  {"nvme-tcp-host-name"},
+		"admin":     {"sshfs-user"},
+		"empty":     {"iscsi-iqn", "nfs-share", "nvme-tcp-nqn", "nvme-tcp-password", "nvme-tcp-server-allow-host-name", "nvme-tcp-server-password", "smb-password", "smb-server-password", "smb-share", "sshfs-password", "sshfs-path"},
+		"guest":     {"smb-server-user", "smb-user"},
+		"no":        {"compress", "iscsi-export", "media-sharing", "mount-read-only", "nfs-sharing", "nvme-tcp-export", "smb-encryption", "smb-server-encryption", "smb-sharing"},
+		"none":      {"media-interface"},
+		"yes":       {"mount-filesystem"},
+	},
 	"/interface/bridge/nat": {
 		"no":  {"log"},
 		"yes": {"passthrough"},
@@ -491,6 +508,11 @@ var generatedAssumedWays = map[string]map[string][]string{
 }
 
 var generatedNeverCleared = map[string]map[string]string{
+	"/disk": {
+		"file-path":           orReplace,
+		"iscsi-server-iqn":    orReplace,
+		"nvme-tcp-server-nqn": orReplace,
+	},
 	"/ipv6/route": {
 		"routing-table": orReplace,
 	},

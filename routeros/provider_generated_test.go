@@ -37,6 +37,11 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/container/mounts": {
 		item: MikrotikItem{"disabled": "yes", "dst": "t012a", "list": "t012a"},
 	},
+	"/disk": {
+		item: MikrotikItem{"disabled": "yes", "tmpfs-max-size": "4194304", "type": "tmpfs"},
+		fields: `
+		mount-point-template=t012a`,
+	},
 	"/interface/bridge/mdb": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"igmp-snooping": "yes", "name": "lifecycle-a"}},
@@ -1187,6 +1192,13 @@ var generatedUnmeasured = map[string]string{
 
 // What protects in another menu, and not here.
 var generatedHarmless = map[string]map[string]string{
+	"/disk": {
+		"nvme_tcp_password": "It is what the router sends to the other machine, which refuses it without one.",
+		"smb_password":      "The same.",
+		"smb_user":          "It is a name on the other machine.",
+		"sshfs_password":    "The same.",
+		"sshfs_user":        "The same.",
+	},
 	"/interface/lte/settings": {
 		"mode": "How the router talks to the modem.",
 	},

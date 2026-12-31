@@ -259,6 +259,9 @@ var keywordTable = []keywordSet{
 		"6-SIGABTR|7-SIGBUS|8-SIGFPE|9-SIGKILL", false, []string{
 		"/container stop_signal",
 	}},
+	{"guest", false, []string{
+		"/disk smb_server_user",
+	}},
 	{"auto|unlimited", false, []string{
 		"/interface/bridge max_learned_entries",
 	}},

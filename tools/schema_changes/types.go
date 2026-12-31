@@ -323,18 +323,31 @@ func uniqueSorted(s []string) []string {
 	return slices.DeleteFunc(slices.Compact(s), func(v string) bool { return v == "" })
 }
 
-// timeRange is the shortest and the longest time in seconds, where the syntax has a
-// range that is one: 0s..7101w3d6h28m15s is every time that RouterOS can hold.
-func (t rosType) timeRange() (lo, hi int, ok bool) {
+// timeRange is the shortest and the longest time, where the syntax has a range that is
+// one: 0s..7101w3d6h28m15s is every time that RouterOS can hold.
+func (t rosType) timeRange() (lo, hi time.Duration, ok bool) {
 	if len(t.Times) != 2 || len(t.Words) > 0 {
 		return 0, 0, false
 	}
-	from, err1 := routeros.ParseDuration(t.Times[0], time.Second)
-	to, err2 := routeros.ParseDuration(t.Times[1], time.Second)
-	if err1 != nil || err2 != nil || from%time.Second != 0 || to%time.Second != 0 || to/time.Second > math.MaxInt32 {
+	lo, err1 := routeros.ParseDuration(t.Times[0], time.Second)
+	hi, err2 := routeros.ParseDuration(t.Times[1], time.Second)
+	if err1 != nil || err2 != nil || lo == 0 && hi >= math.MaxUint32*time.Second {
 		return 0, 0, false
 	}
-	return int(from / time.Second), int(to / time.Second), true
+	return lo, hi, true
+}
+
+// timeValidation is the check of the range, "" without one. Whole seconds that an int of a
+// 32-bit system holds are numbers there, and others are as RouterOS writes them.
+func (t rosType) timeValidation() string {
+	lo, hi, ok := t.timeRange()
+	switch {
+	case !ok:
+		return ""
+	case lo%time.Second == 0 && hi%time.Second == 0 && hi <= math.MaxInt32*time.Second:
+		return fmt.Sprintf("ValidationDurationBetween(%d, %d)", lo/time.Second, hi/time.Second)
+	}
+	return fmt.Sprintf("ValidationTimeBetween(%q, %q)", t.Times[0], t.Times[1])
 }
 
 // timesWithin are two times that the syntax allows: these, or else its ends.
@@ -344,7 +357,7 @@ func (t rosType) timesWithin(times ...string) []string {
 		return times
 	}
 	for _, v := range times {
-		if d, err := routeros.ParseDuration(v, time.Second); err != nil || int(d/time.Second) < lo || int(d/time.Second) > hi {
+		if d, err := routeros.ParseDuration(v, time.Second); err != nil || d < lo || d > hi {
 			return t.Times
 		}
 	}

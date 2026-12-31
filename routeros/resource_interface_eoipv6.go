@@ -100,7 +100,7 @@ func ResourceInterfaceEoipv6() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "How often the router sends a frame that finds a loop. Removing the line sets it back to `5s`.",
-			ValidateFunc:     ValidationTime,
+			ValidateFunc:     ValidationTimeBetween("1s", "7101w3d6h28m15s"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"loop_protect_status": {

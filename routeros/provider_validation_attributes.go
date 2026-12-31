@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -70,6 +71,23 @@ func ValidationInt(min, max int64) schema.SchemaValidateFunc {
 		}
 		if n := int64(v); n < min || n > max {
 			return nil, []error{fmt.Errorf("expected %s to be in the range (%d - %d), got %d", k, min, max, v)}
+		}
+		return nil, nil
+	}
+}
+
+// ValidationTimeBetween is ValidationDurationBetween for limits that are no whole seconds, or that
+// do not fit into an int of a 32-bit system. The limits are as RouterOS writes them.
+func ValidationTimeBetween(shortest, longest string) func(any, string) ([]string, []error) {
+	return func(i any, k string) ([]string, []error) {
+		v, ok := i.(string)
+		if !ok {
+			return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+		}
+		lo, errLo := ParseDuration(shortest, time.Second)
+		hi, errHi := ParseDuration(longest, time.Second)
+		if d, err := ParseDuration(v, time.Second); errors.Join(errLo, errHi, err) != nil || d < lo || d > hi {
+			return nil, []error{fmt.Errorf("expected %s to be a time from %s to %s, got %q", k, shortest, longest, v)}
 		}
 		return nil, nil
 	}

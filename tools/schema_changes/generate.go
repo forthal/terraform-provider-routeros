@@ -1564,9 +1564,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		if len(t.Words) > 0 {
 			validate = "ValidationTimeOr(" + quoted() + ")"
 		}
-		if lo, hi, ok := t.timeRange(); ok {
-			validate = fmt.Sprintf("ValidationDurationBetween(%d, %d)", lo, hi)
-		}
+		validate = cmp.Or(t.timeValidation(), validate)
 	case len(t.Ints) > 0 && !t.Other && !t.String && !t.Open:
 		lo, hi := bounds(t.Ints)
 		validate, compare, hides = fmt.Sprintf("ValidationNumber(%d, %d, %s)", lo, hi, quoted()), "HexEqual", true

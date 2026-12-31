@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -469,5 +470,39 @@ func TestOpenWords(t *testing.T) {
 		if got := strings.Join(tt.t.openWords(tt.numbers), " "); got != tt.want {
 			t.Errorf("%+v, numbers %t: %q, want %q", tt.t, tt.numbers, got, tt.want)
 		}
+	}
+}
+
+// The limits of a time, also with milliseconds, and with more seconds than an int of a 32-bit system holds.
+func TestTimeValidation(t *testing.T) {
+	for times, want := range map[string]struct{ validation, samples string }{
+		"1m..1h":                  {"ValidationDurationBetween(60, 3600)", "1m 1h"},
+		"0s..1h":                  {"ValidationDurationBetween(0, 3600)", "5s 10s"},
+		"100ms..1s":               {`ValidationTimeBetween("100ms", "1s")`, "100ms 1s"},
+		"10ms..1m":                {`ValidationTimeBetween("10ms", "1m")`, "5s 10s"},
+		"1s..7w17h2m47s295ms":     {`ValidationTimeBetween("1s", "7w17h2m47s295ms")`, "5s 10s"},
+		"30s..7101w3d6h28m15s":    {`ValidationTimeBetween("30s", "7101w3d6h28m15s")`, "30s 7101w3d6h28m15s"},
+		"0s..7101w3d6h28m15s":     {"", "5s 10s"}, // every time
+		"1s..7101w3d6h28m15s|off": {"", "5s 10s"},
+	} {
+		times, word, _ := strings.Cut(times, "|")
+		typ := rosType{Time: true, Times: strings.Split(times, "..")}
+		if word != "" {
+			typ.Words = []string{word}
+		}
+		if got := typ.timeValidation(); got != want.validation {
+			t.Errorf("%s %s: %s, want %s", times, word, got, want.validation)
+		}
+		if got := strings.Join(typ.timesWithin("5s", "10s"), " "); got != want.samples {
+			t.Errorf("%s %s: samples %s, want %s", times, word, got, want.samples)
+		}
+	}
+	// From the dumps to the attribute.
+	f := testFacts(t)
+	own := &ownPart{Resource: "routeros_test", Menu: "/radius", Attributes: map[string]ownAttribute{"timeout": {Description: "A test."}}}
+	info, _ := f.info(own.Menu)
+	a, _ := f.argument(own, info, "timeout", "timeout", "", false) // what else it asks for does not matter here
+	if want := (field{"ValidateFunc", `ValidationTimeBetween("10ms", "1m")`}); !slices.Contains(a.fields, want) {
+		t.Errorf("%v, want %v", a.fields, want)
 	}
 }

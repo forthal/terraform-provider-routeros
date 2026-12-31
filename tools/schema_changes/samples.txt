@@ -478,3 +478,53 @@
 /routing/isis/interface-template ptp yes # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
 /routing/isis/interface-template passive yes # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
 /routing/isis/interface-template ptp.hello-3way yes with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+
+# For the MPLS menus.
+/mpls/settings dynamic-label-range 1000-2000 3000-4000 # https://manual.mikrotik.com/docs/cli-reference/mpls/settings/, not tried
+/mpls/interface interface lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/mpls/interface/, not tried
+/mpls/interface mpls-mtu 1508 1600 # https://manual.mikrotik.com/docs/cli-reference/mpls/interface/, not tried
+/mpls/mangle set-mark lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/mpls/mangle/, not tried
+/mpls/ldp lsr-id 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/, not tried
+/mpls/ldp transport-addresses 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/, not tried
+/mpls/ldp vrf lifecycle-vrf-a lifecycle-vrf-b # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/, not tried
+/mpls/ldp tcp-md5-key lifecycle-key-1 lifecycle-key-2 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/, not tried
+/mpls/ldp/interface interface lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/interface/, not tried
+/mpls/ldp/interface transport-addresses 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/interface/, not tried
+/mpls/ldp/interface hello-interval 6s 7s # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/interface/, not tried
+/mpls/ldp/interface hold-time 20s 30s # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/interface/, not tried
+/mpls/ldp/neighbor transport 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/neighbor/, not tried
+/mpls/ldp/neighbor tcp-md5-key lifecycle-key-1 lifecycle-key-2 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/neighbor/, not tried
+/mpls/ldp/*-filter vrf lifecycle-vrf-a lifecycle-vrf-b # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/accept-filter/, not tried
+/mpls/ldp/*-filter prefix 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/accept-filter/, not tried
+/mpls/ldp/*-filter neighbor 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/accept-filter/, not tried
+/mpls/ldp/*-mapping vrf lifecycle-vrf-a lifecycle-vrf-b # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/local-mapping/, not tried
+/mpls/ldp/*-mapping dst-address 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/local-mapping/, not tried
+/mpls/ldp/*-mapping label 1003 1004 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/local-mapping/, not tried
+/mpls/ldp/remote-mapping nexthop 198.51.100.1 198.51.100.2 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/remote-mapping/, not tried
+/mpls/traffic-eng/interface interface lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/interface/, not tried
+/mpls/traffic-eng/interface bandwidth 1000000 2000000 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/interface/, not tried
+/mpls/traffic-eng/interface up-flood-thresholds 50 80 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/interface/, not tried
+/mpls/traffic-eng/interface down-flood-thresholds 40 70 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/interface/, not tried
+/mpls/traffic-eng/interface resource-class 1 A # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/interface/, not tried
+/mpls/traffic-eng/path hops 192.0.2.1/strict 192.0.2.2/loose # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/path/, not tried
+/mpls/traffic-eng/tunnel vrf lifecycle-vrf-a lifecycle-vrf-b # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/mpls/traffic-eng/tunnel from-address 192.0.2.10 192.0.2.11 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/mpls/traffic-eng/tunnel to-address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/mpls/traffic-eng/tunnel primary-path lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/mpls/traffic-eng/tunnel secondary-paths lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/mpls/traffic-eng/tunnel bandwidth 1000000 2000000 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/mpls/traffic-eng/tunnel bandwidth-limit 110 120 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/mpls/traffic-eng/tunnel auto-bandwidth-range 1000000-2000000 1000000-3000000 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/mpls/traffic-eng/tunnel auto-bandwidth-avg-interval 2m 10m # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/mpls/traffic-eng/tunnel auto-bandwidth-update-interval 30m 2h # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/interface/vpls peer 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/vpls/, not tried
+/interface/vpls vpls-id 65001:3 192.0.2.1:4 # https://manual.mikrotik.com/docs/cli-reference/interface/vpls/, not tried
+/interface/vpls bridge lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/interface/vpls/, not tried
+/routing/bgp/vpls name lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/, not tried
+/routing/bgp/vpls rd 65001:3 192.0.2.1:4 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/, not tried
+/routing/bgp/vpls cisco-id 192.0.2.1&65001:3 192.0.2.2&65001:4 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/, not tried
+/routing/bgp/vpls import-route-targets 65001:1 192.0.2.1:2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/, not tried
+/routing/bgp/vpls export-route-targets 65001:1 192.0.2.1:2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/, not tried
+/routing/bgp/vpls bridge lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/, not tried
+/routing/bgp/vpls interface-list lifecycle-list-a lifecycle-list-b # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/, not tried
+/routing/bgp/vpls vrf lifecycle-vrf-a lifecycle-vrf-b # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/, not tried

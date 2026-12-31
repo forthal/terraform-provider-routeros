@@ -1,0 +1,10 @@
+resource: routeros_mpls_ldp
+menu: /mpls/ldp
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
+  set: {lsr-id: 192.0.2.1}
+  other: {lsr-id: 192.0.2.2, vrf: lifecycle-vrf-a, afi: ipv6}

@@ -1,0 +1,14 @@
+resource: routeros_routing_bgp_vpls
+menu: /routing/bgp/vpls
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+    - {menu: /interface/list, set: {name: lifecycle-list-a}}
+    - {menu: /interface/list, set: {name: lifecycle-list-b}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
+  set: {rd: "65001:1", site-id: "1"}
+  other: {rd: "65001:2", cisco-id: "192.0.2.1&65001:2", vrf: lifecycle-vrf-a}

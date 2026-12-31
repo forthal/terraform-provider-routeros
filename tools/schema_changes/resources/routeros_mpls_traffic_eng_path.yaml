@@ -1,0 +1,4 @@
+resource: routeros_mpls_traffic_eng_path
+menu: /mpls/traffic-eng/path
+setup:
+  other: {name: lifecycle-2, use-cspf: "no", hops: 192.0.2.1/strict}

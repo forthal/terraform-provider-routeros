@@ -1,0 +1,5 @@
+resource: routeros_mpls_ldp_neighbor
+menu: /mpls/ldp/neighbor
+setup:
+  set: {transport: 192.0.2.1}
+  other: {transport: "2001:db8::1"}

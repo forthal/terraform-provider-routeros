@@ -1,0 +1,4 @@
+resource: routeros_mpls_mangle
+menu: /mpls/mangle
+setup:
+  other: {chain: output, exp: "1"}

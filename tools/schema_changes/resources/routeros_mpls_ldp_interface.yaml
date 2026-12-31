@@ -1,0 +1,8 @@
+resource: routeros_mpls_ldp_interface
+menu: /mpls/ldp/interface
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a}
+  other: {interface: lifecycle-b, afi: ipv6}

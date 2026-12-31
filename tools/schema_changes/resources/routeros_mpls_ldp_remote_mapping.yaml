@@ -1,0 +1,10 @@
+resource: routeros_mpls_ldp_remote_mapping
+menu: /mpls/ldp/remote-mapping
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
+  set: {dst-address: 192.0.2.0/24, label: "1001", nexthop: 198.51.100.1}
+  other: {dst-address: "2001:db8:1::/64", label: "1002", nexthop: "2001:db8::1", vrf: lifecycle-vrf-a}

@@ -1,0 +1,9 @@
+resource: routeros_mpls_ldp_accept_filter
+menu: /mpls/ldp/accept-filter
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
+  other: {vrf: lifecycle-vrf-a, prefix: 192.0.2.0/24}

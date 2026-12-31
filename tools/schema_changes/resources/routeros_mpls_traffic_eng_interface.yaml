@@ -1,0 +1,8 @@
+resource: routeros_mpls_traffic_eng_interface
+menu: /mpls/traffic-eng/interface
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a}
+  other: {interface: lifecycle-b, bandwidth: "1000000"}

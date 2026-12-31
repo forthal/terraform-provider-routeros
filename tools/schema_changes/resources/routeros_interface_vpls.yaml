@@ -1,0 +1,8 @@
+resource: routeros_interface_vpls
+menu: /interface/vpls
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {peer: 192.0.2.1, vpls-id: "65001:1"}
+  other: {peer: 192.0.2.2, cisco-static-id: "2"}

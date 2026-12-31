@@ -104,6 +104,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_rip_keys":                         ResourceRoutingRipKeys,
 	"routeros_routing_rip_static_neighbor":              ResourceRoutingRipStaticNeighbor,
 	"routeros_routing_rpki":                             ResourceRoutingRpki,
+	"routeros_routing_settings":                         ResourceRoutingSettings,
 	"routeros_routing_table":                            ResourceRoutingTable,
 	"routeros_system_identity":                          ResourceSystemIdentity,
 	"routeros_system_logging":                           ResourceSystemLogging,
@@ -380,6 +381,13 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/routing/ospf/static-neighbor": {
 		"0": {"instance-id"},
 	},
+	"/routing/settings": {
+		"10s": {"check-gateway-ping-interval"},
+		"1s":  {"check-gateway-ping-timeout"},
+		"2":   {"check-gateway-ping-count"},
+		"mangle,vrf-lookup,vrf-unreach,local,user,main": {"policy-rules"},
+		"no": {"single-process"},
+	},
 	"/system/logging": {
 		"empty": {"prefix", "regex", "topics"},
 	},
@@ -509,6 +517,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/routing/rip/interface-template": {
 		"1":   {"cost"},
 		"yes": {"poison-reverse"},
+	},
+	"/routing/settings": {
+		"empty": {"connected-in-chain", "dynamic-in-chain"},
 	},
 	"/system/watchdog": {
 		"1m":    {"ping-timeout"},

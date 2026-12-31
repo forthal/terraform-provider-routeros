@@ -1135,6 +1135,18 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		vrf=lifecycle-vrf-a | never`,
 	},
+	{path: "/routing/settings",
+		needs: []unsettableNeed{
+			{"/routing/filter/rule", MikrotikItem{"chain": "lifecycle-1", "rule": "accept"}},
+			{"/routing/filter/rule", MikrotikItem{"chain": "lifecycle-2", "rule": "accept"}},
+		},
+		fields: `
+		check-gateway-ping-count=1 | 2
+		check-gateway-ping-interval=20s | 10s
+		check-gateway-ping-timeout=500ms | 1s
+		policy-rules=user,mangle,vrf-lookup,vrf-unreach,local,main | mangle,vrf-lookup,vrf-unreach,local,user,main
+		single-process=yes | no`,
+	},
 	{path: "/system/logging",
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `

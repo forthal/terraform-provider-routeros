@@ -618,6 +618,9 @@ var keywordTable = []keywordSet{
 		"route-filter-xlate-6", false, []string{
 		"/routing/filter/community-list communities",
 	}},
+	{"local|main|mangle|user|vrf-lookup|vrf-unreach", false, []string{
+		"/routing/settings policy_rules",
+	}},
 	{"Africa/Abidjan|Africa/Accra|Africa/Addis_Ababa|Africa/Algiers|Africa/Asmara|Africa/Asmera|" +
 		"Africa/Bamako|Africa/Bangui|Africa/Banjul|Africa/Bissau|Africa/Blantyre|Africa/Brazzaville|" +
 		"Africa/Bujumbura|Africa/Cairo|Africa/Casablanca|Africa/Ceuta|Africa/Conakry|Africa/Dakar|" +

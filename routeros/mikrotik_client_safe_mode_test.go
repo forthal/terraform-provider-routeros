@@ -1036,6 +1036,30 @@ func TestSafeModeInOrder(t *testing.T) {
 	}
 }
 
+// Two lists of one menu in one group: after the undo the order is that from before the first move, for both of them.
+func TestSafeModeTwoMoves(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	for _, id := range []string{"*1", "*2", "*3"} {
+		r.items = append(r.items, MikrotikItem{".id": id, "path": safeModeFilter})
+	}
+	c := r.client()
+	move := func(id string) func() error {
+		return func() error {
+			return c.SendRequest(crudMove, &URL{Path: safeModeFilter}, MikrotikItem{"numbers": id}, nil)
+		}
+	}
+	for i, err := range inOneGroup(c, append(safeModeAdds(c, "block new"), move("*1"), move("*2"))...) {
+		wantSafeModeError(t, err, "the router undid it", "3 changes shared the check")
+		if err != nil && strings.Contains(err.Error(), "RouterOS") {
+			t.Errorf("write %d was undone: %v", i, err)
+		}
+	}
+	if got := strings.Join(testMoveIds(r.items), " "); got != "*1 *2 *3" {
+		t.Error("the router has", got)
+	}
+}
+
 func TestSafeModeSameOrder(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {

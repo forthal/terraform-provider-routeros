@@ -1663,9 +1663,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		} else if !reports((*res)[0], field) {
 			t.Errorf("%s: RouterOS does not report %s to a user without the policy sensitive", path, field)
 		}
-		if v, ok := d.GetOk(name); strings.HasPrefix(path, "/interface/wifi/") && strings.HasSuffix(field, "owe-transition-interface") && !ok && testTransitionInterfaceLost(t, c) {
-			t.Logf("%s: RouterOS does not show %s any more, see testTransitionInterfaceLost", path, field)
-		} else if !ok || hasNoValue(v) && !hasNumbers(path, v) {
+		if v, ok := d.GetOk(name); !ok || hasNoValue(v) && !hasNumbers(path, v) {
 			t.Errorf("%s: %s is %v after setting %v, and RouterOS has %q", path, name, v, fields[field], read()[top])
 		}
 

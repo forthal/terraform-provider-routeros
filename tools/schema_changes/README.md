@@ -1202,8 +1202,9 @@ settles each. Every other attribute has a verdict of a probe or, below, of the
 manual.
 
 * A probe of a real router, whose interfaces have other names in the syntax. A
-  CHR takes a list for `/ipv6/dhcp-relay dhcp_server`, and one value for each of the
-  others: `/ipv6/dhcp-relay interface`, `/routing/ospf/static-neighbor address`,
+  CHR takes a list for `/ipv6/dhcp-relay dhcp_server`, `/interface/wifi/network labels` and
+  `/interface/wifi/network/radio labels`, and one value for each of the
+  others: `/interface/wifi/network security_owe_transition_interface`, `/ipv6/dhcp-relay interface`, `/routing/ospf/static-neighbor address`,
   `/interface/bridge/nat in_interface`,
   `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
   `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port`,
@@ -1215,6 +1216,9 @@ manual.
   `/routing/isis/interface-template interfaces`, `/routing/pimsm/interface-template interfaces`,
   `/routing/pimsm/igmp-interface-template interfaces` and `/routing/rip/interface-template interfaces`, too.
 * A probe of 7.26, which takes a longer `/interface/macsec cak`.
+* A probe of a router with a Wi-Fi 7 radio: `/interface/wifi mld_interface`. The manual has one interface.
+* None: `/interface/wifi/network/radio channel_frequency`. Only 7.26rc2 has no verdict, which has other limits
+  in the syntax; a CHR with 7.24.8, 7.25.3 and 7.26rc4 takes a list.
 * A probe of an arm64 router and of 7.26rc2 with xfrm interfaces: `/ip/ipsec/policy/group interface`. A CHR with
   7.25.3 and 7.26rc4 takes one value.
 * A probe that writes several words at once: `/interface/macsec/profile ciphers`, which the manual has as `multi`,

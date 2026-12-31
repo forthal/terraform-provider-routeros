@@ -19,6 +19,7 @@ resource "routeros_wifi_datapath" "datapath1" {
 
 ### Optional
 
+- `batman_adv` (String) Batman-adv mesh interface to add the interface to, or `none`. RouterOS 7.26+.
 - `bridge` (String) Bridge interface to add the interface as a bridge port.
 - `bridge_cost` (String) Spanning tree protocol cost of the bridge port.
 - `bridge_horizon` (String) Bridge horizon to use when adding as a bridge port.
@@ -26,6 +27,7 @@ resource "routeros_wifi_datapath" "datapath1" {
 - `comment` (String)
 - `disabled` (Boolean)
 - `interface_list` (String) List to which add the interface as a member.
+- `openflow_switch` (String) OpenFlow switch to add the interface to as a port. The router needs the package `openflow`.
 - `traffic_processing` (String)
 - `vlan_id` (String) Default VLAN ID to assign to client devices connecting to this interface.
 

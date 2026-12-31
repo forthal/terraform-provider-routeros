@@ -65,12 +65,14 @@ func ResourceWifiNetworkRadio() *schema.Resource {
 			ValidateFunc:     validateWifiTimes,
 			DiffSuppressFunc: wifiTimesEqual,
 		},
-		// Elem (own): RouterOS shows 0 as disabled.
+		// Elem (own): The dumps have the numbers and the word for one value.
+		// DiffSuppressFunc (own): RouterOS shows 0 as disabled.
 		"channel_secondary_frequency": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "Frequencies in MHz of the second part of an 80+80 MHz channel, or `disabled`.",
-			Elem:        ListElemFunc(ValidationWholeNumber(1, 4294967295, "disabled")),
+			Type:             schema.TypeList,
+			Optional:         true,
+			Description:      "Frequencies in MHz of the second part of an 80+80 MHz channel, or `disabled`.",
+			Elem:             ListElemFunc(ValidationWholeNumber(0, 4294967295, "disabled")),
+			DiffSuppressFunc: ListEqual(wifiNoFrequency),
 		},
 		"channel_skip_dfs_channels": {
 			Type:     schema.TypeString,

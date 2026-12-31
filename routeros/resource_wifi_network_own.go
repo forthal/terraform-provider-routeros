@@ -44,3 +44,25 @@ func wifiTimesEqual(_, old, new string, _ *schema.ResourceData) bool {
 	}
 	return slices.EqualFunc(strings.Split(old, ".."), strings.Split(new, ".."), sameSeconds)
 }
+
+// wifiTimeOrWordEqual is TimeValueEqual for a time that RouterOS shows as word when it is zero. Unlike
+// timeOrWordEqual it does not take an empty text for zero, which is an attribute without a value here.
+func wifiTimeOrWordEqual(word string) schema.SchemaDiffSuppressFunc {
+	zero := func(s string) string {
+		if s == word {
+			return "0s"
+		}
+		return s
+	}
+	return func(_, old, new string, _ *schema.ResourceData) bool {
+		return sameSeconds(zero(old), zero(new))
+	}
+}
+
+// wifiNoFrequency is the form in which RouterOS shows the frequency 0.
+func wifiNoFrequency(s string) string {
+	if n, ok := parseWholeNumber(s); ok && n == 0 {
+		return "disabled"
+	}
+	return s
+}

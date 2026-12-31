@@ -35,14 +35,14 @@ func ResourceWifiNetwork() *schema.Resource {
 			ValidateFunc:     ValidationTimeOr("disabled"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
-		// DiffSuppressFunc (own): Another form of the same time is no change, and the plan shows a removal.
+		// DiffSuppressFunc (own): RouterOS shows 0 as disabled, and the plan shows a removal.
 		"aaa_mac_caching": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "How long to keep the answers of the RADIUS server when clients are authenticated by their MAC " +
 				"address, or `disabled`. RouterOS 7.25+.",
 			ValidateFunc:     ValidationTimeOr("disabled"),
-			DiffSuppressFunc: TimeValueEqual,
+			DiffSuppressFunc: wifiTimeOrWordEqual("disabled"),
 		},
 		"aaa_nas_identifier": {
 			Type:        schema.TypeString,
@@ -638,14 +638,14 @@ func ResourceWifiNetwork() *schema.Resource {
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeValueEqual,
 		},
-		// DiffSuppressFunc (own): Another form of the same time is no change, and the plan shows a removal.
+		// DiffSuppressFunc (own): RouterOS shows 0 as immediate, and the plan shows a removal.
 		"steering_transition_time": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Time after which a client that has not moved is disconnected: `immediate`, `unlimited` (never) " +
 				"or a time. RouterOS 7.25+.",
 			ValidateFunc:     ValidationTimeOr("immediate", "unlimited"),
-			DiffSuppressFunc: TimeValueEqual,
+			DiffSuppressFunc: wifiTimeOrWordEqual("immediate"),
 		},
 		"steering_wnm": {
 			Type:        schema.TypeBool,

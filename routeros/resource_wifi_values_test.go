@@ -60,3 +60,24 @@ func TestWifiValues(t *testing.T) {
 		}
 	}
 }
+
+func TestWifiZeroAsWord(t *testing.T) {
+	equal := wifiTimeOrWordEqual("disabled")
+	for _, tt := range []struct {
+		old, new string
+		want     bool
+	}{
+		{"disabled", "0", true}, {"0s", "disabled", true}, {"disabled", "disabled", true}, {"1m30s", "90", true},
+		{"disabled", "", false}, {"", "disabled", false}, {"", "0", false}, {"disabled", "1m", false}, {"1m", "unlimited", false},
+		{"unlimited", "unlimited", true},
+	} {
+		if got := equal("", tt.old, tt.new, nil); got != tt.want {
+			t.Errorf("%q and %q: got %v", tt.old, tt.new, got)
+		}
+	}
+	for v, want := range map[string]string{"0": "disabled", "disabled": "disabled", "5530": "5530", "": ""} {
+		if got := wifiNoFrequency(v); got != want {
+			t.Errorf("%q: got %q, want %q", v, got, want)
+		}
+	}
+}

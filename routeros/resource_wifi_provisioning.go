@@ -107,8 +107,8 @@ func ResourceWifiProvisioning() *schema.Resource {
 			Elem: ListElem("beacon-protection", "channel-switch", "hw-protection-mode", "meshpoint", "mld-station", "mlo",
 				"qos-classifier-dscp", "sniffer", "spectral"),
 			Description: "Match radios that have all of these capabilities (`hw-caps` in `/interface/wifi/radio`): " +
-				"`beacon-protection`, `channel-switch`, `hw-protection-mode`, `meshpoint`, `mld-station` (RouterOS 7.26+), `mlo`, `qos-classifier-dscp`, " +
-				"`sniffer`, `spectral`.",
+				"`beacon-protection`, `channel-switch`, `hw-protection-mode`, `meshpoint`, `mld-station` (RouterOS 7.26+), " +
+				"`mlo`, `qos-classifier-dscp`, `sniffer`, `spectral`.",
 		},
 	}
 

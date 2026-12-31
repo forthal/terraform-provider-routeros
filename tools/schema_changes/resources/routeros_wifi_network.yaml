@@ -190,7 +190,7 @@ attributes:
     description: "How long to keep the answers of the RADIUS server when clients are authenticated by their MAC address, or `disabled`."
     since: "7.25"
     own:
-      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+      - {kind: own, set: DiffSuppressFunc, to: "wifiTimeOrWordEqual(\"disabled\")", why: "RouterOS shows 0 as disabled, and the plan shows a removal."}
   aaa_nas_identifier:
     description: "Value of the `NAS-Identifier` RADIUS attribute."
     since: "7.25"
@@ -504,7 +504,7 @@ attributes:
     description: "Time after which a client that has not moved is disconnected: `immediate`, `unlimited` (never) or a time."
     since: "7.25"
     own:
-      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+      - {kind: own, set: DiffSuppressFunc, to: "wifiTimeOrWordEqual(\"immediate\")", why: "RouterOS shows 0 as immediate, and the plan shows a removal."}
   steering_wnm:
     description: "Whether to send 802.11v BSS transition requests."
     since: "7.25"

@@ -1643,7 +1643,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		}
 		if v, ok := d.GetOk(name); strings.HasPrefix(path, "/interface/wifi/") && strings.HasSuffix(field, "owe-transition-interface") && !ok && testTransitionInterfaceLost(t, c) {
 			t.Logf("%s: RouterOS does not show %s any more, see testTransitionInterfaceLost", path, field)
-		} else if !ok || hasNoValue(v) {
+		} else if !ok || hasNoValue(v) && !hasNumbers(path, v) {
 			t.Errorf("%s: %s is %v after setting %v, and RouterOS has %q", path, name, v, fields[field], read()[top])
 		}
 
@@ -1665,7 +1665,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		}
 		if item := refresh(); reports(item, top) {
 			t.Logf("%s: %s reported also after the unset: %v", path, top, item[top])
-		} else if v, ok := d.GetOk(name); ok && !hasNoValue(v) {
+		} else if v, ok := d.GetOk(name); ok && (!hasNoValue(v) || hasNumbers(path, v)) {
 			t.Errorf("%s: %s is still %v in the state after the unset", path, name, v)
 		}
 		if len(base) > 0 {

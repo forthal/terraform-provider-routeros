@@ -1,6 +1,10 @@
 package routeros
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+)
 
 func TestWifiDistance(t *testing.T) {
 	for v, want := range map[string]bool{
@@ -117,6 +121,23 @@ func TestWifiHexadecimal(t *testing.T) {
 	}{{"010A", "010a", true}, {"010A", "010B", false}, {"010A", "", false}, {"", "010a", false}} {
 		if got := wifiHexadecimalEqual("", tt.old, tt.new, nil); got != tt.want {
 			t.Errorf("%q and %q: got %v", tt.old, tt.new, got)
+		}
+	}
+}
+
+// Somebody cleared the only radio chain, which is 0, on the router: the plan has to show it.
+func TestWifiChainZeroCleared(t *testing.T) {
+	s := ResourceWifiNetworkRadio().Schema
+	for _, chains := range [][]any{{0}, {0, 1}} {
+		d := schema.TestResourceDataRaw(t, s, map[string]any{"configuration_chains": chains, "configuration_tx_chains": chains})
+		if diags := clearUnsetFields(s, d, map[string]struct{}{"configuration_tx_chains": {}}); diags.HasError() {
+			t.Fatal(diags)
+		}
+		if got := d.Get("configuration_chains").(*schema.Set).Len(); got != 0 {
+			t.Errorf("%v, which the router does not have any more: %d left in the state", chains, got)
+		}
+		if got := d.Get("configuration_tx_chains").(*schema.Set).Len(); got != len(chains) {
+			t.Errorf("%v, which the router has: %d in the state", chains, got)
 		}
 	}
 }

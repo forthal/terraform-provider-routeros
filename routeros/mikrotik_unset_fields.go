@@ -308,7 +308,7 @@ func clearUnsetFields(s map[string]*schema.Schema, d *schema.ResourceData, repor
 			continue
 		}
 		value, ok := d.GetOk(name)
-		if !ok || hasNoValue(value) {
+		if !ok || hasNoValue(value) && !hasNumbers(path, value) {
 			// Empty already. An empty value of the configuration stays as it is.
 			continue
 		}
@@ -334,6 +334,19 @@ func clearUnsetFields(s map[string]*schema.Schema, d *schema.ResourceData, repor
 	}
 	return diags
 }
+
+// hasNumbers tells whether a list or set has numbers, also a 0 alone, which hasNoValue takes for an empty value: the
+// radio chain 0 is one. Only for the menus of zeroInList: the older lists of numbers do not show in the plan that
+// somebody cleared a 0 on the router.
+func hasNumbers(path string, v interface{}) bool {
+	if set, ok := v.(*schema.Set); ok {
+		v = set.List()
+	}
+	list, _ := v.([]interface{})
+	return slices.Contains(zeroInList, path) && slices.ContainsFunc(list, func(e interface{}) bool { _, number := e.(int); return number })
+}
+
+var zeroInList = []string{"/interface/wifi/network", "/interface/wifi/network/radio"}
 
 // hasNoValue tells whether a list, map or block holds empty values only.
 // RouterOS does not report those, and the configuration may have them.

@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // riskyFields are fields where a value restarts the router, cuts the connection
@@ -110,11 +111,22 @@ func builtinChain(v string) bool {
 	return slices.Contains([]string{"", "input", "forward", "output", "prerouting", "postrouting", "srcnat", "dstnat"}, v)
 }
 
+var patterns sync.Map // of the tables here, by their text
+
+// pattern compiles a regular expression of the tables here once: the generator asks for every menu.
+func pattern(text string) *regexp.Regexp {
+	re, ok := patterns.Load(text)
+	if !ok {
+		re, _ = patterns.LoadOrStore(text, regexp.MustCompile(text))
+	}
+	return re.(*regexp.Regexp)
+}
+
 // riskyOf are the risky fields of a menu, by attribute.
 func riskyOf(menu string) map[string]ownCareful {
 	out := map[string]ownCareful{}
 	for _, r := range riskyFields {
-		if regexp.MustCompile(r.menu).MatchString(menu) {
+		if pattern(r.menu).MatchString(menu) {
 			out[r.attribute] = ownCareful{Only: r.only, Why: r.why}
 		}
 	}
@@ -129,7 +141,7 @@ func givesWay(menu string, own map[string]ownCareful) bool {
 	}
 	for _, by := range safeBy {
 		c, ok := own[by.attribute]
-		if ok && regexp.MustCompile(by.menu).MatchString(menu) && len(c.Only) > 0 {
+		if ok && pattern(by.menu).MatchString(menu) && len(c.Only) > 0 {
 			return !slices.ContainsFunc(c.Only, by.risky)
 		}
 	}

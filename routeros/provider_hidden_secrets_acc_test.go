@@ -78,6 +78,8 @@ func secretItems() []secretItem {
 		{path: "/interface/wifi/access-list", item: MikrotikItem{"disabled": "yes"}, hidden: MikrotikItem{"passphrase": "S3cret035"}},
 		{path: "/interface/wifi/configuration", item: MikrotikItem{"name": "t047", "disabled": "yes"},
 			hidden: MikrotikItem{"security.passphrase": "S3cret035", "security.eap-password": "S3cret036"}},
+		{path: "/interface/wifi/network", item: MikrotikItem{"ssid": "t047", "disabled": "yes"},
+			hidden: MikrotikItem{"security.passphrase": "S3cret035", "security.eap-password": "S3cret036"}},
 		{path: "/interface/wifi/security", item: MikrotikItem{"name": "t047", "disabled": "yes"},
 			hidden: MikrotikItem{"passphrase": "S3cret035", "eap-password": "S3cret036"}},
 		{path: "/interface/wifi/security/multi-passphrase", item: MikrotikItem{"group": "t047", "disabled": "yes"},

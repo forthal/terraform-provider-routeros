@@ -1,7 +1,9 @@
 package routeros
 
 import (
+	"fmt"
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -21,9 +23,78 @@ func TestAccWifiTest_basic(t *testing.T) {
 			"without it, the item is no access point":       {"master_interface"},
 		},
 		untested: why{
-			"a virtual access point has the one of its radio":                   {"l2mtu", "mtu"},
-			"the profiles of these menus have resources and tests of their own": {"aaa", "channel", "interworking"},
+			"a virtual access point has the one of its radio":                                           {"l2mtu", "mtu"},
+			"the profiles of these menus have resources and tests of their own":                         {"aaa", "channel", "interworking"},
+			"no test router has a Wi-Fi 7 radio, and an MLD interface has no radio: see TestAccWifiMld": {"mld_interface", "mld_name"},
 		},
+	})
+}
+
+func TestAccWifiAccessListTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleWifiAccessList, lifecycleOwn{})
+}
+
+func TestAccWifiChannelTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleWifiChannel, lifecycleOwn{})
+}
+
+func TestAccWifiConfigurationTest_basic(t *testing.T) {
+	profiles := []string{"aaa", "channel", "datapath", "interworking", "security", "steering"}
+	own := lifecycleOwn{
+		config:  ownConfig{why: "profiles that the values name"},
+		values:  map[string]ownValue{},
+		spelled: map[string]ownSpelling{"distance": {"3.250", "RouterOS leaves the zeros at the end out"}},
+	}
+	for _, p := range profiles {
+		var values pair
+		for i, label := range []string{"a", "b"} {
+			own.config.hcl += fmt.Sprintf("resource \"routeros_wifi_%s\" %q {\n  name = \"lifecycle-%s\"\n}\n", p, label, label)
+			values[i] = map[string]any{"config": ref{"routeros_wifi_" + p + "." + label + ".name", "lifecycle-" + label}}
+		}
+		own.values[p] = ownValue{values, "the name of a profile"}
+	}
+	testLifecycle(t, lifecycleWifiConfiguration, own)
+}
+
+func TestAccWifiDatapathTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleWifiDatapath, lifecycleOwn{
+		config: ownConfig{why: "bridges that the values name", hcl: `
+resource "routeros_interface_bridge" "a" {
+  name = "lifecycle-a"
+}
+resource "routeros_interface_bridge" "b" {
+  name = "lifecycle-b"
+}
+`},
+		values: map[string]ownValue{
+			"bridge":     {pair{ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}}, "a bridge"},
+			"batman_adv": {pair{"none", "none"}, "see fixed"},
+		},
+		fixed: why{"every other value is a batman-adv interface, which no resource of the provider makes": {"batman_adv"}},
+		untested: why{
+			"no resource of the provider makes an OpenFlow switch": {"openflow_switch"},
+		},
+	})
+}
+
+func TestAccWifiProvisioningTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleWifiProvisioning, lifecycleOwn{
+		config: ownConfig{why: "configurations that the values name", hcl: `
+resource "routeros_wifi_configuration" "a" {
+  name = "lifecycle-a"
+}
+resource "routeros_wifi_configuration" "b" {
+  name = "lifecycle-b"
+}
+`},
+		values: map[string]ownValue{
+			"master_configuration": {pair{ref{"routeros_wifi_configuration.a.name", "lifecycle-a"}, ref{"routeros_wifi_configuration.b.name", "lifecycle-b"}}, "a configuration"},
+			"slave_configurations": {pair{
+				ref{"[routeros_wifi_configuration.a.name]", "lifecycle-a"},
+				ref{"[routeros_wifi_configuration.b.name, routeros_wifi_configuration.a.name]", "lifecycle-b,lifecycle-a"},
+			}, "configurations, in an order that is kept"},
+		},
+		required: why{"RouterOS refuses an item without it": {"action"}},
 	})
 }
 
@@ -86,4 +157,52 @@ func testTransitionInterfaceLost(t *testing.T, c Client) bool {
 	}
 	v, reported := (*items)[0][field]
 	return reported && v == ""
+}
+
+// An MLD interface has no radio, so a router without Wi-Fi has one, too. What its links do is not
+// tested: no test router has a Wi-Fi 7 radio.
+func TestAccWifiMld(t *testing.T) {
+	for i, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			const address = "routeros_wifi.mld"
+			config := func(mld string) string {
+				return fmt.Sprintf(`%s
+resource "routeros_wifi" "mld" {
+  name        = "mld-%s"
+  mac_address = "02:00:00:00:61:0%d"
+  disabled    = true
+  %s
+}
+`, providerConfig, name, i+1, mld)
+			}
+			first, second := fmt.Sprintf(`mld_name = "first-%s"`, name), fmt.Sprintf(`mld_name = "second-%s"`, name)
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/wifi", "routeros_wifi"),
+				Steps: []resource.TestStep{
+					{
+						Config: config(first),
+						Check: resource.ComposeTestCheckFunc(
+							testResourcePrimaryInstanceId(address),
+							resource.TestCheckResourceAttr(address, "mld_name", "first-"+name),
+						),
+					},
+					{
+						Config: config(second),
+						Check:  resource.TestCheckResourceAttr(address, "mld_name", "second-"+name),
+					},
+					{ResourceName: address, ImportState: true, ImportStateVerify: true},
+					{
+						// RouterOS wants a radio, a master interface or an MLD name.
+						Config:      config(""),
+						ExpectError: regexp.MustCompile(`RouterOS\s+has\s+no\s+way\s+to\s+clear\s+it`),
+					},
+				},
+			})
+		})
+	}
 }

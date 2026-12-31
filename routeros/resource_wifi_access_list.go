@@ -48,7 +48,13 @@ func ResourceWifiAccessList() *schema.Resource {
 			Optional:    true,
 			Description: "An option that specifies whether to deny forwarding data between clients connected to the same interface.",
 		},
-		KeyComment:  PropCommentRw,
+		KeyComment: PropCommentRw,
+		"days": {
+			Type:        schema.TypeSet,
+			Optional:    true,
+			Elem:        ListElem("fri", "mon", "sat", "sun", "thu", "tue", "wed"),
+			Description: "Days of the week when the rule applies: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`.",
+		},
 		KeyDisabled: PropDisabledRw,
 		"interface": {
 			Type:        schema.TypeString,
@@ -80,6 +86,12 @@ func ResourceWifiAccessList() *schema.Resource {
 			Type:        schema.TypeInt,
 			Computed:    true,
 			Description: "Number of times this entry was matched.",
+		},
+		"multi_passphrase_group": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Name of a group of `routeros_wifi_security_multi_passphrase`: the matched clients connect with one " +
+				"of its passphrases. A rule takes one group.",
 		},
 		KeyPlaceBefore: PropPlaceBefore,
 		"passphrase": {

@@ -1,3 +1,5 @@
+/interface/wifi/network * required= compared
+/interface/wifi/network/radio * required= compared
 /routing/filter/community-ext-list * required=list filled=communities compared
 /routing/filter/community-large-list * required=list filled=communities compared
 /routing/filter/community-list * required=list filled=communities compared

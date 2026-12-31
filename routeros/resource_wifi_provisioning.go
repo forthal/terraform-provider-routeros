@@ -59,6 +59,14 @@ func ResourceWifiProvisioning() *schema.Resource {
 			Description: "If action specifies to create interfaces, then a new master interface with its configuration " +
 				"set to this configuration profile will be created.",
 		},
+		"multi_link_mode": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Multi-link operation (MLO) of Wi-Fi 7 radios: with `auto` and `all` the master and the slave " +
+				"interfaces become links of MLD interfaces, with `master` only the master interface, with `disabled` none. " +
+				"The provider is tested without a Wi-Fi 7 radio.",
+			ValidateFunc: validation.StringInSlice([]string{"all", "auto", "disabled", "master"}, false),
+		},
 		"name_format": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -92,6 +100,15 @@ func ResourceWifiProvisioning() *schema.Resource {
 				ValidateFunc: validation.StringInSlice(wifiBands, false),
 			},
 			Description: "Match CAPs by supported modes.",
+		},
+		"supported_hw_caps": {
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem: ListElem("beacon-protection", "channel-switch", "hw-protection-mode", "meshpoint", "mld-station", "mlo",
+				"qos-classifier-dscp", "sniffer", "spectral"),
+			Description: "Match radios that have all of these capabilities (`hw-caps` in `/interface/wifi/radio`): " +
+				"`beacon-protection`, `channel-switch`, `hw-protection-mode`, `meshpoint`, `mld-station` (RouterOS 7.26+), `mlo`, `qos-classifier-dscp`, " +
+				"`sniffer`, `spectral`.",
 		},
 	}
 

@@ -303,7 +303,7 @@ var notCleared = map[string]struct {
 	"/caps-man/datapath":  {"no test router has an OpenFlow switch", []string{"openflow-switch"}},
 	"/container":          {"RouterOS ignores a change or refuses it (the unset, and any for a container without one), and always reports it", []string{"layer-dir"}},
 	"/interface/ethernet": {"no test router has them", []string{"power-cycle-ping-address", "power-cycle-ping-timeout", "sfp-shutdown-temperature"}},
-	"/interface/wifi":     {"RouterOS refuses the unset", []string{"master-interface"}},
+	"/interface/wifi":     {"RouterOS refuses the unset", []string{"master-interface", "mld-name"}},
 	"/routing/table":      {"the resource reads this flag itself", []string{"fib"}},
 	"/system/leds": {"new in 7.26rc4 and not measured: a CHR has no LEDs, and no router with LEDs runs that release",
 		[]string{"color"}},
@@ -319,6 +319,7 @@ var refusedUnset = map[string][]string{
 // clearedAnyway are the fields a read clears on a release that does not offer
 // to unset them, and why that is right.
 var clearedAnyway = map[string]string{
+	"/interface/wifi/network datapath.openflow-switch": "a router without the package openflow does not have it",
 	// Seen by TestAccUnsettableFields. 7.24.8 takes set !client-listen-port, too, and keeps the port.
 	"/interface/wireguard/peers client-listen-port": "7.24.8 reports it when it has a value",
 }

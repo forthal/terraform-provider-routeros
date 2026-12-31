@@ -624,6 +624,34 @@
 /interface/wifi/interworking venue single values=assembly-amphitheater,assembly-amusement-park
 /interface/wifi/interworking venue-names list order=kept dup=kept values=t012a,t012b
 /interface/wifi/interworking wan-status single values=down,reserved
+/interface/wifi/network datapath.bridge single values=none
+/interface/wifi/network datapath.interface-list single values=all,dynamic
+/interface/wifi/network datapath.openflow-switch unknown # no sample value
+/interface/wifi/network interworking.3gpp-info list order=kept dup=kept values=260/01,260/02
+/interface/wifi/network interworking.connection-capabilities list order=kept dup=kept values=1,2
+/interface/wifi/network interworking.domain-names list order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.hessid single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/wifi/network interworking.operational-classes list order=kept dup=kept values=1,2
+/interface/wifi/network interworking.operator-names list order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.realms list order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.realms-raw list order=kept dup=kept values=00045465737401020d00,00045465737501020d00 read=00045465737401020D00,00045465737501020D00
+/interface/wifi/network interworking.roaming-ois list order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.venue-names list order=kept dup=kept values=t012a,t012b
+/interface/wifi/network labels list order=kept dup=kept values=2ghz,5ghz
+/interface/wifi/network security.authentication-types list order=sorted dup=dropped values=owe,wpa-eap
+/interface/wifi/network security.connect-priority single values=1,2
+/interface/wifi/network security.dh-groups list order=sorted dup=dropped values=19,20
+/interface/wifi/network security.eap-tls-certificate single values=ssl
+/interface/wifi/network security.encryption list order=sorted dup=dropped values=ccmp,ccmp-256
+/interface/wifi/network/radio channel.frequency list order=kept dup=kept values=2412,2437
+/interface/wifi/network/radio channel.reselect-interval single values=10s,20s
+/interface/wifi/network/radio channel.reselect-time single values=01:00:00..01:30:00,02:00:00..02:30:00
+/interface/wifi/network/radio configuration.chains list order=sorted dup=dropped values=0,1
+/interface/wifi/network/radio configuration.country single values=Afghanistan,Aland%20Islands
+/interface/wifi/network/radio configuration.tx-chains list order=sorted dup=dropped values=0,1
+/interface/wifi/network/radio extra-labels list order=kept dup=kept values=t012a,t012b
+/interface/wifi/network/radio labels list order=kept dup=kept values=2ghz,5ghz
+/interface/wifi/network/radio security.authentication-types list order=sorted dup=dropped values=owe,wpa-eap
 /interface/wifi/provisioning action single values=create-disabled,create-dynamic-enabled
 /interface/wifi/provisioning address-ranges list order=kept dup=kept values=192.0.2.1-192.0.2.10,192.0.2.20-192.0.2.30
 /interface/wifi/provisioning master-configuration unknown # no sample value

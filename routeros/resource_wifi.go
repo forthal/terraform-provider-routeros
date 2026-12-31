@@ -115,6 +115,19 @@ func ResourceWifi() *schema.Resource {
 			Optional:    true,
 			Description: "The corresponding master interface of the virtual one.",
 		},
+		"mld_interface": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Name of the MLD interface (Wi-Fi 7 multi-link) that this interface is a link of: one with `mld_name`. " +
+				"Both need the same SSID and the same security settings. The provider is tested without a Wi-Fi 7 radio.",
+		},
+		"mld_name": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Makes the interface an MLD interface (Wi-Fi 7 multi-link), with this name of the multi-link device. " +
+				"Other interfaces become its links with `mld_interface`. Such an interface has no `master_interface`. " +
+				"The provider is tested without a Wi-Fi 7 radio.",
+		},
 		"mtu": {
 			Type:             schema.TypeInt,
 			Optional:         true,

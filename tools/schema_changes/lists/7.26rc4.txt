@@ -1,3 +1,31 @@
+/interface/wifi/network datapath.bridge single json=string values=none
+/interface/wifi/network datapath.interface-list single json=string values=all,dynamic
+/interface/wifi/network datapath.openflow-switch unknown # no sample value
+/interface/wifi/network interworking.3gpp-info list json=array order=kept dup=kept values=260/01,260/02
+/interface/wifi/network interworking.connection-capabilities list json=array order=kept dup=kept values=1,2
+/interface/wifi/network interworking.domain-names list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.hessid single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/wifi/network interworking.operational-classes list json=array order=kept dup=kept values=1,2
+/interface/wifi/network interworking.operator-names list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.realms list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.realms-raw list json=array order=kept dup=kept values=00045465737401020d00,00045465737501020d00 read=00045465737401020D00,00045465737501020D00
+/interface/wifi/network interworking.roaming-ois list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.venue-names list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network labels list json=array order=kept dup=kept values=2ghz,5ghz
+/interface/wifi/network security.authentication-types list json=array order=sorted dup=dropped values=owe,wpa-eap
+/interface/wifi/network security.connect-priority single json=number values=1,2
+/interface/wifi/network security.dh-groups list json=array order=sorted dup=dropped values=19,20
+/interface/wifi/network security.eap-tls-certificate single json=string values=ssl
+/interface/wifi/network security.encryption list json=array order=sorted dup=dropped values=ccmp,ccmp-256
+/interface/wifi/network/radio channel.frequency list json=array order=kept dup=kept values=2412,2437
+/interface/wifi/network/radio channel.reselect-interval single json=string values=10s,20s
+/interface/wifi/network/radio channel.reselect-time single json=string values=01:00:00..01:30:00,02:00:00..02:30:00
+/interface/wifi/network/radio configuration.chains list json=array order=sorted dup=dropped values=0,1
+/interface/wifi/network/radio configuration.country single json=string values=Afghanistan,Aland%20Islands
+/interface/wifi/network/radio configuration.tx-chains list json=array order=sorted dup=dropped values=0,1
+/interface/wifi/network/radio extra-labels list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network/radio labels list json=array order=kept dup=kept values=2ghz,5ghz
+/interface/wifi/network/radio security.authentication-types list json=array order=sorted dup=dropped values=owe,wpa-eap
 /routing/filter/community-ext-list communities list json=array order=kept dup=kept values=rt:65001:1,soo:192.0.2.1:2
 /routing/filter/community-large-list communities list json=array order=kept dup=kept values=65001:1:1,65001:1:2
 /routing/filter/community-list communities list json=array order=kept dup=kept values=65001:1,65001:2

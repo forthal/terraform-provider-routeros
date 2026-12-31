@@ -8,13 +8,27 @@ var lifecycleWifiSteering = lifecycle{
 	resource: "routeros_wifi_steering",
 	path:     "/interface/wifi/steering",
 	values: map[string]pair{
-		"comment":        {"lifecycle", "lifecycle changed"},
-		"disabled":       {true, false},
-		"name":           {"lifecycle", "lifecycle-changed"},
-		"neighbor_group": {[]string{"lifecycle-b", "lifecycle-a"}, []string{"lifecycle-a"}},
-		"rrm":            {true, false},
-		"wnm":            {false, true},
+		"comment":                   {"lifecycle", "lifecycle changed"},
+		"disabled":                  {true, false},
+		"name":                      {"lifecycle", "lifecycle-changed"},
+		"neighbor_group":            {[]string{"lifecycle-b", "lifecycle-a"}, []string{"lifecycle-a"}},
+		"probe_delay_2g":            {false, true},
+		"rrm":                       {true, false},
+		"transition_request_count":  {"5", "unlimited"},
+		"transition_request_period": {"20s", "1m30s"},
+		"transition_threshold":      {-75, -70},
+		"transition_threshold_time": {"20s", "1m30s"},
+		"transition_time":           {"immediate", "1m30s"},
+		"wnm":                       {false, true},
 	},
 }
 
-func TestAccWifiSteeringTest_basic(t *testing.T) { testLifecycle(t, lifecycleWifiSteering) }
+func TestAccWifiSteeringTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleWifiSteering, lifecycleOwn{
+		spelled: map[string]ownSpelling{
+			"transition_request_period": {as: "90s", why: "A number of seconds is the same time."},
+			"transition_threshold_time": {as: "90s", why: "A number of seconds is the same time."},
+			"transition_time":           {as: "90s", why: "A number of seconds is the same time."},
+		},
+	})
+}

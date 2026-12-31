@@ -40,6 +40,8 @@ func eachMinVersionAttribute(t *testing.T, f func(t *testing.T, res *schema.Reso
 					config, state[attr] = cty.NumberIntVal(1), "1"
 				case schema.TypeSet:
 					config, state[attr+".#"], state[attr+".1"] = cty.SetVal([]cty.Value{cty.StringVal("x")}), "1", "x"
+				case schema.TypeList:
+					config, state[attr+".#"], state[attr+".0"] = cty.ListVal([]cty.Value{cty.StringVal("x")}), "1", "x"
 				default:
 					t.Fatalf("%s.%s: no test value for a %s", name, attr, typ)
 				}
@@ -117,7 +119,7 @@ func TestMinVersionAttributes_unchanged(t *testing.T) {
 				raw[attr] = true
 			case schema.TypeInt:
 				raw[attr] = 1
-			case schema.TypeSet:
+			case schema.TypeList, schema.TypeSet:
 				raw[attr] = []interface{}{"x"}
 			}
 			// The hash of an element is not 1, as in state.
@@ -233,7 +235,7 @@ func TestMinVersionAttributes_sent(t *testing.T) {
 				Attributes: state,
 				RawConfig:  rawConfigFor(res, config),
 			}))
-			if v, sent := item[SnakeToKebab(attr)]; sent != (config != nil) {
+			if v, sent := item[attributeFields(res.Schema)[attr]]; sent != (config != nil) {
 				t.Errorf("configured %v: sent %v (%q)", config != nil, sent, v)
 			}
 		}

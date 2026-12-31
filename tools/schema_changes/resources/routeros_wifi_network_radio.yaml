@@ -1,5 +1,44 @@
 resource: routeros_wifi_network_radio
 menu: /interface/wifi/network/radio
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/wifi/network/radio/
+description: >-
+  Settings of the radios that run the networks of `routeros_wifi_network`, such as the country and the channel, and more labels
+  for them.
+replaced: {}
+rename:
+  channel_afc: channel.afc
+  channel_band: channel.band
+  channel_deprioritize_unii_3_4: channel.deprioritize-unii-3-4
+  channel_frequency: channel.frequency
+  channel_preamble_puncturing: channel.preamble-puncturing
+  channel_reselect_interval: channel.reselect-interval
+  channel_reselect_time: channel.reselect-time
+  channel_secondary_frequency: channel.secondary-frequency
+  channel_skip_dfs_channels: channel.skip-dfs-channels
+  channel_width: channel.width
+  configuration_antenna_gain: configuration.antenna-gain
+  configuration_chains: configuration.chains
+  configuration_country: configuration.country
+  configuration_distance: configuration.distance
+  configuration_installation: configuration.installation
+  configuration_tx_chains: configuration.tx-chains
+  configuration_tx_power: configuration.tx-power
+  security_authentication_types: security.authentication-types
+secrets: {}
+example: |
+  resource "routeros_wifi_network_radio" "all" {
+    comment               = "Every radio"
+    configuration_country = "Latvia"
+  }
+
+  # The networks with the label upstairs run on the radio with this MAC address.
+  resource "routeros_wifi_network_radio" "upstairs" {
+    comment                   = "Upstairs"
+    labels                    = ["02:00:00:00:01:01"]
+    extra_labels              = ["upstairs"]
+    channel_width             = "20/40/80mhz"
+    channel_skip_dfs_channels = "all"
+  }
 careful:
   disabled:
     only: ["yes"]
@@ -7,3 +46,81 @@ careful:
 setup:
   set: {disabled: "yes"}
   other: {disabled: "yes", labels: 2ghz}
+test:
+  values:
+    channel_reselect_interval: [1h, 1h..2h]
+  spelled:
+    channel_reselect_interval: {as: 3600..7200, why: A number of seconds is the same time.}
+attributes:
+  channel_afc:
+    description: "Whether to use Automated Frequency Coordination (AFC) in the 6 GHz band. It needs a radio and a country that have it."
+  channel_band:
+    description: "Frequency band and Wi-Fi standard of the radios."
+    words: closed
+  channel_deprioritize_unii_3_4:
+    description: "Whether to choose the channels at 5720 MHz and from 5825 to 5885 MHz last, as some clients do not support them. Left out, RouterOS does so in the countries of ETSI."
+  channel_frequency:
+    description: "Frequencies in MHz to choose from, each a number or a range such as `5180-5320`, with a step after a colon."
+    order: matters
+  channel_preamble_puncturing:
+    description: "Whether an 802.11be (Wi-Fi 7) access point may leave out a part of a wide channel that is not usable, for example because of radar, and keep the rest. The provider is tested without a Wi-Fi 7 radio."
+  channel_reselect_interval:
+    description: "How often to look for a better channel: a time, or a range to choose from, such as `1h..2h`."
+    own:
+      - {kind: own, set: ValidateFunc, to: "validateWifiTimes", why: "The dumps do not have the range."}
+      - {kind: own, set: DiffSuppressFunc, to: "wifiTimesEqual", why: "Another form of the same times is no change, and the plan shows a removal."}
+  channel_reselect_time:
+    description: "Time of day to look for a better channel, or a range to choose from, such as `01:00:00..01:30:00`."
+    own:
+      - {kind: own, set: ValidateFunc, to: "validateWifiTimes", why: "The dumps do not have the range."}
+      - {kind: own, set: DiffSuppressFunc, to: "wifiTimesEqual", why: "RouterOS adds the seconds."}
+  channel_secondary_frequency:
+    description: "Frequencies in MHz of the second part of an 80+80 MHz channel, or `disabled`."
+    list: true
+    order: matters
+    reads: {"0": "The check of the elements takes no 0, and the message names `disabled`."}
+    own:
+      - {kind: own, set: Elem, to: "ListElemFunc(ValidationWholeNumber(1, 4294967295, \"disabled\"))", why: "RouterOS shows 0 as disabled."}
+  channel_skip_dfs_channels:
+    description: "Which channels to leave out where the radio first has to listen for radar: none (`disabled`), those where it takes ten minutes (`10min-cac`) or `all`."
+    words: closed
+  channel_width:
+    description: "Width of the channel."
+    words: closed
+  configuration_antenna_gain:
+    description: "Gain of the antennas in dBi, instead of the one that the device has by itself."
+  configuration_chains:
+    description: "Radio chains for receiving, from `0` to `7`."
+    order: nothing
+    own:
+      - {kind: own, set: Elem, to: "ListElemFunc(ValidationWholeNumber(0, 7))", why: "RouterOS has no other chain."}
+  configuration_country:
+    description: "Country whose rules for channels and power apply."
+  configuration_distance:
+    description: "Maximum link distance in kilometers, a decimal number with up to three digits after the point, such as `2.5`. It is for long outdoor links: a larger value than needed makes the link slower, and not all radios support it."
+    own:
+      - {kind: own, set: Type, to: "schema.TypeString", why: "A decimal number, which RouterOS keeps in thousandths."}
+      - {kind: own, set: ValidateFunc, to: "validateWifiDistance", why: "The dumps do not have the range."}
+      - {kind: own, set: DiffSuppressFunc, to: "wifiDistanceEqual", why: "RouterOS shows 2.500 as 2.5."}
+  configuration_installation:
+    description: "Where the device is installed. With `outdoor` the radios do not use the channels that are allowed only indoors."
+    words: closed
+  configuration_tx_chains:
+    description: "Radio chains for sending, from `0` to `7`."
+    order: nothing
+    own:
+      - {kind: own, set: Elem, to: "ListElemFunc(ValidationWholeNumber(0, 7))", why: "RouterOS has no other chain."}
+  configuration_tx_power:
+    description: "Limit of the transmit power in dBm."
+  extra_labels:
+    description: "More labels for these radios, for `labels` of `routeros_wifi_network`."
+    order: nothing
+  labels:
+    description: "Which radios get the settings: those with one of these labels. Every radio has the label of its band (`2ghz`, `5ghz`, `6ghz`) and of its MAC address. A `-` in front leaves out the radios with the label. Without `labels` the settings are for all radios."
+    order: matters
+  security_authentication_types:
+    description: "Authentication types of the networks on these radios."
+    order: nothing
+  managed:
+    description: "Whether the entry comes from the MikroTik app or another manager."
+    read_only: Bool

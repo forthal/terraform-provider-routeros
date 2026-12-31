@@ -75,6 +75,7 @@
 /interface/wifi/network beacon-interval 200ms 300ms # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/network/
 /interface/wifi/network labels 2ghz 5ghz # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/network/
 /interface/wifi/network datapath.bridge-horizon 1 2 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/network/
+/interface/wifi/network datapath.openflow-switch lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/network/
 /interface/wifi/network datapath.vlan-id 10 20 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/network/
 /interface/wifi/network interworking.3gpp-info 260/01 260/02 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/network/
 /interface/wifi/network interworking.3gpp-info-raw 0102030400 0102030401 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/network/

@@ -355,9 +355,7 @@ func TestGenerateRawForm(t *testing.T) {
 func TestGenerateAddressList(t *testing.T) {
 	f := testFacts(t)
 	const menu, arg = "/ip/dhcp-server/alert", "dns-server"
-	for _, dump := range f.syntax {
-		dump[menu+" "+arg] = words("see documentation")
-	}
+	f.withArgument(menu, arg, func(syntaxDump) argSyntax { return words("see documentation") })
 	f.reads = restRead(t, f, map[string]map[string]readAnswers{"1": {menu + " " + arg: {shown: map[string]string{"2001:db8::1": "2001:db8::1"}}}})
 	same := map[string]string{"2001:db8::1": "2001:db8::1", "2001:DB8:0:0::1": "2001:db8::1", "2001:db8::1/128": addressRefused}
 	for name, tt := range map[string]struct {
@@ -394,7 +392,6 @@ func TestGenerateAddressList(t *testing.T) {
 
 // A private key in a new resource is compared as a number, and one that is no private key as a text.
 func TestGeneratePrivateKey(t *testing.T) {
-	f := testFacts(t)
 	const menu = "/ip/dhcp-server/alert"
 	for _, tt := range []struct {
 		arg  string
@@ -405,9 +402,8 @@ func TestGeneratePrivateKey(t *testing.T) {
 			own.Harmless = map[string]string{"private_key": "A test."}
 		}
 		own.Removal["empty"] = append(own.Removal["empty"], snake(tt.arg))
-		for _, dump := range f.syntax {
-			dump[menu+" "+tt.arg] = dump[menu+" on-alert"]
-		}
+		f := testFacts(t)
+		f.withArgument(menu, tt.arg, func(dump syntaxDump) argSyntax { return dump[menu+" on-alert"] })
 		f.reads = restRead(t, f, nil)
 		g, err := f.generate(own)
 		if err != nil {
@@ -419,9 +415,6 @@ func TestGeneratePrivateKey(t *testing.T) {
 		}
 		if got := strings.Contains(string(src), "DiffSuppressFunc: sameTrimmedKey,"); got != tt.want {
 			t.Errorf("%s: compared as a key: %v, want %v\n%s", tt.arg, got, tt.want, src)
-		}
-		for _, dump := range f.syntax {
-			delete(dump, menu+" "+tt.arg)
 		}
 	}
 }
@@ -725,15 +718,8 @@ test:
 	if err != nil {
 		t.Fatal(err)
 	}
-	repository, err := loadFacts(".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	all, err := repository.fromDir("resources") // They stay in the tables, or the tests miss them.
-	if err != nil {
-		t.Fatal(err)
-	}
-	all = slices.DeleteFunc(all, func(o *generated) bool { return o.own.Resource == g.own.Resource })
+	all := slices.DeleteFunc(repositoryParts(t), // They stay in the tables, or the tests miss them.
+		func(o *generated) bool { return o.own.Resource == g.own.Resource })
 	changes, err := f.changes(root, append(all, g))
 	if err != nil {
 		t.Fatal(err)

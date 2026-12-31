@@ -43,15 +43,7 @@ func ownParts(t *testing.T, f *facts) []*generated {
 // TestGenerated is the check of CI: the provider has what the generator writes for
 // the own parts in resources/, and no part has a gap.
 func TestGenerated(t *testing.T) {
-	f, err := loadFacts(".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	all, err := f.fromDir("resources")
-	if err != nil {
-		t.Fatal(err)
-	}
-	files, err := f.changes("../..", all)
+	files, err := repositoryFacts(t).changes("../..", repositoryParts(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,20 +58,13 @@ func TestGenerated(t *testing.T) {
 // measured.
 func testFacts(t *testing.T) *facts {
 	t.Helper()
-	f, err := loadFacts(".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	probes, err := loadProbeDumps(filepath.Join(measuredDir, "lists"), filepath.Join(measuredDir, "added"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	cleared, err := loadClearedDumps(filepath.Join(measuredDir, "cleared"))
+	f := repositoryFacts(t)
+	m, err := sharedMeasured.get()
 	if err != nil {
 		t.Fatal(err)
 	}
 	f.reads = restRead(t, f, nil) // A run of the probe changes no test.
-	f.measuredAs([]string{"/ip/dhcp-server/alert", "/ip/pool", "/ip/upnp", "/queue/interface", "/radius"}, probes, cleared)
+	f.measuredAs([]string{"/ip/dhcp-server/alert", "/ip/pool", "/ip/upnp", "/queue/interface", "/radius"}, m.probes, m.cleared)
 	return f
 }
 
@@ -88,25 +73,12 @@ func testFacts(t *testing.T) *facts {
 // one question has no gap of another one.
 func restRead(t *testing.T, f *facts, reads map[string]map[string]readAnswers, menus ...string) map[string]map[string]readAnswers {
 	t.Helper()
-	for _, dir := range []string{"resources", examplesOfParts, filepath.Join("testdata", "reads")} {
-		files, err := ownPartFiles(dir)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, file := range files {
-			b, err := os.ReadFile(file)
-			if err != nil {
-				t.Fatal(err)
-			}
-			own, err := readOwnPart(filepath.Base(file), b)
-			if err != nil {
-				t.Fatal(err)
-			}
-			menus = append(menus, own.Menu)
-		}
+	own, err := sharedMenus.get()
+	if err != nil {
+		t.Fatal(err)
 	}
 	rest := map[string]readAnswers{}
-	for _, menu := range uniqueSorted(menus) {
+	for _, menu := range uniqueSorted(slices.Concat(menus, own)) {
 		for arg := range f.arguments(menu) {
 			shown, by := false, false
 			for _, answers := range reads {
@@ -378,15 +350,8 @@ func TestGenerateNewMenu(t *testing.T) {
 	if testing.Short() {
 		t.Skip("compiles the tests of the provider")
 	}
-	repository, err := loadFacts(".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	all, err := repository.fromDir("resources") // They stay in the tables, or the tests miss them.
-	if err != nil {
-		t.Fatal(err)
-	}
-	all = slices.DeleteFunc(all, func(o *generated) bool { return o.own.Resource == own.Resource })
+	all := slices.DeleteFunc(repositoryParts(t), // They stay in the tables, or the tests miss them.
+		func(o *generated) bool { return o.own.Resource == own.Resource })
 	changes, err := f.changes(root, append(all, g))
 	if err != nil {
 		t.Fatal(err)

@@ -740,6 +740,28 @@ test:
 	}
 }
 
+// The numbers of a list are numbers (ADR-0005), with the limits of RouterOS.
+func TestListOfNumbers(t *testing.T) {
+	f := testFacts(t)
+	for _, tt := range []struct{ menu, arg, order, kind, elem string }{
+		{"/interface/wifi/configuration", "chains", "nothing", "Set", "&schema.Schema{Type: schema.TypeInt, ValidateFunc: validation.IntBetween(0, 7)}"},
+		{"/interface/wifi/interworking", "operational-classes", "matters", "List", "&schema.Schema{Type: schema.TypeInt, ValidateFunc: ValidationInt(0, 4294967295)}"},
+		{"/interface/wifi/interworking", "domain-names", "matters", "List", "ListElem()"},
+	} {
+		name := snake(tt.arg)
+		own := &ownPart{Resource: "routeros_test", Menu: tt.menu, Attributes: map[string]ownAttribute{name: {Description: "A test.", List: new(true), Order: tt.order}}}
+		info, _ := f.info(tt.menu)
+		a, _ := f.argument(own, info, name, tt.arg, "", false) // what else it asks for does not matter here
+		got := map[string]string{}
+		for _, x := range a.fields {
+			got[x.name] = x.value
+		}
+		if a.kind != tt.kind || got["Elem"] != tt.elem || got["ValidateFunc"] != "" {
+			t.Errorf("%s %s: %s of %s, ValidateFunc %q, want %s of %s", tt.menu, tt.arg, a.kind, got["Elem"], got["ValidateFunc"], tt.kind, tt.elem)
+		}
+	}
+}
+
 func TestMatchers(t *testing.T) {
 	f := testFacts(t)
 	for _, tt := range []struct{ menu, arg, kind, want string }{

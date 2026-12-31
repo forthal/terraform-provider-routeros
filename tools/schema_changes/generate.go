@@ -1553,18 +1553,12 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 			elem = "SecretListElem()"
 		case mac:
 			elem = "ListElemFunc(validateMac)"
+		case t.onlyInts(): // ADR-0005, decision 1.
+			elem = "&schema.Schema{Type: schema.TypeInt, ValidateFunc: " + intValidation(t.Ints) + "}"
 		}
 	case t.onlyInts():
 		kind = "Int"
-		lo, hi := bounds(t.Ints)
-		switch {
-		case lo == 0 && hi == math.MaxUint16:
-			validate = "Validation64k"
-		case hi > math.MaxInt32:
-			validate = fmt.Sprintf("ValidationInt(%d, %d)", lo, hi)
-		default:
-			validate = fmt.Sprintf("validation.IntBetween(%d, %d)", lo, hi)
-		}
+		validate = intValidation(t.Ints)
 	case t.Time:
 		validate, compare, hides = "ValidationTime", "TimeEqual", true
 		if len(t.Words) > 0 {
@@ -1857,6 +1851,18 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		out.values = f.testValues(own.Menu, name, arg, kind, secret, t, syntax)
 	}
 	return out, errors.Join(errs...)
+}
+
+// intValidation is the check of a whole number.
+func intValidation(ranges []intRange) string {
+	switch lo, hi := bounds(ranges); {
+	case lo == 0 && hi == math.MaxUint16:
+		return "Validation64k"
+	case hi > math.MaxInt32:
+		return fmt.Sprintf("ValidationInt(%d, %d)", lo, hi)
+	default:
+		return fmt.Sprintf("validation.IntBetween(%d, %d)", lo, hi)
+	}
 }
 
 func syntaxText(a argSyntax) string {

@@ -138,6 +138,23 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/sstp-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
 	},
+	"/interface/vpls": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "peer": "192.0.2.1", "vpls-id": "65001:1"},
+		fields: `
+		bridge=lifecycle-a
+		bridge-cost=1
+		bridge-horizon=none
+		bridge-pvid=1
+		cisco-static-id=1
+		pw-control-word=disabled
+		pw-l2mtu=1500
+		pw-type=raw-ethernet
+		vpls-id=65001:3`,
+	},
 	"/interface/vxlan/vteps": {
 		needs: []unsettableNeed{
 			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},
@@ -353,6 +370,170 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		target-scope=1
 		vrf-interface=bridge`,
 	},
+	"/mpls/interface": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		input=yes
+		mpls-mtu=1508`,
+	},
+	"/mpls/ldp": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "lsr-id": "192.0.2.1"},
+		fields: `
+		afi=ip
+		distribute-for-default=yes
+		hop-limit=1
+		loop-detect=yes
+		lsr-id=192.0.2.1
+		path-vector-limit=1
+		preferred-afi=ip
+		tcp-md5-key=lifecycle-key-1
+		transport-addresses=192.0.2.1
+		use-explicit-null=yes
+		vrf=lifecycle-vrf-a`,
+	},
+	"/mpls/ldp/accept-filter": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		accept=yes
+		neighbor=192.0.2.1
+		prefix=192.0.2.0/24
+		vrf=lifecycle-vrf-a`,
+	},
+	"/mpls/ldp/advertise-filter": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		advertise=yes
+		neighbor=192.0.2.1
+		prefix=192.0.2.0/24
+		vrf=lifecycle-vrf-a`,
+	},
+	"/mpls/ldp/interface": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		accept-dynamic-neighbors=yes
+		afi=ip
+		hello-interval=6s
+		hold-time=20s
+		transport-addresses=192.0.2.1`,
+	},
+	"/mpls/ldp/local-mapping": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "dst-address": "192.0.2.0/24", "label": "1001"},
+		fields: `
+		dst-address=192.0.2.0/24
+		vrf=lifecycle-vrf-a`,
+	},
+	"/mpls/ldp/neighbor": {
+		item: MikrotikItem{"disabled": "yes", "transport": "192.0.2.1"},
+		fields: `
+		send-targeted=yes
+		tcp-md5-key=lifecycle-key-1`,
+	},
+	"/mpls/ldp/remote-mapping": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "dst-address": "192.0.2.0/24", "label": "1001", "nexthop": "198.51.100.1"},
+		fields: `
+		vrf=lifecycle-vrf-a`,
+	},
+	"/mpls/mangle": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		chain=forward
+		exp=1
+		set-exp=3
+		set-mark=lifecycle-1`,
+	},
+	"/mpls/traffic-eng/interface": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		bandwidth=1000000
+		blockade-k-factor=1
+		down-flood-thresholds=40
+		igp-flood-period=10s
+		k-factor=1
+		refresh-time=10s
+		resource-class=1
+		te-metric=1
+		up-flood-thresholds=50
+		use-udp=yes`,
+	},
+	"/mpls/traffic-eng/path": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		affinity-exclude=1
+		affinity-include-all=1
+		affinity-include-any=1
+		holding-priority=1
+		hops=192.0.2.1/strict
+		record-route=yes
+		reoptimize-interval=10s
+		setup-priority=1
+		use-cspf=yes`,
+	},
+	"/mpls/traffic-eng/tunnel": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+			{"/mpls/traffic-eng/path", MikrotikItem{"name": "lifecycle-1"}},
+			{"/mpls/traffic-eng/path", MikrotikItem{"name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "name": "t012a", "to-address": "192.0.2.1"},
+		fields: `
+		auto-bandwidth-avg-interval=2m
+		auto-bandwidth-range=1000000-2000000
+		auto-bandwidth-reserve=10
+		auto-bandwidth-update-interval=30m
+		bandwidth=1000000
+		bandwidth-limit=110
+		from-address=192.0.2.10
+		primary-path=lifecycle-1
+		primary-retry-interval=10s
+		secondary-paths=lifecycle-1
+		secondary-standby=yes
+		vrf=lifecycle-vrf-a`,
+	},
 	"/ppp/l2tp-secret": {
 		item: MikrotikItem{},
 	},
@@ -376,6 +557,35 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		rd=65000:1
 		vni=1010
 		vrf=main`,
+	},
+	"/routing/bgp/vpls": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+			{"/interface/list", MikrotikItem{"name": "lifecycle-list-a"}},
+			{"/interface/list", MikrotikItem{"name": "lifecycle-list-b"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "rd": "65001:1", "site-id": "1"},
+		fields: `
+		bridge=lifecycle-a
+		bridge-cost=1
+		bridge-horizon=none
+		bridge-pvid=1
+		cisco-id=192.0.2.1&65001:3
+		export-route-targets=65001:1
+		import-route-targets=65001:1
+		interface-list=lifecycle-list-a
+		name=lifecycle-1
+		pw-control-word=disabled
+		pw-l2mtu=32
+		pw-type=raw-ethernet
+		rd=65001:3
+		site-id=1
+		vrf=lifecycle-vrf-a`,
 	},
 	"/routing/bgp/vpn": {
 		needs: []unsettableNeed{
@@ -965,6 +1175,15 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		server-priority=1 | 10`,
 	},
+	{path: "/interface/vpls",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "peer": "192.0.2.1", "vpls-id": "65001:1"},
+		fields: `
+		mtu=1400 | never`,
+	},
 	{path: "/ip/dhcp-server/alert",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -1154,6 +1373,12 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		routing-table=main | never`,
 	},
+	{path: "/mpls/settings",
+		fields: `
+		allow-fast-path=no | yes
+		dynamic-label-range=1000-2999 | 16-1048575
+		propagate-ttl=no | yes`,
+	},
 	{path: "/ppp/l2tp-secret",
 		item: MikrotikItem{},
 		fields: `
@@ -1335,6 +1560,15 @@ var generatedHarmless = map[string]map[string]string{
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
 			"nobody else.",
+	},
+	"/mpls/ldp/local-mapping": {
+		"vrf": "It is the table that the network is in. Without it that is the main one.",
+	},
+	"/mpls/ldp/remote-mapping": {
+		"vrf": "It is the table that the network is in. Without it that is the main one.",
+	},
+	"/mpls/traffic-eng/tunnel": {
+		"vrf": "It is the table where the router looks for the way of the tunnel.",
 	},
 	"/ppp/l2tp-secret": {
 		"address": "Without it the secret is for more clients, and each of them has to have it.",

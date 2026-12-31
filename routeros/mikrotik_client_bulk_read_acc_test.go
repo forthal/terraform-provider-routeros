@@ -23,23 +23,6 @@ func TestAccBulkReadSameItems(t *testing.T) {
 	}
 	testRequireTestRouter(t)
 
-	samples := map[string]unsettableMenu{}
-	for path, menu := range unsettableMenus {
-		if path != "/container" { // needs an image
-			samples[path] = unsettableMenu{needs: menu.needs, item: menu.item}
-		}
-	}
-	for _, i := range secretItems() {
-		item := maps.Clone(i.item)
-		for _, fields := range []MikrotikItem{i.hidden, i.shown, i.either} {
-			for f, v := range fields {
-				if v != "" {
-					item[f] = v
-				}
-			}
-		}
-		samples[i.path] = unsettableMenu{needs: i.needs, item: item}
-	}
 	paths := map[string]bool{}
 	for _, r := range Provider().ResourcesMap {
 		if m := GetMetadata(r.Schema); m.IdType == Id {
@@ -55,6 +38,26 @@ func TestAccBulkReadSameItems(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(closeClient)
+			samples := map[string]unsettableMenu{}
+			for path, menu := range unsettableMenus {
+				if path != "/container" { // needs an image
+					samples[path] = unsettableMenu{needs: menu.needs, item: menu.item}
+				}
+			}
+			for _, i := range secretItems() {
+				if i.since != "" && !testCheckMinVersion(t, i.since) {
+					continue // RouterOS does not take the item
+				}
+				item := maps.Clone(i.item)
+				for _, fields := range []MikrotikItem{i.hidden, i.shown, i.either} {
+					for f, v := range fields {
+						if v != "" {
+							item[f] = v
+						}
+					}
+				}
+				samples[i.path] = unsettableMenu{needs: i.needs, item: item}
+			}
 			low := testUserWithoutSensitive(t, c, testPolicyWithoutSensitive)
 			for _, path := range slices.Sorted(maps.Keys(paths)) {
 				t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {

@@ -11,15 +11,7 @@ import (
 
 func dataSourceFacts(t *testing.T) (*facts, []*generated) {
 	t.Helper()
-	f, err := loadFacts(".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	all, err := f.fromDir("resources")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return f, all
+	return repositoryFacts(t), repositoryParts(t)
 }
 
 const secretsPart = `data_source: routeros_ppp_secrets

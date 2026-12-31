@@ -432,3 +432,10 @@
       name     = "lifecycle-@.txt"
       contents = "0.0.0.0 @.example"
     }
+/mpls/traffic-eng/path:
+  what: paths of tunnels
+  ref: routeros_mpls_traffic_eng_path.@.name
+  hcl: |
+    resource "routeros_mpls_traffic_eng_path" "@" {
+      name = "lifecycle-@"
+    }

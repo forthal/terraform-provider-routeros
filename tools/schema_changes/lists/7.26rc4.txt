@@ -1,3 +1,8 @@
+/interface/vpls bridge single json=string values=lifecycle-a,lifecycle-b
+/interface/vpls mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/vpls peer single json=string values=192.0.2.1,192.0.2.2
+/interface/vpls pw-control-word single json=string values=disabled,enabled
+/interface/vpls vpls-id single json=string values=65001:3,192.0.2.1:4
 /interface/wifi/network datapath.batman-adv single json=string values=none
 /interface/wifi/network datapath.bridge single json=string values=none
 /interface/wifi/network datapath.bridge-horizon single json=number values=1,2
@@ -62,6 +67,46 @@
 /interface/wifi/network/radio security.authentication-types list json=array order=sorted dup=dropped values=owe,wpa-eap
 /interface/wifi/provisioning multi-link-mode single json=string values=all,auto
 /interface/wifi/provisioning supported-hw-caps list json=array order=kept dup=kept values=beacon-protection,channel-switch
+/mpls/interface interface single json=string values=lifecycle-a,lifecycle-b
+/mpls/ldp afi list json=array order=sorted dup=dropped values=ip,ipv6
+/mpls/ldp lsr-id single json=string values=192.0.2.1,192.0.2.2
+/mpls/ldp transport-addresses list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
+/mpls/ldp vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
+/mpls/ldp/accept-filter neighbor single json=string values=192.0.2.1,192.0.2.2
+/mpls/ldp/accept-filter prefix single json=string values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/advertise-filter neighbor single json=string values=192.0.2.1,192.0.2.2
+/mpls/ldp/advertise-filter prefix single json=string values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/interface afi list json=array order=sorted dup=dropped values=ip,ipv6
+/mpls/ldp/interface interface single json=string values=lifecycle-a,lifecycle-b
+/mpls/ldp/interface transport-addresses list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
+/mpls/ldp/local-mapping dst-address single json=string values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/local-mapping vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
+/mpls/ldp/neighbor transport single json=string values=192.0.2.1,192.0.2.2
+/mpls/ldp/remote-mapping dst-address single json=string values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/remote-mapping nexthop single json=string values=198.51.100.1,198.51.100.2
+/mpls/ldp/remote-mapping vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
+/mpls/mangle chain list json=array order=sorted dup=dropped values=forward,output
+/mpls/mangle exp list json=array order=sorted dup=dropped values=1,2
+/mpls/settings dynamic-label-range single json=string values=1000-2999,3000-5999
+/mpls/traffic-eng/interface down-flood-thresholds list json=array order=kept dup=kept values=40,70
+/mpls/traffic-eng/interface interface single json=string values=lifecycle-a,lifecycle-b
+/mpls/traffic-eng/interface up-flood-thresholds list json=array order=kept dup=kept values=50,80
+/mpls/traffic-eng/path hops list json=array order=kept dup=kept values=192.0.2.1/strict,192.0.2.2/loose
+/mpls/traffic-eng/tunnel auto-bandwidth-range single json=string values=1000000-2000000,1000000-3000000
+/mpls/traffic-eng/tunnel auto-bandwidth-reserve single json=number values=10,20
+/mpls/traffic-eng/tunnel from-address single json=string values=192.0.2.10,192.0.2.11
+/mpls/traffic-eng/tunnel primary-path single json=string values=lifecycle-1,lifecycle-2
+/mpls/traffic-eng/tunnel secondary-paths list json=array order=kept dup=kept values=lifecycle-1,lifecycle-2
+/mpls/traffic-eng/tunnel to-address single json=string values=192.0.2.1,192.0.2.2
+/mpls/traffic-eng/tunnel vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
+/routing/bgp/vpls bridge single json=string values=lifecycle-a,lifecycle-b
+/routing/bgp/vpls cisco-id single json=string values=192.0.2.1&65001:3,192.0.2.2&65001:4
+/routing/bgp/vpls export-route-targets list json=array order=kept dup=kept values=65001:1,192.0.2.1:2
+/routing/bgp/vpls import-route-targets list json=array order=kept dup=kept values=65001:1,192.0.2.1:2
+/routing/bgp/vpls interface-list single json=string values=lifecycle-list-a,lifecycle-list-b
+/routing/bgp/vpls pw-control-word single json=string values=disabled,enabled
+/routing/bgp/vpls rd single json=string values=65001:3,192.0.2.1:4
+/routing/bgp/vpls vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
 /routing/filter/community-ext-list communities list json=array order=kept dup=kept values=rt:65001:1,soo:192.0.2.1:2
 /routing/filter/community-large-list communities list json=array order=kept dup=kept values=65001:1:1,65001:1:2
 /routing/filter/community-list communities list json=array order=kept dup=kept values=65001:1,65001:2

@@ -33,9 +33,9 @@ func ResourceRoutingPimsmStaticRp() *schema.Resource {
 			Type: schema.TypeString,
 			Description: "A multicast group, or a range of them such as `239.192.0.0/16`. All groups are `224.0.0.0/4`, " +
 				"and `ff00::/8` for IPv6.",
-			Required:         true,
-			DiffSuppressFunc: multicastRangeEqual,
 			ValidateFunc:     validateMulticastRange,
+			DiffSuppressFunc: multicastRangeEqual,
+			Required:         true,
 		},
 		"instance": {
 			Type:        schema.TypeString,

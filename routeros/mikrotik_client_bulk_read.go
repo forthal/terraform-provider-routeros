@@ -57,9 +57,7 @@ func newBulkReadClient(ctx context.Context, c Client) *bulkReadClient {
 
 func (c *bulkReadClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
 	if isWrite(method, url) {
-		c.mu.Lock()
-		c.written, c.menus = true, nil
-		c.mu.Unlock()
+		c.write()
 	} else if id, ok := readsOneItem(method, url, item); ok {
 		if items, ok := result.(*[]MikrotikItem); ok {
 			if row := c.row(url.Path, id); row != nil {
@@ -69,6 +67,19 @@ func (c *bulkReadClient) SendRequest(method crudMethod, url *URL, item MikrotikI
 		}
 	}
 	return c.Client.SendRequest(method, url, item, result)
+}
+
+// write ends the use of the menus that were read.
+func (c *bulkReadClient) write() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.written, c.menus = true, nil
+}
+
+// SendInOrder is for the client with safe_mode under it.
+func (c *bulkReadClient) SendInOrder(method crudMethod, url *URL, items []MikrotikItem) (made int, err error) {
+	c.write()
+	return sendInOrder(c.Client, method, url, items)
 }
 
 // isWrite tells whether a request may change something on the router. PrintItems reads with a POST over REST.

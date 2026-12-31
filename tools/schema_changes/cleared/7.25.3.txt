@@ -851,6 +851,21 @@
 /interface/vlan mtu cleared ways=1500 value=68 items=needed,other,full new=1500,1500,1500
 /interface/vlan mvrp cleared ways=no value=yes items=needed,other new=false,false
 /interface/vlan use-service-tag cleared ways=no value=yes items=needed,other new=false,false
+/interface/vpls arp unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken enabled (then "enabled"), proxy-arp (then "proxy-arp"), reply-only (then "reply-only"); refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any, local-proxy-arp
+/interface/vpls arp-timeout cleared ways=empty,0,auto value=10s items=needed,other,full new=auto,auto,auto
+/interface/vpls bridge cleared ways=unset value=lifecycle-a items=needed,other,full new=-,-,-
+/interface/vpls bridge-cost cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/interface/vpls bridge-horizon cleared ways=unset value=none items=needed,other,full new=-,-,-
+/interface/vpls bridge-pvid cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/interface/vpls cisco-static-id unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id, 2 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id; other: 1 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id, 2 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id; full: 1 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id, 2 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id
+/interface/vpls disable-running-check unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/interface/vpls disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/vpls disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/vpls disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/vpls disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/interface/vpls mac-address differs value=02:00:00:00:01:01 items=needed,other,full new=redacted-mac,redacted-mac,redacted-mac # what clears it depends on the item: needed redacted-mac, other redacted-mac, full redacted-mac
+/interface/vpls mtu never value=1400 items=needed,other,full new=-,-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/interface/vpls pw-control-word cleared ways=unset value=disabled items=needed,other,full new=-,-,-
+/interface/vpls pw-l2mtu cleared ways=unset value=1500 items=needed,other,full new=-,-,-
+/interface/vpls pw-type cleared ways=unset value=raw-ethernet items=needed,other,full new=-,-,-
+/interface/vpls vpls-id unknown # measured on 0 item(s), and it takes two: needed: no item without it: failure: must set either vpls-id or cisco-static-id; other: no item without it: failure: must set either vpls-id or cisco-static-id; full: no item without it: failure: must set either vpls-id or cisco-static-id
 /interface/vrrp arp cleared ways=enabled value=disabled items=needed,other,full new=enabled,enabled,enabled
 /interface/vrrp arp-timeout cleared ways=empty,0,auto value=10s items=needed,other,full new=auto,auto,auto
 /interface/vrrp authentication unknown # measured on 0 item(s), and it takes two: needed: ah refused: from RouterOS device: failure: authentication not supported in v3, none is what a new item has; other: ah refused: from RouterOS device: failure: authentication not supported in v3, none is what a new item has; full: ah refused: from RouterOS device: failure: authentication not supported in v3, none is what a new item has
@@ -2795,6 +2810,91 @@
 /ipv6/settings soft-max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 refused: from RouterOS device: failure: min-neighbor-entries must be less than soft-max-neighbor-entries, 2 refused: from RouterOS device: failure: min-neighbor-entries must be less than soft-max-neighbor-entries
 /ipv6/settings stale-neighbor-detect-interval cleared ways=30 value=1 items=as%20found,others%20changed new=30,30
 /ipv6/settings stale-neighbor-timeout cleared ways=60 value=1 items=as%20found,others%20changed new=60,60
+/mpls/interface disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/interface input cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/interface mpls-mtu cleared ways=unset value=1508 items=needed,other,full new=-,-,-
+/mpls/ldp afi cleared ways=unset,empty value=ip items=needed,other,full new=-,-,-
+/mpls/ldp disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/ldp disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/ldp disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/ldp disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/ldp distribute-for-default cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/ldp hop-limit cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/ldp loop-detect cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/ldp lsr-id cleared ways=unset value=192.0.2.1 items=needed,other,full new=-,-,-
+/mpls/ldp path-vector-limit cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/ldp preferred-afi cleared ways=unset value=ip items=needed,other,full new=-,-,-
+/mpls/ldp transport-addresses cleared ways=unset,empty value=192.0.2.1 items=needed,other,full new=-,-,-
+/mpls/ldp use-explicit-null cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/ldp vrf cleared ways=unset value=lifecycle-vrf-a items=needed,other,full new=-,-,-
+/mpls/ldp/accept-filter accept cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/ldp/accept-filter disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/ldp/accept-filter disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/ldp/accept-filter disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/ldp/accept-filter disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/ldp/accept-filter neighbor cleared ways=unset,empty value=192.0.2.1 items=needed,other,full new=-,-,-
+/mpls/ldp/accept-filter prefix cleared ways=unset,empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
+/mpls/ldp/accept-filter vrf cleared ways=unset value=lifecycle-vrf-a items=needed,other,full new=-,-,-
+/mpls/ldp/advertise-filter advertise cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/ldp/advertise-filter disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/ldp/advertise-filter disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/ldp/advertise-filter disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/ldp/advertise-filter disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/ldp/advertise-filter neighbor cleared ways=unset,empty value=192.0.2.1 items=needed,other,full new=-,-,-
+/mpls/ldp/advertise-filter prefix cleared ways=unset,empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
+/mpls/ldp/advertise-filter vrf cleared ways=unset value=lifecycle-vrf-a items=needed,other,full new=-,-,-
+/mpls/ldp/interface accept-dynamic-neighbors cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/ldp/interface afi cleared ways=unset,empty value=ip items=needed,other,full new=-,-,-
+/mpls/ldp/interface disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/ldp/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/ldp/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/ldp/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/ldp/interface hello-interval cleared ways=unset value=6s items=needed,other,full new=-,-,-
+/mpls/ldp/interface hold-time cleared ways=unset value=20s items=needed,other,full new=-,-,-
+/mpls/ldp/interface transport-addresses cleared ways=unset,empty value=192.0.2.1 items=needed,other,full new=-,-,-
+/mpls/ldp/local-mapping disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/ldp/local-mapping disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/ldp/local-mapping disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/ldp/local-mapping disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/ldp/local-mapping vrf cleared ways=unset value=lifecycle-vrf-a items=needed,other new=-,-
+/mpls/ldp/neighbor disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/ldp/neighbor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/ldp/neighbor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/ldp/neighbor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/ldp/neighbor send-targeted cleared ways=unset value=yes items=needed,other new=-,-
+/mpls/ldp/remote-mapping disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/ldp/remote-mapping disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/ldp/remote-mapping disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/ldp/remote-mapping disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/ldp/remote-mapping vrf cleared ways=unset value=lifecycle-vrf-a items=needed,other new=-,-
+/mpls/mangle chain cleared ways=unset,empty value=forward items=needed,other,full new=-,-,-
+/mpls/mangle disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/mangle disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/mangle disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/mangle disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/mangle exp cleared ways=unset,empty value=1 items=needed,other,full new=-,-,-
+/mpls/mangle set-exp cleared ways=unset value=3 items=needed,other,full new=-,-,-
+/mpls/mangle set-mark cleared ways=unset,empty value=lifecycle-1 items=needed,other,full new=-,-,-
+/mpls/settings allow-fast-path cleared ways=yes value=no items=as%20found,others%20changed new=yes,yes
+/mpls/settings dynamic-label-range cleared ways=16-1048575 value=1000-2999 items=as%20found,others%20changed new=16-1048575,16-1048575
+/mpls/settings propagate-ttl cleared ways=yes value=no items=as%20found,others%20changed new=yes,yes
+/mpls/traffic-eng/interface bandwidth cleared ways=unset value=1000000 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/interface blockade-k-factor cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/interface disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/traffic-eng/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/traffic-eng/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/traffic-eng/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/traffic-eng/interface down-flood-thresholds cleared ways=unset,empty value=40 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/interface igp-flood-period cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/mpls/traffic-eng/interface k-factor cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/interface refresh-time cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/mpls/traffic-eng/interface resource-class cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/interface te-metric cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/interface up-flood-thresholds cleared ways=unset,empty value=50 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/interface use-udp cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/traffic-eng/path affinity-exclude cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/path affinity-include-all cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/path affinity-include-any cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/path disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/traffic-eng/path disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/traffic-eng/path disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/traffic-eng/path disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/traffic-eng/path holding-priority cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/path hops cleared ways=unset,empty value=192.0.2.1/strict items=needed,other,full new=-,-,-
+/mpls/traffic-eng/path record-route cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/traffic-eng/path reoptimize-interval cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/mpls/traffic-eng/path setup-priority cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/path use-cspf cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel affinity-exclude unknown # measured on 0 item(s), and it takes two: needed: 1 written, and nothing shows it, 2 written, and nothing shows it; other: 1 written, and nothing shows it, 2 written, and nothing shows it; full: 1 written, and nothing shows it, 2 written, and nothing shows it
+/mpls/traffic-eng/tunnel affinity-include-all unknown # measured on 0 item(s), and it takes two: needed: 1 written, and nothing shows it, 2 written, and nothing shows it; other: 1 written, and nothing shows it, 2 written, and nothing shows it; full: 1 written, and nothing shows it, 2 written, and nothing shows it
+/mpls/traffic-eng/tunnel affinity-include-any unknown # measured on 0 item(s), and it takes two: needed: 1 written, and nothing shows it, 2 written, and nothing shows it; other: 1 written, and nothing shows it, 2 written, and nothing shows it; full: 1 written, and nothing shows it, 2 written, and nothing shows it
+/mpls/traffic-eng/tunnel auto-bandwidth-avg-interval cleared ways=unset value=2m items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel auto-bandwidth-range cleared ways=unset value=1000000-2000000 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel auto-bandwidth-reserve cleared ways=unset value=10 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel auto-bandwidth-update-interval cleared ways=unset value=30m items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel bandwidth cleared ways=unset value=1000000 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel bandwidth-limit cleared ways=unset value=110 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/traffic-eng/tunnel disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/traffic-eng/tunnel disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/traffic-eng/tunnel disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/mpls/traffic-eng/tunnel from-address cleared ways=unset value=192.0.2.10 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel holding-priority unknown # measured on 0 item(s), and it takes two: needed: 1 written, and nothing shows it, 2 written, and nothing shows it; other: 1 written, and nothing shows it, 2 written, and nothing shows it; full: 1 written, and nothing shows it, 2 written, and nothing shows it
+/mpls/traffic-eng/tunnel primary-path cleared ways=unset value=lifecycle-1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel primary-retry-interval cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel record-route unknown # measured on 0 item(s), and it takes two: needed: yes written, and nothing shows it, no written, and nothing shows it; other: yes written, and nothing shows it, no written, and nothing shows it; full: yes written, and nothing shows it, no written, and nothing shows it
+/mpls/traffic-eng/tunnel reoptimize-interval unknown # measured on 0 item(s), and it takes two: needed: 10s written, and nothing shows it, 20s written, and nothing shows it; other: 10s written, and nothing shows it, 20s written, and nothing shows it; full: 10s written, and nothing shows it, 20s written, and nothing shows it
+/mpls/traffic-eng/tunnel secondary-paths cleared ways=unset,empty value=lifecycle-1 items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel secondary-standby cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/mpls/traffic-eng/tunnel setup-priority unknown # measured on 0 item(s), and it takes two: needed: 1 written, and nothing shows it, 2 written, and nothing shows it; other: 1 written, and nothing shows it, 2 written, and nothing shows it; full: 1 written, and nothing shows it, 2 written, and nothing shows it
+/mpls/traffic-eng/tunnel vrf cleared ways=unset value=lifecycle-vrf-a items=needed,other,full new=-,-,-
 /ppp/aaa accounting cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /ppp/aaa enable-ipv6-accounting cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ppp/aaa interim-update cleared ways=0,0s value=10s items=as%20found,others%20changed new=0s,0s
@@ -3068,6 +3168,22 @@
 /routing/bgp/template templates cleared ways=unset,empty value=default items=needed,other,full new=-,-,-
 /routing/bgp/template use-bfd cleared ways=unset value=yes items=needed,other,full new=-,-,-
 /routing/bgp/template vrf cleared ways=unset value=main items=needed,other,full new=-,-,-
+/routing/bgp/vpls bridge cleared ways=unset value=lifecycle-a items=needed,other,full new=-,-,-
+/routing/bgp/vpls bridge-cost cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/routing/bgp/vpls bridge-horizon cleared ways=unset value=none items=needed,other,full new=-,-,-
+/routing/bgp/vpls bridge-pvid cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/routing/bgp/vpls cisco-id cleared ways=unset value=192.0.2.1&65001:3 items=needed,other,full new=-,-,-
+/routing/bgp/vpls disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/bgp/vpls disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /routing/bgp/vpls disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/bgp/vpls disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/routing/bgp/vpls export-route-targets cleared ways=unset,empty value=65001:1 items=needed,other,full new=-,-,-
+/routing/bgp/vpls import-route-targets cleared ways=unset,empty value=65001:1 items=needed,other,full new=-,-,-
+/routing/bgp/vpls interface-list cleared ways=unset value=lifecycle-list-a items=needed,other,full new=-,-,-
+/routing/bgp/vpls local-pref unknown # measured on 0 item(s), and it takes two: needed: 1 written, and nothing shows it, 2 written, and nothing shows it; other: 1 written, and nothing shows it, 2 written, and nothing shows it; full: 1 written, and nothing shows it, 2 written, and nothing shows it
+/routing/bgp/vpls pw-control-word cleared ways=unset value=disabled items=needed,other,full new=-,-,-
+/routing/bgp/vpls pw-l2mtu cleared ways=unset value=32 items=needed,other,full new=-,-,-
+/routing/bgp/vpls pw-type cleared ways=unset value=raw-ethernet items=needed,other,full new=-,-,-
+/routing/bgp/vpls rd cleared ways=unset,empty value=65001:3 items=needed,other,full new=-,-,-
+/routing/bgp/vpls site-id cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/routing/bgp/vpls vrf cleared ways=unset value=lifecycle-vrf-a items=needed,other,full new=-,-,-
 /routing/bgp/vpn disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/bgp/vpn disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /routing/bgp/vpn disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/bgp/vpn disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /routing/bgp/vpn export.filter-chain cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /routing/bgp/vpn export.filter-select cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-

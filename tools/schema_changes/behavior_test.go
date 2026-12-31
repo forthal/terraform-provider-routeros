@@ -509,6 +509,86 @@ func TestFreshSetupArgs(t *testing.T) {
 	}
 }
 
+// An error that only mentions arguments can name two of which RouterOS takes one: the probe gives those of the setup first.
+func TestAddLeastOneOf(t *testing.T) {
+	const path = "/interface/vpls"
+	dump := syntaxDump{path + " cisco-static-id": {}, path + " peer": {}, path + " vpls-id": {}}
+	samples := []sampleLine{{path: path, arg: "cisco-static-id", values: []string{"1"}}, {path: path, arg: "peer", values: []string{"192.0.2.9"}},
+		{path: path, arg: "vpls-id", values: []string{"65001:9"}}}
+	one := func(cisco, vpls bool) error {
+		if cisco == vpls {
+			return errors.New("failure: must set either vpls-id or cisco-static-id")
+		}
+		return nil
+	}
+	both := func(cisco, vpls bool) error {
+		if !cisco || !vpls {
+			return errors.New("failure: must set vpls-id and cisco-static-id")
+		}
+		return nil
+	}
+	missing := func(cisco, vpls bool) error {
+		if !cisco || !vpls {
+			return errors.New("missing value(s) of argument(s) vpls-id,cisco-static-id")
+		}
+		return nil
+	}
+	sampled := map[string]string{"peer": "192.0.2.9", "cisco-static-id": "1", "vpls-id": "65001:9"}
+	for _, c := range []struct {
+		name      string
+		check     func(cisco, vpls bool) error
+		given     map[string]string
+		args      map[string]string
+		required  []string // besides peer
+		filled    []string
+		fromSetup []string
+		err       string
+		adds      int
+	}{
+		{"one of two, and the setup gives it", one, map[string]string{"peer": "192.0.2.1", "vpls-id": "65001:1"},
+			map[string]string{"peer": "192.0.2.1", "vpls-id": "65001:1"}, nil, []string{"vpls-id"}, []string{"peer", "vpls-id"}, "", 3},
+		{"both, and the setup gives one", both, map[string]string{"vpls-id": "65001:1"},
+			map[string]string{"peer": "192.0.2.9", "vpls-id": "65001:1", "cisco-static-id": "1"},
+			nil, []string{"vpls-id", "cisco-static-id"}, []string{"vpls-id"}, "", 4},
+		{"an error that is sure, and the setup gives one", missing, map[string]string{"vpls-id": "65001:1"},
+			map[string]string{"peer": "192.0.2.9", "vpls-id": "65001:1", "cisco-static-id": "1"},
+			[]string{"vpls-id", "cisco-static-id"}, nil, []string{"vpls-id"}, "", 3},
+		{"both, and no setup", both, nil, sampled, nil, []string{"vpls-id", "cisco-static-id"}, nil, "", 3},
+		{"one of two, and no setup", one, nil, sampled, nil, []string{"vpls-id", "cisco-static-id"}, nil, "must set either", 3},
+		{"one of two, and a setup without them", one, map[string]string{"peer": "192.0.2.1"},
+			map[string]string{"peer": "192.0.2.1", "cisco-static-id": "1", "vpls-id": "65001:9"},
+			nil, []string{"vpls-id", "cisco-static-id"}, []string{"peer"}, "must set either", 4},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			adds := 0
+			r := routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+				if s[0] != path+"/add" {
+					return nil, nil, fmt.Errorf("unexpected %v", s)
+				}
+				adds++
+				has := func(arg string) bool {
+					return slices.ContainsFunc(s, func(w string) bool { return strings.HasPrefix(w, "="+arg+"=") })
+				}
+				if !has("peer") {
+					return nil, nil, errors.New("missing =peer=")
+				}
+				if err := c.check(has("cisco-static-id"), has("vpls-id")); err != nil {
+					return nil, nil, err
+				}
+				return nil, map[string]string{"ret": "*1"}, nil
+			})
+			l, err := (&prober{r: r, samples: samples}).addLeast(context.Background(), path, dump, c.given)
+			if c.err == "" && err != nil || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
+				t.Errorf("got error %v, want %q", err, c.err)
+			}
+			if !maps.Equal(l.args, c.args) || !slices.Equal(l.required, append([]string{"peer"}, c.required...)) || !slices.Equal(l.filled, c.filled) ||
+				!slices.Equal(slices.Sorted(maps.Keys(l.fromSetup)), c.fromSetup) || adds != c.adds {
+				t.Errorf("got %+v after %d adds, want %+v", l, adds, c)
+			}
+		})
+	}
+}
+
 // The answer to a refused duplicate is kept, and survives the file.
 func TestDupErr(t *testing.T) {
 	f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": "array-refuse-dup"}}

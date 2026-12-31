@@ -3,6 +3,9 @@
 # leaves it out, (another) for a secret that is not the one written. removed@menu= is what it shows
 # after the item of that menu that it names was removed: (number) that names nothing, the name
 # (kept), the item itself (removed), the removal refused (not removed), or a value.
+# new@written= is what a new item shows that was added with the value. by@argument= is what this one
+# shows after a write of that argument alone, which changed it, and by@*=(kept) that none did.
+# by@?= is why nobody has asked that, or what a write of this one alone does to the others.
 /app auto-update no=false yes=true
 /app container-command-lines web:none:192.0.2.1/lifecycle:1=web:none:none:192.0.2.1/lifecycle:1 web:none:192.0.2.1/lifecycle:2=web:none:none:192.0.2.1/lifecycle:2
 /app devices unknown # ambiguous value of device, more than one possible value matches input
@@ -188,6 +191,21 @@
 /interface/sstp-server/server port 1=1 2=2 by@*=(kept)
 /interface/sstp-server/server tls-version any=any only-1.2=only-1.2 by@*=(kept)
 /interface/sstp-server/server verify-client-certificate no=false yes=true by@*=(kept)
+/interface/vpls arp disabled=disabled enabled=enabled
+/interface/vpls arp-timeout 0=auto 10s=10s 20s=20s
+/interface/vpls bridge lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/interface/vpls bridge-cost 1=1 2=2
+/interface/vpls bridge-horizon 0=none none=none
+/interface/vpls bridge-pvid 1=1 2=2
+/interface/vpls cisco-static-id unknown # failure: must set either vpls-id or cisco-static-id
+/interface/vpls disable-running-check no=false yes=true
+/interface/vpls mac-address 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02
+/interface/vpls mtu 1300=1300 1400=1400
+/interface/vpls peer 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/interface/vpls pw-control-word disabled=disabled enabled=enabled
+/interface/vpls pw-l2mtu 1500=1500 1600=1600
+/interface/vpls pw-type raw-ethernet=raw-ethernet tagged-ethernet=tagged-ethernet
+/interface/vpls vpls-id 192.0.2.1:4=192.0.2.1:4 65001:1=65001:1 65001:3=65001:3
 /interface/wifi/cap caps-man-addresses bridge=bridge ether2=ether2 by@*=(kept)
 /interface/wifi/cap caps-man-certificate-common-names t012a=t012a t012b=t012b by@*=(kept)
 /interface/wifi/cap caps-man-names t012a=t012a t012b=t012b by@*=(kept)
@@ -603,6 +621,89 @@
 /ipv6/settings soft-max-neighbor-entries by@*=(kept)
 /ipv6/settings stale-neighbor-detect-interval 1=1 2=2 by@*=(kept)
 /ipv6/settings stale-neighbor-timeout 1=1 2=2 by@*=(kept)
+/mpls/interface input no=false yes=true
+/mpls/interface interface lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/mpls/interface mpls-mtu 1508=1508 1600=1600
+/mpls/ldp afi ip=ip ipv6=ipv6
+/mpls/ldp distribute-for-default no=false yes=true
+/mpls/ldp hop-limit 1=1 2=2
+/mpls/ldp loop-detect no=false yes=true
+/mpls/ldp lsr-id 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/mpls/ldp path-vector-limit 1=1 2=2
+/mpls/ldp preferred-afi ip=ip ipv6=ipv6
+/mpls/ldp transport-addresses 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/mpls/ldp use-explicit-null no=false yes=true
+/mpls/ldp vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
+/mpls/ldp/accept-filter accept no=false yes=true
+/mpls/ldp/accept-filter neighbor 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/mpls/ldp/accept-filter prefix 192.0.2.0/24=192.0.2.0/24 198.51.100.0/24=198.51.100.0/24
+/mpls/ldp/accept-filter vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
+/mpls/ldp/advertise-filter advertise no=false yes=true
+/mpls/ldp/advertise-filter neighbor 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/mpls/ldp/advertise-filter prefix 192.0.2.0/24=192.0.2.0/24 198.51.100.0/24=198.51.100.0/24
+/mpls/ldp/advertise-filter vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
+/mpls/ldp/interface accept-dynamic-neighbors no=false yes=true
+/mpls/ldp/interface afi ip=ip ipv6=ipv6
+/mpls/ldp/interface hello-interval 0=0s 6s=6s 7s=7s
+/mpls/ldp/interface hold-time 0=0s 20s=20s 30s=30s
+/mpls/ldp/interface interface lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/mpls/ldp/interface transport-addresses 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/mpls/ldp/local-mapping dst-address 192.0.2.0/24=192.0.2.0/24 198.51.100.0/24=198.51.100.0/24
+/mpls/ldp/local-mapping label 1001=1001 1003=1003 1004=1004
+/mpls/ldp/local-mapping vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
+/mpls/ldp/neighbor send-targeted no=false yes=true
+/mpls/ldp/neighbor transport 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/mpls/ldp/remote-mapping dst-address 192.0.2.0/24=192.0.2.0/24 198.51.100.0/24=198.51.100.0/24
+/mpls/ldp/remote-mapping label 1001=1001 1003=1003 1004=1004
+/mpls/ldp/remote-mapping nexthop 198.51.100.1=198.51.100.1 198.51.100.2=198.51.100.2
+/mpls/ldp/remote-mapping vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
+/mpls/mangle chain forward=forward output=output
+/mpls/mangle exp 1=1 2=2
+/mpls/mangle set-exp 3=3 4=4
+/mpls/mangle set-mark lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2
+/mpls/settings allow-fast-path no=no yes=yes by@*=(kept)
+/mpls/settings dynamic-label-range 1000-2999=1000-2999 3000-5999=3000-5999 by@*=(kept)
+/mpls/settings propagate-ttl no=no yes=yes by@*=(kept)
+/mpls/traffic-eng/interface bandwidth 1000000=1000000 2000000=2000000
+/mpls/traffic-eng/interface blockade-k-factor 1=1 2=2
+/mpls/traffic-eng/interface down-flood-thresholds 40=40 70=70
+/mpls/traffic-eng/interface igp-flood-period 0=0ms 10s=10s 20s=20s
+/mpls/traffic-eng/interface interface lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/mpls/traffic-eng/interface k-factor 1=1 2=2
+/mpls/traffic-eng/interface refresh-time 0=0ms 10s=10s 20s=20s
+/mpls/traffic-eng/interface resource-class 1=0x1 10=0xA
+/mpls/traffic-eng/interface te-metric 1=1 2=2
+/mpls/traffic-eng/interface up-flood-thresholds 50=50 80=80
+/mpls/traffic-eng/interface use-udp no=false yes=true
+/mpls/traffic-eng/path affinity-exclude 1=1 2=2
+/mpls/traffic-eng/path affinity-include-all 1=1 2=2
+/mpls/traffic-eng/path affinity-include-any 1=1 2=2
+/mpls/traffic-eng/path holding-priority 1=1 2=2
+/mpls/traffic-eng/path hops 192.0.2.1/strict=192.0.2.1/strict 192.0.2.2/loose=192.0.2.2/loose
+/mpls/traffic-eng/path record-route no=false yes=true
+/mpls/traffic-eng/path reoptimize-interval 0=0s 10s=10s 20s=20s
+/mpls/traffic-eng/path setup-priority 1=1 2=2
+/mpls/traffic-eng/path use-cspf no=false yes=true
+/mpls/traffic-eng/tunnel affinity-exclude 1=(absent) 2=(absent)
+/mpls/traffic-eng/tunnel affinity-include-all 1=(absent) 2=(absent)
+/mpls/traffic-eng/tunnel affinity-include-any 1=(absent) 2=(absent)
+/mpls/traffic-eng/tunnel auto-bandwidth-avg-interval 10m=10m 2m=2m
+/mpls/traffic-eng/tunnel auto-bandwidth-range 1000000-2000000=1000000-2000000 1000000-3000000=1000000-3000000
+/mpls/traffic-eng/tunnel auto-bandwidth-reserve 10=10 20=20
+/mpls/traffic-eng/tunnel auto-bandwidth-update-interval 2h=2h 30m=30m
+/mpls/traffic-eng/tunnel bandwidth 1000000=1000000 2000000=2000000
+/mpls/traffic-eng/tunnel bandwidth-limit 0=disabled 110=110 120=120
+/mpls/traffic-eng/tunnel from-address 192.0.2.10=192.0.2.10 192.0.2.11=192.0.2.11
+/mpls/traffic-eng/tunnel holding-priority 1=(absent) 2=(absent)
+/mpls/traffic-eng/tunnel primary-path lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/mpls/traffic-eng/path=(number)
+/mpls/traffic-eng/tunnel primary-retry-interval 0=0ms 10s=10s 20s=20s
+/mpls/traffic-eng/tunnel record-route no=(absent) yes=(absent)
+/mpls/traffic-eng/tunnel reoptimize-interval 10s=(absent) 20s=(absent)
+/mpls/traffic-eng/tunnel secondary-paths lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/mpls/traffic-eng/path=(number)
+/mpls/traffic-eng/tunnel secondary-standby no=false yes=true
+/mpls/traffic-eng/tunnel setup-priority 1=(absent) 2=(absent)
+/mpls/traffic-eng/tunnel to-address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/mpls/traffic-eng/tunnel vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
 /ppp/aaa accounting no=false yes=true by@*=(kept)
 /ppp/aaa enable-ipv6-accounting no=false yes=true by@*=(kept)
 /ppp/aaa interim-update 0=0s 10s=10s 20s=20s by@*=(kept)
@@ -614,6 +715,21 @@
 /radius/incoming accept no=false yes=true by@*=(kept)
 /radius/incoming port 1=1 2=2 by@*=(kept)
 /radius/incoming vrf by@?=main%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"main"
+/routing/bgp/vpls bridge lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/routing/bgp/vpls bridge-cost 1=1 2=2
+/routing/bgp/vpls bridge-horizon 0=none none=none
+/routing/bgp/vpls bridge-pvid 1=1 2=2
+/routing/bgp/vpls cisco-id 192.0.2.1&65001:3=192.0.2.1&65001:3 192.0.2.2&65001:4=192.0.2.2&65001:4
+/routing/bgp/vpls export-route-targets 192.0.2.1:2=192.0.2.1:2 65001:1=65001:1
+/routing/bgp/vpls import-route-targets 192.0.2.1:2=192.0.2.1:2 65001:1=65001:1
+/routing/bgp/vpls interface-list lifecycle-list-a=lifecycle-list-a lifecycle-list-b=lifecycle-list-b no=none removed@/interface/list=(number)
+/routing/bgp/vpls local-pref 1=(absent) 2=(absent)
+/routing/bgp/vpls pw-control-word disabled=disabled enabled=enabled
+/routing/bgp/vpls pw-l2mtu 32=32 33=33
+/routing/bgp/vpls pw-type raw-ethernet=raw-ethernet tagged-ethernet=tagged-ethernet
+/routing/bgp/vpls rd 192.0.2.1:4=192.0.2.1:4 65001:3=65001:3
+/routing/bgp/vpls site-id 1=1 2=2
+/routing/bgp/vpls vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
 /routing/filter/community-ext-list communities rt:65001:1=rt:65001:1 soo:192.0.2.1:2=soo:192.0.2.1:2
 /routing/filter/community-ext-list list lifecycle-1=lifecycle-1 t012a=t012a t012b=t012b
 /routing/filter/community-ext-list regexp ^rt:65001:=^rt:65001: ^rt:65002:=^rt:65002:

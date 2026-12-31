@@ -50,6 +50,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_dhcp_server_option":                    ResourceDhcpServerOption,
 	"routeros_ip_dhcp_server_option_sets":               ResourceDhcpServerOptionSets,
 	"routeros_ip_dns_forwarders":                        ResourceIpDnsForwarders,
+	"routeros_ip_firewall_connection_tracking":          ResourceIPConnectionTracking,
 	"routeros_ip_firewall_layer7_protocol":              ResourceIpFirewallLayer7Protocol,
 	"routeros_ip_hotspot_service_port":                  ResourceIpHotspotServicePort,
 	"routeros_ip_ipsec_key":                             ResourceIpIpsecKey,
@@ -57,6 +58,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_ipsec_policy_group":                    ResourceIpIpsecPolicyGroup,
 	"routeros_ip_kid_control":                           ResourceIpKidControl,
 	"routeros_ip_kid_control_device":                    ResourceIpKidControlDevice,
+	"routeros_ip_neighbor_discovery_settings":           ResourceIpNeighborDiscoverySettings,
 	"routeros_ip_pool":                                  ResourceIPPool,
 	"routeros_ip_proxy":                                 ResourceIpProxy,
 	"routeros_ip_proxy_access":                          ResourceIpProxyAccess,
@@ -64,6 +66,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_proxy_direct":                          ResourceIpProxyDirect,
 	"routeros_ip_reverse_proxy":                         ResourceIpReverseProxy,
 	"routeros_ip_service_webserver":                     ResourceIpServiceWebserver,
+	"routeros_ip_settings":                              ResourceIpSettings,
 	"routeros_ip_smb_shares":                            ResourceIpSmbShares,
 	"routeros_ip_smb_users":                             ResourceIpSmbUsers,
 	"routeros_ip_socks":                                 ResourceIpSocks,
@@ -71,6 +74,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_socks_users":                           ResourceIpSocksUsers,
 	"routeros_ip_socksify":                              ResourceIpSocksify,
 	"routeros_ip_ssh_known_hosts":                       ResourceIpSshKnownHosts,
+	"routeros_ip_traffic_flow_ipfix":                    ResourceIpTrafficFlowIpfix,
 	"routeros_ip_upnp":                                  ResourceUPNPSettings,
 	"routeros_ip_vrf":                                   ResourceIPVrf,
 	"routeros_ipv6_dhcp_client_option":                  ResourceIPv6DhcpClientOption,
@@ -84,6 +88,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_nd_settings":                         ResourceIpv6NdSettings,
 	"routeros_ipv6_neighbor":                            ResourceIpv6Neighbor,
 	"routeros_ipv6_route":                               ResourceIPv6Route,
+	"routeros_ipv6_settings":                            ResourceIpv6Settings,
 	"routeros_mpls_interface":                           ResourceMplsInterface,
 	"routeros_mpls_ldp":                                 ResourceMplsLdp,
 	"routeros_mpls_ldp_accept_filter":                   ResourceMplsLdpAcceptFilter,
@@ -138,6 +143,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_tool_graphing":                            ResourceToolGraphing,
 	"routeros_tool_mac_server":                          ResourceToolMacServer,
 	"routeros_tool_mac_server_winbox":                   ResourceToolMacServerWinBox,
+	"routeros_tool_netwatch":                            ResourceToolNetwatch,
 	"routeros_tool_sms":                                 ResourceToolSms,
 	"routeros_tool_traffic_monitor":                     ResourceToolTrafficMonitor,
 	"routeros_user_manager_advanced":                    ResourceUserManagerAdvanced,
@@ -206,6 +212,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/routing/rip/interface-template":        {"interfaces", "key-chain", "mode", "password", "source-addresses", "use-bfd"},
 	"/routing/rpki":                          {"expire-interval", "preference", "refresh-interval", "retry-interval", "vrf"},
 	"/system/script":                         {"policy"},
+	"/tool/netwatch":                         {"accept-icmp-time-exceeded", "certificate", "check-certificate", "dns-server", "down-script", "early-failure-detection", "early-success-detection", "http-codes", "http-host", "http-path", "ignore-initial-down", "ignore-initial-up", "interval", "packet-count", "packet-interval", "packet-size", "port", "record-type", "sni", "src-address", "start-delay", "startup-delay", "test-script", "thr-avg", "thr-fail-count", "thr-http-time", "thr-jitter", "thr-loss-count", "thr-loss-percent", "thr-max", "thr-resolve-time", "thr-stdev", "thr-tcp-conn-time", "timeout", "ttl", "up-script"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.
@@ -352,12 +359,21 @@ var generatedClearingWays = map[string]map[string][]string{
 		"empty": {"doh-servers"},
 		"yes":   {"verify-doh-cert"},
 	},
+	"/ip/firewall/connection/tracking": {
+		"no": {"liberal-tcp-tracking"},
+	},
 	"/ip/kid-control": {
 		"6h-21h": {"sun"},
 		"6h-22h": {"sat"},
 		"7h-21h": {"mon", "thu", "tue", "wed"},
 		"7h-22h": {"fri"},
 		"empty":  {"rate-limit", "tur-fri", "tur-mon", "tur-sat", "tur-sun", "tur-thu", "tur-tue", "tur-wed"},
+	},
+	"/ip/neighbor/discovery-settings": {
+		"auto": {"cdp-version"},
+		"lan":  {"add-dns-entries-suffix"},
+		"no":   {"add-dns-entries", "dying-gasp"},
+		"yes":  {"lldp-med"},
 	},
 	"/ip/pool": {
 		"none": {"next-pool"},
@@ -381,6 +397,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/ip/service/webserver": {
 		"yes": {"acme-plain", "crl-plain", "graphs-plain", "graphs-secure", "index-plain", "index-secure", "scep-plain", "webfig-plain", "webfig-secure"},
+	},
+	"/ip/settings": {
+		"3":  {"ipv4-fragment-time"},
+		"no": {"accept-redirects", "accept-source-route", "icmp-errors-use-inbound-interface-address"},
 	},
 	"/ip/smb/shares": {
 		"empty": {"directory", "invalid-users", "valid-users"},
@@ -408,6 +428,9 @@ var generatedClearingWays = map[string]map[string][]string{
 		"952":     {"port"},
 		"empty":   {"socks5-password", "socks5-user"},
 	},
+	"/ip/traffic-flow/ipfix": {
+		"yes": {"nat-dst-address6", "nat-src-address6"},
+	},
 	"/ip/upnp": {
 		"no":  {"allow-disable-external-interface"},
 		"yes": {"show-dummy-rule"},
@@ -431,6 +454,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ipv6/nd/settings": {
 		"1":     {"router-advertisement-route-distance"},
 		"empty": {"router-advertisement-ignored-options"},
+	},
+	"/ipv6/settings": {
+		"no": {"disable-ipv6"},
 	},
 	"/mpls/settings": {
 		"16-1048575": {"dynamic-label-range"},
@@ -532,6 +558,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ip/firewall/layer7-protocol": {
 		"empty": {"name", "regexp"},
+	},
+	"/ip/neighbor/discovery-settings": {
+		"hidden": {"lldp-dcbx"},
 	},
 	"/ip/proxy": {
 		"4":  {"cache-hit-dscp"},
@@ -721,8 +750,58 @@ var generatedNewValues = map[string]map[string][]string{
 		"none":    {"rem-csum"},
 		"true":    {"allow-fast-path", "hw", "learning"},
 	},
+	"/ip/firewall/connection/tracking": {
+		"10m":  {"generic-timeout"},
+		"10s":  {"icmp-timeout", "tcp-close-timeout", "tcp-close-wait-timeout", "tcp-fin-wait-timeout", "tcp-last-ack-timeout", "tcp-time-wait-timeout"},
+		"1d":   {"tcp-established-timeout"},
+		"30s":  {"udp-timeout"},
+		"3m":   {"udp-stream-timeout"},
+		"5m":   {"tcp-max-retrans-timeout", "tcp-unacked-timeout"},
+		"5s":   {"tcp-syn-received-timeout", "tcp-syn-sent-timeout"},
+		"auto": {"enabled"},
+		"true": {"loose-tcp-tracking"},
+	},
+	"/ip/neighbor/discovery-settings": {
+		"30s":           {"discover-interval"},
+		"auto":          {"cdp-version"},
+		"cdp,lldp,mndp": {"protocol"},
+		"disabled":      {"lldp-med-net-policy-vlan"},
+		"false":         {"add-dns-entries", "dying-gasp", "lldp-mac-phy-config", "lldp-max-frame-size", "lldp-vlan-info"},
+		"lan":           {"add-dns-entries-suffix"},
+		"static":        {"discover-interface-list"},
+		"true":          {"lldp-med"},
+		"tx-and-rx":     {"mode"},
+	},
+	"/ip/settings": {
+		"0x1818":        {"icmp-rate-mask"},
+		"10":            {"icmp-rate-limit"},
+		"3":             {"ipv4-fragment-time"},
+		"30s":           {"arp-timeout"},
+		"false":         {"tcp-syncookies"},
+		"l3":            {"ipv4-multipath-hash-policy"},
+		"no":            {"rp-filter"},
+		"random-offset": {"tcp-timestamps"},
+		"true":          {"allow-fast-path", "ip-forward", "secure-redirects", "send-redirects"},
+	},
+	"/ip/traffic-flow/ipfix": {
+		"false": {"nat-events"},
+		"true":  {"bytes", "dst-address", "dst-address-mask", "dst-mac-address", "dst-port", "first-forwarded", "gateway", "icmp-code", "icmp-type", "igmp-type", "in-interface", "ip-header-length", "ip-total-length", "ipv6-flow-label", "is-multicast", "last-forwarded", "nat-dst-address", "nat-dst-address6", "nat-dst-port", "nat-src-address", "nat-src-address6", "nat-src-port", "out-interface", "packets", "protocol", "src-address", "src-address-mask", "src-mac-address", "src-port", "sys-init-time", "tcp-ack-num", "tcp-flags", "tcp-seq-num", "tcp-window-size", "tos", "ttl", "udp-length"},
+	},
+	"/ipv6/settings": {
+		"30":                         {"stale-neighbor-detect-interval"},
+		"60":                         {"stale-neighbor-timeout"},
+		"all":                        {"accept-router-advertisements-on"},
+		"false":                      {"disable-link-local-address"},
+		"l3":                         {"multipath-hash-policy"},
+		"true":                       {"allow-fast-path", "forward"},
+		"yes-if-forwarding-disabled": {"accept-redirects", "accept-router-advertisements"},
+	},
 	"/system/logging": {
 		"memory": {"action"},
+	},
+	"/tool/netwatch": {
+		"-":      {"accept-icmp-time-exceeded", "certificate", "check-certificate", "dns-server", "http-codes", "http-host", "http-path", "ignore-initial-down", "ignore-initial-up", "interval", "packet-count", "packet-interval", "packet-size", "port", "record-type", "sni", "start-delay", "startup-delay", "thr-avg", "thr-fail-count", "thr-http-time", "thr-jitter", "thr-loss-count", "thr-loss-percent", "thr-max", "thr-resolve-time", "thr-stdev", "thr-tcp-conn-time", "timeout"},
+		"simple": {"type"},
 	},
 }
 
@@ -760,10 +839,24 @@ var generatedMinVersions = map[string]map[string]string{
 	"/ip/ipsec/policy/group": {
 		"interface": "7.25",
 	},
+	"/ip/neighbor/discovery-settings": {
+		"cdp_version": "7.26",
+	},
+	"/ip/traffic-flow/ipfix": {
+		"nat_dst_address6": "7.26",
+		"nat_src_address6": "7.26",
+	},
 	"/mpls/ldp": {
 		"tcp_md5_key": "7.26",
 	},
 	"/mpls/ldp/neighbor": {
 		"tcp_md5_key": "7.26",
+	},
+	"/tool/netwatch": {
+		"http_host":        "7.26",
+		"http_path":        "7.26",
+		"sni":              "7.26",
+		"thr_fail_count":   "7.26",
+		"thr_resolve_time": "7.26",
 	},
 }

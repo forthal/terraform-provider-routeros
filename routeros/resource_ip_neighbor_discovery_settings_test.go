@@ -9,7 +9,7 @@ import (
 
 const testIpNeighborDiscoverySettings = "routeros_ip_neighbor_discovery_settings.test"
 
-func TestAccIpNeighborDiscoverySettingsTest_basic(t *testing.T) {
+func TestAccIpNeighborDiscoverySettingsTest_noProtocol(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{

@@ -16,27 +16,27 @@ resource "routeros_ip_neighbor_discovery_settings" "test" {
 
 ### Optional
 
-- `add_dns_entries` (Boolean) RouterOS `add-dns-entries` setting. Removing the line changes nothing on the router.
-- `add_dns_entries_suffix` (String) RouterOS `add-dns-entries-suffix` setting (1..64 characters). Removing the line changes nothing on the router.
-- `cdp_version` (String) RouterOS `cdp-version` setting (RouterOS 7.26 and later), e.g. `auto`. Removing the line changes nothing on the router.
-- `discover_interface_list` (String) Interface list on which members the discovery protocol will run on. Removing the line changes nothing on the router.
-- `discover_interval` (String) An option to adjust the frequency at which neighbor discovery packets are transmitted. The setting is available since RouterOS version 7.16. Removing the line changes nothing on the router.
-- `dying_gasp` (Boolean) RouterOS `dying-gasp` setting. Removing the line changes nothing on the router.
+- `add_dns_entries` (Boolean) RouterOS `add-dns-entries` setting.
+- `add_dns_entries_suffix` (String) RouterOS `add-dns-entries-suffix` setting (1..64 characters). Removing the line sets it back to `lan`.
+- `cdp_version` (String) RouterOS `cdp-version` setting, e.g. `auto`. RouterOS 7.26+. Removing the line sets it back to `auto`.
+- `discover_interface_list` (String) Interface list on which members the discovery protocol will run on. Removing the line sets it back to `static`.
+- `discover_interval` (String) An option to adjust the frequency at which neighbor discovery packets are transmitted. The setting is available since RouterOS version 7.16. Removing the line sets it back to `30s`.
+- `dying_gasp` (Boolean) RouterOS `dying-gasp` setting.
 - `lldp_dcbx` (Boolean) Whether to send Data Center Bridging Capabilities Exchange Protocol (DCBX) TLVs, which allows to communicate switch QoS settings and capabilities with other neighboring devices using LLDP. **Only applies to CRS3xx, CRS5xx, CCR2116 and CCR2216 devices.**. Removing the line changes nothing on the router.
-- `lldp_mac_phy_config` (Boolean) Whether to send MAC/PHY Configuration/Status TLV in LLDP, which indicates the interface capabilities, current setting of the duplex status, bit rate, and auto-negotiation. Only applies to the Ethernet interfaces. While TLV is optional in LLDP, it is mandatory when sending LLDP-MED, meaning this TLV will be included when necessary even though the property is configured as disabled. Removing the line changes nothing on the router.
-- `lldp_max_frame_size` (Boolean) Whether to send Maximum Frame Size TLV in LLDP, which indicates the maximum frame size capability of the interface in bytes (`l2mtu + 18`). Only applies to the Ethernet interfaces. Removing the line changes nothing on the router.
-- `lldp_med` (Boolean) RouterOS `lldp-med` setting. Removing the line changes nothing on the router.
+- `lldp_mac_phy_config` (Boolean) Whether to send MAC/PHY Configuration/Status TLV in LLDP, which indicates the interface capabilities, current setting of the duplex status, bit rate, and auto-negotiation. Only applies to the Ethernet interfaces. While TLV is optional in LLDP, it is mandatory when sending LLDP-MED, meaning this TLV will be included when necessary even though the property is configured as disabled.
+- `lldp_max_frame_size` (Boolean) Whether to send Maximum Frame Size TLV in LLDP, which indicates the maximum frame size capability of the interface in bytes (`l2mtu + 18`). Only applies to the Ethernet interfaces.
+- `lldp_med` (Boolean) RouterOS `lldp-med` setting. Removing the line sets it back to `true`.
 - `lldp_med_net_policy_vlan` (String) Advertised VLAN ID for LLDP-MED Network Policy TLV. This allows assigning a VLAN ID for LLDP-MED capable devices, such as VoIP phones. The TLV will only be added to interfaces where LLDP-MED capable devices are discovered. Other TLV values are predefined and cannot be changed:
   * Application Type - Voice
   * VLAN Type - Tagged
   * L2 Priority - 0
   * DSCP Priority - 0
 When used together with the bridge interface, the (R/M)STP protocol should be enabled with protocol-mode setting.
-Additionally, other neighbor discovery protocols (e.g. CDP) should be excluded using protocol setting to avoid LLDP-MED misconfiguration. Removing the line changes nothing on the router.
+Additionally, other neighbor discovery protocols (e.g. CDP) should be excluded using protocol setting to avoid LLDP-MED misconfiguration.
 - `lldp_poe_power` (Boolean) Two specific TLVs facilitate Power over Ethernet (PoE) management between Power Sourcing Equipment (PSE) and Powered Devices (PD). Removing the line changes nothing on the router.
-- `lldp_vlan_info` (Boolean) An option whether to send IEEE 802.1 Organizationally Specific TLVs in LLDP related to VLANs. The setting is available since RouterOS version 7.16. Removing the line changes nothing on the router.
-- `mode` (String) Selects the neighbor discovery packet sending and receiving mode. The setting is available since RouterOS version 7.7. Removing the line changes nothing on the router.
-- `protocol` (Set of String) List of used discovery protocols. Removing the line changes nothing on the router.
+- `lldp_vlan_info` (Boolean) An option whether to send IEEE 802.1 Organizationally Specific TLVs in LLDP related to VLANs. The setting is available since RouterOS version 7.16.
+- `mode` (String) Selects the neighbor discovery packet sending and receiving mode. The setting is available since RouterOS version 7.7. Removing the line sets it back to `tx-and-rx`.
+- `protocol` (Set of String) List of used discovery protocols. Removing the line sets it back to `["cdp", "lldp", "mndp"]`.
 
 ### Read-Only
 

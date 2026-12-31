@@ -150,6 +150,9 @@
 /interface/vxlan/vteps interface t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/vteps/
 /ip/dns/adlist file t012-extra1.txt t012-extra2.txt # https://manual.mikrotik.com/docs/cli-reference/ip/dns/adlist/
 /tool/netwatch dns-server 192.0.2.53 192.0.2.54 with=type=dns,host=example.com # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/tool/netwatch http-path /status /health with=type=http-get # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/tool/netwatch thr-loss-percent 50 60 with=type=icmp # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/ip/neighbor/discovery-settings cdp-version 1 2 # from the syntax; a new router has auto
 /system/scheduler policy read write # https://manual.mikrotik.com/docs/cli-reference/system/scheduler/
 /container mount /t012-extra1:/t012a /t012-extra2:/t012b # https://manual.mikrotik.com/docs/cli-reference/container/ (src:dst[:ro|rw], 7.21+; a bare name is a src mounted on /, refused)
 /container layer-dir t012l1 t012l2 # https://manual.mikrotik.com/docs/cli-reference/container/
@@ -327,8 +330,8 @@
 /interface/l2tp-server/server mrru 1500 1600 # https://manual.mikrotik.com/docs/cli-reference/interface/l2tp-server/server/, not tried
 /interface/sstp-server/server mrru 1500 1600 # https://manual.mikrotik.com/docs/cli-reference/interface/sstp-server/server/, not tried
 /ip/dns max-udp-packet-size 1024 2048 # https://manual.mikrotik.com/docs/cli-reference/ip/dns/, not tried; RouterOS takes 64 and more
-/ip/settings arp-timeout 40s 50s # https://manual.mikrotik.com/docs/cli-reference/ip/settings/, not tried; RouterOS takes 30s and more
-/ip/settings ipv4-high-fragment-thresh 5000000 6000000 # https://manual.mikrotik.com/docs/cli-reference/ip/settings/, not tried; RouterOS takes more than 262144
+/ip/settings arp-timeout 40s 50s # https://manual.mikrotik.com/docs/cli-reference/ip/settings/; RouterOS takes 30s and more
+/ip/settings ipv4-high-fragment-thresh 5000000 6000000 # https://manual.mikrotik.com/docs/cli-reference/ip/settings/; RouterOS takes more than 262144
 /ip/tftp/settings max-block-size 512 1454 # https://manual.mikrotik.com/docs/cli-reference/ip/tftp/settings/
 /snmp trap-version 2 3 # https://manual.mikrotik.com/docs/cli-reference/snmp/, not tried
 /ip/cloud ddns-update-interval 2m 3m # https://manual.mikrotik.com/docs/cli-reference/ip/cloud/, not tried; RouterOS takes 1m and more

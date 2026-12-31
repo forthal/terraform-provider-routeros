@@ -959,47 +959,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/system/scheduler": {
 		item: MikrotikItem{"name": "t047", "on-event": "#", "disabled": "yes"},
 	},
-	"/tool/netwatch": {
-		item: MikrotikItem{"host": "192.0.2.1", "type": "simple", "disabled": "yes"},
-		fields: `
-			accept-icmp-time-exceeded=yes
-			certificate=none
-			check-certificate=yes
-			dns-server=192.0.2.53 type=dns host=example.com
-			down-script=none
-			early-failure-detection=yes
-			early-success-detection=yes
-			http-codes=200
-			http-host=example.com
-			http-path=/a
-			ignore-initial-down=yes
-			ignore-initial-up=yes
-			interval=1m
-			packet-count=1
-			packet-interval=1m
-			packet-size=65535
-			port=1
-			record-type=A
-			sni=example.com
-			src-address=192.0.2.5
-			start-delay=1m
-			startup-delay=0s
-			test-script=none
-			thr-avg=1m
-			thr-fail-count=1
-			thr-http-time=1m
-			thr-jitter=1m
-			thr-loss-count=1
-			thr-loss-percent=1
-			thr-max=1m
-			thr-resolve-time=1m
-			thr-stdev=1m
-			thr-tcp-conn-time=0
-			timeout=1
-			ttl=1
-			up-script=none
-		`,
-	},
 	"/tool/romon/port": {
 		item: MikrotikItem{"interface": "ether4", "disabled": "yes"},
 	},

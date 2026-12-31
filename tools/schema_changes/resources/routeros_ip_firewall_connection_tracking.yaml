@@ -1,0 +1,159 @@
+resource: routeros_ip_firewall_connection_tracking
+menu: /ip/firewall/connection/tracking
+function: ResourceIPConnectionTracking
+docs: https://help.mikrotik.com/docs/display/ROS/Connection+tracking
+existing: true
+secrets: {}
+removal:
+  hidden: [enabled, generic_timeout, icmp_timeout, loose_tcp_tracking, tcp_close_timeout, tcp_close_wait_timeout, tcp_established_timeout, tcp_fin_wait_timeout, tcp_last_ack_timeout, tcp_max_retrans_timeout, tcp_syn_received_timeout, tcp_syn_sent_timeout, tcp_time_wait_timeout, tcp_unacked_timeout, udp_stream_timeout, udp_timeout]
+skipped:
+  total_entries: A counter.
+  total_ip4_entries: A counter.
+  total_ip6_entries: A counter.
+harmless:
+  enabled: "auto turns it on as soon as there is a firewall rule."
+  generic_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  icmp_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  tcp_close_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  tcp_close_wait_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  tcp_established_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  tcp_fin_wait_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  tcp_last_ack_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  tcp_max_retrans_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  tcp_syn_received_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  tcp_syn_sent_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  tcp_time_wait_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  tcp_unacked_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  udp_stream_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+  udp_timeout: "It says how long the router remembers a connection, and the firewall still sees each packet."
+wrap:
+  to: upgradeStringsToBools(_, "loose_tcp_tracking")
+  why: States of an older version, where the attributes had another type, are upgraded.
+meta:
+  - {kind: old, set: MetaId, to: PropId(Name), why: Kept as the default in the schema. The ID in the state comes from the path of the menu.}
+example: |-
+  resource "routeros_ip_firewall_connection_tracking" "data" {
+    enabled                  = "yes"
+    generic_timeout          = "3m"
+    icmp_timeout             = "3m"
+    loose_tcp_tracking       = false
+    tcp_close_timeout        = "3m"
+    tcp_close_wait_timeout   = "3m"
+    tcp_established_timeout  = "3m"
+    tcp_fin_wait_timeout     = "3m"
+    tcp_last_ack_timeout     = "3m"
+    tcp_max_retrans_timeout  = "3m"
+    tcp_syn_received_timeout = "3m"
+    tcp_syn_sent_timeout     = "3m"
+    tcp_time_wait_timeout    = "3m"
+    tcp_unacked_timeout      = "3m"
+    udp_stream_timeout       = "3m"
+    udp_timeout              = "3m"
+  }
+careful:
+  enabled:
+    only: [auto, "yes"]
+    why: Without connection tracking NAT stops, and a firewall that lets established connections in drops them.
+test:
+  values:
+    enabled:
+      - auto
+      - "yes"
+    generic_timeout:
+      - 3m
+      - 4m
+    icmp_timeout:
+      - 3m
+      - 4m
+    liberal_tcp_tracking:
+      - false
+      - true
+    loose_tcp_tracking:
+      - true
+      - false
+    tcp_close_timeout:
+      - 3m
+      - 4m
+    tcp_close_wait_timeout:
+      - 3m
+      - 4m
+    tcp_established_timeout:
+      - 3m
+      - 4m
+    tcp_fin_wait_timeout:
+      - 3m
+      - 4m
+    tcp_last_ack_timeout:
+      - 3m
+      - 4m
+    tcp_max_retrans_timeout:
+      - 3m
+      - 4m
+    tcp_syn_received_timeout:
+      - 3m
+      - 4m
+    tcp_syn_sent_timeout:
+      - 3m
+      - 4m
+    tcp_time_wait_timeout:
+      - 3m
+      - 4m
+    tcp_unacked_timeout:
+      - 3m
+      - 4m
+    udp_stream_timeout:
+      - 3m
+      - 4m
+    udp_timeout:
+      - 3m
+      - 4m
+attributes:
+  active_ipv4:
+    description: documentation is missing
+    read_only: Bool
+  active_ipv6:
+    description: documentation is missing
+    read_only: Bool
+  enabled:
+    description: "Allows to disable or enable connection tracking. Disabling connection tracking will cause several firewall features to stop working. \n\t\t\t\t          See the list of affected features. Starting from v6.0rc2 default value is auto. This means that connection tracing is disabled until at least one firewall rule is added."
+    words: closed
+  generic_timeout:
+    description: Timeout for all other connection entries
+  icmp_timeout:
+    description: ICMP connection timeout
+  liberal_tcp_tracking:
+    description: |-
+      Enables or disables liberal TCP connection tracking by toggling the kernel parameter nf_conntrack_tcp_be_liberal. When set to `yes`, the system mark only out of window RST segments as INVALID.
+
+      `Enabling this setting may allow malformed packets that would otherwise be considered invalid by the firewall's connection-state matcher. This can increase exposure to certain evasion techniques. This property should be enabled only when troubleshooting or working around known issues.`
+  loose_tcp_tracking:
+    description: Disable picking up already established connections
+  max_entries:
+    description: |-
+      Max amount of entries that the connection tracking table can hold. This value depends on the installed amount of RAM.
+                                Note that the system does not create a maximum_size connection tracking table when it starts, it may increase if the situation demands it and the system still has free ram, but size will not exceed 1048576
+    read_only: String
+  tcp_close_timeout:
+    description: No documentation
+  tcp_close_wait_timeout:
+    description: No documentation
+  tcp_established_timeout:
+    description: Time when established TCP connection times out.
+  tcp_fin_wait_timeout:
+    description: No documentation
+  tcp_last_ack_timeout:
+    description: No documentation
+  tcp_max_retrans_timeout:
+    description: No documentation
+  tcp_syn_received_timeout:
+    description: TCP SYN timeout.
+  tcp_syn_sent_timeout:
+    description: TCP SYN timeout.
+  tcp_time_wait_timeout:
+    description: No documentation
+  tcp_unacked_timeout:
+    description: No documentation
+  udp_stream_timeout:
+    description: Specifies the timeout of UDP connections that has seen packets in both directions
+  udp_timeout:
+    description: Specifies the timeout for UDP connections that have seen packets in one direction

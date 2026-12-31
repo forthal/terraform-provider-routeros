@@ -2195,13 +2195,13 @@
 /ip/settings accept-redirects cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ip/settings accept-source-route cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ip/settings allow-fast-path cleared ways=yes value=no items=as%20found,others%20changed new=true,true
-/ip/settings arp-timeout unknown # measured on 0 item(s), and it takes two: as found: 10s refused: from RouterOS device: failure: min allowed arp timeout is 30s, 20s refused: from RouterOS device: failure: min allowed arp timeout is 30s
+/ip/settings arp-timeout cleared ways=30s value=40s items=as%20found,others%20changed new=30s,30s
 /ip/settings icmp-errors-use-inbound-interface-address cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ip/settings icmp-rate-limit cleared ways=10 value=1 items=as%20found,others%20changed new=10,10
 /ip/settings icmp-rate-mask cleared ways=0x1818 value=1 items=as%20found,others%20changed new=0x1818,0x1818
 /ip/settings ip-forward cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /ip/settings ipv4-fragment-time cleared ways=3 value=1 items=as%20found,others%20changed new=3,3
-/ip/settings ipv4-high-fragment-thresh unknown # measured on 0 item(s), and it takes two: as found: 1 refused: from RouterOS device: failure: ipv4-frag-thresh must be strictly greater than 256KB(262,144), 2 refused: from RouterOS device: failure: ipv4-frag-thresh must be strictly greater than 256KB(262,144)
+/ip/settings ipv4-high-fragment-thresh unknown # its value on a new item is of this router: measured with one size of memory only, and the value is an amount of memory
 /ip/settings ipv4-multipath-hash-policy cleared ways=l3 value=l3-inner items=as%20found,others%20changed new=l3,l3
 /ip/settings max-neighbor-entries unknown # its value on a new item is of this router: RouterOS picks it by the memory of the router (manual)
 /ip/settings rp-filter cleared ways=no value=loose items=as%20found,others%20changed new=no,no
@@ -3437,7 +3437,7 @@
 /tool/netwatch thr-http-time cleared ways=unset value=10s items=needed,full new=-,-
 /tool/netwatch thr-jitter cleared ways=unset value=10s items=needed,full new=-,-
 /tool/netwatch thr-loss-count cleared ways=unset value=1 items=needed,full new=-,-
-/tool/netwatch thr-loss-percent unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
+/tool/netwatch thr-loss-percent cleared ways=unset value=50 items=needed,full new=-,-
 /tool/netwatch thr-max cleared ways=unset value=10s items=needed,full new=-,-
 /tool/netwatch thr-stdev cleared ways=unset value=10s items=needed,full new=-,-
 /tool/netwatch thr-tcp-conn-time cleared ways=unset value=10s items=needed,full new=-,-

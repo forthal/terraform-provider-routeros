@@ -946,6 +946,46 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		fields: `
 		policy=ftp`,
 	},
+	"/tool/netwatch": {
+		item: MikrotikItem{"disabled": "yes", "host": "192.0.2.1", "type": "simple"},
+		fields: `
+		accept-icmp-time-exceeded=yes
+		certificate=none
+		check-certificate=yes
+		dns-server=192.0.2.53 type=dns host=example.com
+		down-script=t012a
+		early-failure-detection=yes
+		early-success-detection=yes
+		http-codes=200
+		http-host=t012a
+		http-path=/status type=http-get
+		ignore-initial-down=yes
+		ignore-initial-up=yes
+		interval=10s
+		packet-count=1
+		packet-interval=10s
+		packet-size=50
+		port=1
+		record-type=A
+		sni=t012a
+		src-address=192.0.2.5
+		start-delay=10s
+		startup-delay=10s
+		test-script=t012a
+		thr-avg=10s
+		thr-fail-count=1
+		thr-http-time=10s
+		thr-jitter=10s
+		thr-loss-count=1
+		thr-loss-percent=50 type=icmp
+		thr-max=10s
+		thr-resolve-time=10s
+		thr-stdev=10s
+		thr-tcp-conn-time=10s
+		timeout=10s
+		ttl=1
+		up-script=t012a`,
+	},
 	"/tool/traffic-monitor": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -1212,6 +1252,10 @@ var generatedClearedMenus = []clearedMenu{
 		doh-servers=https://192.0.2.1/dns-query | empty
 		verify-doh-cert=no | yes`,
 	},
+	{path: "/ip/firewall/connection/tracking",
+		fields: `
+		liberal-tcp-tracking=yes | no`,
+	},
 	{path: "/ip/kid-control",
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `
@@ -1230,6 +1274,14 @@ var generatedClearedMenus = []clearedMenu{
 		tur-tue=8h-20h | empty
 		tur-wed=8h-20h | empty
 		wed=8h-20h | 7h-21h`,
+	},
+	{path: "/ip/neighbor/discovery-settings",
+		fields: `
+		add-dns-entries=yes | no
+		add-dns-entries-suffix=t012a | lan
+		cdp-version=1 | auto
+		dying-gasp=yes | no
+		lldp-med=no | yes`,
 	},
 	{path: "/ip/pool",
 		needs: []unsettableNeed{
@@ -1283,6 +1335,13 @@ var generatedClearedMenus = []clearedMenu{
 		webfig-plain=no | yes
 		webfig-secure=no | yes`,
 	},
+	{path: "/ip/settings",
+		fields: `
+		accept-redirects=yes | no
+		accept-source-route=yes | no
+		icmp-errors-use-inbound-interface-address=yes | no
+		ipv4-fragment-time=1 | 3`,
+	},
 	{path: "/ip/smb/shares",
 		needs: []unsettableNeed{
 			{"/ip/smb/users", MikrotikItem{"name": "t012-extra1", "password": "t012-extra1"}},
@@ -1332,6 +1391,11 @@ var generatedClearedMenus = []clearedMenu{
 		socks5-server=192.0.2.1 | 0.0.0.0
 		socks5-user=t012a | empty`,
 	},
+	{path: "/ip/traffic-flow/ipfix",
+		fields: `
+		nat-dst-address6=no | yes
+		nat-src-address6=no | yes`,
+	},
 	{path: "/ip/upnp",
 		fields: `
 		allow-disable-external-interface=yes | no
@@ -1379,6 +1443,10 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"disabled": "yes", "dst-address": "2001:db8:47::/64", "gateway": "2001:db8::1"},
 		fields: `
 		routing-table=main | never`,
+	},
+	{path: "/ipv6/settings",
+		fields: `
+		disable-ipv6=no | no`,
 	},
 	{path: "/mpls/settings",
 		fields: `
@@ -1621,9 +1689,103 @@ var generatedHarmless = map[string]map[string]string{
 		"port":         "It is a UDP port of the router, and the firewall says who may use it.",
 		"rem_csum":     "With none the router checks more.",
 	},
+	"/ip/firewall/connection/tracking": {
+		"enabled":                  "auto turns it on as soon as there is a firewall rule.",
+		"generic_timeout":          "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"icmp_timeout":             "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_close_timeout":        "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_close_wait_timeout":   "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_established_timeout":  "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_fin_wait_timeout":     "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_last_ack_timeout":     "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_max_retrans_timeout":  "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_syn_received_timeout": "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_syn_sent_timeout":     "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_time_wait_timeout":    "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_unacked_timeout":      "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"udp_stream_timeout":       "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"udp_timeout":              "It says how long the router remembers a connection, and the firewall still sees each packet.",
+	},
+	"/ip/neighbor/discovery-settings": {
+		"add_dns_entries": "It gives neighbors a name in the DNS of the router. Who is a neighbor is in " +
+			"discover_interface_list and mode.",
+		"add_dns_entries_suffix": "It is a part of the name that a neighbor gets, and not who gets one.",
+		"cdp_version": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+		"discover_interval": "It says how long or how often, and lets nobody in.",
+		"dying_gasp":        "It is about what the router sends when its power fails.",
+		"lldp_mac_phy_config": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+		"lldp_max_frame_size": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+		"lldp_med": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+		"lldp_med_net_policy_vlan": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+		"lldp_vlan_info": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+	},
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
 			"nobody else.",
+	},
+	"/ip/settings": {
+		"allow_fast_path": "RouterOS leaves the fast path by itself while there are firewall rules. Only a rule with " +
+			"fasttrack-connection lets packets past them.",
+		"icmp_rate_limit":            "It limits what the router answers, and not what it takes.",
+		"icmp_rate_mask":             "It limits what the router answers, and not what it takes.",
+		"ipv4_fragment_time":         "It says how long or how often, and lets nobody in.",
+		"ipv4_multipath_hash_policy": "It says which of several routes a packet takes, and not whether it passes.",
+		"secure_redirects":           "A new item has the value that lets in less.",
+		"send_redirects":             "It is about what the router sends, and not what it takes.",
+		"tcp_timestamps":             "It is about the options of a packet, and not whose it is.",
+	},
+	"/ip/traffic-flow/ipfix": {
+		"bytes":            "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"dst_address":      "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"dst_address_mask": "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"dst_mac_address":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"dst_port":         "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"first_forwarded":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"gateway":          "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"icmp_code":        "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"icmp_type":        "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"igmp_type":        "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"in_interface":     "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"ip_header_length": "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"ip_total_length":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"ipv6_flow_label":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"is_multicast":     "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"last_forwarded":   "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_dst_address":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_dst_address6": "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_dst_port":     "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_events":       "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_src_address":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_src_address6": "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_src_port":     "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"out_interface":    "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"packets":          "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"protocol":         "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"src_address":      "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"src_address_mask": "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"src_mac_address":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"src_port":         "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"sys_init_time":    "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"tcp_ack_num":      "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"tcp_flags":        "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"tcp_seq_num":      "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"tcp_window_size":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"tos":              "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"ttl":              "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"udp_length":       "It says what the router tells the collector about a flow, and lets nothing in or through.",
+	},
+	"/ipv6/settings": {
+		"allow_fast_path": "RouterOS leaves the fast path by itself while there are firewall rules. Only a rule with " +
+			"fasttrack-connection lets packets past them.",
+		"multipath_hash_policy":          "It says which of several routes a packet takes, and not whether it passes.",
+		"stale_neighbor_detect_interval": "It says how long or how often, and lets nobody in.",
+		"stale_neighbor_timeout":         "It says how long or how often, and lets nobody in.",
 	},
 	"/mpls/ldp/local-mapping": {
 		"vrf": "It is the table that the network is in. Without it that is the main one.",
@@ -1657,5 +1819,36 @@ var generatedHarmless = map[string]map[string]string{
 	},
 	"/system/logging": {
 		"action": "It says where the messages go, and lets nothing through.",
+	},
+	"/tool/netwatch": {
+		"accept_icmp_time_exceeded": "It is about how the router tests a host, and lets nothing in or through.",
+		"certificate":               "It is about how the router tests a host, and lets nothing in or through.",
+		"dns_server":                "It is about how the router tests a host, and lets nothing in or through.",
+		"http_codes":                "It is about how the router tests a host, and lets nothing in or through.",
+		"http_host":                 "It is about how the router tests a host, and lets nothing in or through.",
+		"http_path":                 "It is about how the router tests a host, and lets nothing in or through.",
+		"ignore_initial_down":       "It is about how the router tests a host, and lets nothing in or through.",
+		"ignore_initial_up":         "It is about how the router tests a host, and lets nothing in or through.",
+		"interval":                  "It is about how the router tests a host, and lets nothing in or through.",
+		"packet_count":              "It is about how the router tests a host, and lets nothing in or through.",
+		"packet_interval":           "It is about how the router tests a host, and lets nothing in or through.",
+		"packet_size":               "It is about how the router tests a host, and lets nothing in or through.",
+		"port":                      "It is about how the router tests a host, and lets nothing in or through.",
+		"record_type":               "It is about how the router tests a host, and lets nothing in or through.",
+		"sni":                       "It is about how the router tests a host, and lets nothing in or through.",
+		"start_delay":               "It is about how the router tests a host, and lets nothing in or through.",
+		"startup_delay":             "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_avg":                   "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_fail_count":            "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_http_time":             "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_jitter":                "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_loss_count":            "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_loss_percent":          "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_max":                   "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_resolve_time":          "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_stdev":                 "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_tcp_conn_time":         "It is about how the router tests a host, and lets nothing in or through.",
+		"timeout":                   "It is about how the router tests a host, and lets nothing in or through.",
+		"type":                      "It is about how the router tests a host, and lets nothing in or through.",
 	},
 }

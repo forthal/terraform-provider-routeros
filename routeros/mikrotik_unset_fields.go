@@ -156,15 +156,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"auth", "auth-id", "auth-key", "interfaces", "networks", "prefix-list", "use-bfd",
 	},
 	"/routing/rule": {"chain", "dst-address", "interface", "min-prefix", "realm", "routing-mark", "src-address"},
-	"/tool/netwatch": {
-		"accept-icmp-time-exceeded", "check-certificate", "dns-server", "down-script",
-		"early-failure-detection", "early-success-detection", "http-codes", "http-host", "http-path",
-		"ignore-initial-down", "ignore-initial-up", "interval", "packet-count", "packet-interval",
-		"packet-size", "port", "record-type", "sni", "src-address", "start-delay", "startup-delay",
-		"test-script", "thr-avg", "thr-fail-count", "thr-http-time", "thr-jitter", "thr-loss-count",
-		"thr-loss-percent", "thr-max", "thr-resolve-time", "thr-stdev", "thr-tcp-conn-time", "timeout",
-		"ttl", "up-script",
-	},
 }, generatedUnsettableFields)
 
 // unsettableSince has the first release that can unset a field, where older

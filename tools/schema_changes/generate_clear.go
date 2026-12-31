@@ -305,6 +305,7 @@ func (f *facts) newItemValue(menu, arg string) (value string, ok bool) {
 }
 
 // ownSteps are the attributes that ADR-0003, decision 8, treats apart: a removed line of these turns something on or off.
+// A text with one of the names is none: enabled of the connection tracking goes back to auto as any other.
 var ownSteps = []string{"disabled", "enabled", "log"}
 
 // resets sets the rule of the attributes of an existing resource whose removal no plan shows by itself, where the probe
@@ -321,7 +322,7 @@ func (f *facts) resets(own *ownPart, attributes []genAttribute) error {
 			}
 			return ""
 		}
-		if !a.settable() || a.required() || slices.Contains(ownSteps, a.name) || slices.Contains(own.Removal["keep"], a.name) ||
+		if !a.settable() || a.required() || slices.Contains(ownSteps, a.name) && value("Type") != "schema.TypeString" || slices.Contains(own.Removal["keep"], a.name) ||
 			value("Default")+value("ForceNew") != "" {
 			continue
 		}

@@ -1,4 +1,3 @@
-
 resource "routeros_ip_firewall_connection_tracking" "data" {
   enabled                  = "yes"
   generic_timeout          = "3m"

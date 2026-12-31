@@ -50,7 +50,7 @@ const (
 	// list only gets shorter: a new resource does not belong here.
 	olderTest = "has an older test: move it to testLifecycle when you change the resource"
 	// olderTests is how many they are. It only gets smaller.
-	olderTests = 162
+	olderTests = 156
 	// noHardware is for the menus that no test router has.
 	noHardware = "no CHR and no test router has the hardware"
 )
@@ -124,7 +124,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_ip_dns_adlist",
 		"routeros_ip_dns_record",
 		"routeros_ip_firewall_addr_list",
-		"routeros_ip_firewall_connection_tracking",
 		"routeros_ip_firewall_filter",
 		"routeros_ip_firewall_mangle",
 		"routeros_ip_firewall_nat",
@@ -146,16 +145,13 @@ var withoutLifecycle = map[string][]string{
 		"routeros_ip_ipsec_settings",
 		"routeros_ip_nat_pmp",
 		"routeros_ip_nat_pmp_interfaces",
-		"routeros_ip_neighbor_discovery_settings",
 		"routeros_ip_route",
 		"routeros_ip_service",
-		"routeros_ip_settings",
 		"routeros_ip_smb",
 		"routeros_ip_ssh_server",
 		"routeros_ip_tftp",
 		"routeros_ip_tftp_settings",
 		"routeros_ip_traffic_flow",
-		"routeros_ip_traffic_flow_ipfix",
 		"routeros_ip_traffic_flow_target",
 		"routeros_ip_upnp_interfaces",
 		"routeros_ipv6_address",
@@ -168,7 +164,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_ipv6_nd_prefix",
 		"routeros_ipv6_neighbor_discovery",
 		"routeros_ipv6_pool",
-		"routeros_ipv6_settings",
 		"routeros_move_items",
 		"routeros_ovpn_server",
 		"routeros_ppp_aaa",
@@ -210,7 +205,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_tool_graphing_queue",
 		"routeros_tool_graphing_resource",
 		"routeros_tool_mac_server_ping",
-		"routeros_tool_netwatch",
 		"routeros_tool_romon",
 		"routeros_tool_romon_port",
 		"routeros_tool_sniffer",

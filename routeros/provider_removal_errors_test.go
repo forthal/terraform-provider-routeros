@@ -260,7 +260,8 @@ var harmlessHere = map[string]map[string][]string{
 		"/routing/bgp/evpn": {"vrf"}, "/routing/bgp/instance": {"vrf"}, "/routing/rip/instance": {"vrf"}, "/routing/isis/instance": {"vrf"}, "/routing/pimsm/instance": {"vrf"},
 		"/caps-man/configuration": {"mode"}, "/interface/wifi/configuration": {"mode"},
 	},
-	"The provider never clears it.": {"/user": {"password"}},
+	"The provider never clears it.":               {"/user": {"password"}},
+	"A new item has the value that lets in less.": {"/ip/settings": {"accept_redirects"}},
 	"Each matcher of the rule is in protectiveAttributes by its name.": {
 		"/caps-man/access-list": {"action"}, "/caps-man/provisioning": {"action"},
 		"/interface/wifi/access-list": {"action"}, "/interface/wifi/provisioning": {"action"},

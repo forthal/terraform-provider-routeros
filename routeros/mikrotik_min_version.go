@@ -38,19 +38,12 @@ var minVersionAttributes = withGenerated(map[string]map[string]string{
 	"/ip/dhcp-server": {
 		"ipv6_only_preferred": "7.25",
 	},
-	"/ip/neighbor/discovery-settings": {
-		"cdp_version": "7.26",
-	},
 	"/ip/ssh": {
 		"known_hosts_trusted_subnets": "7.25",
 		"known_hosts_validation":      "7.25",
 	},
 	"/ip/tftp/settings": {
 		"vrf": "7.25",
-	},
-	"/ip/traffic-flow/ipfix": {
-		"nat_dst_address6": "7.26",
-		"nat_src_address6": "7.26",
 	},
 	"/ipv6/dhcp-server": {
 		"add_dns_entries":        "7.25",
@@ -74,13 +67,6 @@ var minVersionAttributes = withGenerated(map[string]map[string]string{
 	},
 	"/tool/e-mail": {
 		"tls_version": "7.26",
-	},
-	"/tool/netwatch": {
-		"http_host":        "7.26",
-		"http_path":        "7.26",
-		"sni":              "7.26",
-		"thr_fail_count":   "7.26",
-		"thr_resolve_time": "7.26",
 	},
 	"/user-manager/user/group": {
 		"allowed_auth_methods": "7.26",

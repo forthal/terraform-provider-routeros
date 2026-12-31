@@ -20,9 +20,7 @@ func itemValues(item MikrotikItem) func(field string) (string, []string) {
 
 // fromExport are the entries of clearingWays without a line in clearedMenus: the
 // export of a router leaves the value out, so it is the default.
-var fromExport = map[string][]string{
-	"/ipv6/settings": {"disable-ipv6"}, // A yes takes the IPv6 addresses of the router away.
-}
+var fromExport = map[string][]string{}
 
 // fromTraffic are more of them: a new item does not report the field, and with
 // the value it does the same as without. The test that shows it is in the comment.

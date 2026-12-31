@@ -64,7 +64,6 @@ list-elem resource_ip_ipsec_profile.go dh_group
 list-elem resource_ip_ipsec_profile.go enc_algorithm
 list-elem resource_ip_ipsec_proposal.go auth_algorithms
 list-elem resource_ip_ipsec_proposal.go enc_algorithms
-list-elem resource_ip_neighbor_discovery.go protocol
 list-elem resource_ip_pool.go ranges
 list-elem resource_ip_smb.go interfaces
 list-elem resource_ip_tftp.go ip_addresses

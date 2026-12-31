@@ -475,11 +475,6 @@ var clearedMenus = append([]clearedMenu{
 	{path: "/ip/dns/adlist", item: MikrotikItem{"url": "https://192.0.2.1/a", "disabled": "yes"}, fields: `
 		file=t070 | ?
 		url=https://192.0.2.1/b | empty`},
-	{path: "/ip/firewall/connection/tracking", fields: `liberal-tcp-tracking=yes | no`},
-	{path: "/ip/settings", fields: `
-		accept-redirects=yes | no
-		accept-source-route=yes | no
-		icmp-errors-use-inbound-interface-address=yes | no`},
 	{path: "/ip/ssh", fields: `strong-crypto=yes | no`},
 	{path: "/ip/tftp", item: MikrotikItem{"real-filename": "t070", "req-filename": "t070", "disabled": "yes"}, fields: `allow-rollover=yes | no`},
 	// Not on the test routers with a radio of their own: from a CHR with the package wireless.

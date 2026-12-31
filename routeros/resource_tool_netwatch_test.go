@@ -8,68 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-const testToolNetwatch = "routeros_tool_netwatch.test"
-
-func TestAccToolNetwatchTest_basic(t *testing.T) {
-	// t.Parallel()
-	for _, name := range testNames {
-		t.Run(name, func(t *testing.T) {
-			resource.Test(t, resource.TestCase{
-				PreCheck: func() {
-					testAccPreCheck(t)
-					testSetTransportEnv(t, name)
-				},
-				ProtoV5ProviderFactories: testAccProviderFactories,
-				Steps: []resource.TestStep{
-					{
-						Config: testAccToolNetwatchConfig(),
-						Check: resource.ComposeTestCheckFunc(
-							testResourcePrimaryInstanceId(testToolNetwatch),
-							resource.TestCheckResourceAttr(testToolNetwatch, "name", "watch-google-pdns"),
-							resource.TestCheckResourceAttr(testToolNetwatch, "host", "8.8.8.8"),
-							resource.TestCheckResourceAttr(testToolNetwatch, "interval", "30s"),
-							resource.TestCheckResourceAttr(testToolNetwatch, "up_script", ":log info \"Ping to 8.8.8.8 successful\""),
-							testCheckSet("routeros_tool_netwatch.http", "http_codes", "200-299"),
-						),
-					},
-					{
-						Config: testAccToolNetwatchConfig(),
-						Check: resource.ComposeTestCheckFunc(
-							testResourcePrimaryInstanceId(testToolNetwatch),
-							resource.TestCheckResourceAttr(testToolNetwatch, "name", "watch-google-pdns"),
-							resource.TestCheckResourceAttr(testToolNetwatch, "host", "8.8.8.8"),
-							resource.TestCheckResourceAttr(testToolNetwatch, "interval", "30s"),
-							resource.TestCheckResourceAttr(testToolNetwatch, "up_script", ":log info \"Ping to 8.8.8.8 successful\""),
-						),
-					},
-				},
-			})
-
-		})
-	}
-}
-
-func testAccToolNetwatchConfig() string {
-	return fmt.Sprintf(`%v
-resource "routeros_tool_netwatch" "test" {
-  name      = "watch-google-pdns"
-  type      = "icmp"
-  host      = "8.8.8.8"
-  interval  = "30s"
-  up_script = ":log info \"Ping to 8.8.8.8 successful\""
-  thr_max   = "400ms"
-}
-
-resource "routeros_tool_netwatch" "http" {
-  name       = "watch-http"
-  type       = "http-get"
-  host       = "127.0.0.1"
-  interval   = "1m"
-  http_codes = ["200-299"]
-}
-`, providerConfig)
-}
-
 func TestAccToolNetwatchTest_dnsHttps(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
@@ -109,17 +47,22 @@ func TestAccToolNetwatchTest_dnsHttps(t *testing.T) {
 						),
 					},
 					{
-						// Leaving certificate out does not change it on the router.
+						// Removing the line of the certificate takes it off the router.
 						Config: testAccToolNetwatchDnsHttpsConfig(`
   check_certificate   = false
   ignore_initial_down = false
   ignore_initial_up   = false`),
 						Check: resource.ComposeTestCheckFunc(
-							testCheckRouterItemAttr("routeros_tool_netwatch.https", "/tool/netwatch", "certificate", "netwatch-test-ca"),
+							testCheckRouterItemAttr("routeros_tool_netwatch.https", "/tool/netwatch", "certificate", ""),
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "check_certificate", "false"),
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "ignore_initial_down", "false"),
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "ignore_initial_up", "false"),
 						),
+					},
+					{
+						Config: testAccToolNetwatchDnsHttpsConfig(`
+  certificate         = routeros_system_certificate.netwatch.name`),
+						Check: testCheckRouterItemAttr("routeros_tool_netwatch.https", "/tool/netwatch", "certificate", "netwatch-test-ca"),
 					},
 					{
 						Config: testAccToolNetwatchDnsHttpsConfig(`
@@ -215,18 +158,18 @@ func TestAccToolNetwatchTest_from726(t *testing.T) {
 						),
 					},
 					{
-						// Left out: another change keeps the values on the router.
+						// Removing the lines takes the values off the router.
 						Config: testAccToolNetwatchFrom726Config(`
   comment        = "two"`, `
   comment    = "two"`),
 						Check: resource.ComposeTestCheckFunc(
 							onRouter(https, "comment", "two"),
-							onRouter(https, "http-host", "other.example"),
-							onRouter(https, "http-path", "/health"),
-							onRouter(https, "sni", "other-sni.example"),
-							onRouter(https, "thr-fail-count", "5"),
+							onRouter(https, "http-host", ""),
+							onRouter(https, "http-path", ""),
+							onRouter(https, "sni", ""),
+							onRouter(https, "thr-fail-count", ""),
 							onRouter(dns, "comment", "two"),
-							onRouter(dns, "thr-resolve-time", "1s"),
+							onRouter(dns, "thr-resolve-time", ""),
 						),
 					},
 				},

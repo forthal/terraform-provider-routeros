@@ -95,6 +95,7 @@ func TestResets(t *testing.T) {
 		"not measured":             {a: attribute("horizon", "horizon", hidden)},
 		"a new resource":           {a: attribute("pvid", "pvid", hidden), isNew: true},
 		"a step of its own":        {a: attribute("log", "pvid", hidden)},
+		"a text called enabled":    {a: attribute("enabled", "pvid", hidden, field{"Type", "schema.TypeString"}), want: "1"},
 		"an attribute of a helper": {a: genAttribute{name: "arp_timeout", arg: "pvid", kind: "String", helper: "KeyArpTimeout: PropArpTimeoutRw"}, want: "1"},
 	} {
 		own := &ownPart{Resource: "routeros_it", Menu: menu, Existing: !tt.isNew, Removal: map[string][]string{"keep": tt.keep}}

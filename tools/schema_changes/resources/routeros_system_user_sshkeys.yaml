@@ -55,6 +55,7 @@ attributes:
     read_only: String
   info:
     description: Free-text label of the key. RouterOS 7.25 and later take it; earlier releases only report it. A key with a comment gets the comment as its info, so with such a key info can only repeat the comment. RouterOS cannot change a key, so changing it replaces the key.
+    since: none # A key that was imported on 7.24 with the info it has there is a valid configuration.
     habits: [computed]
   key:
     description: key

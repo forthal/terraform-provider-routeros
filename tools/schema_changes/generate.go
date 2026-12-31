@@ -455,8 +455,8 @@ func (f *facts) argsOf(version, menu string) []string {
 }
 
 // arguments lists the arguments of a menu, with the first release that has one
-// the first release with the menu lacks. That a real router has one more does not
-// tell since when.
+// the first release with the menu lacks. That a real router has one more, or has one in a
+// release before that, does not tell since when.
 func (f *facts) arguments(menu string) map[string]string {
 	out := map[string]string{}
 	first := ""
@@ -477,8 +477,7 @@ func (f *facts) arguments(menu string) map[string]string {
 	}
 	for _, v := range syntaxOrder {
 		for _, arg := range f.argsOf(v, menu) {
-			since, known := out[arg]
-			if strings.Contains(v, "-") && (since == minorOf(v) || !known) {
+			if since, ok := out[arg]; strings.Contains(v, "-") && (!ok || since != "" && versionAfter(since, minorOf(v))) {
 				out[arg] = ""
 			}
 		}
@@ -1027,7 +1026,11 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			g.attributes = append(g.attributes, a)
 			continue
 		}
-		a, err := f.argument(own, info, name, attributes[name], args[attributes[name]], required[name])
+		since := args[attributes[name]]
+		if since == g.since {
+			since = "" // The whole resource needs that release.
+		}
+		a, err := f.argument(own, info, name, attributes[name], since, required[name])
 		if err != nil {
 			errs = append(errs, err)
 			continue

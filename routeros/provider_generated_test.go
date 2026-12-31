@@ -443,6 +443,17 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		send-targeted=yes
 		tcp-md5-key=lifecycle-key-1`,
 	},
+	"/mpls/ldp/remote-mapping": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "dst-address": "192.0.2.0/24", "label": "1001", "nexthop": "198.51.100.1"},
+		fields: `
+		vrf=lifecycle-vrf-a`,
+	},
 	"/mpls/mangle": {
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `
@@ -1340,6 +1351,9 @@ var generatedHarmless = map[string]map[string]string{
 			"nobody else.",
 	},
 	"/mpls/ldp/local-mapping": {
+		"vrf": "It is the table that the network is in. Without it that is the main one.",
+	},
+	"/mpls/ldp/remote-mapping": {
 		"vrf": "It is the table that the network is in. Without it that is the main one.",
 	},
 	"/ppp/l2tp-secret": {

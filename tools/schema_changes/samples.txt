@@ -522,6 +522,8 @@
 /mpls/traffic-eng/tunnel auto-bandwidth-update-interval 30m 2h # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
 /interface/vpls peer 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/vpls/, not tried
 /interface/vpls vpls-id 65001:3 192.0.2.1:4 # https://manual.mikrotik.com/docs/cli-reference/interface/vpls/, not tried
+/interface/vpls pw-l2mtu 1500 1600 # https://manual.mikrotik.com/docs/cli-reference/interface/vpls/, not tried
+/interface/vpls mtu 1400 1300 # https://manual.mikrotik.com/docs/cli-reference/interface/vpls/, not tried
 /interface/vpls bridge lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/interface/vpls/, not tried
 /routing/bgp/vpls name lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/, not tried
 /routing/bgp/vpls rd 65001:3 192.0.2.1:4 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/, not tried

@@ -869,22 +869,21 @@
 /interface/vlan mtu cleared ways=1500 value=68 items=needed,other,full new=1500,1500,1500
 /interface/vlan mvrp cleared ways=no value=yes items=needed,other new=false,false
 /interface/vlan use-service-tag cleared ways=no value=yes items=needed,other new=false,false
-/interface/vpls arp unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls arp-timeout unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls bridge unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls bridge-cost unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls bridge-horizon unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls bridge-pvid unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls cisco-static-id unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls disable-running-check unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls disabled unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls mac-address unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls mtu unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls peer unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls pw-control-word unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls pw-l2mtu unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls pw-type unknown # failure: must set either vpls-id or cisco-static-id
-/interface/vpls vpls-id unknown # failure: must set either vpls-id or cisco-static-id
+/interface/vpls arp unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken enabled (then "enabled"), proxy-arp (then "proxy-arp"), reply-only (then "reply-only"); refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any, local-proxy-arp
+/interface/vpls arp-timeout cleared ways=empty,0,auto value=10s items=needed,other,full new=auto,auto,auto
+/interface/vpls bridge cleared ways=unset value=lifecycle-a items=needed,other,full new=-,-,-
+/interface/vpls bridge-cost cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/interface/vpls bridge-horizon cleared ways=unset value=none items=needed,other,full new=-,-,-
+/interface/vpls bridge-pvid cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/interface/vpls cisco-static-id unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id, 2 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id; other: 1 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id, 2 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id; full: 1 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id, 2 refused: from RouterOS device: failure: must set either vpls-id or cisco-static-id
+/interface/vpls disable-running-check unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/interface/vpls disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/vpls disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/vpls disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/vpls disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/interface/vpls mac-address differs value=02:00:00:00:01:01 items=needed,other,full new=redacted-mac,redacted-mac,redacted-mac # what clears it depends on the item: needed redacted-mac, other redacted-mac, full redacted-mac
+/interface/vpls mtu never value=1400 items=needed,other,full new=-,-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/interface/vpls pw-control-word cleared ways=unset value=disabled items=needed,other,full new=-,-,-
+/interface/vpls pw-l2mtu cleared ways=unset value=1500 items=needed,other,full new=-,-,-
+/interface/vpls pw-type cleared ways=unset value=raw-ethernet items=needed,other,full new=-,-,-
+/interface/vpls vpls-id unknown # measured on 0 item(s), and it takes two: needed: no item without it: failure: must set either vpls-id or cisco-static-id; other: no item without it: failure: must set either vpls-id or cisco-static-id; full: no item without it: failure: must set either vpls-id or cisco-static-id
 /interface/vrrp arp cleared ways=enabled value=disabled items=needed,other,full new=enabled,enabled,enabled
 /interface/vrrp arp-timeout cleared ways=empty,0,auto value=10s items=needed,other,full new=auto,auto,auto
 /interface/vrrp authentication unknown # measured on 0 item(s), and it takes two: needed: ah refused: from RouterOS device: failure: authentication not supported in v3, none is what a new item has; other: ah refused: from RouterOS device: failure: authentication not supported in v3, none is what a new item has; full: ah refused: from RouterOS device: failure: authentication not supported in v3, none is what a new item has
@@ -2762,11 +2761,11 @@
 /mpls/ldp/remote-mapping vrf cleared ways=unset value=lifecycle-vrf-a items=needed,other new=-,-
 /mpls/mangle chain cleared ways=unset,empty value=forward items=needed,other,full new=-,-,-
 /mpls/mangle disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /mpls/mangle disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /mpls/mangle disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /mpls/mangle disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
-/mpls/mangle exp unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
-/mpls/mangle set-exp unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/mpls/mangle exp cleared ways=unset,empty value=1 items=needed,other,full new=-,-,-
+/mpls/mangle set-exp cleared ways=unset value=3 items=needed,other,full new=-,-,-
 /mpls/mangle set-mark cleared ways=unset,empty value=lifecycle-1 items=needed,other,full new=-,-,-
 /mpls/settings allow-fast-path cleared ways=yes value=no items=as%20found,others%20changed new=yes,yes
-/mpls/settings dynamic-label-range unknown # measured on 0 item(s), and it takes two: as found: 1000-2000 refused: from RouterOS device: failure: range must include at least 1024 labels, 3000-4000 refused: from RouterOS device: failure: range must include at least 1024 labels
+/mpls/settings dynamic-label-range cleared ways=16-1048575 value=1000-2999 items=as%20found,others%20changed new=16-1048575,16-1048575
 /mpls/settings propagate-ttl cleared ways=yes value=no items=as%20found,others%20changed new=yes,yes
 /mpls/traffic-eng/interface bandwidth cleared ways=unset value=1000000 items=needed,other,full new=-,-,-
 /mpls/traffic-eng/interface blockade-k-factor cleared ways=unset value=1 items=needed,other,full new=-,-,-
@@ -2794,7 +2793,7 @@
 /mpls/traffic-eng/tunnel affinity-include-any unknown # measured on 0 item(s), and it takes two: needed: 1 written, and nothing shows it, 2 written, and nothing shows it; other: 1 written, and nothing shows it, 2 written, and nothing shows it; full: 1 written, and nothing shows it, 2 written, and nothing shows it
 /mpls/traffic-eng/tunnel auto-bandwidth-avg-interval cleared ways=unset value=2m items=needed,other,full new=-,-,-
 /mpls/traffic-eng/tunnel auto-bandwidth-range cleared ways=unset value=1000000-2000000 items=needed,other,full new=-,-,-
-/mpls/traffic-eng/tunnel auto-bandwidth-reserve unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/mpls/traffic-eng/tunnel auto-bandwidth-reserve cleared ways=unset value=10 items=needed,other,full new=-,-,-
 /mpls/traffic-eng/tunnel auto-bandwidth-update-interval cleared ways=unset value=30m items=needed,other,full new=-,-,-
 /mpls/traffic-eng/tunnel bandwidth cleared ways=unset value=1000000 items=needed,other,full new=-,-,-
 /mpls/traffic-eng/tunnel bandwidth-limit cleared ways=unset value=110 items=needed,other,full new=-,-,-

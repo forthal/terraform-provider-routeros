@@ -22,14 +22,14 @@
 /mpls/ldp/remote-mapping nexthop single json=string values=198.51.100.1,198.51.100.2
 /mpls/ldp/remote-mapping vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
 /mpls/mangle chain list json=array order=sorted dup=dropped values=forward,output
-/mpls/mangle exp unknown # no sample value
-/mpls/settings dynamic-label-range unknown json=string # 1000-2000 refused: from RouterOS device: failure: range must include at least 1024 labels
+/mpls/mangle exp list json=array order=sorted dup=dropped values=1,2
+/mpls/settings dynamic-label-range single json=string values=1000-2999,3000-5999
 /mpls/traffic-eng/interface down-flood-thresholds list json=array order=kept dup=kept values=40,70
 /mpls/traffic-eng/interface interface single json=string values=lifecycle-a,lifecycle-b
 /mpls/traffic-eng/interface up-flood-thresholds list json=array order=kept dup=kept values=50,80
 /mpls/traffic-eng/path hops list json=array order=kept dup=kept values=192.0.2.1/strict,192.0.2.2/loose
 /mpls/traffic-eng/tunnel auto-bandwidth-range single json=string values=1000000-2000000,1000000-3000000
-/mpls/traffic-eng/tunnel auto-bandwidth-reserve unknown # no sample value
+/mpls/traffic-eng/tunnel auto-bandwidth-reserve single json=number values=10,20
 /mpls/traffic-eng/tunnel from-address single json=string values=192.0.2.10,192.0.2.11
 /mpls/traffic-eng/tunnel primary-path single json=string values=lifecycle-1,lifecycle-2
 /mpls/traffic-eng/tunnel secondary-paths list json=array order=kept dup=kept values=lifecycle-1,lifecycle-2

@@ -355,7 +355,10 @@
 /interface/vlan mvrp default=false
 /interface/vlan name picked=vlan1
 /interface/vlan use-service-tag default=false
-/interface/vpls * unknown # from RouterOS device: failure: must set either vpls-id or cisco-static-id
+/interface/vpls * required=peer filled=vpls-id
+/interface/vpls arp-timeout default=auto
+/interface/vpls mac-address default=redacted-mac
+/interface/vpls name default=vpls2
 /interface/vrrp * required=interface compared
 /interface/vrrp arp default=enabled
 /interface/vrrp arp-timeout default=auto

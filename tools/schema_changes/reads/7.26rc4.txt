@@ -192,7 +192,21 @@
 /interface/sstp-server/server port 1=1 2=2 by@*=(kept)
 /interface/sstp-server/server tls-version any=any min-1.2=min-1.2 by@*=(kept)
 /interface/sstp-server/server verify-client-certificate no=false yes=true by@*=(kept)
-/interface/vpls bridge unknown # in use: failure: must set either vpls-id or cisco-static-id
+/interface/vpls arp disabled=disabled enabled=enabled
+/interface/vpls arp-timeout 0=auto 10s=10s 20s=20s
+/interface/vpls bridge lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/interface/vpls bridge-cost 1=1 2=2
+/interface/vpls bridge-horizon 0=none none=none
+/interface/vpls bridge-pvid 1=1 2=2
+/interface/vpls cisco-static-id unknown # failure: must set either vpls-id or cisco-static-id
+/interface/vpls disable-running-check no=false yes=true
+/interface/vpls mac-address 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02
+/interface/vpls mtu 1300=1300 1400=1400
+/interface/vpls peer 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/interface/vpls pw-control-word disabled=disabled enabled=enabled
+/interface/vpls pw-l2mtu 1500=1500 1600=1600
+/interface/vpls pw-type raw-ethernet=raw-ethernet tagged-ethernet=tagged-ethernet
+/interface/vpls vpls-id 192.0.2.1:4=192.0.2.1:4 65001:1=65001:1 65001:3=65001:3
 /interface/wifi/cap caps-man-addresses bridge=bridge ether2=ether2 by@*=(kept)
 /interface/wifi/cap caps-man-certificate-common-names t012a=t012a t012b=t012b by@*=(kept)
 /interface/wifi/cap caps-man-names t012a=t012a t012b=t012b by@*=(kept)
@@ -578,11 +592,11 @@
 /mpls/ldp/remote-mapping nexthop 198.51.100.1=198.51.100.1 198.51.100.2=198.51.100.2
 /mpls/ldp/remote-mapping vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
 /mpls/mangle chain forward=forward output=output
-/mpls/mangle exp unknown # no sample read
-/mpls/mangle set-exp unknown # no sample read
+/mpls/mangle exp 1=1 2=2
+/mpls/mangle set-exp 3=3 4=4
 /mpls/mangle set-mark lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2
 /mpls/settings allow-fast-path no=no yes=yes by@*=(kept)
-/mpls/settings dynamic-label-range by@?=3000-4000%20next%20to%20the%20others:%20failure:%20range%20must%20include%20at%20least%201024%20labels
+/mpls/settings dynamic-label-range 1000-2999=1000-2999 3000-5999=3000-5999 by@*=(kept)
 /mpls/settings propagate-ttl no=no yes=yes by@*=(kept)
 /mpls/traffic-eng/interface bandwidth 1000000=1000000 2000000=2000000
 /mpls/traffic-eng/interface blockade-k-factor 1=1 2=2
@@ -591,7 +605,7 @@
 /mpls/traffic-eng/interface interface lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
 /mpls/traffic-eng/interface k-factor 1=1 2=2
 /mpls/traffic-eng/interface refresh-time 0=0ms 10s=10s 20s=20s
-/mpls/traffic-eng/interface resource-class 1=0x1
+/mpls/traffic-eng/interface resource-class 1=0x1 10=0xA
 /mpls/traffic-eng/interface te-metric 1=1 2=2
 /mpls/traffic-eng/interface up-flood-thresholds 50=50 80=80
 /mpls/traffic-eng/interface use-udp no=false yes=true
@@ -609,7 +623,7 @@
 /mpls/traffic-eng/tunnel affinity-include-any 1=(absent) 2=(absent)
 /mpls/traffic-eng/tunnel auto-bandwidth-avg-interval 10m=10m 2m=2m
 /mpls/traffic-eng/tunnel auto-bandwidth-range 1000000-2000000=1000000-2000000 1000000-3000000=1000000-3000000
-/mpls/traffic-eng/tunnel auto-bandwidth-reserve unknown # no sample read
+/mpls/traffic-eng/tunnel auto-bandwidth-reserve 10=10 20=20
 /mpls/traffic-eng/tunnel auto-bandwidth-update-interval 2h=2h 30m=30m
 /mpls/traffic-eng/tunnel bandwidth 1000000=1000000 2000000=2000000
 /mpls/traffic-eng/tunnel bandwidth-limit 0=disabled 110=110 120=120

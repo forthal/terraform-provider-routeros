@@ -1,4 +1,7 @@
-/interface/vpls * unknown # from RouterOS device: failure: must set either vpls-id or cisco-static-id
+/interface/vpls * required=peer filled=vpls-id
+/interface/vpls arp-timeout default=auto json=string
+/interface/vpls mac-address default=redacted-mac json=string
+/interface/vpls name default=vpls2 json=string
 /mpls/interface * required=interface compared
 /mpls/ldp * required= compared
 /mpls/ldp/accept-filter * required= compared

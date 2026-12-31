@@ -664,6 +664,7 @@ var neededWith = []struct{ name, value, needs string }{{"action", "jump", "jump_
 // neededBy adds to required what a value of this test needs next to it.
 func (o *ownPart) neededBy(where string, values stepValues, fixed, required map[string]string) (map[string]string, error) {
 	out := maps.Clone(required)
+	maps.DeleteFunc(out, func(name, _ string) bool { return fixed[name] != "" }) // It is in every step anyway.
 	for _, n := range neededWith {
 		if !slices.Contains(values[n.name], strconv.Quote(n.value)) {
 			continue

@@ -186,6 +186,8 @@ func testWifiWordsLost(t *testing.T) bool {
 // MACsec interface was there, also one that was off and is gone, a write to the WiFi menus can bring that about, until the
 // router starts again. Without a MACsec interface it did not happen in 90 rounds of the interface menus, and with one it
 // did within 6 rounds on five of six routers (7.24.8, 7.25.3 and 7.26rc4, without a radio, where auto is the only value).
+// The provider reads the empty value as auto (interfaceWords). A test that compares the reply of RouterOS itself, as
+// testLifecycle does, has to leave the field out there.
 func testTransitionInterfaceLost(t *testing.T, c Client) bool {
 	t.Helper()
 	const menu, field = "/interface/wifi/security", "owe-transition-interface"

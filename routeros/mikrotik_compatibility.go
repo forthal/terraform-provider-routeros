@@ -136,7 +136,35 @@ func compatUnsetFields(item MikrotikItem, path string) {
 	}
 }
 
+// interfaceWords are the fields that take a word next to the names of interfaces, and that RouterOS can show as empty, by
+// menu. Once a MACsec interface was there, also one that is gone, these words can lose their names, at times until the
+// router starts again (7.24.8, 7.25.3 and 7.26rc4). It still takes and follows them. Every other word for interfaces that
+// was measured keeps its name: all, none, dynamic and static in the three access lists (7.24.8, 7.25.3 and 7.26rc4), and
+// all-ethernet, none for a bridge and the interface lists of a firewall (7.24.8 and 7.25.3). A router that shows the names
+// refuses an empty value for these fields, or ignores it. Not tested, as the test routers have no radio: the field of
+// /interface/wifi, which is taken from the menus of its profiles, and none for the master-interface of /interface/wifi and
+// /interface/wireless, which is not here.
+var interfaceWords = map[string]map[string]string{
+	"/caps-man/access-list":           {"interface": "any"},
+	"/interface/bonding":              {"primary": "none"},
+	"/interface/wifi":                 {"security.owe-transition-interface": "auto"},
+	"/interface/wifi/access-list":     {"interface": "any"},
+	"/interface/wifi/configuration":   {"security.owe-transition-interface": "auto"},
+	"/interface/wifi/security":        {"owe-transition-interface": "auto"},
+	"/interface/wireless/access-list": {"interface": "any"},
+	"/ip/smb":                         {"interfaces": "all"},
+	"/ipv6/nd":                        {"interface": "all"},
+	"/routing/igmp-proxy/interface":   {"interface": "all"},
+	"/tool/graphing/interface":        {"interface": "all"},
+}
+
 func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) MikrotikItem {
+	for field, word := range interfaceWords[path] {
+		if v, ok := item[field]; ok && v == "" {
+			item = maps.Clone(item)
+			item[field] = word
+		}
+	}
 	switch path {
 	case "/routing/bgp/connection", "/routing/bgp/template":
 		// add_path_out follows output.add-path, also when only output.add_path

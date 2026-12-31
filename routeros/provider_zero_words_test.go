@@ -21,6 +21,7 @@ type zeroWord struct {
 	time                             bool   // there are more zeros than 0
 	removed                          bool   // left out, it goes back to its Default; else the router keeps the value
 	notShown                         bool   // RouterOS leaves it out of the reply after a 0, so the state keeps the 0: word is 0
+	cleared                          bool   // left out, the router has no value any more
 	found                            string // the value of a new router, where the 0 is another one: the last step writes it
 }
 
@@ -83,6 +84,11 @@ var zeroWordGroups = []zeroWordGroup{
 	}},
 	{name: "dhcp-server", words: []zeroWord{
 		{resource: "routeros_ip_dhcp_server_config", attribute: "store_leases_disk", word: "immediately", other: "10s", time: true, found: "5m"},
+	}},
+	{name: "wifi", words: []zeroWord{
+		{resource: "routeros_wifi_steering", attribute: "transition_time", word: "immediate", other: "10s", time: true, cleared: true},
+	}, bodies: map[string]string{
+		"routeros_wifi_steering": `name = "zero"`,
 	}},
 	{name: "wireless", pkg: "wireless", words: []zeroWord{
 		{resource: "routeros_capsman_aaa", attribute: "interim_update", word: "disabled", other: "10s", time: true},
@@ -206,7 +212,10 @@ func (g zeroWordGroup) steps() []resource.TestStep {
 		step(zero, word),
 		step(other, other),
 		step(func(zeroWord) string { return "" }, func(z zeroWord) string {
-			if z.removed {
+			switch {
+			case z.cleared:
+				return ""
+			case z.removed:
 				return z.word
 			}
 			return z.other
@@ -346,6 +355,9 @@ func TestZeroReadAsWordPlan(t *testing.T) {
 		check(z.word, text(z.word), text(z.word))
 		check(z.word, text(z.other), text(z.other))
 		check(z.other, text(z.word), text(z.word))
+		if z.cleared {
+			continue // the lifecycle test has the removal
+		}
 		left := text(z.other)
 		if z.removed {
 			left = text(z.word)

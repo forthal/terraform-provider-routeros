@@ -15,7 +15,22 @@ func TestAccWifiTest_basic(t *testing.T) {
 		return testRequireItem(t, "/interface/wifi", "a wifi radio")[0]["name"]
 	}}
 	testLifecycle(t, lifecycleWifi, lifecycleOwn{
+		config: ownConfig{why: "MLD interfaces that the values name", hcl: `
+resource "routeros_wifi" "a" {
+  name        = "lifecycle-a"
+  mld_name    = "lifecycle-a"
+  mac_address = "02:00:00:00:61:0a"
+  disabled    = true
+}
+resource "routeros_wifi" "b" {
+  name        = "lifecycle-b"
+  mld_name    = "lifecycle-b"
+  mac_address = "02:00:00:00:61:0b"
+  disabled    = true
+}
+`},
 		values: map[string]ownValue{
+			"mld_interface":    {pair{ref{"routeros_wifi.a.name", "lifecycle-a"}, ref{"routeros_wifi.b.name", "lifecycle-b"}}, "an MLD interface; a router without a Wi-Fi 7 radio takes it, too"},
 			"disabled":         {pair{true, true}, "see fixed"},
 			"master_interface": {pair{radio, radio}, "a virtual access point on the first radio, which stays as it is"},
 		},
@@ -24,9 +39,9 @@ func TestAccWifiTest_basic(t *testing.T) {
 			"without it, the item is no access point":       {"master_interface"},
 		},
 		untested: why{
-			"a virtual access point has the one of its radio":                                           {"l2mtu", "mtu"},
-			"the profiles of these menus have resources and tests of their own":                         {"aaa", "channel", "interworking"},
-			"no test router has a Wi-Fi 7 radio, and an MLD interface has no radio: see TestAccWifiMld": {"mld_interface", "mld_name"},
+			"a virtual access point has the one of its radio":                   {"l2mtu", "mtu"},
+			"the profiles of these menus have resources and tests of their own": {"aaa", "channel", "interworking"},
+			"an MLD interface has no master interface: see TestAccWifiMld":      {"mld_name"},
 		},
 	})
 }

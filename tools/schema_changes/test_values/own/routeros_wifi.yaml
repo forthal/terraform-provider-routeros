@@ -32,7 +32,7 @@ test:
     channel: The profiles of this menu have a resource and a test of their own.
     interworking: The profiles of this menu have a resource and a test of their own.
     l2mtu: A virtual access point has the one of its radio.
-    mld_interface: Only the interface of a Wi-Fi 7 radio can be a link, which no test router has.
+    mld_interface: The name of an MLD interface, which the test makes itself.
     mld_name: 'An MLD interface has no master interface, which the item of the test has: see TestAccWifiMld.'
     mtu: A virtual access point has the one of its radio.
   fixed:

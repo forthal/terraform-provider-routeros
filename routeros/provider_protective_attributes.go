@@ -36,6 +36,7 @@ var protectiveAttributes = map[string][]string{
 	"/interface/l2tp-client":                    {"ipsec_secret", "use_ipsec"},
 	"/interface/list":                           {"exclude"},
 	"/interface/ovpn-server/server":             {"default_profile", "require_client_certificate", "tls_version"},
+	"/interface/pptp-server/server":             {"authentication", "default_profile"},
 	"/interface/vrrp":                           {"password"},
 	"/interface/wifi/access-list": {
 		"action", "allow_signal_out_of_range", "client_isolation", "interface", "mac_address", "mac_address_mask",

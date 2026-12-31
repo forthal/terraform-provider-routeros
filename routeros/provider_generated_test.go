@@ -877,6 +877,19 @@ var generatedClearedMenus = []clearedMenu{
 		profile=default | default-encryption
 		use-peer-dns=exclusively | no`,
 	},
+	{path: "/interface/pptp-server/server",
+		needs: []unsettableNeed{
+			{"/ppp/profile", MikrotikItem{"name": "t012-extra1"}},
+		},
+		fields: `
+		authentication=chap | mschap1,mschap2
+		default-profile=default | default-encryption
+		enabled=yes | no
+		keepalive-timeout=40 | 30
+		max-mru=512 | 1450
+		max-mtu=512 | 1450
+		mrru=1500 | disabled`,
+	},
 	{path: "/ip/dhcp-server/alert",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},

@@ -35,6 +35,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_ovpn_server":                    ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":                   ResourceInterfacePppoeServer,
 	"routeros_interface_pptp_client":                    ResourceInterfacePptpClient,
+	"routeros_interface_pptp_server":                    ResourceInterfacePptpServer,
 	"routeros_interface_sstp_server_binding":            ResourceInterfaceSstpServerBinding,
 	"routeros_interface_vxlan_vteps":                    ResourceInterfaceVxlanVteps,
 	"routeros_interface_xfrm":                           ResourceInterfaceXfrm,
@@ -293,6 +294,14 @@ var generatedClearingWays = map[string]map[string][]string{
 		"empty":                    {"password"},
 		"no":                       {"add-default-route", "dial-on-demand", "use-peer-dns"},
 		"pap,chap,mschap1,mschap2": {"allow"},
+	},
+	"/interface/pptp-server/server": {
+		"1450":               {"max-mru", "max-mtu"},
+		"30":                 {"keepalive-timeout"},
+		"default-encryption": {"default-profile"},
+		"disabled":           {"mrru"},
+		"mschap1,mschap2":    {"authentication"},
+		"no":                 {"enabled"},
 	},
 	"/ip/dhcp-server/alert": {
 		"empty": {"on-alert", "valid-server"},

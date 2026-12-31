@@ -102,6 +102,7 @@
 /certificate trust-store single values=all,api
 /certificate/scep-server ca-cert single values=ssl
 /certificate/scep-server next-ca-cert single values=none
+/certificate/scep-server/ra template single values=routeros-testenv
 /certificate/settings builtin-trust-store both order=sorted dup=dropped values=dns,fetch
 /certificate/settings crl-store single values=ram,system
 /certificate/settings current-defaults unknown ignored # api written, "fetch,mqtt,email,netwatch,container,lora,wiliot,dns,www,reverse-proxy" read back (as before)
@@ -135,6 +136,7 @@
 /disk/settings auto-media-interface single values=ether2,ether3
 /disk/settings auto-smb-user both dup=kept values=guest
 /file name both order=kept dup=kept values=t012-probe-a.txt,t012-probe-b.txt fixed
+/file/sync local-path both order=kept dup=kept values=t012-sync3,t012-sync4
 /interface/6to4 dont-fragment single values=inherit,no
 /interface/6to4 dscp single values=inherit
 /interface/6to4 keepalive single values=10s,20s read=10s%2C10,20s%2C10
@@ -446,6 +448,9 @@
 /interface/pppoe-server/server mrru single values=disabled
 /interface/pppoe-server/server pado-delay single values=1,2
 /interface/pppoe-server/server pppoe-over-vlan-range list order=kept dup=kept values=100,200
+/interface/pptp-client allow list order=sorted dup=dropped values=chap,mschap1
+/interface/pptp-client connect-to single values=192.0.2.1,192.0.2.2
+/interface/pptp-server/server authentication list order=sorted dup=dropped values=chap,mschap1
 /interface/sstp-client authentication list order=sorted dup=dropped values=chap,mschap1
 /interface/sstp-client certificate single values=none
 /interface/sstp-client ciphers list order=sorted dup=dropped values=aes256-gcm-sha384,aes256-sha
@@ -1131,6 +1136,9 @@
 /ip/kid-control tur-wed list order=kept dup=kept values=8h-20h,9h-18h
 /ip/kid-control wed list order=kept dup=kept values=8h-20h,9h-18h
 /ip/kid-control/device mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/ip/media allowed-ip single values=192.0.2.1,192.0.2.2
+/ip/media interface single values=bridge,ether2
+/ip/media path both order=kept dup=kept values=t012-media1,t012-media2
 /ip/nat-pmp/interfaces forced-ip single values=192.0.2.1,192.0.2.2
 /ip/nat-pmp/interfaces interface single values=bridge,ether2
 /ip/nat-pmp/interfaces type single values=external,internal
@@ -1652,6 +1660,7 @@
 /routing/rule src-address single values=bridge,ether2
 /routing/rule table single values=local,main
 /routing/rule vrf unknown # no sample value
+/routing/settings policy-rules list values=mangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cuser%2Cmain,user%2Cmangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cmain # order not measured: the probe does not write /routing/settings policy-rules=user,mangle,vrf-lookup,vrf-unreach,local,main,mangle,vrf-lookup,vrf-unreach,local,user,main: The router finds no way back without the main table. RouterOS refuses a list without it, and nobody has tried every order.; duplicates not measured: the probe does not write /routing/settings policy-rules=mangle,vrf-lookup,vrf-unreach,local,user,main,mangle,vrf-lookup,vrf-unreach,local,user,main: The router finds no way back without the main table. RouterOS refuses a list without it, and nobody has tried every order.
 /routing/table fib unknown # no sample value
 /snmp src-address single values=192.0.2.1,192.0.2.2
 /snmp trap-community single values=public
@@ -1666,6 +1675,10 @@
 /system/clock date single values=2027-01-01,2027-01-02
 /system/clock time single values=01:02:03,04:05:06
 /system/clock time-zone-name single values=Africa/Abidjan,Africa/Accra
+/system/clock/manual dst-delta single values=+01:00,-01:00
+/system/clock/manual dst-end single values=2027-10-31%2003:00:00,2027-10-30%2002:00:00
+/system/clock/manual dst-start single values=2027-03-28%2002:00:00,2027-03-29%2003:00:00
+/system/clock/manual time-zone single values=+02:00,-03:30
 /system/keymat-provider hkdf-hash single values=sha256,sha512
 /system/keymat-provider qkd-certificate single values=none
 /system/keymat-provider type unknown values=hkdf # qkd refused: from RouterOS device: failure: QKD KME address is empty
@@ -1753,6 +1766,7 @@
 /tool/sniffer streaming-server single values=192.0.2.1,192.0.2.2 read=192.0.2.1:37008,192.0.2.2:37008
 /tool/traffic-monitor interface single values=lifecycle-a,lifecycle-b
 /tool/traffic-monitor on-event both order=kept dup=kept values=:log%20info%20lifecycle-1,:log%20info%20lifecycle-2
+/tr069-client client-certificate single values=t012-cert1,t012-cert2
 /user address list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
 /user group single values=full,read
 /user inactivity-policy single values=lockscreen,logout

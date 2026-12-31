@@ -233,11 +233,21 @@
 /certificate/scep-server disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /certificate/scep-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /certificate/scep-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /certificate/scep-server next-ca-cert unknown # measured on 0 item(s), and it takes two: needed: none is what a new item has; full: none is what a new item has
 /certificate/scep-server request-lifetime unknown # measured on 0 item(s), and it takes two: needed: 10s refused: from RouterOS device: value of request-lifetime is out of range (00:05:00 .. 7101w3d06:28:15), 20s refused: from RouterOS device: value of request-lifetime is out of range (00:05:00 .. 7101w3d06:28:15); full: 10s refused: from RouterOS device: value of request-lifetime is out of range (00:05:00 .. 7101w3d06:28:15), 20s refused: from RouterOS device: value of request-lifetime is out of range (00:05:00 .. 7101w3d06:28:15)
+/certificate/scep-server/ra ca-identity cleared ways=DummyCAIdentity value=t012a items=needed,other,full new=DummyCAIdentity,DummyCAIdentity,DummyCAIdentity
+/certificate/scep-server/ra challenge-password cleared ways=empty value=t012a items=needed,other,full new=,,
+/certificate/scep-server/ra disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /certificate/scep-server/ra disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /certificate/scep-server/ra disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /certificate/scep-server/ra disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/certificate/scep-server/ra fingerprint-algorithm cleared ways=sha256 value=md5 items=needed,other,full new=sha256,sha256,sha256
+/certificate/scep-server/ra on-smart-card unknown # measured on 0 item(s), and it takes two: needed: yes refused: from RouterOS device: failure: Cannot change on-smart-card parameter!, no is what a new item has; other: yes refused: from RouterOS device: failure: Cannot change on-smart-card parameter!, no is what a new item has; full: yes refused: from RouterOS device: failure: Cannot change on-smart-card parameter!, no is what a new item has
+/certificate/scep-server/ra ra-path cleared ways=empty value=/scep/a items=needed,other,full new=,,
+/certificate/scep-server/ra ra-transaction-lifetime cleared ways=1h value=30m items=needed,other,full new=1h,1h,1h
 /certificate/settings builtin-trust-store cleared ways=default value=dns items=as%20found,others%20changed new=default,default
 /certificate/settings crl-download cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /certificate/settings crl-store cleared ways=ram value=system items=as%20found,others%20changed new=ram,ram
 /certificate/settings crl-use cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /certificate/settings current-defaults unknown # measured on 0 item(s), and it takes two: as found: api written, and nothing shows it, capsman written, and nothing shows it
+/console/settings log-script-errors cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/console/settings sanitize-names cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/console/settings tab-width cleared ways=4 value=1 items=as%20found,others%20changed new=4,4
 /container/config layer-dir unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /container/config memory-high unknown # measured on 0 item(s), and it takes two: as found: unlimited is what a new item has
 /container/config memory-max unknown # measured on 0 item(s), and it takes two: as found: unlimited is what a new item has
@@ -257,6 +267,12 @@
 /disk/settings default-mount-point-template cleared ways=[slot] value=t012a items=as%20found,others%20changed new=[slot],[slot]
 /file contents cleared ways=empty value=t012a items=needed,full new=-,-
 /file type unknown # measured on 0 item(s), and it takes two: needed: directory written, and nothing shows it, file written, and nothing shows it; full: directory written, and nothing shows it, file written, and nothing shows it
+/file/rsync-daemon enabled unknown # measured on 1 item(s), and it takes two: others changed: no other argument has a value to try
+/file/sync disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /file/sync disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /file/sync disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /file/sync disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/file/sync local-path cleared ways=empty value=t012-sync3 items=needed,other,full new=,,
+/file/sync password cleared ways=empty value=t012a items=needed,other,full new=,,
+/file/sync remote-path cleared ways=empty value=t012-remote1 items=needed,other,full new=,,
+/file/sync user cleared ways=admin value=t012a items=needed,other,full new=admin,admin,admin
 /interface/6to4 clamp-tcp-mss cleared ways=yes value=no items=needed,full new=true,true
 /interface/6to4 disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/6to4 disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/6to4 disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/6to4 dont-fragment cleared ways=no value=inherit items=needed,full new=no,no
@@ -786,6 +802,26 @@
 /interface/pppoe-server/server pado-delay cleared ways=0 value=1 items=needed,other,full new=0,0,0
 /interface/pppoe-server/server pppoe-over-vlan-range cleared ways=empty value=100 items=needed,other,full new=,,
 /interface/pppoe-server/server service-name cleared ways=empty value=t012a items=needed,other,full new=,,
+/interface/pptp-client add-default-route cleared ways=no value=yes items=needed,other,full new=false,false,false
+/interface/pptp-client allow cleared ways=pap%2Cchap%2Cmschap1%2Cmschap2 value=chap items=needed,other,full new=pap%2Cchap%2Cmschap1%2Cmschap2,pap%2Cchap%2Cmschap1%2Cmschap2,pap%2Cchap%2Cmschap1%2Cmschap2
+/interface/pptp-client default-route-distance unknown # measured on 1 item(s), and it takes two: needed: 1 written, and nothing shows it, 2 written, and nothing shows it; other: 1 written, and nothing shows it, 2 written, and nothing shows it
+/interface/pptp-client dial-on-demand cleared ways=no value=yes items=needed,other,full new=false,false,false
+/interface/pptp-client disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/pptp-client disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/pptp-client disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/pptp-client disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/interface/pptp-client keepalive-timeout cleared ways=60 value=30 items=needed,other,full new=60,60,60
+/interface/pptp-client max-mru cleared ways=1450 value=512 items=needed,other,full new=1450,1450,1450
+/interface/pptp-client max-mtu cleared ways=1450 value=512 items=needed,other,full new=1450,1450,1450
+/interface/pptp-client mrru cleared ways=disabled value=1500 items=needed,other,full new=disabled,disabled,disabled
+/interface/pptp-client password cleared ways=empty value=t012a items=needed,other,full new=,,
+/interface/pptp-client profile cleared ways=default-encryption value=default items=needed,other,full new=default-encryption,default-encryption,default-encryption
+/interface/pptp-client use-peer-dns cleared ways=no value=exclusively items=needed,other,full new=no,no,no
+/interface/pptp-server disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/pptp-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/pptp-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/pptp-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/interface/pptp-server/server authentication cleared ways=mschap1%2Cmschap2 value=chap items=as%20found,others%20changed new=mschap1%2Cmschap2,mschap1%2Cmschap2
+/interface/pptp-server/server default-profile cleared ways=default-encryption value=default items=as%20found,others%20changed new=default-encryption,default-encryption
+/interface/pptp-server/server enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/interface/pptp-server/server keepalive-timeout cleared ways=30 value=40 items=as%20found,others%20changed new=30,30
+/interface/pptp-server/server max-mru cleared ways=1450 value=512 items=as%20found,others%20changed new=1450,1450
+/interface/pptp-server/server max-mtu cleared ways=1450 value=512 items=as%20found,others%20changed new=1450,1450
+/interface/pptp-server/server mrru cleared ways=disabled value=1500 items=as%20found,others%20changed new=disabled,disabled
 /interface/sstp-client add-default-route cleared ways=no value=yes items=needed,other,full new=false,false,false
 /interface/sstp-client add-sni cleared ways=no value=yes items=needed,other,full new=false,false,false
 /interface/sstp-client authentication cleared ways=pap%2Cchap%2Cmschap1%2Cmschap2 value=chap items=needed,other,full new=pap%2Cchap%2Cmschap1%2Cmschap2,pap%2Cchap%2Cmschap1%2Cmschap2,pap%2Cchap%2Cmschap1%2Cmschap2
@@ -2091,6 +2127,12 @@
 /ip/kid-control tur-wed cleared ways=empty value=8h-20h items=needed,full new=,
 /ip/kid-control wed cleared ways=7h-21h value=8h-20h items=needed,full new=7h-21h,7h-21h
 /ip/kid-control/device disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/kid-control/device disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/kid-control/device disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/kid-control/device disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/media allowed-hostname cleared ways=empty value=a.example items=needed,other,full new=,,
+/ip/media allowed-ip cleared ways=0.0.0.0 value=192.0.2.1 items=needed,other,full new=0.0.0.0,0.0.0.0,0.0.0.0
+/ip/media disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/media disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/media disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/media disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/media friendly-name cleared ways=MikroTik%20Home%20Media%20Server value=t012a items=needed,other,full new=MikroTik%20Home%20Media%20Server,MikroTik%20Home%20Media%20Server,MikroTik%20Home%20Media%20Server
+/ip/media path cleared ways=empty value=t012-media1 items=needed,other,full new=,,
+/ip/media/settings thumbnails unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /ip/nat-pmp enabled unknown # measured on 1 item(s), and it takes two: others changed: no other argument has a value to try
 /ip/nat-pmp/interfaces disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/nat-pmp/interfaces disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/nat-pmp/interfaces disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/nat-pmp/interfaces disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /ip/nat-pmp/interfaces forced-ip cleared ways=unset value=192.0.2.1 items=needed,other new=-,-
@@ -2960,6 +3002,9 @@
 /routing/id id cleared ways=unset value=192.0.2.1 items=needed,full new=-,-
 /routing/id select-dynamic-id cleared ways=unset,empty value=any items=needed,full new=-,-
 /routing/id select-from-vrf cleared ways=unset value=main items=needed,full new=-,-
+/routing/igmp-proxy query-interval cleared ways=2m5s value=10s items=as%20found,others%20changed new=2m5s,2m5s
+/routing/igmp-proxy query-response-interval cleared ways=10s value=20s items=as%20found,others%20changed new=10s,10s
+/routing/igmp-proxy quick-leave cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /routing/igmp-proxy/interface alternative-subnets cleared ways=empty value=192.0.2.0/24 items=needed,full new=,
 /routing/igmp-proxy/interface disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/igmp-proxy/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/igmp-proxy/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /routing/igmp-proxy/interface interface cleared ways=all value=ether2 items=needed,full new=all,all
@@ -3170,6 +3215,13 @@
 /routing/rule src-address cleared ways=unset,empty value=bridge items=needed,full new=-,-
 /routing/rule table unknown # measured on 0 item(s), and it takes two: needed: local written, and nothing shows it, main written, and nothing shows it; full: local written, and nothing shows it, main written, and nothing shows it
 /routing/rule vrf unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
+/routing/settings check-gateway-ping-count cleared ways=2 value=1 items=as%20found,others%20changed new=2,2
+/routing/settings check-gateway-ping-interval cleared ways=10s value=20s items=as%20found,others%20changed new=10s,10s
+/routing/settings check-gateway-ping-timeout cleared ways=1s value=500ms items=as%20found,others%20changed new=1s,1s
+/routing/settings connected-in-chain unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/routing/settings dynamic-in-chain unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/routing/settings policy-rules cleared ways=mangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cuser%2Cmain value=user%2Cmangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cmain items=as%20found,others%20changed new=mangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cuser%2Cmain,mangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cuser%2Cmain
+/routing/settings single-process cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /routing/table disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/table disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/table disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /routing/table fib unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no other argument has a value to try
 /snmp contact cleared ways=empty value=t012a items=as%20found,others%20changed new=,
@@ -3194,6 +3246,10 @@
 /snmp/community write-access cleared ways=no value=yes items=needed,full new=false,false
 /system/clock time-zone-autodetect cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /system/clock time-zone-name cleared ways=manual value=Africa/Abidjan items=as%20found,others%20changed new=manual,manual
+/system/clock/manual dst-delta cleared ways=none,empty,no,0,auto,+00:00 value=+01:00 items=as%20found,others%20changed new=+00:00,+00:00
+/system/clock/manual dst-end cleared ways=0,1970-01-01%2000:00:00 value=2027-10-31%2003:00:00 items=as%20found,others%20changed new=1970-01-01%2000:00:00,1970-01-01%2000:00:00
+/system/clock/manual dst-start cleared ways=0,1970-01-01%2000:00:00 value=2027-03-28%2002:00:00 items=as%20found,others%20changed new=1970-01-01%2000:00:00,1970-01-01%2000:00:00
+/system/clock/manual time-zone cleared ways=none,empty,no,0,auto,+00:00 value=+02:00 items=as%20found,others%20changed new=+00:00,+00:00
 /system/keymat-provider disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /system/keymat-provider disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /system/keymat-provider disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /system/keymat-provider disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /system/keymat-provider hkdf-hash cleared ways=sha256 value=sha512 items=needed,other,full new=sha256,sha256,sha256
 /system/keymat-provider hkdf-secret unknown # measured on 0 item(s), and it takes two: needed: no item without it: failure: No secret provided; other: no item without it: failure: No secret provided; full: no item without it: failure: No secret provided
@@ -3254,6 +3310,10 @@
 /system/ntp/server multicast cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /system/ntp/server use-local-clock cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /system/ntp/server vrf unknown # measured on 0 item(s), and it takes two: as found: main is what a new item has
+/system/package/update channel cleared ways=stable value=development items=as%20found,others%20changed new=stable,stable
+/system/package/update check-certificate unknown # measured on 1 item(s), and it takes two: others changed: no written, and nothing shows it, yes written, and nothing shows it
+/system/package/update ip-version cleared ways=auto value=ipv4 items=as%20found,others%20changed new=auto,auto
+/system/package/update mode cleared ways=https value=http items=as%20found,others%20changed new=https,https
 /system/scheduler days cleared ways=unset value=always items=needed,other,full new=-,-,-
 /system/scheduler disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /system/scheduler disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /system/scheduler disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /system/scheduler disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /system/scheduler interval cleared ways=0,0s value=10s items=needed,other,full new=0s,0s,0s
@@ -3381,6 +3441,18 @@
 /tool/traffic-monitor threshold cleared ways=1000000 value=1 items=needed,other,full new=1000000,1000000,1000000
 /tool/traffic-monitor traffic cleared ways=transmitted value=received items=needed,other,full new=transmitted,transmitted,transmitted
 /tool/traffic-monitor trigger cleared ways=above value=always items=needed,other,full new=above,above,above
+/tr069-client acs-url unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/tr069-client check-certificate cleared ways=yes value=no items=as%20found,others%20changed new=yes,yes
+/tr069-client client-certificate cleared ways=none,no value=t012-cert1 items=as%20found,others%20changed new=none,none
+/tr069-client connection-request-password unknown # it is a secret, and the probe writes one only to an item of its own
+/tr069-client connection-request-port cleared ways=7547 value=1 items=as%20found,others%20changed new=7547,7547
+/tr069-client connection-request-username unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/tr069-client enabled unknown # measured on 0 item(s), and it takes two: as found: yes not written: the probe does not write /tr069-client enabled=yes: a server takes over the configuration, no is what a new item has
+/tr069-client password unknown # it is a secret, and the probe writes one only to an item of its own
+/tr069-client periodic-inform-enabled cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/tr069-client periodic-inform-interval cleared ways=1d value=10s items=as%20found,others%20changed new=1d,1d
+/tr069-client provisioning-code unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/tr069-client username unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /user-manager accounting-port cleared ways=1813 value=1 items=as%20found,others%20changed new=1813,1813
 /user-manager authentication-port cleared ways=1812 value=1 items=as%20found,others%20changed new=1812,1812
 /user-manager certificate unknown # measured on 0 item(s), and it takes two: as found: none is what a new item has

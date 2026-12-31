@@ -478,3 +478,41 @@
 /routing/isis/interface-template ptp yes # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
 /routing/isis/interface-template passive yes # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
 /routing/isis/interface-template ptp.hello-3way yes with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
+
+# Small settings and the menus of package 3.
+/system/clock/manual time-zone +02:00 -03:30 # https://manual.mikrotik.com/docs/cli-reference/system/clock/manual/
+/system/clock/manual dst-delta +01:00 -01:00 # https://manual.mikrotik.com/docs/cli-reference/system/clock/manual/
+/system/clock/manual dst-start 2027-03-28%2002:00:00 2027-03-29%2003:00:00 # https://manual.mikrotik.com/docs/cli-reference/system/clock/manual/
+/system/clock/manual dst-end 2027-10-31%2003:00:00 2027-10-30%2002:00:00 # https://manual.mikrotik.com/docs/cli-reference/system/clock/manual/
+/routing/settings check-gateway-ping-timeout 500ms 200ms # https://manual.mikrotik.com/docs/cli-reference/routing/settings/
+/routing/settings policy-rules mangle,vrf-lookup,vrf-unreach,local,user,main user,mangle,vrf-lookup,vrf-unreach,local,main # https://manual.mikrotik.com/docs/cli-reference/routing/settings/
+/routing/settings connected-in-chain lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/routing/settings/
+/routing/settings dynamic-in-chain lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/routing/settings/
+/system/package/update vrf lifecycle-vrf-a lifecycle-vrf-b # https://manual.mikrotik.com/docs/cli-reference/system/package/update/
+/certificate/crl url http://127.0.0.1:9/a.crl http://127.0.0.1:9/b.crl # https://manual.mikrotik.com/docs/cli-reference/certificate/crl/
+/certificate/scep-server/ra server-url http://127.0.0.1:9/a http://127.0.0.1:9/b # https://manual.mikrotik.com/docs/cli-reference/certificate/scep-server/ra/
+/certificate/scep-server/ra template routeros-testenv # https://manual.mikrotik.com/docs/cli-reference/certificate/scep-server/ra/
+/certificate/scep-server/ra ra-path /scep/a /scep/b # https://manual.mikrotik.com/docs/cli-reference/certificate/scep-server/ra/
+/certificate/scep-server/ra ra-transaction-lifetime 30m 2h # https://manual.mikrotik.com/docs/cli-reference/certificate/scep-server/ra/
+/file/sync remote-address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/file/sync/
+/file/sync local-path t012-sync3 t012-sync4 # https://manual.mikrotik.com/docs/cli-reference/file/sync/
+/file/sync remote-path t012-remote1 t012-remote2 # https://manual.mikrotik.com/docs/cli-reference/file/sync/
+/interface/pptp-client connect-to 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/pptp-client/
+/interface/pptp-client keepalive-timeout 30 40 # https://manual.mikrotik.com/docs/cli-reference/interface/pptp-client/
+/interface/pptp-client mrru 1500 1600 # https://manual.mikrotik.com/docs/cli-reference/interface/pptp-client/
+/interface/pptp-server/server keepalive-timeout 40 50 # https://manual.mikrotik.com/docs/cli-reference/interface/pptp-server/server/
+/interface/pptp-server/server mrru 1500 1600 # https://manual.mikrotik.com/docs/cli-reference/interface/pptp-server/server/
+/iot/mqtt/brokers address 192.0.2.1 broker.example # https://manual.mikrotik.com/docs/cli-reference/iot/mqtt/brokers/
+/iot/mqtt/brokers port 1884 8883 # https://manual.mikrotik.com/docs/cli-reference/iot/mqtt/brokers/
+/iot/mqtt/brokers will-qos 1 2 # https://manual.mikrotik.com/docs/cli-reference/iot/mqtt/brokers/
+/iot/mqtt/brokers parallel-scripts-limit 5 6 # https://manual.mikrotik.com/docs/cli-reference/iot/mqtt/brokers/
+/iot/mqtt/subscriptions broker t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/iot/mqtt/subscriptions/
+/iot/mqtt/subscriptions topic t012/c t012/%23 # https://manual.mikrotik.com/docs/cli-reference/iot/mqtt/subscriptions/
+/iot/mqtt/subscriptions qos 1 2 # https://manual.mikrotik.com/docs/cli-reference/iot/mqtt/subscriptions/
+/ip/media path t012-media1 t012-media2 # https://manual.mikrotik.com/docs/cli-reference/ip/media/
+/ip/media allowed-ip 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/ip/media/
+/ip/media allowed-hostname a.example b.example # https://manual.mikrotik.com/docs/cli-reference/ip/media/
+/ip/media/settings thumbnails cover.jpg cover.jpg,folder.jpg # https://manual.mikrotik.com/docs/cli-reference/ip/media/settings/
+/tr069-client acs-url http://127.0.0.1:9/a http://127.0.0.1:9/b # https://manual.mikrotik.com/docs/cli-reference/tr069-client/
+/tr069-client client-certificate t012-cert1 t012-cert2 # https://manual.mikrotik.com/docs/cli-reference/tr069-client/
+/tr069-client vrf lifecycle-vrf-a lifecycle-vrf-b # https://manual.mikrotik.com/docs/cli-reference/tr069-client/

@@ -1,3 +1,10 @@
+/file/sync local-path both json=string order=kept dup=kept values=t012-sync3,t012-sync4
+/interface/pptp-client allow list json=array order=sorted dup=dropped values=chap,mschap1
+/interface/pptp-client connect-to single json=string values=192.0.2.1,192.0.2.2
+/interface/pptp-server/server authentication list json=array order=sorted dup=dropped values=chap,mschap1
+/ip/media allowed-ip single json=string values=192.0.2.1,192.0.2.2
+/ip/media interface single json=string values=bridge,ether2
+/ip/media path both json=string order=kept dup=kept values=t012-media1,t012-media2
 /routing/filter/community-ext-list communities list json=array order=kept dup=kept values=rt:65001:1,soo:192.0.2.1:2
 /routing/filter/community-large-list communities list json=array order=kept dup=kept values=65001:1:1,65001:1:2
 /routing/filter/community-list communities list json=array order=kept dup=kept values=65001:1,65001:2
@@ -50,3 +57,11 @@
 /routing/rip/static-neighbor instance single json=string values=lifecycle-1,lifecycle-2
 /routing/rpki address single json=string values=192.0.2.1,192.0.2.2
 /routing/rpki vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
+/routing/settings policy-rules list json=array values=mangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cuser%2Cmain,user%2Cmangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cmain # order not measured: the probe does not write /routing/settings policy-rules=user,mangle,vrf-lookup,vrf-unreach,local,main,mangle,vrf-lookup,vrf-unreach,local,user,main: The router finds no way back without the main table. RouterOS refuses a list without it, and nobody has tried every order.; duplicates not measured: the probe does not write /routing/settings policy-rules=mangle,vrf-lookup,vrf-unreach,local,user,main,mangle,vrf-lookup,vrf-unreach,local,user,main: The router finds no way back without the main table. RouterOS refuses a list without it, and nobody has tried every order.
+/system/clock/manual dst-delta single json=number values=+01:00,-01:00
+/system/clock/manual dst-end single json=string values=2027-10-31%2003:00:00,2027-10-30%2002:00:00
+/system/clock/manual dst-start single json=string values=2027-03-28%2002:00:00,2027-03-29%2003:00:00
+/system/clock/manual time-zone single json=number values=+02:00,-03:30
+/system/package/update vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
+/tr069-client client-certificate single json=string values=t012-cert1,t012-cert2
+/tr069-client vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b

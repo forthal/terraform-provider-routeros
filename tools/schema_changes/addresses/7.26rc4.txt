@@ -15,8 +15,10 @@
 /interface/bridge/nat src-address6 2001:db8::1=2001:db8::1/128 2001:db8::77/64=2001:db8::/64 2001:db8::1/128=2001:db8::1/128 2001:DB8:0::/64=2001:db8::/64 2001:DB8:0:0::1=2001:db8::1/128 router.example=refused
 /interface/eoipv6 local-address 192.0.2.1=refused 192.0.2.77/24=refused 192.0.2.1/32=refused 192.0.2.0/255.255.255.0=refused 2001:db8::1=2001:db8::1 2001:db8::77/64=refused 2001:db8::1/128=refused 2001:DB8:0::/64=refused 2001:DB8:0:0::1=2001:db8::1 router.example=refused
 /interface/eoipv6 remote-address unknown # 192.0.2.1%bridge written, and RouterOS shows 192.0.2.1
+/interface/pptp-client connect-to 192.0.2.1=192.0.2.1 192.0.2.77/24=refused 192.0.2.1/32=refused 192.0.2.0/255.255.255.0=refused router.example=router.example
 /interface/wifi/cap caps-man-addresses unknown # the menu has no add and set for an item of the probe
 /interface/wireless/cap caps-man-addresses unknown # the menu has no add and set for an item of the probe
+/ip/media allowed-ip 192.0.2.1=192.0.2.1 192.0.2.77/24=refused 192.0.2.1/32=refused 192.0.2.0/255.255.255.0=refused router.example=refused
 /ip/proxy parent-proxy unknown # the menu has no add and set for an item of the probe
 /ip/proxy src-address unknown # the menu has no add and set for an item of the probe
 /ip/proxy/access dst-address 192.0.2.1=192.0.2.1 192.0.2.77/24=192.0.2.0/24 192.0.2.1/32=192.0.2.1 192.0.2.0/255.255.255.0=192.0.2.0/24 2001:db8::1=2001:db8::1/128 2001:db8::77/64=2001:db8::/64 2001:db8::1/128=2001:db8::1/128 2001:DB8:0::/64=2001:db8::/64 2001:DB8:0:0::1=2001:db8::1/128 router.example=refused

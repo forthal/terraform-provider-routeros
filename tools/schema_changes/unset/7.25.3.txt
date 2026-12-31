@@ -8,6 +8,7 @@
 /caps-man/security authentication-types,disable-pmkid,eap-methods,eap-radius-accounting,encryption,group-encryption,passphrase
 /certificate active,inactive
 /container cmd,dns,entrypoint,healthcheck-cmd,healthcheck-interval,healthcheck-retries,healthcheck-start-interval,healthcheck-start-period,healthcheck-timeout,layer-dir,shell,stop-signal,user,workdir
+/disk mount-point-template,self-encryption-password
 /interface/6to4 ipsec-secret,keepalive
 /interface/bonding forced-mac-address,lacp-system-id
 /interface/bridge dhcp-agent-circuit-id,dhcp-agent-remote-id,dhcpv6-agent-circuit-id,dhcpv6-agent-remote-id

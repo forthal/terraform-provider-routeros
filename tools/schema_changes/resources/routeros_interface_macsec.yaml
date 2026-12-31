@@ -3,9 +3,7 @@ menu: /interface/macsec
 docs: https://manual.mikrotik.com/docs/cli-reference/interface/macsec/
 description: >-
   An encrypted Ethernet link (MACsec) to the device at the other end of the cable. Both ends need the same `cak` and
-  `ckn`. On a router without a WiFi radio, RouterOS can stop to show `owe_transition_interface` of
-  `routeros_wifi_security` once it has had a MACsec interface, until it starts again. A plan then shows that
-  value as a change, each time.
+  `ckn`.
 replaced: {}
 secrets:
   cak: The key that the two ends derive the encryption keys from.

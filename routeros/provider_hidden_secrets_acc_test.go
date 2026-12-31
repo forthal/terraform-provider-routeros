@@ -110,6 +110,8 @@ func secretItems() []secretItem {
 		{path: "/ip/smb/users", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
 		{path: "/ip/socks/users", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
 		{path: "/ip/socksify", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"socks5-password": "S3cret035"}},
+		{path: "/mpls/ldp", since: "7.26", item: MikrotikItem{"lsr-id": "192.0.2.47", "disabled": "yes"},
+			hidden: MikrotikItem{"tcp-md5-key": "S3cret035"}},
 		{path: "/ppp/l2tp-secret", item: MikrotikItem{"address": "192.0.2.47/32"}, either: MikrotikItem{"secret": "S3cret035"}},
 		{path: "/routing/rip/interface-template", needs: []unsettableNeed{{"/routing/rip/instance", MikrotikItem{"name": "t047", "disabled": "yes"}}},
 			item: MikrotikItem{"instance": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},

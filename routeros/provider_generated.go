@@ -74,6 +74,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_neighbor":                            ResourceIpv6Neighbor,
 	"routeros_ipv6_route":                               ResourceIPv6Route,
 	"routeros_mpls_interface":                           ResourceMplsInterface,
+	"routeros_mpls_ldp":                                 ResourceMplsLdp,
 	"routeros_mpls_mangle":                              ResourceMplsMangle,
 	"routeros_mpls_settings":                            ResourceMplsSettings,
 	"routeros_ppp_l2tp_secret":                          ResourcePppL2tpSecret,
@@ -144,6 +145,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/ipv6/firewall/raw":                     {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
 	"/ipv6/route":                            {"blackhole", "check-gateway", "distance", "gateway", "pref-src", "scope", "target-scope", "vrf-interface"},
 	"/mpls/interface":                        {"input", "mpls-mtu"},
+	"/mpls/ldp":                              {"afi", "distribute-for-default", "hop-limit", "loop-detect", "lsr-id", "path-vector-limit", "preferred-afi", "tcp-md5-key", "transport-addresses", "use-explicit-null", "vrf"},
 	"/mpls/mangle":                           {"chain", "exp", "set-exp", "set-mark"},
 	"/ppp/secret":                            {"local-address", "remote-address", "remote-ipv6-prefix"},
 	"/routing/bgp/evpn":                      {"export", "import", "name", "rd", "vni", "vrf"},
@@ -177,6 +179,7 @@ var generatedQuietLists = map[string][]string{
 	"/ip/smb/shares":                         {"invalid-users", "valid-users"},
 	"/ipv6/dhcp-relay":                       {"dhcp-server"},
 	"/ipv6/firewall/raw":                     {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
+	"/mpls/ldp":                              {"afi", "transport-addresses"},
 	"/mpls/mangle":                           {"chain", "exp"},
 	"/routing/bgp/vpls":                      {"export-route-targets", "import-route-targets"},
 	"/routing/filter/community-ext-list":     {"communities"},
@@ -539,5 +542,8 @@ var generatedMinVersions = map[string]map[string]string{
 	},
 	"/ip/ipsec/policy/group": {
 		"interface": "7.25",
+	},
+	"/mpls/ldp": {
+		"tcp_md5_key": "7.26",
 	},
 }

@@ -1,5 +1,27 @@
 resource: routeros_mpls_ldp
 menu: /mpls/ldp
+docs: https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/
+description: >-
+  An instance of LDP, which gives the neighbors the labels for the routes of the router. It runs on the interfaces of
+  `routeros_mpls_ldp_interface`. **Without `tcp_md5_key`, which needs RouterOS 7.26, nothing checks who a neighbor is.**
+replaced: {}
+secrets: {}
+example: |
+  variable "ldp_key" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_mpls_ldp" "core" {
+    afi                 = ["ip"]
+    lsr_id              = "10.255.255.1"
+    transport_addresses = ["10.255.255.1"]
+    tcp_md5_key         = var.ldp_key
+  }
+
+  resource "routeros_mpls_ldp_interface" "core" {
+    interface = "ether2"
+  }
 setup:
   needs:
     - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
@@ -8,3 +30,50 @@ setup:
     - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
   set: {lsr-id: 192.0.2.1}
   other: {lsr-id: 192.0.2.2, vrf: lifecycle-vrf-a, afi: ipv6}
+attributes:
+  afi:
+    description: The address families, `ip` and `ipv6`, that the instance has labels for.
+  distribute_for_default:
+    description: >-
+      The manual of RouterOS says little about it. By its name it says whether the neighbors get a label for the default route.
+  hop_limit:
+    description: The most hops of a path that `loop_detect` takes.
+  loop_detect:
+    description: >-
+      Whether to look for loops. All routers of the network need it. The manual has it only for networks without a TTL, such
+      as ATM.
+  lsr_id:
+    description: >-
+      The number of the router in LDP, such as `10.255.255.1`, and another one on every router.
+  path_vector_limit:
+    description: The most routers in the path that `loop_detect` takes.
+  preferred_afi:
+    words: closed
+    description: >-
+      The address family, `ip` or `ipv6`, of the connection to a neighbor that has both.
+  tcp_md5_key:
+    description: >-
+      The key that signs the connections to all neighbors with MD5, at most 80 characters. The neighbors need the same one.
+      The key of a `routeros_mpls_ldp_neighbor` goes before it. A change starts the instance again.
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationSecretLen(1, 80)", why: "An empty one is none: leave the attribute out."}
+  transport_addresses:
+    order: matters
+    description: >-
+      The addresses that the router opens its connections from, and tells the neighbors. An address of a loopback
+      interface stays when a link goes down.
+  use_explicit_null:
+    description: >-
+      Whether the neighbors keep a label, the explicit null, on the packets for the own networks of the router. Without it
+      they take the label off, and its EXP bits with it. A change needs a restart of the instance.
+  vrf:
+    description: Name of the VRF that the instance runs in.
+test:
+  values:
+    afi: [[ip], [ip, ipv6]]
+    hop_limit: [10, 20]
+    lsr_id: [192.0.2.1, 192.0.2.2]
+    path_vector_limit: [10, 20]
+    preferred_afi: [ip, ipv6]
+    transport_addresses: [[192.0.2.1], [192.0.2.2, 192.0.2.1]]
+    vrf: {object: /ip/vrf}

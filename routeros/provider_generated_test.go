@@ -363,6 +363,27 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		input=yes
 		mpls-mtu=1508`,
 	},
+	"/mpls/ldp": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "lsr-id": "192.0.2.1"},
+		fields: `
+		afi=ip
+		distribute-for-default=yes
+		hop-limit=1
+		loop-detect=yes
+		lsr-id=192.0.2.1
+		path-vector-limit=1
+		preferred-afi=ip
+		tcp-md5-key=lifecycle-key-1
+		transport-addresses=192.0.2.1
+		use-explicit-null=yes
+		vrf=lifecycle-vrf-a`,
+	},
 	"/mpls/mangle": {
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `

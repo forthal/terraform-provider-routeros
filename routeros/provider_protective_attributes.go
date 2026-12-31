@@ -90,6 +90,7 @@ var protectiveAttributes = map[string][]string{
 	"/system/ntp/client/servers":   {"auth_key"},
 	"/ipv6/route":                  {"blackhole"},
 	"/ipv6/settings":               {"disable_ipv6"},
+	"/mpls/ldp":                    {"tcp_md5_key", "vrf"},
 	"/ppp/profile": {
 		"address_list", "bridge_horizon", "incoming_filter", "interface_list", "only_one", "outgoing_filter",
 		"use_encryption", "use_upnp",

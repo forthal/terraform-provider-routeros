@@ -1,0 +1,80 @@
+resource: routeros_interface_pptp_client
+menu: /interface/pptp-client
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/pptp-client/
+description: >-
+  A tunnel to a PPTP server. **PPTP is not secure**: its encryption and its logins can be broken, so take it only for a
+  server that has nothing else, and WireGuard or IPsec for everything that has to stay secret.
+replaced: {}
+secrets: {}
+harmless:
+  profile: The other side decides who comes in. The encryption that it can ask for does not keep anything secret with PPTP.
+  use_peer_dns: Without it the router does not ask the DNS servers of the other side.
+  password: It is what the router sends to the server. A server that wants one refuses the router without it.
+example: |
+  variable "pptp_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_interface_pptp_client" "old_office" {
+    name       = "pptp-old-office"
+    connect_to = "192.0.2.1"
+    user       = "router"
+    password   = var.pptp_password
+    allow      = ["mschap2"]
+    disabled   = false
+  }
+setup:
+  set: {connect-to: 192.0.2.11, user: lifecycle-3}
+  other: {connect-to: 192.0.2.12, user: lifecycle-4}
+removal:
+  keep: [default_route_distance] # RouterOS shows it only with add-default-route.
+test:
+  apart:
+    - why: RouterOS shows the distance only with a default route. The interface is off, so there is none.
+      with: {name: lifecycle-1, connect_to: 192.0.2.11, user: lifecycle-3, add_default_route: true, disabled: true}
+      values: {default_route_distance: [1, 2]}
+attributes:
+  add_default_route:
+    description: Add a default route through the tunnel.
+  allow:
+    words: closed
+    description: >-
+      The ways to log in that the client accepts: `pap`, `chap`, `mschap1` and `mschap2`. With `pap` the password goes over
+      the network as it is, and only `mschap2` and `mschap1` allow encryption.
+  connect_to:
+    list: false
+    description: IPv4 address or name of the server.
+  default_route_distance:
+    description: Distance of the route of `add_default_route`. RouterOS shows it only together with that.
+    reads:
+      "1": &hidden RouterOS shows it only with add-default-route, and keeps it all the same. The state then keeps the value of the configuration.
+      "2": *hidden
+  dial_on_demand:
+    description: Connect only when there is something to send.
+  keepalive_timeout:
+    words: open
+    description: After how many seconds without an answer the tunnel is down, or `disabled`.
+  max_mru:
+    description: The largest packet that the client takes from the tunnel.
+  max_mtu:
+    description: The largest packet that the client sends through the tunnel.
+  mrru:
+    words: open
+    description: >-
+      The largest packet that goes through the tunnel in several parts (MLPPP), or `disabled`.
+  name:
+    description: Name of the interface.
+  password:
+    description: The password of the user.
+  profile:
+    list: false
+    words: open
+    description: >-
+      A PPP profile, such as `default` or `default-encryption`. Whether the tunnel is encrypted stands there.
+  use_peer_dns:
+    words: closed
+    description: >-
+      Whether the router asks the DNS servers that the server names: `yes`, `no`, or `exclusively` for only those.
+  user:
+    description: The user on the server.

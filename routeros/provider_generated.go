@@ -34,6 +34,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_macsec_profile":                 ResourceInterfaceMacsecProfile,
 	"routeros_interface_ovpn_server":                    ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":                   ResourceInterfacePppoeServer,
+	"routeros_interface_pptp_client":                    ResourceInterfacePptpClient,
 	"routeros_interface_sstp_server_binding":            ResourceInterfaceSstpServerBinding,
 	"routeros_interface_vxlan_vteps":                    ResourceInterfaceVxlanVteps,
 	"routeros_interface_xfrm":                           ResourceInterfaceXfrm,
@@ -283,6 +284,15 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/interface/macsec/profile": {
 		"10": {"server-priority"},
+	},
+	"/interface/pptp-client": {
+		"1450":                     {"max-mru", "max-mtu"},
+		"60":                       {"keepalive-timeout"},
+		"default-encryption":       {"profile"},
+		"disabled":                 {"mrru"},
+		"empty":                    {"password"},
+		"no":                       {"add-default-route", "dial-on-demand", "use-peer-dns"},
+		"pap,chap,mschap1,mschap2": {"allow"},
 	},
 	"/ip/dhcp-server/alert": {
 		"empty": {"on-alert", "valid-server"},

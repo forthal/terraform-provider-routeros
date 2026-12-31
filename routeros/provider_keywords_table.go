@@ -43,6 +43,8 @@ var keywordTable = []keywordSet{
 		"/interface/pppoe-client mrru",
 		"/interface/pppoe-server/server keepalive_timeout",
 		"/interface/pppoe-server/server mrru",
+		"/interface/pptp-client keepalive_timeout",
+		"/interface/pptp-client mrru",
 		"/interface/sstp-client keepalive_timeout",
 		"/interface/sstp-client mrru",
 		"/interface/sstp-server/server keepalive_timeout",
@@ -318,6 +320,9 @@ var keywordTable = []keywordSet{
 	}},
 	{"auto|static", false, []string{
 		"/interface/lte/apn passthrough_mac",
+	}},
+	{"default|default-encryption", false, []string{
+		"/interface/pptp-client profile",
 	}},
 	{"2ghz-ax|2ghz-be|2ghz-g|2ghz-n|5ghz-a|5ghz-ac|5ghz-ax|5ghz-be|5ghz-n|60ghz-ad|6ghz-ax|6ghz-be|" +
 		"s1ghz-ah", false, []string{

@@ -143,6 +143,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/pppoe-server": {
 		item: MikrotikItem{"disabled": "yes", "service": "lifecycle-1", "user": "lifecycle-1"},
 	},
+	"/interface/pptp-client": {
+		item: MikrotikItem{"connect-to": "192.0.2.11", "disabled": "yes", "user": "lifecycle-3"},
+	},
 	"/interface/sstp-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
 	},
@@ -860,6 +863,20 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		server-priority=1 | 10`,
 	},
+	{path: "/interface/pptp-client",
+		item: MikrotikItem{"connect-to": "192.0.2.11", "disabled": "yes", "user": "lifecycle-3"},
+		fields: `
+		add-default-route=yes | no
+		allow=chap | pap,chap,mschap1,mschap2
+		dial-on-demand=yes | no
+		keepalive-timeout=30 | 60
+		max-mru=512 | 1450
+		max-mtu=512 | 1450
+		mrru=1500 | disabled
+		password=t012a | empty
+		profile=default | default-encryption
+		use-peer-dns=exclusively | no`,
+	},
 	{path: "/ip/dhcp-server/alert",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -1273,6 +1290,13 @@ var generatedHarmless = map[string]map[string]string{
 	},
 	"/interface/macsec": {
 		"profile": "Without it the interface has the profile default, which encrypts, too.",
+	},
+	"/interface/pptp-client": {
+		"password": "It is what the router sends to the server. A server that wants one refuses the router without " +
+			"it.",
+		"profile": "The other side decides who comes in. The encryption that it can ask for does not keep anything " +
+			"secret with PPTP.",
+		"use_peer_dns": "Without it the router does not ask the DNS servers of the other side.",
 	},
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +

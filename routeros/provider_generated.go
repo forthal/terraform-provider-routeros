@@ -73,6 +73,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_nd_settings":                         ResourceIpv6NdSettings,
 	"routeros_ipv6_neighbor":                            ResourceIpv6Neighbor,
 	"routeros_ipv6_route":                               ResourceIPv6Route,
+	"routeros_mpls_settings":                            ResourceMplsSettings,
 	"routeros_ppp_l2tp_secret":                          ResourcePppL2tpSecret,
 	"routeros_ppp_secret":                               ResourcePPPSecret,
 	"routeros_queue_interface":                          ResourceQueueInterface,
@@ -350,6 +351,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ipv6/nd/settings": {
 		"1":     {"router-advertisement-route-distance"},
 		"empty": {"router-advertisement-ignored-options"},
+	},
+	"/mpls/settings": {
+		"16-1048575": {"dynamic-label-range"},
+		"yes":        {"allow-fast-path", "propagate-ttl"},
 	},
 	"/ppp/l2tp-secret": {
 		"0.0.0.0/0": {"address"},

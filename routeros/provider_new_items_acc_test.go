@@ -136,7 +136,7 @@ var newItems = []struct {
 // default out, and none of these is there with a false.
 var newSettings = []string{
 	"/app/settings", "/interface/lte/settings", "/interface/wifi/cap", "/interface/wifi/capsman", "/ip/proxy", "/ip/service/webserver", "/ip/socks",
-	"/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings",
+	"/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings", "/mpls/settings",
 }
 
 // zeroFields returns the attributes with a false or a 0 that the first apply clears

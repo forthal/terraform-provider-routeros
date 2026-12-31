@@ -253,6 +253,9 @@ func TestAccNewItems(t *testing.T) {
 						if _, own := item[field]; own {
 							continue
 						}
+						if since := minVersionAttributes[n.path][zeros[n.path][field].attribute]; since != "" && !testCheckMinVersion(t, since) {
+							continue
+						}
 						v, reported := start[field]
 						zero, state := zeros[n.path][field], zeros[n.path][field].of(start)
 						if slices.Contains([]string{"false", "no", "0"}, v) && zero.zeroIsSet(zero.attribute, zero.zero, state, state) {

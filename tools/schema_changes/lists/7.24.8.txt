@@ -477,6 +477,11 @@
 /interface/vlan interface single values=bridge,ether2
 /interface/vlan loop-protect single values=off,on
 /interface/vlan mtu single values=68,69
+/interface/vpls bridge single values=lifecycle-a,lifecycle-b
+/interface/vpls mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/vpls peer single values=192.0.2.1,192.0.2.2
+/interface/vpls pw-control-word single values=disabled,enabled
+/interface/vpls vpls-id single values=65001:3,192.0.2.1:4
 /interface/vrrp arp single values=disabled,enabled
 /interface/vrrp authentication unknown # ah refused: from RouterOS device: failure: authentication not supported in v3
 /interface/vrrp connection-tracking-mode single values=active-active,passive-active
@@ -1434,6 +1439,38 @@
 /ipv6/settings multipath-hash-policy single values=l3,l3-inner
 /ipv6/settings stale-neighbor-detect-interval single values=1,2
 /ipv6/settings stale-neighbor-timeout single values=1,2
+/mpls/interface interface single values=lifecycle-a,lifecycle-b
+/mpls/ldp afi list order=sorted dup=dropped values=ip,ipv6
+/mpls/ldp lsr-id single values=192.0.2.1,192.0.2.2
+/mpls/ldp transport-addresses list order=kept dup=kept values=192.0.2.1,192.0.2.2
+/mpls/ldp vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
+/mpls/ldp/accept-filter neighbor single values=192.0.2.1,192.0.2.2
+/mpls/ldp/accept-filter prefix single values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/advertise-filter neighbor single values=192.0.2.1,192.0.2.2
+/mpls/ldp/advertise-filter prefix single values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/interface afi list order=sorted dup=dropped values=ip,ipv6
+/mpls/ldp/interface interface single values=lifecycle-a,lifecycle-b
+/mpls/ldp/interface transport-addresses list order=kept dup=kept values=192.0.2.1,192.0.2.2
+/mpls/ldp/local-mapping dst-address single values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/local-mapping vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
+/mpls/ldp/neighbor transport single values=192.0.2.1,192.0.2.2
+/mpls/ldp/remote-mapping dst-address single values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/remote-mapping nexthop single values=198.51.100.1,198.51.100.2
+/mpls/ldp/remote-mapping vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
+/mpls/mangle chain list order=sorted dup=dropped values=forward,output
+/mpls/mangle exp unknown # no sample value
+/mpls/settings dynamic-label-range unknown # 1000-2000 refused: from RouterOS device: failure: range must include at least 1024 labels
+/mpls/traffic-eng/interface down-flood-thresholds list order=kept dup=kept values=40,70
+/mpls/traffic-eng/interface interface single values=lifecycle-a,lifecycle-b
+/mpls/traffic-eng/interface up-flood-thresholds list order=kept dup=kept values=50,80
+/mpls/traffic-eng/path hops list order=kept dup=kept values=192.0.2.1/strict,192.0.2.2/loose
+/mpls/traffic-eng/tunnel auto-bandwidth-range single values=1000000-2000000,1000000-3000000
+/mpls/traffic-eng/tunnel auto-bandwidth-reserve unknown # no sample value
+/mpls/traffic-eng/tunnel from-address single values=192.0.2.10,192.0.2.11
+/mpls/traffic-eng/tunnel primary-path single values=lifecycle-1,lifecycle-2
+/mpls/traffic-eng/tunnel secondary-paths list order=kept dup=kept values=lifecycle-1,lifecycle-2
+/mpls/traffic-eng/tunnel to-address single values=192.0.2.1,192.0.2.2
+/mpls/traffic-eng/tunnel vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
 /ppp/l2tp-secret address single values=2001:db8:1::/64,2001:db8:2::/64
 /ppp/profile bridge single values=bridge
 /ppp/profile bridge-learning single values=no,yes
@@ -1548,6 +1585,14 @@
 /routing/bgp/template routing-table single values=main
 /routing/bgp/template templates list values=default
 /routing/bgp/template vrf single values=main
+/routing/bgp/vpls bridge single values=lifecycle-a,lifecycle-b
+/routing/bgp/vpls cisco-id single values=192.0.2.1&65001:3,192.0.2.2&65001:4
+/routing/bgp/vpls export-route-targets list order=kept dup=kept values=65001:1,192.0.2.1:2
+/routing/bgp/vpls import-route-targets list order=kept dup=kept values=65001:1,192.0.2.1:2
+/routing/bgp/vpls interface-list single values=lifecycle-list-a,lifecycle-list-b
+/routing/bgp/vpls pw-control-word single values=disabled,enabled
+/routing/bgp/vpls rd single values=65001:3,192.0.2.1:4
+/routing/bgp/vpls vrf single values=lifecycle-vrf-a,lifecycle-vrf-b
 /routing/bgp/vpn export.redistribute list order=sorted dup=dropped values=bgp,connected
 /routing/bgp/vpn export.route-targets list order=kept dup=kept values=65000:1,65000:2
 /routing/bgp/vpn import.route-targets list order=kept dup=kept values=65000:1,65000:2

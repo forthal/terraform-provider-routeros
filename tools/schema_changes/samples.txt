@@ -480,9 +480,11 @@
 /routing/isis/interface-template ptp.hello-3way yes with=ptp= # https://manual.mikrotik.com/docs/cli-reference/routing/isis/interface-template/, not tried
 
 # For the MPLS menus.
-/mpls/settings dynamic-label-range 1000-2000 3000-4000 # https://manual.mikrotik.com/docs/cli-reference/mpls/settings/, not tried
+/mpls/settings dynamic-label-range 1000-2999 3000-5999 # https://manual.mikrotik.com/docs/cli-reference/mpls/settings/, not tried
 /mpls/interface interface lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/mpls/interface/, not tried
 /mpls/interface mpls-mtu 1508 1600 # https://manual.mikrotik.com/docs/cli-reference/mpls/interface/, not tried
+/mpls/mangle exp 1 2 # https://manual.mikrotik.com/docs/cli-reference/mpls/mangle/, not tried
+/mpls/mangle set-exp 3 4 # https://manual.mikrotik.com/docs/cli-reference/mpls/mangle/, not tried
 /mpls/mangle set-mark lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/mpls/mangle/, not tried
 /mpls/ldp lsr-id 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/, not tried
 /mpls/ldp transport-addresses 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/, not tried
@@ -505,7 +507,7 @@
 /mpls/traffic-eng/interface bandwidth 1000000 2000000 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/interface/, not tried
 /mpls/traffic-eng/interface up-flood-thresholds 50 80 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/interface/, not tried
 /mpls/traffic-eng/interface down-flood-thresholds 40 70 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/interface/, not tried
-/mpls/traffic-eng/interface resource-class 1 A # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/interface/, not tried
+/mpls/traffic-eng/interface resource-class 1 10 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/interface/, not tried
 /mpls/traffic-eng/path hops 192.0.2.1/strict 192.0.2.2/loose # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/path/, not tried
 /mpls/traffic-eng/tunnel vrf lifecycle-vrf-a lifecycle-vrf-b # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
 /mpls/traffic-eng/tunnel from-address 192.0.2.10 192.0.2.11 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
@@ -515,6 +517,7 @@
 /mpls/traffic-eng/tunnel bandwidth 1000000 2000000 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
 /mpls/traffic-eng/tunnel bandwidth-limit 110 120 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
 /mpls/traffic-eng/tunnel auto-bandwidth-range 1000000-2000000 1000000-3000000 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
+/mpls/traffic-eng/tunnel auto-bandwidth-reserve 10 20 # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
 /mpls/traffic-eng/tunnel auto-bandwidth-avg-interval 2m 10m # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
 /mpls/traffic-eng/tunnel auto-bandwidth-update-interval 30m 2h # https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/tunnel/, not tried
 /interface/vpls peer 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/vpls/, not tried

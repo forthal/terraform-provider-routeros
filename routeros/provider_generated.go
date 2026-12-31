@@ -58,6 +58,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_kid_control":                           ResourceIpKidControl,
 	"routeros_ip_kid_control_device":                    ResourceIpKidControlDevice,
 	"routeros_ip_media":                                 ResourceIpMedia,
+	"routeros_ip_media_settings":                        ResourceIpMediaSettings,
 	"routeros_ip_pool":                                  ResourceIPPool,
 	"routeros_ip_proxy":                                 ResourceIpProxy,
 	"routeros_ip_proxy_access":                          ResourceIpProxyAccess,
@@ -541,6 +542,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ip/firewall/layer7-protocol": {
 		"empty": {"name", "regexp"},
+	},
+	"/ip/media/settings": {
+		"empty": {"thumbnails"},
 	},
 	"/ip/proxy": {
 		"4":  {"cache-hit-dscp"},

@@ -1,0 +1,22 @@
+resource: routeros_ip_media_settings
+menu: /ip/media/settings
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/media/settings/
+description: The settings of all media servers in `routeros_ip_media`.
+secrets: {}
+removal:
+  empty: [thumbnails] # Measured by a test of its own on 7.24.8, 7.25.3 and 7.26rc4: the probe writes nothing where there was no value.
+example: |
+  resource "routeros_ip_media_settings" "settings" {
+    thumbnails = ["cover.jpg", "folder.jpg"]
+  }
+attributes:
+  thumbnails:
+    list: true
+    order: matters
+    description: >-
+      Names of files, such as `cover.jpg`. The players show such a file as the picture of the others in its folder.
+    reads:
+      "?": A test of its own wrote one name and two, and read both back as written (7.24.8, 7.25.3 and 7.26rc4).
+test:
+  values:
+    thumbnails: [[cover.jpg], [cover.jpg, folder.jpg]]

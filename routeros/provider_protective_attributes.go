@@ -92,6 +92,7 @@ var protectiveAttributes = map[string][]string{
 	"/ipv6/settings":               {"disable_ipv6"},
 	"/mpls/ldp":                    {"tcp_md5_key", "vrf"},
 	"/mpls/ldp/accept-filter":      {"neighbor", "prefix", "vrf"},
+	"/mpls/ldp/advertise-filter":   {"neighbor", "prefix", "vrf"},
 	"/mpls/ldp/interface":          {"accept_dynamic_neighbors"},
 	"/mpls/ldp/neighbor":           {"tcp_md5_key"},
 	"/ppp/profile": {

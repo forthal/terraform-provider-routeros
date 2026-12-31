@@ -589,6 +589,7 @@ var keywordTable = []keywordSet{
 	}},
 	{"any|main", false, []string{
 		"/mpls/ldp/accept-filter vrf",
+		"/mpls/ldp/advertise-filter vrf",
 	}},
 	{"aggressive|filter|none", false, []string{
 		"/queue/type cake_ack_filter",

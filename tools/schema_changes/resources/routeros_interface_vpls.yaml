@@ -1,0 +1,109 @@
+resource: routeros_interface_vpls
+menu: /interface/vpls
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/vpls/
+description: >-
+  A VPLS interface: one pseudowire through the MPLS network to another router, for the frames of an Ethernet network. The other
+  router needs one with the same number: **exactly one of `vpls_id` and `cisco_static_id` is needed**. The interfaces that `routeros_routing_bgp_vpls` makes are not in Terraform.
+replaced: {}
+secrets: {}
+removal:
+  # A new interface shows neither of them, and works as with these (7.24.8, 7.25.3 and 7.26rc4).
+  enabled: [arp]
+  "no": [disable_running_check]
+example: |
+  resource "routeros_interface_bridge" "customer" {
+    name = "customer-a"
+  }
+
+  resource "routeros_interface_vpls" "r3" {
+    name           = "customer-a-r3"
+    peer           = "10.255.255.3"
+    vpls_id        = "65000:10"
+    bridge         = routeros_interface_bridge.customer.name
+    bridge_horizon = "1"
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {peer: 192.0.2.1, vpls-id: "65001:1"}
+  other: {peer: 192.0.2.2, cisco-static-id: "2"}
+skipped:
+  bgp_signaled: It is true only for an interface that BGP makes, and that is not one of Terraform.
+  bgp_vpls: The same.
+  bgp_vpls_prfx: The same.
+  cisco_bgp_signaled: The same.
+attributes:
+  arp:
+    words: closed
+    description: >-
+      How the interface answers ARP requests: `enabled`, `disabled`, `reply-only` (only with the static entries of the ARP
+      table), or `proxy-arp` (for the addresses behind other interfaces).
+    own:
+      - {kind: own, set: ValidateFunc, to: 'validation.StringInSlice([]string{"disabled", "enabled", "proxy-arp", "reply-only"}, false)', why: "RouterOS offers local-proxy-arp, too, and refuses it (arp wrong)."}
+  arp_timeout:
+    use: PropArpTimeoutRw
+  bridge:
+    description: The bridge that gets the interface as a port.
+  bridge_cost:
+    description: The cost of the bridge port.
+  bridge_horizon:
+    words: open
+    description: >-
+      The bridge sends nothing between ports with the same number. Give one number to all VPLS interfaces of a bridge where
+      three or more sites are all connected to each other: without it frames go round in a loop. `none` for no number.
+    own:
+      - {kind: own, set: ValidateFunc, to: 'validateNumberOrWord("none", 1, 4294967295)', why: "RouterOS takes 0 for none, and shows none then."}
+  bridge_pvid:
+    description: The VLAN of the bridge port, where the bridge has `vlan_filtering`.
+  cisco_static_id:
+    description: The number of the pseudowire in the style of Cisco. Both ends need the same one. Give it or `vpls_id`.
+    reads: {"?": "It is a number, which RouterOS shows as it was written (7.24.8, 7.25.3 and 7.26rc4): the probe has no interface without a vpls-id to write it to."}
+    own:
+      - &one {kind: own, set: ExactlyOneOf, to: '[]string{"vpls_id", "cisco_static_id"}', why: "RouterOS refuses an interface with none, and with both (failure: must set either vpls-id or cisco-static-id)."}
+  disable_running_check:
+    description: Whether the interface counts as running at any time, also when the other router is not there.
+  mac_address:
+    use: PropMacAddressRw("MAC address of the interface. RouterOS picks one without it. The two ends need different ones.", false)
+  mtu:
+    description: The most bytes of an IP packet on the interface, and at most `pw_l2mtu`.
+  name:
+    description: Name of the interface.
+  peer:
+    description: >-
+      The address of the other router, such as the one of its loopback interface. A VRF can stand behind it: `10.255.255.3@vrf1`.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: addressInVrfEqual, despite: ipTextEqual, why: "It can have a VRF, too, which the probe does not ask about."}
+      - {kind: own, set: ValidateFunc, to: validateVplsPeer, despite: validation.IsIPAddress, why: The same.}
+  pw_control_word:
+    words: closed
+    description: >-
+      Whether the packets have the control word, with which the routers can cut a frame that is too big into parts. `default` is
+      yes, but for the VPLS of the style of Cisco.
+    own:
+      - {kind: own, set: ValidateFunc, to: 'validation.StringInSlice([]string{"default", "disabled", "enabled"}, false)', why: "They are all the words that it takes, and the generator reads disabled as a no."}
+  pw_l2mtu:
+    description: The size of a frame that the router tells the other one.
+  pw_type:
+    words: closed
+    description: >-
+      The kind of the pseudowire, `raw-ethernet`, `tagged-ethernet` or `vpls`. RouterOS uses `raw-ethernet` without it. Both
+      ends need the same one.
+  vpls_id:
+    description: >-
+      The number of the VPLS, such as `65000:10`. Both ends need the same one, and each customer another one. Give it or
+      `cisco_static_id`.
+    own:
+      - *one
+      - {kind: own, set: ValidateFunc, to: validateRouteDistinguisher, why: "RouterOS says only that the value is invalid, and reads a number with a 0 in front as another one."}
+test:
+  values:
+    bridge: {object: /interface/bridge}
+    bridge_horizon: ["1", "2"]
+    mtu: [1400, 1300]
+    peer: [192.0.2.1, 192.0.2.2]
+    pw_l2mtu: [1500, 1600]
+    vpls_id: ["65001:1", "192.0.2.1:2"]
+  apart:
+    - why: An interface has a vpls_id or a cisco_static_id.
+      values: {cisco_static_id: [1, 2]}

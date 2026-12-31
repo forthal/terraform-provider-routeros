@@ -1005,9 +1005,16 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 	settable := slices.Collect(maps.Values(attributeFields(s)))
 	// undo is what takes back the last write.
 	undo := MikrotikItem{}
-	write := func(item MikrotikItem) bool {
-		all := maps.Clone(undo)
-		for k := range item {
+	write := func(fields MikrotikItem) bool {
+		all, item, replaced := maps.Clone(undo), maps.Clone(fields), []string{}
+		for k := range fields {
+			for _, other := range oneOfFields(s, k) { // Some menus refuse two (/interface/vpls).
+				if _, both := fields[other]; !both && first[other] != "" {
+					item["!"+other], replaced = "", append(replaced, other)
+				}
+			}
+		}
+		for k := range fields {
 			delete(all, "!"+k)
 			for _, other := range oneOfFields(s, k) { // It goes by itself, and RouterOS takes the two in any order.
 				delete(all, other)
@@ -1029,7 +1036,10 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 			}
 		}
 		undo = MikrotikItem{}
-		for k := range item {
+		for _, other := range replaced {
+			undo[other] = first[other]
+		}
+		for k := range fields {
 			if v, ok := first[k]; ok {
 				undo[k] = v
 			} else if k == KeyComment {
@@ -1490,14 +1500,26 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 
 	settable := slices.Collect(maps.Values(attributeFields(s)))
 	fields := parseUnsettableFields(t, menu.fields)
-	// Of the attributes of ExactlyOneOf RouterOS wants one, so it takes the unset of one only with another.
-	withAnother := func(unset MikrotikItem, field string) {
+	// Of the attributes of ExactlyOneOf RouterOS wants one, so it takes the unset of one only with another. Some menus refuse
+	// two, too (/interface/vpls): base, which sets the field again, unsets that other one.
+	withAnother := func(unset, base MikrotikItem, field string) {
 		for _, other := range oneOfFields(s, field) {
 			if v := cmp.Or(menu.item[other], fields[other][other]); v != "" {
 				unset[other] = v
+				if _, ok := base[field]; ok {
+					base["!"+other] = ""
+				}
 				return
 			}
 		}
+	}
+	// alone unsets the others of ExactlyOneOf with the field.
+	alone := func(item MikrotikItem, field string) MikrotikItem {
+		item = maps.Clone(item)
+		for _, other := range oneOfFields(s, field) {
+			item["!"+other] = ""
+		}
+		return item
 	}
 	if c.GetTransport() == TransportAPI { // both transports report the same fields
 		dumps := readSyntaxDumps(t)
@@ -1521,7 +1543,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 					}
 				}
 				if field == top {
-					withAnother(unset, field)
+					withAnother(unset, base, field)
 				}
 				taken := 0
 				values := sweepValues(t, dumps, path+" "+field)
@@ -1529,7 +1551,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 					v := values[i]
 					item[field] = v
 					// Some values cannot be set together with the other fields.
-					if !emptyValue(ty, v) && (write(item) == nil || len(item) > 1 && write(MikrotikItem{field: v}) == nil) {
+					if !emptyValue(ty, v) && (write(alone(item, field)) == nil || len(item) > 1 && write(alone(MikrotikItem{field: v}, field)) == nil) {
 						taken++
 					} else {
 						if i == len(values)-1 && taken == 0 && !slices.Contains(values, compoundNoValues[0]) {
@@ -1568,7 +1590,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		if min := minVersionAttributes[path][name]; min != "" && !testCheckMinVersion(t, min) {
 			continue
 		}
-		if err := write(fields[field]); err != nil && strings.Contains(err.Error(), "no such command") {
+		if err := write(alone(fields[field], field)); err != nil && strings.Contains(err.Error(), "no such command") {
 			t.Logf("%s: RouterOS cannot change an item, so nobody can clear %s on the router", path, field)
 			continue
 		} else if err != nil {
@@ -1599,7 +1621,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		if field == KeyComment {
 			unset = MikrotikItem{KeyComment: ""}
 		} else if field == top {
-			withAnother(unset, field)
+			withAnother(unset, base, field)
 		}
 		if err := write(unset); err != nil {
 			t.Errorf("%s: %v: %v", path, unset, err)

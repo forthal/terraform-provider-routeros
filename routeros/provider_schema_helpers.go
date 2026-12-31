@@ -1121,6 +1121,30 @@ func singleHostEqual(k, old, new string, d *schema.ResourceData) bool {
 	return networkForm{first6: true}.Equal(k, old, new, d)
 }
 
+// addressOrNetwork reads an address, or one with its length. RouterOS keeps 192.0.2.1 and 192.0.2.1/32 apart in the menus
+// of LDP, and the host bits of 192.0.2.77/24.
+func addressOrNetwork(s string) (network netip.Prefix, alone, ok bool) {
+	network, negated, ok := parseNetwork(s)
+	_, length, hasLength := strings.Cut(s, "/")
+	return network, !hasLength, ok && !negated && !strings.Contains(length, ".")
+}
+
+// addressOrNetworkEqual finds only the forms of one IPv6 address the same.
+func addressOrNetworkEqual(_, old, new string, _ *schema.ResourceData) bool {
+	o, oldAlone, ok := addressOrNetwork(old)
+	n, newAlone, okNew := addressOrNetwork(new)
+	return ok && okNew && o == n && oldAlone == newAlone
+}
+
+// validateAddressOrNetwork refuses a netmask, too, as RouterOS does there.
+func validateAddressOrNetwork(i interface{}, k string) ([]string, []error) {
+	v, _ := i.(string)
+	if _, _, ok := addressOrNetwork(v); !ok {
+		return nil, []error{fmt.Errorf("%s: %q is not an address such as 192.0.2.1, or a network such as 192.0.2.0/24", k, v)}
+	}
+	return nil, nil
+}
+
 // AddressRule is a comparison or a check of addresses, and how a resource names it.
 type AddressRule struct {
 	Go    string
@@ -1141,6 +1165,7 @@ func AddressComparisons() []AddressRule {
 		rule("networkForm{}.Equal", networkForm{}.Equal),
 		rule("networkForm{first4: true}.Equal", networkForm{first4: true}.Equal),
 		rule("networkForm{first4: true, first6: true}.Equal", networkForm{first4: true, first6: true}.Equal),
+		rule("addressOrNetworkEqual", addressOrNetworkEqual),
 	}
 }
 
@@ -1157,6 +1182,7 @@ func AddressChecks() []AddressRule {
 		rule("validation.IsIPv4Address", validation.IsIPv4Address),
 		rule("validateIPv6LocalAddress", validateIPv6LocalAddress), // that of the SDK takes 192.0.2.1, too
 		rule("validation.IsIPAddress", validation.IsIPAddress),
+		rule("validateAddressOrNetwork", validateAddressOrNetwork),
 	}
 }
 

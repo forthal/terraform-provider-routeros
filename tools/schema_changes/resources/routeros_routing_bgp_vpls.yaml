@@ -1,0 +1,114 @@
+resource: routeros_routing_bgp_vpls
+menu: /routing/bgp/vpls
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpls/
+description: >-
+  A VPLS where BGP finds the other routers: RouterOS makes an interface to each router that has a matching route target. The
+  connections of BGP need the address family `l2vpn`. **Every router that BGP talks to there can join with the right route
+  target**, so let the connections take routes only from your own routers. **Exactly one of `site_id` and `cisco_id` is
+  needed.** `local-pref` is left out: RouterOS takes it without a word, and has it nowhere then.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_interface_bridge" "customer" {
+    name = "customer-a"
+  }
+
+  resource "routeros_routing_bgp_vpls" "customer" {
+    name                 = "customer-a"
+    site_id              = 2
+    rd                   = "65000:10"
+    import_route_targets = ["65000:10"]
+    export_route_targets = ["65000:10"]
+    bridge               = routeros_interface_bridge.customer.name
+    bridge_horizon       = "1"
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+    - {menu: /interface/list, set: {name: lifecycle-list-a}}
+    - {menu: /interface/list, set: {name: lifecycle-list-b}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
+  set: {rd: "65001:1", site-id: "1"}
+  other: {rd: "65001:2", cisco-id: "192.0.2.1&65001:2", vrf: lifecycle-vrf-a}
+skipped:
+  current_peers: The routers that BGP has found, which change by themselves.
+left_out:
+  local_pref: "RouterOS takes it without a word, and has it nowhere then: print and export (verbose, too) do not know it."
+attributes:
+  bridge:
+    description: The bridge that gets the interfaces as ports.
+  bridge_cost:
+    description: The cost of the bridge port.
+  bridge_horizon:
+    words: open
+    description: >-
+      The bridge sends nothing between ports with the same number. Give one number to all VPLS interfaces of a bridge where
+      three or more sites are all connected to each other: without it frames go round in a loop. `none` for no number.
+    own:
+      - {kind: own, set: ValidateFunc, to: 'validateNumberOrWord("none", 1, 4294967295)', why: "RouterOS takes 0 for none, and shows none then."}
+  bridge_pvid:
+    description: The VLAN of the bridge port, where the bridge has `vlan_filtering`.
+  cisco_id:
+    description: >-
+      The number of this router in a VPLS in the style of Cisco: an address and a number, such as `10.155.155.1&6550:123`. Use
+      `site_id` where the other routers know it.
+    own:
+      - &one {kind: own, set: ExactlyOneOf, to: '[]string{"cisco_id", "site_id"}', why: "RouterOS refuses a VPLS with both or with neither, unless it is disabled (failure: must set either site-id or cisco-id)."}
+      - {kind: own, set: DiffSuppressFunc, to: "", why: RouterOS keeps the text.}
+      - {kind: own, set: ValidateFunc, to: validateCiscoVplsId, why: The dumps have only the first part.}
+  export_route_targets:
+    order: nothing
+    description: The route targets, such as `65000:10`, that the other routers know the VPLS by.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateRouteDistinguisher), why: "RouterOS says only that the value is invalid, and reads a number with a 0 in front as another one."}
+  import_route_targets:
+    order: nothing
+    description: The route targets of the routers that belong to this VPLS.
+    own:
+      - {kind: own, set: Elem, to: ListElemFunc(validateRouteDistinguisher), why: "RouterOS says only that the value is invalid, and reads a number with a 0 in front as another one."}
+  interface_list:
+    description: The interface list that gets the interfaces.
+  name:
+    description: Name of the VPLS.
+  pw_control_word:
+    words: closed
+    description: >-
+      Whether the packets have the control word, with which the routers can cut a frame that is too big into parts. `default` is
+      yes, but for the VPLS of the style of Cisco.
+    own:
+      - {kind: own, set: ValidateFunc, to: 'validation.StringInSlice([]string{"default", "disabled", "enabled"}, false)', why: "They are all the words that it takes, and the generator reads disabled as a no."}
+  pw_l2mtu:
+    description: The size of a frame that the router tells the other one.
+  pw_type:
+    words: closed
+    description: >-
+      The kind of the pseudowire, `raw-ethernet`, `tagged-ethernet` or `vpls`. RouterOS uses `raw-ethernet` without it. Both
+      ends need the same one.
+  rd:
+    description: >-
+      The number that BGP keeps the VPLS apart by, such as `65000:10` or `10.255.255.2:10`. Take another one for each VPLS.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateRouteDistinguisher, why: "RouterOS says only that the value is invalid, and reads a number with a 0 in front as another one."}
+  site_id:
+    description: The number of this router in the VPLS, and another one on every router.
+    own:
+      - *one
+  vrf:
+    description: Name of the VRF of the VPLS.
+test:
+  values:
+    bridge: {object: /interface/bridge}
+    bridge_horizon: ["1", "2"]
+    export_route_targets: [["65001:1"], ["65001:1", "192.0.2.1:2"]]
+    import_route_targets: [["65001:1"], ["65001:1", "192.0.2.1:2"]]
+    interface_list: {object: /interface/list}
+    rd: ["65001:3", "192.0.2.1:4"]
+    site_id: [1, 2]
+    vrf: {object: /ip/vrf}
+  apart:
+    - why: A VPLS has a site_id or a cisco_id.
+      values: {cisco_id: ["192.0.2.1&65001:3", "192.0.2.2&65001:4"]}

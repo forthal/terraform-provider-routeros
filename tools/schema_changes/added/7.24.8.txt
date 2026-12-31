@@ -348,6 +348,10 @@
 /interface/vlan mvrp default=false
 /interface/vlan name picked=vlan1
 /interface/vlan use-service-tag default=false
+/interface/vpls * required=peer filled=vpls-id
+/interface/vpls arp-timeout default=auto
+/interface/vpls mac-address default=redacted-mac
+/interface/vpls name default=vpls2
 /interface/vrrp * required=interface compared
 /interface/vrrp arp default=enabled
 /interface/vrrp arp-timeout default=auto
@@ -703,6 +707,18 @@
 /ipv6/neighbor * required= filled=address,interface,mac-address
 /ipv6/pool * required=name,prefix-length filled=prefix
 /ipv6/route * required= compared
+/mpls/interface * required=interface compared
+/mpls/ldp * required= compared
+/mpls/ldp/accept-filter * required= compared
+/mpls/ldp/advertise-filter * required= compared
+/mpls/ldp/interface * required=interface compared
+/mpls/ldp/local-mapping * required=dst-address,label compared
+/mpls/ldp/neighbor * required=transport compared
+/mpls/ldp/remote-mapping * required=dst-address,label,nexthop compared
+/mpls/mangle * required= compared
+/mpls/traffic-eng/interface * required=interface compared
+/mpls/traffic-eng/path * required=name compared
+/mpls/traffic-eng/tunnel * required=name,to-address compared
 /ppp/l2tp-secret * required=
 /ppp/l2tp-secret address default=0.0.0.0/0
 /ppp/profile * required=name compared
@@ -760,6 +776,8 @@
 /routing/bgp/instance * required= compared
 /routing/bgp/instance name picked=bgp-instance-1
 /routing/bgp/template * required=name compared
+/routing/bgp/vpls * required= compared
+/routing/bgp/vpls name picked=bgp-vpls1
 /routing/bgp/vpn * required=instance,label-allocation-policy,route-distinguisher,vrf compared
 /routing/bgp/vpn name picked=bgp-mpls-vpn-1
 /routing/filter/community-ext-list * required=list filled=communities compared

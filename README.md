@@ -157,16 +157,16 @@ servers = ["192.0.2.1", "192.0.2.2"]
 
 ## Other forks and providers
 
-Compared on 2026-12-25 from the code, documentation, workflows and Registry pages of each project; this fork and upstream on 2026-12-28. The other projects were not run. The column names are the GitHub accounts of the projects.
+Compared on 2026-12-25 from the code, documentation, workflows and Registry pages of each project; this fork and upstream on 2026-12-31. The other projects were not run. The column names are the GitHub accounts of the projects.
 
 | | This fork | upstream | the-maldridge | TohaUA | ripclap | ebogdum |
 |---|---|---|---|---|---|---|
-| Version compared | 2.23.0 | 1.99.1 | 1.100.0 | 2.11.0 | 2.0.4 | 5.0.1 |
+| Version compared | 2.24.0 | 1.99.1 | 1.100.0 | 2.11.0 | 2.0.4 | 5.0.1 |
 | Origin | fork of upstream | | fork of upstream | fork of upstream | fork of upstream | written from scratch |
 | License | MPL-2.0 | MPL-2.0 | MPL-2.0 | MPL-2.0 | MPL-2.0 | MIT |
 | Registry | Terraform | Terraform and OpenTofu | Terraform | Terraform | OpenTofu | Terraform and OpenTofu |
 | RouterOS, as the project states | current long-term and stable | 7.12, 7.15 and 7.16 tested | long-term | 7.25 and later | 7.23 | 7.1 and later |
-| Menus with a resource, of about 440 with settings in RouterOS 7.25.3 | about 300 | about 220 | about 225 | about 245 | about 365 | about 295 |
+| Menus with a resource, of about 440 with settings in RouterOS 7.25.3 | about 315 | about 220 | about 225 | about 245 | about 365 | about 295 |
 | Data sources | 27 | 16 | 16 | 32 | 308 | 286 |
 | Transport | API and REST | API and REST | API and REST | API and REST | API and REST | REST |
 | Acceptance tests in CI | pull requests, on the current release of all four channels | pull requests, on 7.12 to 7.16 | pull requests, on 7.12 to 7.24 | pull requests, on 7.25.2 | started by hand, on 7.12 to 7.16; unit tests on pull requests | no CI in the repository; tests are run by hand |

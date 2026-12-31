@@ -1209,7 +1209,9 @@ manual.
   `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port`,
   `/ipv6/firewall/raw out_interface`, `/ipv6/nd/proxy interface`, `/interface/eoipv6 remote_address`,
   `/interface/macsec interface`, `/ipv6/neighbor interface`, `/tool/traffic-monitor interface`,
-  `/routing/rip/static-neighbor address`, `/routing/pimsm/bsr/candidate address`, `/routing/pimsm/bsr/rp-candidate address`
+  `/routing/rip/static-neighbor address`, `/routing/pimsm/bsr/candidate address`, `/routing/pimsm/bsr/rp-candidate address`,
+  `/mpls/interface interface`, `/mpls/ldp/interface interface`, `/mpls/ldp/neighbor transport`,
+  `/mpls/ldp/remote-mapping nexthop`, `/mpls/traffic-eng/interface interface`
   and `/routing/igmp-proxy/mfc upstream_interface`. A CHR takes a list for
   `/interface/bridge/mdb interface`, `/routing/gmp interfaces`, `/routing/igmp-proxy/mfc downstream_interfaces`,
   `/routing/isis/interface-template interfaces`, `/routing/pimsm/interface-template interfaces`,

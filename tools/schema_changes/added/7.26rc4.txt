@@ -1,3 +1,21 @@
+/interface/vpls * required=peer filled=vpls-id
+/interface/vpls arp-timeout default=auto json=string
+/interface/vpls mac-address default=redacted-mac json=string
+/interface/vpls name default=vpls2 json=string
+/mpls/interface * required=interface compared
+/mpls/ldp * required= compared
+/mpls/ldp/accept-filter * required= compared
+/mpls/ldp/advertise-filter * required= compared
+/mpls/ldp/interface * required=interface compared
+/mpls/ldp/local-mapping * required=dst-address,label compared
+/mpls/ldp/neighbor * required=transport compared
+/mpls/ldp/remote-mapping * required=dst-address,label,nexthop compared
+/mpls/mangle * required= compared
+/mpls/traffic-eng/interface * required=interface compared
+/mpls/traffic-eng/path * required=name compared
+/mpls/traffic-eng/tunnel * required=name,to-address compared
+/routing/bgp/vpls * required= compared
+/routing/bgp/vpls name picked=bgp-vpls1 json=string
 /routing/filter/community-ext-list * required=list filled=communities compared
 /routing/filter/community-large-list * required=list filled=communities compared
 /routing/filter/community-list * required=list filled=communities compared

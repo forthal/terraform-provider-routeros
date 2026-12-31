@@ -1,0 +1,39 @@
+resource: routeros_routing_igmp_proxy
+menu: /routing/igmp-proxy
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/igmp-proxy/
+description: >-
+  How the IGMP proxy asks the hosts for the groups that they want. The interfaces are in
+  `routeros_routing_igmp_proxy_interface`.
+secrets: {}
+example: |
+  resource "routeros_routing_igmp_proxy" "proxy" {
+    query_interval          = "1m"
+    query_response_interval = "5s"
+  }
+left_out:
+  quick_leave: RouterOS 7.25 has it no more.
+attributes:
+  last_member_query_interval:
+    since: "7.25"
+    description: How long hosts have to answer after one has left a group.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "A line that is removed brings back the default."}
+  query_interval:
+    description: The time between two questions to all hosts.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "A line that is removed brings back the default."}
+  query_response_interval:
+    description: How long hosts have to answer such a question.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "A line that is removed brings back the default."}
+  robustness:
+    since: "7.25"
+    description: How many packets have to get lost before the router forgets a host.
+test:
+  spelled:
+    query_interval: {as: 90s, why: RouterOS writes it in minutes.}
+  values:
+    last_member_query_interval: [2s, 3s]
+    query_interval: [1m, 1m30s]
+    query_response_interval: [5s, 15s]
+    robustness: [3, 4]

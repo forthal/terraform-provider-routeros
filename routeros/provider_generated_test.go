@@ -1057,6 +1057,13 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		queue=default-small | as default-queue`,
 	},
+	{path: "/routing/igmp-proxy",
+		fields: `
+		last-member-query-interval=10s | 1s
+		query-interval=10s | 2m5s
+		query-response-interval=20s | 10s
+		robustness=1 | 2`,
+	},
 	{path: "/routing/igmp-proxy/mfc",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},

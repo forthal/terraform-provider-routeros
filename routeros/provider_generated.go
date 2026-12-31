@@ -88,6 +88,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_filter_select_rule":               ResourceRoutingFilterSelectRule,
 	"routeros_routing_gmp":                              ResourceRoutingGmp,
 	"routeros_routing_id":                               ResourceRoutingId,
+	"routeros_routing_igmp_proxy":                       ResourceRoutingIgmpProxy,
 	"routeros_routing_igmp_proxy_mfc":                   ResourceRoutingIgmpProxyMfc,
 	"routeros_routing_isis_instance":                    ResourceRoutingIsisInstance,
 	"routeros_routing_isis_interface_template":          ResourceRoutingIsisInterfaceTemplate,
@@ -368,6 +369,12 @@ var generatedClearingWays = map[string]map[string][]string{
 		"default": {"profile"},
 		"empty":   {"caller-id", "ipv6-routes", "password", "routes"},
 	},
+	"/routing/igmp-proxy": {
+		"10s":  {"query-response-interval"},
+		"1s":   {"last-member-query-interval"},
+		"2":    {"robustness"},
+		"2m5s": {"query-interval"},
+	},
 	"/routing/igmp-proxy/mfc": {
 		"empty": {"downstream-interfaces"},
 	},
@@ -575,5 +582,9 @@ var generatedMinVersions = map[string]map[string]string{
 	},
 	"/ip/ipsec/policy/group": {
 		"interface": "7.25",
+	},
+	"/routing/igmp-proxy": {
+		"last_member_query_interval": "7.25",
+		"robustness":                 "7.25",
 	},
 }

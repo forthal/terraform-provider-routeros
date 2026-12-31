@@ -1160,6 +1160,13 @@ var generatedClearedMenus = []clearedMenu{
 		policy-rules=user,mangle,vrf-lookup,vrf-unreach,local,main | mangle,vrf-lookup,vrf-unreach,local,user,main
 		single-process=yes | no`,
 	},
+	{path: "/system/clock/manual",
+		fields: `
+		dst-delta=+01:00 | none
+		dst-end=2027-10-31%2003:00:00 | 1970-01-01%2000:00:00
+		dst-start=2027-03-28%2002:00:00 | 1970-01-01%2000:00:00
+		time-zone=+02:00 | none`,
+	},
 	{path: "/system/logging",
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `

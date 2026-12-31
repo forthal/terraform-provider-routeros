@@ -108,6 +108,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_rpki":                             ResourceRoutingRpki,
 	"routeros_routing_settings":                         ResourceRoutingSettings,
 	"routeros_routing_table":                            ResourceRoutingTable,
+	"routeros_system_clock_manual":                      ResourceSystemClockManual,
 	"routeros_system_identity":                          ResourceSystemIdentity,
 	"routeros_system_logging":                           ResourceSystemLogging,
 	"routeros_system_ntp_client_servers":                ResourceSystemNtpClientServers,
@@ -400,6 +401,10 @@ var generatedClearingWays = map[string]map[string][]string{
 		"2":   {"check-gateway-ping-count"},
 		"mangle,vrf-lookup,vrf-unreach,local,user,main": {"policy-rules"},
 		"no": {"single-process"},
+	},
+	"/system/clock/manual": {
+		"1970-01-01 00:00:00": {"dst-end", "dst-start"},
+		"none":                {"dst-delta", "time-zone"},
 	},
 	"/system/logging": {
 		"empty": {"prefix", "regex", "topics"},

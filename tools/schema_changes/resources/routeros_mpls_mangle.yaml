@@ -1,4 +1,50 @@
 resource: routeros_mpls_mangle
 menu: /mpls/mangle
+docs: https://manual.mikrotik.com/docs/cli-reference/mpls/mangle/
+description: >-
+  Rules for the EXP bits of MPLS packets, the traffic class: they give a packet mark, for a queue tree, or other bits.
+  **All rules for the bits that a packet has when it arrives apply at once**, so the order of the rules means nothing. RouterOS
+  refuses a second rule with the same action for the same bits and chain.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_mpls_mangle" "voice" {
+    chain    = ["forward"]
+    exp      = ["5"]
+    set_mark = "voice"
+  }
+
+  resource "routeros_mpls_mangle" "bulk" {
+    chain   = ["forward"]
+    exp     = ["1", "2"]
+    set_exp = "0"
+  }
 setup:
   other: {chain: output, exp: "1"}
+skipped:
+  packets: A counter.
+attributes:
+  chain:
+    description: >-
+      `forward` for the packets whose label the router changes, and `output` for those that got one here.
+  exp:
+    order: nothing
+    description: The bits, `0` to `7`, that the packet has in its first label when it arrives.
+    own:
+      - {kind: own, set: Elem, to: 'ListElem("0", "1", "2", "3", "4", "5", "6", "7")', why: The dumps have them as numbers.}
+  set_exp:
+    words: closed
+    description: The new bits, `0` to `7`.
+    own:
+      - &one {kind: own, set: AtLeastOneOf, to: '[]string{"set_exp", "set_mark"}', why: "RouterOS refuses a rule with neither, unless it is disabled (failure: set-exp or set-mark required)."}
+  set_mark:
+    words: open
+    description: The packet mark, for a queue tree with an interface as its parent.
+    own:
+      - *one
+test:
+  values:
+    chain: [[forward], [forward, output]]
+    exp: [["1"], ["1", "2"]]
+    set_exp: ["3", "4"]
+    set_mark: [lifecycle-1, lifecycle-2]

@@ -363,6 +363,14 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		input=yes
 		mpls-mtu=1508`,
 	},
+	"/mpls/mangle": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		chain=forward
+		exp=1
+		set-exp=3
+		set-mark=lifecycle-1`,
+	},
 	"/ppp/l2tp-secret": {
 		item: MikrotikItem{},
 	},

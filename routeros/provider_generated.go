@@ -13,6 +13,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_capsman_channel":                          ResourceCapsManChannel,
 	"routeros_capsman_manager_interface":                ResourceCapsManManagerInterface,
 	"routeros_capsman_provisioning":                     ResourceCapsManProvisioning,
+	"routeros_certificate_crl":                          ResourceCertificateCrl,
 	"routeros_certificate_scep_server_ra":               ResourceCertificateScepServerRa,
 	"routeros_console_settings":                         ResourceConsoleSettings,
 	"routeros_container_envs":                           ResourceContainerEnvs,

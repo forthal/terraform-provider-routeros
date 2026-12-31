@@ -777,6 +777,12 @@ var generatedClearedMenus = []clearedMenu{
 		ra-path=/scep/a | empty
 		ra-transaction-lifetime=30m | 1h`,
 	},
+	{path: "/console/settings",
+		fields: `
+		log-script-errors=no | yes
+		sanitize-names=yes | no
+		tab-width=1 | 4`,
+	},
 	{path: "/container/mounts",
 		item: MikrotikItem{"disabled": "yes", "dst": "t012a", "list": "t012a"},
 		fields: `

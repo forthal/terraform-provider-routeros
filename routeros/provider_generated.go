@@ -14,6 +14,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_capsman_manager_interface":                ResourceCapsManManagerInterface,
 	"routeros_capsman_provisioning":                     ResourceCapsManProvisioning,
 	"routeros_certificate_scep_server_ra":               ResourceCertificateScepServerRa,
+	"routeros_console_settings":                         ResourceConsoleSettings,
 	"routeros_container_envs":                           ResourceContainerEnvs,
 	"routeros_container_mounts":                         ResourceContainerMounts,
 	"routeros_disk":                                     ResourceDisk,
@@ -230,6 +231,11 @@ var generatedClearingWays = map[string]map[string][]string{
 		"DummyCAIdentity": {"ca-identity"},
 		"empty":           {"challenge-password", "ra-path"},
 		"sha256":          {"fingerprint-algorithm"},
+	},
+	"/console/settings": {
+		"4":   {"tab-width"},
+		"no":  {"sanitize-names"},
+		"yes": {"log-script-errors"},
 	},
 	"/container/mounts": {
 		"rw": {"mode"},

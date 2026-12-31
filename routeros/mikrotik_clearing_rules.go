@@ -425,7 +425,7 @@ var keptOnPurpose = map[string]map[string]clearing{
 
 // noSettings are arguments of a command, which a router does not keep, and those
 // of routeros_move_items.
-var noSettings = []string{"copy-from", "place-before", "resource-name", "resource-path"}
+var noSettings = []string{"copy-from", "place-after", "place-before", "resource-name", "resource-path"}
 
 // clearing is what an update does about a removed attribute: it sends key and
 // value, or nothing without a key. With refused it cannot be done, and this is

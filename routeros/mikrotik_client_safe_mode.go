@@ -78,10 +78,11 @@ type safeModeWrite struct {
 	item   MikrotikItem
 	result interface{}
 
-	before *MikrotikItem // the item before the write, empty without one, nil if that is not known
-	noUndo bool          // the history of the router has no undo for it, or for a part of it
-	silent bool          // the history has nothing of it: mostly a write that changes nothing
-	kept   string        // what the router has not undone, for the error
+	after  *safeModeWrite // the one of SendInOrder before it: it is not sent if that has failed
+	before *MikrotikItem  // the item before the write, empty without one, nil if that is not known
+	noUndo bool           // the history of the router has no undo for it, or for a part of it
+	silent bool           // the history has nothing of it: mostly a write that changes nothing
+	kept   string         // what the router has not undone, for the error
 	err    error
 	done   chan error
 }
@@ -99,6 +100,8 @@ type safeModeSession struct {
 	counts   bool      // the provider could read the history before the first write
 	changes  int       // since Safe Mode was taken, of everybody
 	late     string    // says that a write got no answer because safe_mode_timeout is too short for it
+
+	orders map[string]*MikrotikItem // the order of each menu before the first move of this group
 }
 
 // safeModeError is what a write returns if it was not made, or undone. It does not wrap the error behind it: callers
@@ -134,8 +137,35 @@ func (c *safeModeClient) SendRequest(method crudMethod, url *URL, item MikrotikI
 		return c.ApiClient.SendRequest(method, url, item, result)
 	}
 	w := &safeModeWrite{method: method, url: url, item: item, result: result, done: make(chan error, 1)}
+	c.queue(w)
+	return <-w.done
+}
+
+// SendInOrder makes the writes one after another, up to the first that fails, and returns how many were made. They wait
+// together, so they need a check for 50 changes and not one each.
+func (c *safeModeClient) SendInOrder(method crudMethod, url *URL, items []MikrotikItem) (made int, err error) {
+	writes := make([]*safeModeWrite, len(items))
+	for i, item := range items {
+		writes[i] = &safeModeWrite{method: method, url: url, item: item, done: make(chan error, 1)}
+		if i > 0 {
+			writes[i].after = writes[i-1]
+		}
+	}
+	c.queue(writes...)
+	for _, w := range writes {
+		if e := <-w.done; err == nil && e != nil {
+			err = e
+		} else if err == nil {
+			made++
+		}
+	}
+	return made, err
+}
+
+// queue gives the writes to the group that runs, or starts one.
+func (c *safeModeClient) queue(writes ...*safeModeWrite) {
 	c.mu.Lock()
-	c.waiting = append(c.waiting, w)
+	c.waiting = append(c.waiting, writes...)
 	if c.group == nil {
 		c.group = make(chan struct{})
 		go c.serve()
@@ -145,7 +175,23 @@ func (c *safeModeClient) SendRequest(method crudMethod, url *URL, item MikrotikI
 	case c.arrived <- struct{}{}:
 	default:
 	}
-	return <-w.done
+}
+
+// dropFollowers answers the writes that come after one that has failed (SendInOrder), and tells whether others wait.
+func (c *safeModeClient) dropFollowers() (waiting bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var stay []*safeModeWrite
+	for _, w := range c.waiting {
+		if w.after == nil || w.after.err == nil {
+			stay = append(stay, w)
+			continue
+		}
+		w.err = newSafeModeError("not sent, because the change before it failed")
+		w.done <- w.err
+	}
+	c.waiting = stay
+	return len(stay) > 0
 }
 
 // safeModeUndoes is false for the menus of which RouterOS puts nothing back: files and certificates. Safe Mode would
@@ -223,6 +269,9 @@ func (c *safeModeClient) next(until time.Time) *safeModeWrite {
 // runGroup makes the writes that wait and those that come soon after, and returns their results. undone is false if
 // the router has kept the changes, or got none.
 func (c *safeModeClient) runGroup() (undone bool) {
+	if !c.dropFollowers() {
+		return false
+	}
 	s, err := c.open()
 	if err != nil {
 		c.mu.Lock()
@@ -241,6 +290,9 @@ func (c *safeModeClient) runGroup() (undone bool) {
 		c.write(s, w)
 		writes = append(writes, w)
 		last = time.Now()
+		if w.err != nil {
+			c.dropFollowers()
+		}
 		if s.broken != nil || len(writes) == safeModeWrites || s.changes >= safeModeWrites ||
 			last.Sub(s.started) >= c.times.join {
 			break
@@ -328,7 +380,7 @@ func (c *safeModeClient) open() (*safeModeSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.started, s.history, s.counts, s.changes = time.Now(), 0, false, 0
+	s.started, s.history, s.counts, s.changes, s.orders = time.Now(), 0, false, 0, map[string]*MikrotikItem{}
 	if err := c.startJob(s); err != nil {
 		_ = s.Close() // which ends Safe Mode
 		return nil, newSafeModeError("nothing was written, because RouterOS did not start the job that would undo it: %s",
@@ -445,7 +497,12 @@ func (s *safeModeSession) findLogin(timeout time.Duration) (string, error) {
 // write sends a write, and looks whether the router can undo it.
 func (c *safeModeClient) write(s *safeModeSession, w *safeModeWrite) {
 	if w.method != crudCreate {
-		if w.before = c.look(s, w); s.broken != nil { // the write is not sent any more
+		if before, ok := s.orders[w.url.Path]; ok && w.method == crudMove {
+			w.before = before
+		} else if w.before = c.look(s, w); w.method == crudMove {
+			s.orders[w.url.Path] = w.before
+		}
+		if s.broken != nil { // the write is not sent any more
 			w.err = s.broken
 			return
 		}
@@ -523,10 +580,21 @@ func (s *safeModeSession) undoOf(ids []string, timeout time.Duration) (undo []st
 	return undo, nil
 }
 
-// look reads the item of a write. It returns an empty one if the router has none, and nil if that is not known.
+// look reads the item of a write, or the ids of the menu for a move. It returns an empty one if the router has none, and
+// nil if that is not known.
 func (c *safeModeClient) look(s *safeModeSession, w *safeModeWrite) *MikrotikItem {
 	id := w.item[Id.String()]
 	switch w.method {
+	case crudMove:
+		reply, err := s.do(c.times.dial, w.url.Path+"/print", "=.proplist=.id")
+		if err != nil {
+			return nil
+		}
+		ids := make([]string, len(reply.Re))
+		for i, re := range reply.Re {
+			ids[i] = re.Map[Id.String()]
+		}
+		return &MikrotikItem{"numbers": strings.Join(ids, ",")}
 	case crudCreate:
 		if res, ok := w.result.(*MikrotikItem); ok {
 			id = (*res)["ret"]
@@ -583,6 +651,11 @@ func (c *safeModeClient) keptByRouter(err error, w *safeModeWrite) string {
 	switch {
 	case after == nil || w.before == nil && w.method != crudCreate:
 		return unsure
+	case w.method == crudMove:
+		if !sameOrder((*w.before)["numbers"], (*after)["numbers"]) {
+			return fmt.Sprintf(". But RouterOS did not put back the order that %s changed", w)
+		}
+		return ""
 	case w.method == crudCreate:
 		if len(*after) > 0 {
 			return fmt.Sprintf(". But what %s added is still on the router, and not in the state", w)
@@ -613,6 +686,22 @@ func (c *safeModeClient) keptByRouter(err error, w *safeModeWrite) string {
 		return unsure
 	}
 	return ""
+}
+
+// sameOrder compares the order of the ids that both lists have. Items that others add or remove do not matter.
+func sameOrder(before, after string) bool {
+	was, is := strings.Split(before, ","), strings.Split(after, ",")
+	in := func(ids []string) map[string]bool {
+		set := make(map[string]bool, len(ids))
+		for _, id := range ids {
+			set[id] = true
+		}
+		return set
+	}
+	hadBefore, hasAfter := in(was), in(is)
+	was = slices.DeleteFunc(was, func(id string) bool { return !hasAfter[id] })
+	is = slices.DeleteFunc(is, func(id string) bool { return !hadBefore[id] })
+	return slices.Equal(was, is)
 }
 
 // confirm keeps the changes if the router can be reached with a new connection, and otherwise undoes them.
@@ -881,11 +970,13 @@ func (c *safeModeClient) writeError(err error, w *safeModeWrite, writes []*safeM
 		return err
 	}
 	e.text += w.kept
-	if len(writes) > 1 {
-		names := make([]string, len(writes))
-		for i, other := range writes {
-			names[i] = other.String()
+	var names []string
+	for i, other := range writes {
+		if i == 0 || other.after != writes[i-1] { // those of SendInOrder are one to the user
+			names = append(names, other.String())
 		}
+	}
+	if len(names) > 1 {
 		e.text += fmt.Sprintf(". These %d changes shared the check, one of them is the cause, and each gets this error: %s. "+
 			"With terraform apply -parallelism=1 every change has its own check", len(writes), strings.Join(names, ", "))
 	}

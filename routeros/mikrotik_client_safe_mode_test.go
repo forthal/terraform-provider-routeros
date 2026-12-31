@@ -61,6 +61,8 @@ type safeModeRouter struct {
 	logins   int
 	most     int // changes in one Safe Mode
 	resets   int // connections that the client ended with a reset
+
+	keepOrder bool // the undo does not put back the order of a menu
 }
 
 const safeModeFilter = "/ip/firewall/filter"
@@ -272,6 +274,18 @@ func (r *safeModeRouter) afterWrite(do func()) {
 	}
 }
 
+// afterMove does something on the router when the provider reads the history after its first move.
+func (r *safeModeRouter) afterMove(do func()) {
+	done := false
+	r.answer = func(_, command string) string {
+		if command == "/system/history/print" && !done && slices.Contains(r.log, safeModeFilter+"/move") {
+			done = true
+			do()
+		}
+		return ""
+	}
+}
+
 var reSafeModeJob = regexp.MustCompile(`^:delay (\d+)s; :if \(\[:len \[/system script job find where \.id=(\*\w+)\]\] > 0\) do=\{(.+)\}$`)
 
 func (r *safeModeRouter) run(session string, words []string) (rows []MikrotikItem, done MikrotikItem, message string) {
@@ -466,6 +480,26 @@ func (r *safeModeRouter) change(path, verb string, args MikrotikItem) (rows []Mi
 			})
 		}
 		return nil, nil, ""
+	case "/move":
+		f := &fakeRouter{menus: map[string][]MikrotikItem{path: r.items}}
+		f.moved = func(string, []MikrotikItem) { // each item is a change, with an empty undo, and put back all the same
+			old := r.items
+			r.items = f.menus[path]
+			r.record("")
+			if r.enabled {
+				r.undo = append(r.undo, func() {
+					if !r.keepOrder {
+						r.items = old
+					}
+					r.blocked, r.block = "", ""
+					r.opened.Broadcast()
+				})
+				if r.most = max(r.most, len(r.undo)); len(r.undo) > 100 {
+					r.undo, r.enabled = nil, false
+				}
+			}
+		}
+		return nil, nil, f.move(path, args)
 	case "/add":
 		if args["comment"] == "refused" {
 			return nil, nil, "failure: already have such item"
@@ -930,6 +964,111 @@ func TestSafeModeKeptByRouter(t *testing.T) {
 				t.Error("the error has a value:", err)
 			}
 		})
+	}
+}
+
+// Moves in order share a check, up to the changes that a group can have. None is sent after one that failed.
+func TestSafeModeInOrder(t *testing.T) {
+	t.Parallel()
+	setup := func(n int) (*safeModeRouter, *safeModeClient, []MikrotikItem) {
+		r := newSafeModeRouter(t)
+		var moves []MikrotikItem // of all items to the end, so the order is the same after all of them
+		for i := range n {
+			id := fmt.Sprintf("*%X", i+1)
+			r.items = append(r.items, MikrotikItem{".id": id, "path": safeModeFilter})
+			moves = append(moves, MikrotikItem{"numbers": id})
+		}
+		return r, r.patientClient(), moves
+	}
+	count := func(r *safeModeRouter, command string) (n int) {
+		for _, c := range r.commands() {
+			if c == command {
+				n++
+			}
+		}
+		return n
+	}
+	url := &URL{Path: safeModeFilter}
+
+	r, c, moves := setup(120)
+	c.times.join = time.Minute
+	if made, err := c.SendInOrder(crudMove, url, moves); made != 120 || err != nil {
+		t.Error(made, err)
+	}
+	if groups := count(r, "/safe-mode/take"); groups != 3 || r.most > 60 || r.items[0][".id"] != "*1" {
+		t.Errorf("%d groups, %d changes in one, first %v", groups, r.most, r.items[0])
+	}
+	r.clean()
+
+	// The router refuses the third of five.
+	r, c, moves = setup(5)
+	moves[2] = MikrotikItem{"numbers": "*77"}
+	if made, err := c.SendInOrder(crudMove, url, moves); made != 2 || err == nil || !strings.Contains(err.Error(), "no such item") {
+		t.Error(made, err)
+	}
+	if got := strings.Join(testMoveIds(r.items), " "); got != "*3 *4 *5 *1 *2" || count(r, safeModeFilter+"/move") != 3 {
+		t.Error("the router has", got, r.commands())
+	}
+	r.clean()
+
+	// The check of the first group fails: what waits for the next one is not sent, and the order is back.
+	for _, keepOrder := range []bool{false, true} {
+		r, c, moves = setup(70)
+		c.times.join, c.times.timeout, c.times.dial, r.keepOrder = time.Minute, 5*time.Second, time.Second, keepOrder
+		r.afterMove(func() { r.block = "new" })
+		made, err := c.SendInOrder(crudMove, url, moves)
+		wantSafeModeError(t, err, "the router undid it")
+		if made != 0 || count(r, safeModeFilter+"/move") != 50 {
+			t.Errorf("made %d, sent %d", made, count(r, safeModeFilter+"/move"))
+		}
+		if err == nil {
+			continue
+		}
+		if says := strings.Contains(err.Error(), "But RouterOS did not put back the order that /ip/firewall/filter/move changed"); says != keepOrder {
+			t.Errorf("the order is kept: %v, and the error is %v", keepOrder, err)
+		}
+		if strings.Contains(err.Error(), "may have no undo") || strings.Contains(err.Error(), "parallelism") {
+			t.Error(err)
+		}
+		if !keepOrder && r.items[0][".id"] != "*1" {
+			t.Error("the router has", testMoveIds(r.items))
+		}
+	}
+}
+
+// Two lists of one menu in one group: after the undo the order is that from before the first move, for both of them.
+func TestSafeModeTwoMoves(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	for _, id := range []string{"*1", "*2", "*3"} {
+		r.items = append(r.items, MikrotikItem{".id": id, "path": safeModeFilter})
+	}
+	c := r.client()
+	move := func(id string) func() error {
+		return func() error {
+			return c.SendRequest(crudMove, &URL{Path: safeModeFilter}, MikrotikItem{"numbers": id}, nil)
+		}
+	}
+	for i, err := range inOneGroup(c, append(safeModeAdds(c, "block new"), move("*1"), move("*2"))...) {
+		wantSafeModeError(t, err, "the router undid it", "3 changes shared the check")
+		if err != nil && strings.Contains(err.Error(), "RouterOS") {
+			t.Errorf("write %d was undone: %v", i, err)
+		}
+	}
+	if got := strings.Join(testMoveIds(r.items), " "); got != "*1 *2 *3" {
+		t.Error("the router has", got)
+	}
+}
+
+func TestSafeModeSameOrder(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		before, after string
+		same          bool
+	}{{"*1,*2,*3", "*1,*2,*3", true}, {"*1,*2,*3", "*1,*3,*2", false}, {"*1,*2,*3", "*1,*9,*3", true}, {"*1,*2,*3", "*3,*9,*1", false}, {"", "", true}} {
+		if got := sameOrder(tt.before, tt.after); got != tt.same {
+			t.Errorf("%s and %s: %v", tt.before, tt.after, got)
+		}
 	}
 }
 

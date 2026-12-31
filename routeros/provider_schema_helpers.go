@@ -59,6 +59,7 @@ const (
 	KeyMacAddress              = "mac_address"
 	KeyMtu                     = "mtu"
 	KeyName                    = "name"
+	KeyPlaceAfter              = "place_after"
 	KeyPlaceBefore             = "place_before"
 	KeyRemoteAddress           = "remote_address"
 	KeyRunning                 = "running"

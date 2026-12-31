@@ -933,6 +933,18 @@ var generatedClearedMenus = []clearedMenu{
 		tur-wed=8h-20h | empty
 		wed=8h-20h | 7h-21h`,
 	},
+	{path: "/ip/media",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1", "path": "lifecycle-1"},
+		fields: `
+		allowed-hostname=a.example | empty
+		allowed-ip=192.0.2.1 | 0.0.0.0
+		friendly-name=t012a | MikroTik%20Home%20Media%20Server
+		path=lifecycle-2 | empty`,
+	},
 	{path: "/ip/pool",
 		needs: []unsettableNeed{
 			{"/ip/pool", MikrotikItem{"name": "lifecycle-a", "ranges": "198.51.100.11-198.51.100.19"}},

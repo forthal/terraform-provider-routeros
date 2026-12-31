@@ -57,6 +57,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_ipsec_policy_group":                    ResourceIpIpsecPolicyGroup,
 	"routeros_ip_kid_control":                           ResourceIpKidControl,
 	"routeros_ip_kid_control_device":                    ResourceIpKidControlDevice,
+	"routeros_ip_media":                                 ResourceIpMedia,
 	"routeros_ip_pool":                                  ResourceIPPool,
 	"routeros_ip_proxy":                                 ResourceIpProxy,
 	"routeros_ip_proxy_access":                          ResourceIpProxyAccess,
@@ -323,6 +324,11 @@ var generatedClearingWays = map[string]map[string][]string{
 		"7h-21h": {"mon", "thu", "tue", "wed"},
 		"7h-22h": {"fri"},
 		"empty":  {"rate-limit", "tur-fri", "tur-mon", "tur-sat", "tur-sun", "tur-thu", "tur-tue", "tur-wed"},
+	},
+	"/ip/media": {
+		"0.0.0.0":                    {"allowed-ip"},
+		"MikroTik Home Media Server": {"friendly-name"},
+		"empty":                      {"allowed-hostname", "path"},
 	},
 	"/ip/pool": {
 		"none": {"next-pool"},

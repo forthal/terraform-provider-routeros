@@ -1287,6 +1287,23 @@ var generatedClearedMenus = []clearedMenu{
 		traffic=received | transmitted
 		trigger=always | above`,
 	},
+	{path: "/tr069-client",
+		needs: []unsettableNeed{
+			{"/certificate", MikrotikItem{"common-name": "t012-cert1", "key-size": "prime256v1", "name": "t012-cert1"}},
+			{"/certificate", MikrotikItem{"common-name": "t012-cert2", "key-size": "prime256v1", "name": "t012-cert2"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		fields: `
+		check-certificate=no | yes
+		client-certificate=t012-cert1 | none
+		connection-request-port=1 | 7547
+		periodic-inform-enabled=no | yes
+		periodic-inform-interval=10s | 1d
+		vrf=lifecycle-vrf-a | main`,
+	},
 	{path: "/user-manager/advanced",
 		fields: `
 		paypal-allow=yes | no
@@ -1359,5 +1376,9 @@ var generatedHarmless = map[string]map[string]string{
 	"/system/package/update": {
 		"mode": "It says how the router fetches a list of versions, and opens nothing.",
 		"vrf":  "It says which way the router takes to the server, and opens nothing.",
+	},
+	"/tr069-client": {
+		"password": "It is what the router sends to the server, and nobody comes in with it.",
+		"vrf":      "It says which way the router takes to the server, and opens nothing.",
 	},
 }

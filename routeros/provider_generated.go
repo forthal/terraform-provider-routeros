@@ -133,6 +133,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_tool_mac_server_winbox":                   ResourceToolMacServerWinBox,
 	"routeros_tool_sms":                                 ResourceToolSms,
 	"routeros_tool_traffic_monitor":                     ResourceToolTrafficMonitor,
+	"routeros_tr069_client":                             ResourceTr069Client,
 	"routeros_user_manager_advanced":                    ResourceUserManagerAdvanced,
 	"routeros_user_manager_database":                    ResourceUserManagerDatabase,
 	"routeros_user_manager_user_profile":                ResourceUserManagerUserProfile,
@@ -478,6 +479,13 @@ var generatedClearingWays = map[string]map[string][]string{
 		"empty":       {"on-event"},
 		"transmitted": {"traffic"},
 	},
+	"/tr069-client": {
+		"1d":   {"periodic-inform-interval"},
+		"7547": {"connection-request-port"},
+		"main": {"vrf"},
+		"none": {"client-certificate"},
+		"yes":  {"check-certificate", "periodic-inform-enabled"},
+	},
 	"/user-manager/advanced": {
 		"USD": {"paypal-currency"},
 		"no":  {"paypal-allow", "paypal-use-sandbox"},
@@ -612,6 +620,10 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"none":  {"watch-address"},
 		"yes":   {"automatic-supout", "watchdog-timer"},
 	},
+	"/tr069-client": {
+		"empty": {"acs-url", "connection-request-password", "connection-request-username", "password", "provisioning-code", "username"},
+		"no":    {"enabled"},
+	},
 	"/user-manager/advanced": {
 		"empty": {"paypal-password", "paypal-signature", "paypal-user", "web-private-password", "web-private-username"},
 	},
@@ -664,6 +676,9 @@ var generatedMinVersions = map[string]map[string]string{
 		"robustness":                 "7.25",
 	},
 	"/system/package/update": {
+		"vrf": "7.26",
+	},
+	"/tr069-client": {
 		"vrf": "7.26",
 	},
 }

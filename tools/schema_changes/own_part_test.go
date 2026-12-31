@@ -1,10 +1,13 @@
 package main
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
 )
 
 // The command writes the own part of a resource that was written by hand, and
@@ -95,6 +98,7 @@ func TestOwnPartStops(t *testing.T) {
 	for name, want := range map[string]string{
 		"routeros_interface_w60g": "no dump has the menu",
 		"routeros_wireguard_keys": "the schema is not in resSchema",
+		"routeros_move_items":     "no dump has the menu", // its function has an argument in provider.go
 	} {
 		all, err := f.ownPartsOf("../..", src, "known.txt", name)
 		if err != nil {
@@ -107,5 +111,41 @@ func TestOwnPartStops(t *testing.T) {
 	}
 	if _, err := f.ownPartsOf("../..", src, "known.txt", "routeros_nothing"); err == nil {
 		t.Error("a resource that nobody has passes")
+	}
+}
+
+// The same input gives the same part and the same questions in the same order.
+func TestOwnPartOrder(t *testing.T) {
+	f := testFacts(t)
+	src, err := loadSources("../../routeros")
+	if err != nil {
+		t.Fatal(err)
+	}
+	provider := routeros.Provider()
+	for _, name := range []string{"routeros_ip_service", "routeros_routing_bgp_connection"} {
+		first := ""
+		for range 20 {
+			m, err := f.newMoved(src, name, provider, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			text, err := m.text()
+			if err != nil {
+				t.Fatal(err)
+			}
+			g, err := f.generate(m.own)
+			text += fmt.Sprint(err)
+			if g != nil {
+				for _, a := range g.attributes {
+					text += "\n" + a.name
+				}
+			}
+			if first == "" {
+				first = text
+			}
+			if text != first {
+				t.Fatalf("%s: two runs differ:\n%s\n%s", name, first, text)
+			}
+		}
 	}
 }

@@ -224,7 +224,7 @@ func (f *facts) newMoved(src *sources, name string, provider *schema.Provider, k
 
 	// The attributes.
 	attributes := map[string]string{}
-	for arg := range args {
+	for _, arg := range slices.Sorted(maps.Keys(args)) {
 		attributes[o.nameOf(arg)] = arg
 	}
 	read := map[string]string{}
@@ -431,7 +431,7 @@ func (f *facts) answers(o *ownPart, info menuInfo, name, arg, since string, a *s
 
 // argumentOf is the argument of RouterOS that an attribute stands for.
 func (f *facts) argumentOf(o *ownPart, attribute string) string {
-	for arg := range f.arguments(o.Menu) {
+	for _, arg := range slices.Sorted(maps.Keys(f.arguments(o.Menu))) {
 		if o.nameOf(arg) == attribute {
 			return arg
 		}

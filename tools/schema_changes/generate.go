@@ -792,7 +792,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 
 	// Every name in the own part has to be an attribute.
 	attributes := map[string]string{} // attribute: argument
-	for arg := range args {
+	for _, arg := range slices.Sorted(maps.Keys(args)) {
 		attributes[own.nameOf(arg)] = arg
 	}
 	read := map[string]string{}
@@ -813,7 +813,8 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		delete(attributes, name)
 		delete(read, name)
 	}
-	for name, arg := range own.Rename {
+	for _, name := range slices.Sorted(maps.Keys(own.Rename)) {
+		arg := own.Rename[name]
 		if attributes[name] != arg && read[name] != arg {
 			wrong("rename: %s has no %s", own.Menu, arg)
 		}
@@ -914,7 +915,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	reasons("not_shown", own.NotShown)
 	reasons("harmless", own.Harmless)
 	reasons("in_use", own.InUse)
-	known("in_use", slices.Collect(maps.Keys(own.InUse))...)
+	known("in_use", slices.Sorted(maps.Keys(own.InUse))...)
 	if len(own.InUse) > 0 && info.has("add") {
 		wrong("in_use: a destroy removes the item of %s first, and with it the reference", own.Menu)
 	}
@@ -958,7 +959,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 				"to have it measured, put such an item into needs of setup, and its name for %s into other of setup", n, why, attributes[n])
 		}
 	}
-	for n := range own.NotShown {
+	for _, n := range slices.Sorted(maps.Keys(own.NotShown)) {
 		switch {
 		case attributes[n] == "":
 			wrong("not_shown: no argument %s", n)
@@ -969,7 +970,8 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			wrong("test.not_reported: %s is in not_shown: remove it here", n)
 		}
 	}
-	for n, a := range own.Attributes {
+	for _, n := range slices.Sorted(maps.Keys(own.Attributes)) {
+		a := own.Attributes[n]
 		switch {
 		case attributes[n] == "" && read[n] == "" && a.Absent == "":
 			wrong("attributes: no release has %s in %s", n, own.Menu)
@@ -1187,8 +1189,8 @@ func (f *facts) missing(menu string, measured bool) []string {
 
 // nameOf is the attribute of an argument.
 func (o *ownPart) nameOf(arg string) string {
-	for name, other := range o.Rename {
-		if other == arg {
+	for _, name := range slices.Sorted(maps.Keys(o.Rename)) {
+		if o.Rename[name] == arg {
 			return name
 		}
 	}

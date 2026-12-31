@@ -126,8 +126,9 @@ func ResourceWifi() *schema.Resource {
 			Optional: true,
 			Description: "Makes the interface an MLD interface (Wi-Fi 7 multi-link), with this name of the multi-link device. " +
 				"Other interfaces become its links with `mld_interface`. Such an interface has no `master_interface`. " +
-				"RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next " +
-				"apply makes a new one. The provider is tested without a Wi-Fi 7 radio.",
+				"RouterOS cannot clear it, and an interface needs it or a `master_interface`: to make it a virtual access point, " +
+				"write `master_interface` in place of this line and run `terraform taint` for the resource first. Otherwise " +
+				"remove the resource. The provider is tested without a Wi-Fi 7 radio.",
 		},
 		"mtu": {
 			Type:             schema.TypeInt,

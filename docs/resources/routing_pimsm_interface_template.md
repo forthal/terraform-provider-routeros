@@ -23,7 +23,7 @@ resource "routeros_routing_pimsm_interface_template" "lan" {
 
 ### Optional
 
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `hello_delay` (String) The longest random time before the first hello packet. Removing the line changes nothing on the router.
 - `hello_period` (String) The time between two hello packets. Removing the line sets it back to `30s`.
 - `interfaces` (Set of String) The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.

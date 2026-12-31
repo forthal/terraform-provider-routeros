@@ -26,7 +26,7 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 ### Optional
 
 - `address_list` (String) Name of the address list to be used. Applicable if action is add-dst-to-address-list or add-src-to-address-list.
-- `address_list_timeout` (String) Time interval after which the address will be removed from the address list specified by address-list parameter. Used in conjunction with add-dst-to-address-list or add-src-to-address-list actions.
+- `address_list_timeout` (String) Time interval after which the address will be removed from the address list specified by address-list parameter. Used in conjunction with add-dst-to-address-list or add-src-to-address-list actions. Removing the line changes nothing on the router.
 - `comment` (String)
 - `connection_bytes` (String) Matches packets only if a given amount of bytes has been transfered through the particular connection.
 - `connection_limit` (String) Matches connections per address or address block after given value is reached. Should be used together with connection-state=new and/or with tcp-flags=syn because matcher is very resource intensive.
@@ -36,7 +36,7 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `connection_state` (Set of String) Interprets the connection tracking analysis data for a particular packet. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `connection_type` (String) Matches packets from related connections based on information from their connection tracking helpers.
 - `content` (String) Match packets that contain specified text.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dscp` (String) Matches DSCP IP header field.
 - `dst_address` (String) Matches packets which destination is equal to specified IP or falls into specified IP range.
 - `dst_address_list` (String) Matches destination address of a packet against user-defined address list.
@@ -72,7 +72,7 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `out_interface_list` (String) Set of interfaces defined in interface list. Works the same as out-interface.
 - `packet_mark` (String) Matches packets marked via mangle facility with particular packet mark. If no-mark is set, the rule will match any unmarked packet.
 - `packet_size` (String) Matches packets of specified size or size range in bytes.
-- `passthrough` (Boolean) Whether to let the packet to pass further (like action passthrough) into the firewall or not (property only valid some actions).
+- `passthrough` (Boolean) Whether to let the packet to pass further (like action passthrough) into the firewall or not (property only valid some actions). Removing the line changes nothing on the router.
 - `per_connection_classifier` (String) PCC matcher allows dividing traffic into equal streams with the ability to keep packets with a specific set of options in one particular stream.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  

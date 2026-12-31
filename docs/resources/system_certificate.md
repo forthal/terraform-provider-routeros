@@ -141,21 +141,21 @@ EOT
 ### Optional
 
 - `copy_from` (String)
-- `country` (String) Country Name (2 letter code).
-- `days_valid` (Number) Certificate lifetime.
+- `country` (String) Country Name (2 letter code). Removing the line changes nothing on the router.
+- `days_valid` (Number) Certificate lifetime. Removing the line changes nothing on the router.
 - `import` (Block Set, Max: 1) (see [below for nested schema](#nestedblock--import))
-- `key_size` (String)
-- `key_usage` (Set of String) Detailed key usage descriptions can be found in RFC 5280.
-- `locality` (String) Locality Name (eg, city).
-- `organization` (String) Organizational Unit Name (eg, section)
+- `key_size` (String) Removing the line changes nothing on the router.
+- `key_usage` (Set of String) Detailed key usage descriptions can be found in RFC 5280. Removing the line changes nothing on the router.
+- `locality` (String) Locality Name (eg, city). Removing the line changes nothing on the router.
+- `organization` (String) Organizational Unit Name (eg, section). Removing the line changes nothing on the router.
 - `sign` (Block Set) Signs the certificate on the router. The provider waits until it is signed, up to `create` of the `timeouts` block. (see [below for nested schema](#nestedblock--sign))
 - `sign_via_scep` (Block Set) Requests the certificate from a SCEP server. The provider does not wait for it: the server may need a manual approval. (see [below for nested schema](#nestedblock--sign_via_scep))
-- `state` (String) State or Province Name (full name).
-- `subject_alt_name` (Set of String) SANs (subject alternative names), for example `DNS:router.example` or `IP:192.0.2.1`.
+- `state` (String) State or Province Name (full name). Removing the line changes nothing on the router.
+- `subject_alt_name` (Set of String) SANs (subject alternative names), for example `DNS:router.example` or `IP:192.0.2.1`. Removing the line changes nothing on the router.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
-- `trust_store` (Set of String) Components that trust the certificate, or `all`.
-- `trusted` (Boolean) If set to yes certificate is included 'in trusted certificate chain'.
-- `unit` (String) Organizational Unit Name (eg, section).
+- `trust_store` (Set of String) Components that trust the certificate, or `all`. Removing the line changes nothing on the router.
+- `trusted` (Boolean) If set to yes certificate is included 'in trusted certificate chain'. Removing the line changes nothing on the router.
+- `unit` (String) Organizational Unit Name (eg, section). Removing the line changes nothing on the router.
 
 ### Read-Only
 

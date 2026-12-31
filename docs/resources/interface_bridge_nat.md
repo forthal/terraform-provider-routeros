@@ -32,7 +32,7 @@ resource "routeros_interface_bridge_nat" "wifi" {
 - `arp_src_address` (String) IPv4 address or network of the sender in an ARP packet. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_src_mac_address` (String) MAC address of the sender in an ARP packet, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dst_address` (String) Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`. Needs `mac_protocol = "ip"`. With `!` in front, all others.
 - `dst_address6` (String) Destination IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
 - `dst_mac_address` (String) Destination MAC address, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. With `!` in front, all others.

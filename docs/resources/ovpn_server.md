@@ -62,34 +62,34 @@ resource "routeros_interface_ovpn_server" "user1" {
 
 ### Optional
 
-- `auth` (Set of String) Authentication methods that the server will accept.
-- `certificate` (String) Name of the certificate that the OVPN server will use.
-- `cipher` (Set of String) Allowed ciphers.
+- `auth` (Set of String) Authentication methods that the server will accept. Removing the line changes nothing on the router.
+- `certificate` (String) Name of the certificate that the OVPN server will use. Removing the line changes nothing on the router.
+- `cipher` (Set of String) Allowed ciphers. Removing the line changes nothing on the router.
 - `comment` (String)
 - `default_profile` (String) Default profile to use.
 - `enable_tun_ipv6` (Boolean) Specifies if IPv6 IP tunneling mode should be possible with this OVPN server.
 - `enabled` (Boolean) Defines whether the OVPN server is enabled or not.
 - `ipv6_prefix_len` (Number) Length of IPv6 prefix for IPv6 address which will be used when generating OVPN interface on the server side.
-- `keepalive_timeout` (String) Defines  the time period (in seconds) after which the router is starting to send  keepalive packets every second. If no traffic and no keepalive  responses have come for that period of time (i.e. 2 *  keepalive-timeout), not responding client is proclaimed disconnected
-- `mac_address` (String) Automatically generated MAC address of the server.
+- `keepalive_timeout` (String) Defines  the time period (in seconds) after which the router is starting to send  keepalive packets every second. If no traffic and no keepalive  responses have come for that period of time (i.e. 2 *  keepalive-timeout), not responding client is proclaimed disconnected. Removing the line changes nothing on the router.
+- `mac_address` (String) Automatically generated MAC address of the server. Removing the line changes nothing on the router.
 - `max_mtu` (Number) Maximum Transmission Unit. Max packet size that the OVPN interface will be able to send without packet fragmentation.
 - `mode` (String) Layer3 or layer2 tunnel mode (alternatively tun, tap)
-- `name` (String) Name of the OVPN server instance. Without a name the resource manages the only server, and adds one named `ovpn-server1` if there is none.
+- `name` (String) Name of the OVPN server instance. Without a name the resource manages the only server, and adds one named `ovpn-server1` if there is none. Removing the line changes nothing on the router.
 - `netmask` (String) Subnet mask to be applied to the client. A number from 0 to 32 or a netmask (`255.255.255.0`).
 - `port` (Number) Port to run the server on.
 - `protocol` (String) indicates the protocol to use when connecting with the remote endpoint.
-- `push_routes` (Set of String) Push routes to the VPN client (available since RouterOS 7.14).
-- `push_routes_ipv6` (Set of String) RouterOS `push-routes-ipv6` setting of the server.
+- `push_routes` (Set of String) Push routes to the VPN client (available since RouterOS 7.14). Removing the line changes nothing on the router.
+- `push_routes_ipv6` (Set of String) RouterOS `push-routes-ipv6` setting of the server. Removing the line changes nothing on the router.
 - `redirect_gateway` (Set of String) Specifies what kind of routes the OVPN client must add to the routing table.
   * def1 – Use this flag to override the default gateway by using 0.0.0.0/1 and  128.0.0.0/1 rather than 0.0.0.0/0. This has the benefit of overriding  but not wiping out the original default gateway.
   * disabled - Do not send redirect-gateway flags to the OVPN client.
-  * ipv6 - Redirect IPv6 routing into the tunnel on the client side. This works  similarly to the def1 flag, that is, more specific IPv6 routes are added  (2000::/4 and 3000::/4), covering the whole IPv6 unicast space.
+  * ipv6 - Redirect IPv6 routing into the tunnel on the client side. This works  similarly to the def1 flag, that is, more specific IPv6 routes are added  (2000::/4 and 3000::/4), covering the whole IPv6 unicast space. Removing the line changes nothing on the router.
 - `reneg_sec` (Number) Renegotiate data channel key after n seconds (default=3600).
 - `require_client_certificate` (Boolean) If set to yes, then the server checks whether the client's certificate belongs to the same certificate chain.
 - `tls_version` (String) Specifies which TLS versions to allow.
 - `tun_server_ipv6` (String) IPv6 prefix address which will be used when generating the OVPN interface on the server side.
-- `user_auth_method` (String) Authentication method for users.
-- `vrf` (String) The VRF table this resource operates on.
+- `user_auth_method` (String) Authentication method for users. Removing the line changes nothing on the router.
+- `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
 
 ### Read-Only
 

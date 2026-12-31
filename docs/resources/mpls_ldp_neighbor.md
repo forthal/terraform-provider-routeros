@@ -31,7 +31,7 @@ resource "routeros_mpls_ldp_neighbor" "signed" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `send_targeted` (Boolean) Whether to send hello packets to the address itself, which a neighbor behind other routers needs.
 - `tcp_md5_key` (String, Sensitive) The key that signs the connection to this neighbor with MD5, at most 80 characters, in place of the one of `routeros_mpls_ldp`. The neighbor needs the same one. A change ends the connection. RouterOS 7.26+.
 

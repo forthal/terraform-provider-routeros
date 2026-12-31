@@ -28,11 +28,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	"/caps-man/manager":  {"empty": {"package-path"}, "no": {"require-peer-certificate"}},
 	"/container/config":  {"unset": {"registry-url"}, "empty": {"layer-dir", "password", "tmpdir", "username"}},
 	"/interface/bonding": {"empty": {"arp-ip-targets"}, "0": {"lacp-user-key", "min-links", "mlag-id"}},
-	"/interface/bridge": {
-		"empty": {"region-name"},
-		"no":    {"dhcp-snooping", "multicast-querier"},
-		"0":     {"region-revision"},
-	},
 	"/interface/bridge/filter": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
 		// What a rule without it does (TestAccBridgeFilterPassthrough). Also for mark-packet, which ignores a no:

@@ -37,6 +37,14 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/container/mounts": {
 		item: MikrotikItem{"disabled": "yes", "dst": "t012a", "list": "t012a"},
 	},
+	"/interface/bridge": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		dhcp-agent-circuit-id=t012a
+		dhcp-agent-remote-id=t012a
+		dhcpv6-agent-circuit-id=t012a
+		dhcpv6-agent-remote-id=t012a`,
+	},
 	"/interface/bridge/mdb": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"igmp-snooping": "yes", "name": "lifecycle-a"}},
@@ -99,6 +107,18 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vlan-encap=ip mac-protocol=vlan
 		vlan-id=10 mac-protocol=vlan
 		vlan-priority=1 mac-protocol=vlan`,
+	},
+	"/interface/bridge/port": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-b", "vni": "102"}},
+		},
+		item: MikrotikItem{"bridge": "lifecycle-a", "disabled": "yes", "interface": "lifecycle-vxlan-a"},
+		fields: `
+		internal-path-cost=1
+		path-cost=1`,
 	},
 	"/interface/dot1x/client": {
 		item: MikrotikItem{"disabled": "yes", "eap-methods": "eap-peap", "identity": "lifecycle", "interface": "ether3"},
@@ -978,12 +998,39 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		mode=ro | rw`,
 	},
+	{path: "/interface/bridge",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		dhcp-snooping=yes | no
+		dhcpv6-snooping=yes | no
+		fast-forward=no | yes
+		mlag-peer-port=ether2 | none
+		mlag-priority=1 | 128
+		ra-guard=yes | no`,
+	},
 	{path: "/interface/bridge/nat",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
 		jump-target=t012a action=jump | empty
 		log-prefix=192.0.2.0/24 | empty
 		new-packet-mark=t012a action=mark-packet | empty`,
+	},
+	{path: "/interface/bridge/port",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-b", "vni": "102"}},
+		},
+		item:       MikrotikItem{"bridge": "lifecycle-a", "disabled": "yes", "interface": "lifecycle-vxlan-a"},
+		shownSince: MikrotikItem{"hw": "7.26"},
+		fields: `
+		hw=no | yes
+		ingress-filtering=no | yes
+		trusted-arp=yes | no
+		trusted-dhcpv6=yes | no
+		trusted-ipsg=yes | no
+		trusted-ra=yes | no`,
 	},
 	{path: "/interface/bridge/settings",
 		fields: `

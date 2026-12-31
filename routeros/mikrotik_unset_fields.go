@@ -66,7 +66,6 @@ var unsettableFields = withGenerated(map[string][]string{
 	"/interface/6to4":                     {"ipsec-secret", "keepalive"},
 	"/interface/bonding":                  {"forced-mac-address"},
 	"/interface/bridge/host":              {"vid"},
-	"/interface/bridge/port":              {"internal-path-cost", "path-cost"},
 	"/interface/bridge/port/mst-override": {"internal-path-cost"},
 	"/interface/dot1x/server":             {"guest-vlan-id", "reauth-period", "reject-vlan-id", "server-fail-vlan-id"},
 	"/interface/eoip":                     {"ipsec-secret", "keepalive"},

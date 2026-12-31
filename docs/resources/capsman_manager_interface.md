@@ -19,7 +19,7 @@ resource "routeros_capsman_manager_interface" "test_manager_interface" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `forbid` (Boolean) Disable interface listening.
 
 ### Read-Only

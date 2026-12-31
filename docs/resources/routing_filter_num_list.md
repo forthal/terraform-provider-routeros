@@ -25,7 +25,7 @@ resource "routeros_routing_filter_rule" "private_as" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

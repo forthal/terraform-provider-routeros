@@ -21,7 +21,7 @@ resource "routeros_user_manager_attribute" "mikrotik_wireless_comment" {
 
 ### Optional
 
-- `packet_types` (Set of String) A set of `access-accept` and `access-challenge`.
+- `packet_types` (Set of String) A set of `access-accept` and `access-challenge`. Removing the line changes nothing on the router.
 - `value_type` (String) The attribute's value type.
 - `vendor_id` (String) IANA allocated a specific enterprise identification number.
 

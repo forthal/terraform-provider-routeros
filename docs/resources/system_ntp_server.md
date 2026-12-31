@@ -18,15 +18,15 @@ resource "routeros_system_ntp_server" "test" {
 
 ### Optional
 
-- `auth_key` (String) NTP symmetric key, used for authentication between the NTP client and server. Key Identifier (Key ID) - an integer identifying the cryptographic key used to generate the message-authentication code. It is the `key_id` of a `routeros_system_ntp_key`, or `none`.
-- `broadcast` (Boolean) Enable certain NTP server mode, for this mode to work you have to set up broadcast-addresses field.
+- `auth_key` (String) NTP symmetric key, used for authentication between the NTP client and server. Key Identifier (Key ID) - an integer identifying the cryptographic key used to generate the message-authentication code. It is the `key_id` of a `routeros_system_ntp_key`, or `none`. Removing the line changes nothing on the router.
+- `broadcast` (Boolean) Enable certain NTP server mode, for this mode to work you have to set up broadcast-addresses field. Removing the line changes nothing on the router.
 - `broadcast_addresses` (Set of String) Broadcast addresses to use for NTP server broadcast mode.
 - `enabled` (Boolean) Enable NTP server.
-- `local_clock_stratum` (Number) Manually set stratum if ```use_local_clock = true```.
-- `manycast` (Boolean) Enable certain NTP server mode.
-- `multicast` (Boolean) Enable certain NTP server mode.
-- `use_local_clock` (Boolean) The server will supply its local system time as valid if others are not available.
-- `vrf` (String) The VRF table this resource operates on.
+- `local_clock_stratum` (Number) Manually set stratum if ```use_local_clock = true```. Removing the line changes nothing on the router.
+- `manycast` (Boolean) Enable certain NTP server mode. Removing the line changes nothing on the router.
+- `multicast` (Boolean) Enable certain NTP server mode. Removing the line changes nothing on the router.
+- `use_local_clock` (Boolean) The server will supply its local system time as valid if others are not available. Removing the line changes nothing on the router.
+- `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -15,7 +15,7 @@ resource "routeros_radius_incoming" "settings" {
 
 - `accept` (Boolean) An option whether to accept the unsolicited messages.
 - `port` (Number) The port number to listen for the requests on.
-- `vrf` (String) VRF on which service is listening for incoming connections. This option is available in RouterOS starting from version 7.4.
+- `vrf` (String) VRF on which service is listening for incoming connections. This option is available in RouterOS starting from version 7.4. Removing the line changes nothing on the router.
 
 ### Read-Only
 

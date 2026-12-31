@@ -29,7 +29,7 @@ resource "routeros_routing_pimsm_bsr_rp_candidate" "lan" {
 
 ### Optional
 
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `hash_mask_length` (Number) The length of a mask: it decides how many groups in a row go to the same rendezvous point where several fit. The longer it is, the fewer they are: 4 with 30, for IPv4. Removing the line sets it back to `30`.
 - `priority` (Number) The router with the highest one is elected. Removing the line sets it back to `64`.
 - `scope4` (String) The IPv4 groups that the election is for. RouterOS has `224.0.0.0/4` without it.

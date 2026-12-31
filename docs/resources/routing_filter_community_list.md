@@ -26,7 +26,7 @@ resource "routeros_routing_filter_rule" "customers" {
 
 - `comment` (String)
 - `communities` (Set of String) The communities, each as `as:number` with numbers up to 65535, or a well-known name such as `no-export` or `blackhole`.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `regexp` (String) A regular expression in place of the communities, such as `^65001:`. Filters use it only to match and to remove communities: `append` and `set` take those of `communities`.
 
 ### Read-Only

@@ -19,7 +19,7 @@ resource "routeros_wifi_steering" "steering1" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `neighbor_group` (List of String) Neighbor group of potential roaming candidates.
 - `rrm` (Boolean) An option to enable sending 802.11k neighbor reports.
 - `wnm` (Boolean) An option to enable sending 802.11v BSS transition management requests.

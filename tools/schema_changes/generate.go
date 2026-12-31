@@ -97,6 +97,8 @@ type ownPart struct {
 
 	// Example is the text of examples/resources/<resource>/resource.tf.
 	Example string `yaml:"example"`
+	// ImportBy is the attribute that the example of the import finds the item by, instead of name.
+	ImportBy string `yaml:"import_by"`
 	// Needs is what a router needs for the tests, where a CHR lacks it.
 	Needs ownNeeds `yaml:"needs"`
 	// Setup is what the probe and the tests need to add an item.
@@ -1149,6 +1151,9 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 				wrong("harmless: %s is protective here, or nothing clears it", name)
 			}
 		}
+	}
+	if err := f.resets(own, g.attributes); err != nil {
+		errs = append(errs, err)
 	}
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)

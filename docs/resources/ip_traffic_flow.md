@@ -15,11 +15,11 @@ resource "routeros_ip_traffic_flow" "test" {
 
 ### Optional
 
-- `active_flow_timeout` (String) Maximum life-time of a flow.
-- `cache_entries` (String) Number of flows which can be in router's memory simultaneously: `1k`, `2k`, `4k`, `8k`, `16k`, `32k`, `64k`, `128k`, `256k`, `512k`, `1M`, `2M`, `4M`, `8M`, `16M` or `32M`.
+- `active_flow_timeout` (String) Maximum life-time of a flow. Removing the line changes nothing on the router.
+- `cache_entries` (String) Number of flows which can be in router's memory simultaneously: `1k`, `2k`, `4k`, `8k`, `16k`, `32k`, `64k`, `128k`, `256k`, `512k`, `1M`, `2M`, `4M`, `8M`, `16M` or `32M`. Removing the line changes nothing on the router.
 - `enabled` (Boolean) Enable/Disable Traffic-Flow system
-- `inactive_flow_timeout` (String) How long to keep the flow active, if it is idle. If a connection does not see any packet within this timeout, then traffic-flow will send a packet out as a new flow. If this timeout is too small it can create a significant amount of flows and overflow the buffer.
-- `interfaces` (Set of String) Interfaces used to gather statistics for traffic-flow, or `all`.
+- `inactive_flow_timeout` (String) How long to keep the flow active, if it is idle. If a connection does not see any packet within this timeout, then traffic-flow will send a packet out as a new flow. If this timeout is too small it can create a significant amount of flows and overflow the buffer. Removing the line changes nothing on the router.
+- `interfaces` (Set of String) Interfaces used to gather statistics for traffic-flow, or `all`. Removing the line changes nothing on the router.
 - `packet_sampling` (Boolean) Enable or disable packet sampling feature.
 - `sampling_interval` (Number) The number of packets that are consecutively sampled.
 - `sampling_space` (Number) The number of packets that are consecutively omitted.

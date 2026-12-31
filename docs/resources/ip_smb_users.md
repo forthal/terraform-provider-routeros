@@ -25,7 +25,7 @@ resource "routeros_ip_smb_users" "backup" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `password` (String, Sensitive) Password to log in with. Set one, or RouterOS has an empty password for the user.
 - `read_only` (Boolean) The user can read files and not change them, whatever the share allows. The manual has `true` as the default, and RouterOS has `false`.
 

@@ -75,7 +75,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `arp_src_address` (String) ARP source IP address. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length.
 - `arp_src_mac_address` (String) ARP source MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dst_address` (String) Destination IP address (only if MAC protocol is set to IP). A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`.
 - `dst_mac_address` (String) Destination MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `dst_port` (String) List of destination port numbers or port number ranges.
@@ -91,7 +91,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `log_prefix` (String) Adds specified text at the beginning of every log message. Applicable if action=log or log=yes configured.
 - `mac_protocol` (String) Ethernet payload type (MAC-level protocol). To match protocol type for VLAN encapsulated frames (0x8100 or 0x88a8), a vlan-encap property should be used.
 - `new_packet_mark` (String) Sets a new packet-mark value.
-- `new_priority` (String) Sets a new priority for a packet. This can be the VLAN, WMM or MPLS EXP priority. A number from 0 to 7 or `from-ingress`.
+- `new_priority` (String) Sets a new priority for a packet. This can be the VLAN, WMM or MPLS EXP priority. A number from 0 to 7 or `from-ingress`. Removing the line changes nothing on the router.
 - `out_bridge` (String) Bridge interface through which the packet going out.
 - `out_bridge_list` (String) Set of bridge interfaces defined in interface list. Works the same as out-bridge.
 - `out_interface` (String) Interface the packet has entered the router.

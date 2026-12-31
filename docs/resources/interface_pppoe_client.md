@@ -25,12 +25,12 @@ resource "routeros_interface_pppoe_client" "test" {
 
 - `ac_name` (String) Access Concentrator name, this may be left blank and the client will connect to any access concentrator on the broadcast domain.
 - `add_default_route` (Boolean) Enable/Disable whether to add default route automatically.
-- `allow` (Set of String) Allowed authentication methods, by default all methods are allowed.
+- `allow` (Set of String) Allowed authentication methods, by default all methods are allowed. Removing the line changes nothing on the router.
 - `comment` (String)
 - `default_route_distance` (Number) sets distance value applied to auto created default route, if add-default-route is also selected.
 - `dial_on_demand` (Boolean) connects to AC only when outbound traffic is generated. If selected, then route with gateway address from 10.112.112.0/24 network will be added while connection is not established.
-- `disabled` (Boolean)
-- `host_uniq` (String) The Host-Uniq tag as hexadecimal digits, two for each byte (`0A1B`).
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `host_uniq` (String) The Host-Uniq tag as hexadecimal digits, two for each byte (`0A1B`). Removing the line changes nothing on the router.
 - `keepalive_timeout` (String) Sets keepalive timeout in seconds. `disabled` turns off the keepalive (LCP echo) packets and with them the MTU negotiation. A number from `0` to `2147483647` or `disabled`, which RouterOS writes for `0`.
 - `max_mru` (String) Maximum Receive Unit.
 - `max_mtu` (String) Maximum Transmission Unit.

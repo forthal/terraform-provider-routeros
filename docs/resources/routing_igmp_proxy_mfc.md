@@ -31,7 +31,7 @@ resource "routeros_routing_igmp_proxy_mfc" "stream" {
 
 ### Optional
 
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `downstream_interfaces` (Set of String) The interfaces that the stream goes to, and no others. Without it the stream goes nowhere.
 
 ### Read-Only

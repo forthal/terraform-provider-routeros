@@ -25,9 +25,10 @@ type clearRule struct {
 	way        string // unset, empty, or the value to send; next to unset, for the releases before unsetSince
 	measured   bool   // the way, or that nothing clears it; or else the own part says so
 	never      bool
-	unmeasured bool   // the probe has tried, and the plan refuses the removal
-	value      string // of the measurement
-	refill     string // what RouterOS makes of an empty list, when that is no empty list
+	unmeasured bool    // the probe has tried, and the plan refuses the removal
+	value      string  // of the measurement
+	refill     string  // what RouterOS makes of an empty list, when that is no empty list
+	newValue   *string // of a removal that no plan shows by itself: what a new item has, "-" for not reported
 }
 
 // meansNothing are the values that say there is none. That a removal brings one of them back is no news.
@@ -117,6 +118,24 @@ func (f *facts) clearedBy(menu, arg string) clearBehavior {
 		}
 	}
 	return out
+}
+
+// shownSince is the first release that shows the argument on the item of the probe, where an older one took it and showed
+// nothing. Before that release, nobody can see whether something clears it.
+func (f *facts) shownSince(menu, arg string) string {
+	older := false
+	for _, v := range slices.Sorted(maps.Keys(f.cleared)) {
+		b, ok := f.cleared[v][menu+" "+arg]
+		switch {
+		case ok && b.Obs == clearUnknown && strings.Contains(b.Why, "nothing shows it"):
+			older = true
+		case ok && b.Obs != clearUnknown && older:
+			return minorOf(v)
+		case ok && b.Obs != clearUnknown:
+			return ""
+		}
+	}
+	return ""
 }
 
 // offersUnset tells whether RouterOS offers to unset an argument, and the first
@@ -247,6 +266,91 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 			"RouterOS cannot unset it on every release, and %s", why)
 	}
 	return rule, nil
+}
+
+// newItemValue is what a new item has for an argument, "-" where RouterOS does not report it. ok: every measurement
+// agrees, and sending it, or an unset, brings it back. The provider plans it for an attribute whose removal it hides
+// when the configuration had the attribute (routeros/provider_removed_lines.go).
+func (f *facts) newItemValue(menu, arg string) (value string, ok bool) {
+	for _, v := range slices.Sorted(maps.Keys(f.cleared)) {
+		b, measured := f.cleared[v][menu+" "+arg]
+		if !measured || b.Obs == clearUnknown {
+			continue
+		}
+		if b.Obs != clearDone {
+			return "", false
+		}
+		for _, now := range b.New {
+			if ok && now != value || reNoItem.MatchString(now) { // *1 is another item on another router.
+				return "", false
+			}
+			value, ok = now, true
+		}
+		way := value
+		switch value {
+		case "-":
+			way = "unset"
+		case "":
+			way = "empty"
+		case "true":
+			way = "yes"
+		case "false":
+			way = "no"
+		}
+		if !slices.Contains(b.Ways, way) && !slices.Contains(b.Ways, value) {
+			return "", false
+		}
+	}
+	return value, ok
+}
+
+// ownSteps are the attributes that ADR-0003, decision 8, treats apart: a removed line of these turns something on or off.
+var ownSteps = []string{"disabled", "enabled", "log"}
+
+// resets sets the rule of the attributes of an existing resource whose removal no plan shows by itself, where the probe
+// has measured what a new item has. keep in the own part leaves one as it is.
+func (f *facts) resets(own *ownPart, attributes []genAttribute) error {
+	if !own.Existing {
+		return nil
+	}
+	for i := range attributes {
+		a := &attributes[i]
+		value := func(name string) string {
+			if j := slices.IndexFunc(a.fields, func(f field) bool { return f.name == name }); j >= 0 {
+				return a.fields[j].value
+			}
+			return ""
+		}
+		if !a.settable() || a.required() || slices.Contains(ownSteps, a.name) || slices.Contains(own.Removal["keep"], a.name) ||
+			value("Default")+value("ForceNew") != "" {
+			continue
+		}
+		compare := value("DiffSuppressFunc")
+		if _, helper, ok := strings.Cut(a.helper, ": "); ok {
+			compare = helper
+		}
+		hides := false
+		if compare != "" {
+			var err error
+			if hides, err = f.hidesRemoval(compare); err != nil {
+				return fmt.Errorf("%s: %s: %w", own.Resource, a.name, err)
+			}
+		}
+		v, ok := f.newItemValue(own.Menu, a.arg)
+		computed := value("Computed") == "true"
+		if !ok || !hides && !computed || computed && v == "-" { // The SDK removes no Computed one.
+			continue
+		}
+		if v == "-" {
+			rule, err := f.clearRuleOf(own.Menu, a.arg, nil, "")
+			if err != nil {
+				return fmt.Errorf("%s: %s: %w", own.Resource, a.name, err)
+			}
+			a.clear = rule
+		}
+		a.clear.newValue = &v
+	}
+	return nil
 }
 
 // sampleItem is an item that add takes: with the first sample of what it needs,

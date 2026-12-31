@@ -18,19 +18,19 @@ resource "routeros_interface_ethernet_switch_crs_egress_vlan_translation" "test"
 ### Optional
 
 - `comment` (String)
-- `customer_dei` (String) Matching DEI of the customer tag.
-- `customer_pcp` (String) Matching PCP of the customer tag.
-- `customer_vid` (String) Matching the VLAN ID of the customer tag.
-- `customer_vlan_format` (String) Type of frames with customer tag for which VLAN translation rule is valid.
-- `disabled` (Boolean)
-- `new_customer_vid` (String) The new customer VLAN ID replaces the matching customer VLAN ID. If set to 4095 and ingress VLAN translation is used, then traffic is dropped.
-- `new_service_vid` (String) The new service VLAN ID replaces the matching service VLAN ID.
-- `pcp_propagation` (Boolean) Enables or disables PCP propagation.If the port type is Edge, the customer PCP is copied from the service PCP.If the port type is Network, the service PCP is copied from the customer PCP.
+- `customer_dei` (String) Matching DEI of the customer tag. Removing the line changes nothing on the router.
+- `customer_pcp` (String) Matching PCP of the customer tag. Removing the line changes nothing on the router.
+- `customer_vid` (String) Matching the VLAN ID of the customer tag. Removing the line changes nothing on the router.
+- `customer_vlan_format` (String) Type of frames with customer tag for which VLAN translation rule is valid. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `new_customer_vid` (String) The new customer VLAN ID replaces the matching customer VLAN ID. If set to 4095 and ingress VLAN translation is used, then traffic is dropped. Removing the line changes nothing on the router.
+- `new_service_vid` (String) The new service VLAN ID replaces the matching service VLAN ID. Removing the line changes nothing on the router.
+- `pcp_propagation` (Boolean) Enables or disables PCP propagation.If the port type is Edge, the customer PCP is copied from the service PCP.If the port type is Network, the service PCP is copied from the customer PCP. Removing the line changes nothing on the router.
 - `ports` (Set of String) Matching switch ports for VLAN translation rule.
-- `service_dei` (String) Matching DEI of the service tag.
-- `service_pcp` (String) Matching PCP of the service tag.
-- `service_vid` (String) Matching VLAN ID of the service tag.
-- `service_vlan_format` (String) Type of frames with service tag for which VLAN translation rule is valid.
+- `service_dei` (String) Matching DEI of the service tag. Removing the line changes nothing on the router.
+- `service_pcp` (String) Matching PCP of the service tag. Removing the line changes nothing on the router.
+- `service_vid` (String) Matching VLAN ID of the service tag. Removing the line changes nothing on the router.
+- `service_vlan_format` (String) Type of frames with service tag for which VLAN translation rule is valid. Removing the line changes nothing on the router.
 - `swap_vids` (String)
 
 ### Read-Only

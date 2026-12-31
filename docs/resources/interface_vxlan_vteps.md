@@ -25,7 +25,7 @@ resource "routeros_interface_vxlan_vteps" "test" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

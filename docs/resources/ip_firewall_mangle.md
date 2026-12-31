@@ -36,7 +36,7 @@ resource "routeros_ip_firewall_mangle" "rule" {
 - `connection_state` (Set of String) Interprets the connection tracking analysis data for a particular packet. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `connection_type` (String) Matches packets from related connections based on information from their connection tracking helpers.
 - `content` (String) Match packets that contain specified text.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dscp` (String) Matches DSCP IP header field.
 - `dst_address` (String) Matches packets which destination is equal to specified IP or falls into specified IP range.
 - `dst_address_list` (String) Matches destination address of a packet against user-defined address list.
@@ -59,7 +59,7 @@ resource "routeros_ip_firewall_mangle" "rule" {
 - `log` (Boolean) Add a message to the system log.
 - `log_prefix` (String) Adds specified text at the beginning of every log message. Applicable if action=log or log=yes configured.
 - `new_connection_mark` (String) Sets a new connection-mark value.
-- `new_dscp` (String) Sets a new DSCP value for a packet. A number from 0 to 63, `from-priority` or `from-priority-to-high-3-bits`.
+- `new_dscp` (String) Sets a new DSCP value for a packet. A number from 0 to 63, `from-priority` or `from-priority-to-high-3-bits`. Removing the line changes nothing on the router.
 - `new_mss` (String) Sets a new MSS for a packet.
   * clamp-to-pmtu feature sets (DF) bit in the IP header to dynamically discover the PMTU of a path.
   * Host sends all datagrams on that path with the DF bit set until receives ICMP.
@@ -76,7 +76,7 @@ resource "routeros_ip_firewall_mangle" "rule" {
 - `out_interface_list` (String) Set of interfaces defined in interface list. Works the same as out-interface.
 - `packet_mark` (String) Matches packets marked via mangle facility with particular packet mark. If no-mark is set, the rule will match any unmarked packet.
 - `packet_size` (String) Matches packets of specified size or size range in bytes.
-- `passthrough` (Boolean) Whether to let the packet to pass further (like action passthrough) into the firewall or not (property only valid some actions).
+- `passthrough` (Boolean) Whether to let the packet to pass further (like action passthrough) into the firewall or not (property only valid some actions). Removing the line changes nothing on the router.
 - `per_connection_classifier` (String) PCC matcher allows dividing traffic into equal streams with the ability to keep packets with a specific set of options in one particular stream.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  

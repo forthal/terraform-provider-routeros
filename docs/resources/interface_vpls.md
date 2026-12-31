@@ -27,7 +27,7 @@ resource "routeros_interface_vpls" "r3" {
 ### Optional
 
 - `arp` (String) How the interface answers ARP requests: `enabled`, `disabled`, `reply-only` (only with the static entries of the ARP table), or `proxy-arp` (for the addresses behind other interfaces). Removing the line sets it back to `enabled`.
-- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
+- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line changes nothing on the router.
 - `bridge` (String) The bridge that gets the interface as a port.
 - `bridge_cost` (Number) The cost of the bridge port.
 - `bridge_horizon` (String) The bridge sends nothing between ports with the same number. Give one number to all VPLS interfaces of a bridge where three or more sites are all connected to each other: without it frames go round in a loop. `none` for no number.
@@ -35,8 +35,8 @@ resource "routeros_interface_vpls" "r3" {
 - `cisco_static_id` (Number) The number of the pseudowire in the style of Cisco. Both ends need the same one. Give it or `vpls_id`.
 - `comment` (String)
 - `disable_running_check` (Boolean) Whether the interface counts as running at any time, also when the other router is not there.
-- `disabled` (Boolean)
-- `mac_address` (String) MAC address of the interface. RouterOS picks one without it. The two ends need different ones.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `mac_address` (String) MAC address of the interface. RouterOS picks one without it. The two ends need different ones. Removing the line changes nothing on the router.
 - `mtu` (Number) The most bytes of an IP packet on the interface, and at most `pw_l2mtu`.
 - `pw_control_word` (String) Whether the packets have the control word, with which the routers can cut a frame that is too big into parts. `default` is yes, but for the VPLS of the style of Cisco.
 - `pw_l2mtu` (Number) The size of a frame that the router tells the other one.

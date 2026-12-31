@@ -24,9 +24,9 @@ resource "routeros_system_user" "test" {
 
 - `address` (Set of String) Host or network addresses from which the user is allowed to log in.
 - `comment` (String)
-- `disabled` (Boolean)
-- `inactivity_policy` (String) Inactivity policy.
-- `inactivity_timeout` (String) Inactivity timeout for non-GUI sessions.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `inactivity_policy` (String) Inactivity policy. Removing the line changes nothing on the router.
+- `inactivity_timeout` (String) Inactivity timeout for non-GUI sessions. Removing the line changes nothing on the router.
 - `password` (String, Sensitive) User  password. If not specified, it is left blank (hit [Enter] when logging  in). It conforms to standard Unix characteristics of passwords and may  contain letters, digits, '*' and '_' symbols.
 
 ### Read-Only

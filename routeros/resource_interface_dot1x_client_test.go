@@ -54,12 +54,12 @@ func TestAccInterfaceDot1xClientTest_checkCertificate(t *testing.T) {
 						Check:    resource.TestCheckResourceAttr(testInterfaceDot1xClient, "check_certificate", "no"),
 					},
 					{
-						// Removed from the configuration: another change keeps the value on the router.
+						// Removed from the configuration: it is as in a new client again.
 						SkipFunc: before726,
 						Config:   testAccInterfaceDot1xClientConfig("two", ""),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr(testInterfaceDot1xClient, "comment", "two"),
-							resource.TestCheckResourceAttr(testInterfaceDot1xClient, "check_certificate", "no"),
+							resource.TestCheckResourceAttr(testInterfaceDot1xClient, "check_certificate", "yes"),
 						),
 					},
 				},

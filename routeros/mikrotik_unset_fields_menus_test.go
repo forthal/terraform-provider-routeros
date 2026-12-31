@@ -264,15 +264,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			forced-mac-address=02:00:00:00:01:01
 		`,
 	},
-	"/interface/bridge": {
-		item: MikrotikItem{"name": "t047"},
-		fields: `
-			dhcp-agent-circuit-id=none
-			dhcp-agent-remote-id=none
-			dhcpv6-agent-circuit-id=none
-			dhcpv6-agent-remote-id=none
-		`,
-	},
 	"/interface/bridge/filter": {
 		item: MikrotikItem{"chain": "t047", "action": "accept", "disabled": "yes"},
 		fields: `
@@ -331,13 +322,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			{"/interface/bridge", MikrotikItem{"name": "t047m", "protocol-mode": "mstp", "vlan-filtering": "yes"}},
 		},
 		item: MikrotikItem{"bridge": "t047m", "identifier": "1", "vlan-mapping": "10"},
-	},
-	"/interface/bridge/port": {
-		item: MikrotikItem{"bridge": "bridge", "interface": "ether4", "disabled": "yes"},
-		fields: `
-			internal-path-cost=1
-			path-cost=1
-		`,
 	},
 	"/interface/bridge/port/mst-override": {
 		needs: []unsettableNeed{

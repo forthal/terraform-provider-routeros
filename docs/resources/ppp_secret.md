@@ -21,7 +21,7 @@ resource "routeros_ppp_secret" "test" {
 
 - `caller_id` (String) For PPTP and L2TP it is the IP address a client must connect from. For PPPoE it is the MAC address (written in CAPITAL letters) a client must  connect from. For ISDN it is the caller's number (that may or may not be  provided by the operator) the client may dial-in from.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `ipv6_routes` (Set of String) IPv6 routes.
 - `limit_bytes_in` (Number) Maximal amount of bytes for a session that client can upload.
 - `limit_bytes_out` (Number) Maximal amount of bytes for a session that client can download.

@@ -31,6 +31,8 @@ type clearedMenu struct {
 	// reports it after it was cleared. Only for a measured one, and never for a
 	// whole type: such a yes or no can also be a yes (conflict-detection).
 	unreported MikrotikItem
+	// The release from which RouterOS shows an argument of this item: an older one takes it and shows nothing.
+	shownSince MikrotikItem
 }
 
 // clearWays are the ways to clear an argument, in the order the test tries them.
@@ -256,6 +258,9 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 		t.Run(field, func(t *testing.T) {
 			if min := minVersionAttributes[menu.path][KebabToSnake(field)]; min != "" && !testCheckMinVersion(t, min) {
 				t.Skipf("only RouterOS %s and later have it", min)
+			}
+			if min := menu.shownSince[field]; min != "" && !testCheckMinVersion(t, min) {
+				t.Skipf("only RouterOS %s and later show it on this item", min)
 			}
 			if menu.item != nil {
 				item := maps.Clone(menu.item)

@@ -21,7 +21,7 @@ resource "routeros_mpls_ldp_accept_filter" "rest" {
 
 - `accept` (Boolean) Whether to take from the neighbors the labels that the rule matches. Without it the rule refuses them, too.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `neighbor` (String) The neighbor, an address or a network. Without it the rule is for all.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  

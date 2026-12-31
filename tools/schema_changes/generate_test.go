@@ -270,7 +270,21 @@ func TestGenerateLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := testFacts(t)
-	files, err := f.overlayFiles(root, ownParts(t, f), true)
+	parts := ownParts(t, f)
+	real, err := loadFacts(".") // The configurations of the tests have a bridge, too.
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := real.fromDir("resources")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range all {
+		if g.own.Resource == "routeros_interface_bridge" {
+			parts = append(parts, g)
+		}
+	}
+	files, err := f.overlayFiles(root, parts, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -388,6 +402,27 @@ func TestExampleValue(t *testing.T) {
 		o := ownPart{Resource: "routeros_x", Example: "resource \"routeros_y\" \"y\" {\n  name = \"other\"\n}\nresource \"routeros_x\" \"x\" {\n  " + tt.example + "\n}\n"}
 		if got := o.exampleValue("name"); got != tt.want {
 			t.Errorf("%s: %q, want %q", name, got, tt.want)
+		}
+	}
+}
+
+// The import finds the item by the attribute that the own part names, which the example needs.
+func TestImportBy(t *testing.T) {
+	for name, tt := range map[string]struct{ by, example, want string }{
+		"the name":    {"", `name = "a"`, `"name=a"`},
+		"another":     {"interface", `interface = "ether5"`, `"interface=ether5"`},
+		"no text":     {"interface", "interface = routeros_x.y.name", ""},
+		"no such one": {"port", `port = "5"`, ""},
+	} {
+		g := &generated{own: &ownPart{Resource: "routeros_x", Menu: "/x", ImportBy: tt.by, Example: "resource \"routeros_x\" \"x\" {\n  " + tt.example + "\n}\n"},
+			info: menuInfo{Commands: []string{"add"}}, attributes: []genAttribute{{name: "name"}, {name: "interface"}}}
+		e, err := g.importExample()
+		if tt.want == "" {
+			if err == nil {
+				t.Errorf("%s: no error", name)
+			}
+		} else if err != nil || !strings.Contains(e.command(), tt.want) {
+			t.Errorf("%s: %v %v, want %s", name, e, err, tt.want)
 		}
 	}
 }

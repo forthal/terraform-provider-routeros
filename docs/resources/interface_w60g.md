@@ -26,22 +26,22 @@ resource "routeros_interface_w60g" "test" {
   * enabled - the interface will use ARP
   * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
   * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
-  * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
-- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
+  * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist. Removing the line changes nothing on the router.
+- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
-- `frequency` (String) Frequency used in communication (Only active on bridge device).
-- `isolate_stations` (Boolean) Don't allow communication between connected clients (from RouterOS 6.41).
-- `l2mtu` (Number) Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).
-- `mac_address` (String) MAC address of the radio interface.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `frequency` (String) Frequency used in communication (Only active on bridge device). Removing the line changes nothing on the router.
+- `isolate_stations` (Boolean) Don't allow communication between connected clients (from RouterOS 6.41). Removing the line changes nothing on the router.
+- `l2mtu` (Number) Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards). Removing the line changes nothing on the router.
+- `mac_address` (String) MAC address of the radio interface. Removing the line changes nothing on the router.
 - `mdmg_fix` (Boolean) Experimental feature working only on wAP60Gx3 devices, providing better point to multi point stability in some cases.
-- `mode` (String) Operation mode.
-- `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation
-- `password` (String, Sensitive) Password used for AES encryption.
-- `put_stations_in_bridge` (String) Put newly created station device interfaces in this bridge.
-- `region` (String) Parameter to limit frequency use.
-- `scan_list` (Set of String) Scan list to limit connectivity over frequencies in station mode.
-- `ssid` (String) SSID (service set identifier) is a name that identifies wireless network (0..32 char).
+- `mode` (String) Operation mode. Removing the line changes nothing on the router.
+- `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. Removing the line changes nothing on the router.
+- `password` (String, Sensitive) Password used for AES encryption. Removing the line changes nothing on the router.
+- `put_stations_in_bridge` (String) Put newly created station device interfaces in this bridge. Removing the line changes nothing on the router.
+- `region` (String) Parameter to limit frequency use. Removing the line changes nothing on the router.
+- `scan_list` (Set of String) Scan list to limit connectivity over frequencies in station mode. Removing the line changes nothing on the router.
+- `ssid` (String) SSID (service set identifier) is a name that identifies wireless network (0..32 char). Removing the line changes nothing on the router.
 - `tx_sector` (Number) Disables beamforming and locks to selected radiation pattern.
 
 ### Read-Only

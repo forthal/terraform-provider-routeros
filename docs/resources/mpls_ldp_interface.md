@@ -26,7 +26,7 @@ resource "routeros_mpls_ldp_interface" "core" {
 - `accept_dynamic_neighbors` (Boolean) Whether routers that the interface finds become neighbors. With `false` these are only those of `routeros_mpls_ldp_neighbor`.
 - `afi` (Set of String) The address families, `ip` and `ipv6`, of the hello packets.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `hello_interval` (String) The time between two hello packets.
 - `hold_time` (String) How long a neighbor stays without a hello packet.
 - `transport_addresses` (List of String) The addresses that the neighbors on this interface connect to, in place of those of the instance.

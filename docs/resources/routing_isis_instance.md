@@ -40,7 +40,7 @@ resource "routeros_routing_isis_interface_template" "loopback" {
 - `afi` (Set of String) The address families, `ip` and `ipv6`. The routers of both use the same neighbors.
 - `areas_max` (Number) How many areas the router takes part in at most. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `in_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that go into the routing table. The router still passes on what it has heard of a route that the chain refuses.
 - `l1_lsp_max_age` (Number) How many seconds the others keep what this router has sent at level 1.
 - `l1_lsp_max_size` (Number) The most bytes of one packet with the links of the router at level 1. An instance that is on takes no less than 1492.

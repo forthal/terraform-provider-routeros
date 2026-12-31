@@ -63,7 +63,7 @@ resource "routeros_ip_route" "branch" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `mtu` (Number) The largest packet of the interface. RouterOS has 1400 without it.
 
 ### Read-Only

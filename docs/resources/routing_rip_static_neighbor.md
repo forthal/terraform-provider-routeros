@@ -23,7 +23,7 @@ resource "routeros_routing_rip_static_neighbor" "branch" {
 
 ### Optional
 
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

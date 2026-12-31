@@ -23,7 +23,7 @@ resource "routeros_mpls_mangle" "bulk" {
 
 - `chain` (Set of String) `forward` for the packets whose label the router changes, and `output` for those that got one here.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `exp` (Set of String) The bits, `0` to `7`, that the packet has in its first label when it arrives.
 - `set_exp` (String) The new bits, `0` to `7`.
 - `set_mark` (String) The packet mark, for a queue tree with an interface as its parent.

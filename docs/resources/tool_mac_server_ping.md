@@ -13,7 +13,7 @@ resource "routeros_tool_mac_server_ping" "test" {
 
 ### Optional
 
-- `enabled` (Boolean) Whether to enable the MAC Ping server.
+- `enabled` (Boolean) Whether to enable the MAC Ping server. Removing the line changes nothing on the router.
 
 ### Read-Only
 

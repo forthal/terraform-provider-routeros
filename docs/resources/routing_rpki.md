@@ -33,7 +33,7 @@ resource "routeros_routing_filter_rule" "invalid" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `expire_interval` (Number) For how many seconds the answers of the server count when it is gone. RouterOS has 7200 without it.
 - `preference` (Number) The server of the group with the highest number is used first. When it is gone, the router goes on to the next one, and does not come back by itself. Without it the first one is that with the lowest address.
 - `refresh_interval` (Number) How many seconds lie between two questions to the server. RouterOS has 3600 without it.

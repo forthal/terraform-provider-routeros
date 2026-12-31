@@ -21,7 +21,7 @@ resource "routeros_mpls_ldp_advertise_filter" "rest" {
 
 - `advertise` (Boolean) Whether to send to the neighbors the labels that the rule matches. Without it the rule refuses them, too.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `neighbor` (String) The neighbor, an address or a network. Without it the rule is for all.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  

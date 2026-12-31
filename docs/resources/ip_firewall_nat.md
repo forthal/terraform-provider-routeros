@@ -22,7 +22,7 @@ resource "routeros_ip_firewall_nat" "rule" {
 ### Optional
 
 - `address_list` (String) Name of the address list to be used. Applicable if action is add-dst-to-address-list or add-src-to-address-list.
-- `address_list_timeout` (String) Time interval after which the address will be removed from the address list specified by address-list parameter. Used in conjunction with add-dst-to-address-list or add-src-to-address-list actions.
+- `address_list_timeout` (String) Time interval after which the address will be removed from the address list specified by address-list parameter. Used in conjunction with add-dst-to-address-list or add-src-to-address-list actions. Removing the line changes nothing on the router.
 - `comment` (String)
 - `connection_bytes` (String) Matches packets only if a given amount of bytes has been transfered through the particular connection.
 - `connection_limit` (String) Matches connections per address or address block after given value is reached. Should be used together with connection-state=new and/or with tcp-flags=syn because matcher is very resource intensive.
@@ -30,7 +30,7 @@ resource "routeros_ip_firewall_nat" "rule" {
 - `connection_rate` (String) Connection Rate is a firewall matcher that allow to capture traffic based on present speed of the connection (0..4294967295).
 - `connection_type` (String) Matches packets from related connections based on information from their connection tracking helpers.
 - `content` (String) Match packets that contain specified text.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dscp` (String) Matches DSCP IP header field.
 - `dst_address` (String) Matches packets which destination is equal to specified IP or falls into specified IP range.
 - `dst_address_list` (String) Matches destination address of a packet against user-defined address list.
@@ -68,12 +68,12 @@ resource "routeros_ip_firewall_nat" "rule" {
 - `protocol` (String) Matches particular IP protocol specified by protocol name or number.
 - `psd` (String) Attempts to detect TCP and UDP scans. Parameters are in the following format WeightThreshold, DelayThreshold, LowPortWeight, HighPortWeight.
 - `random` (String) Matches packets randomly with a given probability.
-- `randomise_ports` (Boolean) Randomize to which public port connections will be mapped.
+- `randomise_ports` (Boolean) Randomize to which public port connections will be mapped. Removing the line changes nothing on the router.
 - `routing_mark` (String) Matches packets marked by mangle facility with particular routing mark.
 - `same_not_by_dst` (Boolean) Specifies whether to take into account or not destination IP address when selecting a new source IP address. Applicable if action=same
-- `socks5_port` (Number) Listening port of the SOCKS5 proxy server.
-- `socks5_server` (String) IP address of the SOCKS5 proxy server. (only IPv4 addresses are supported)
-- `socksify_service` (String) The full name of a `routeros_ip_socksify`. RouterOS also takes the start of a name, and a whole number as the internal number of a service. It shows the full name for both, so every plan has a change then.
+- `socks5_port` (Number) Listening port of the SOCKS5 proxy server. Removing the line changes nothing on the router.
+- `socks5_server` (String) IP address of the SOCKS5 proxy server. (only IPv4 addresses are supported). Removing the line changes nothing on the router.
+- `socksify_service` (String) The full name of a `routeros_ip_socksify`. RouterOS also takes the start of a name, and a whole number as the internal number of a service. It shows the full name for both, so every plan has a change then. Removing the line changes nothing on the router.
 - `src_address` (String) Matches packets which source is equal to specified IP or falls into a specified IP range.
 - `src_address_list` (String) Matches source address of a packet against user-defined address list.
 - `src_address_type` (Set of String) Matches source address type. To match everything else, write `!` in front of every value: `["!a", "!b"]`.

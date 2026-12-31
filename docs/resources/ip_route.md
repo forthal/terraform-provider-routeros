@@ -22,15 +22,15 @@ resource "routeros_ip_route" "a_route" {
 - `blackhole` (Boolean) Whether the route is a blackhole: packets that match it are dropped, also if it has a gateway. `false`, or removing the attribute, makes it a normal route again.
 - `check_gateway` (String) Currently used check-gateway option.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `distance` (Number) Value used in route selection. Routes with smaller distance value are given preference.
 - `dst_address` (String) IP prefix of route, specifies destination addresses that this route can be used for.
 - `pref_src` (String) Which of the local IP addresses to use for locally originated packets that are sent via this route. Value of this property has no effect on forwarded packets. If value of this property is set to IP address that is not local address of this router then the route will be inactive (in ROS v6, ROS v7 allows IP spoofing).
 - `routing_table` (String) Routing table this route belongs to.
 - `scope` (Number) Used in nexthop resolution. Route can resolve nexthop only through routes that have scope less than or equal to the target-scope of this route.
-- `suppress_hw_offload` (Boolean)
+- `suppress_hw_offload` (Boolean) Removing the line changes nothing on the router.
 - `target_scope` (Number) Used in nexthop resolution. This is the maximum value of scope for a route through which a nexthop of this route can be resolved.
-- `vrf_interface` (String) VRF interface name.
+- `vrf_interface` (String) VRF interface name. Removing the line changes nothing on the router.
 
 ### Read-Only
 

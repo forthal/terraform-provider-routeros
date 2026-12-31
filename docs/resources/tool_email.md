@@ -23,18 +23,18 @@ resource "routeros_tool_email" "email" {
 
 ### Optional
 
-- `certificate_verification` (String) RouterOS `certificate-verification` setting.
-- `from` (String) Name or email address that will be shown as a receiver.
+- `certificate_verification` (String) RouterOS `certificate-verification` setting. Removing the line changes nothing on the router.
+- `from` (String) Name or email address that will be shown as a receiver. Removing the line changes nothing on the router.
 - `password` (String, Sensitive) Password used for authenticating to an SMTP server.
-- `port` (String) SMTP server's port.
-- `server` (String) SMTP server's IP address.
+- `port` (String) SMTP server's port. Removing the line changes nothing on the router.
+- `server` (String) SMTP server's IP address. Removing the line changes nothing on the router.
 - `tls` (String) Whether to use TLS encryption:
   * yes - sends STARTTLS and drops the session if TLS is not available on the server
   * no - do not send STARTTLS
-  * starttls - sends STARTTLS and continue without TLS if a server responds that TLS is not available
-- `tls_version` (String) Lowest TLS version to use (RouterOS `tls-version`, 7.26 and later), e.g. `min-1.2`.
+  * starttls - sends STARTTLS and continue without TLS if a server responds that TLS is not available. Removing the line changes nothing on the router.
+- `tls_version` (String) Lowest TLS version to use (RouterOS `tls-version`, 7.26 and later), e.g. `min-1.2`. Removing the line changes nothing on the router.
 - `user` (String) The username used for authenticating to an SMTP server.
-- `vrf` (String) The VRF table this resource operates on.
+- `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
 
 ### Read-Only
 

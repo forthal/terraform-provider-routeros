@@ -1009,6 +1009,22 @@ func (r *lifecycleRun) expectSet(values map[string]any) map[string]expected {
 	return want
 }
 
+// isReset tells whether the provider sets an attribute to what a new item has when its line was removed.
+func (r *lifecycleRun) isReset(name string) bool {
+	_, ok := resetsOf(r.schema)[name]
+	return ok
+}
+
+// newItemHas is that value, as RouterOS reports it.
+func (r *lifecycleRun) newItemHas(name string) string {
+	for value, fields := range generatedNewValues[r.path] {
+		if slices.Contains(fields, attributeFields(r.schema)[name]) {
+			return value
+		}
+	}
+	return "false" // One of switches.
+}
+
 // expectLeftOut adds what the router reports for an attribute that is not in
 // the configuration any more, and was v. values are the ones that stay.
 func (r *lifecycleRun) expectLeftOut(want map[string]expected, name string, v any, values map[string]any) {
@@ -1028,8 +1044,13 @@ func (r *lifecycleRun) expectLeftOut(want map[string]expected, name string, v an
 		for field := range cleared {
 			want[field] = expected{none: true, value: how.value, because: "left out, and the plan showed that it goes away"}
 		}
-	case slices.Contains(switches(r.schema), name):
-		r.expect(want, name, false, "left out, and turned off")
+	case r.isReset(name):
+		value, because := r.newItemHas(name), "left out, and set to what a new item has"
+		if e := (expected{value: value, list: strings.Contains(value, ","), because: because}); value != notReported {
+			want[r.field(name)] = e
+		} else {
+			want[r.field(name)] = expected{none: true, because: because}
+		}
 	default:
 		r.expect(want, name, v, "left out: the router keeps it (ADR-0003, decision 8)")
 	}

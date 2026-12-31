@@ -64,25 +64,25 @@ resource "routeros_wifi_configuration" "configuration1" {
 
 ### Optional
 
-- `aaa` (Map of String) AAA inline settings.
+- `aaa` (Map of String) AAA inline settings. Removing the line changes nothing on the router.
 - `antenna_gain` (Number) An option overrides the default antenna gain.
-- `beacon_interval` (String) Time interval between beacon frames.
+- `beacon_interval` (String) Time interval between beacon frames. Removing the line changes nothing on the router.
 - `chains` (Set of Number) Radio chains to use for receiving signals.
-- `channel` (Map of String) Channel inline settings.
+- `channel` (Map of String) Channel inline settings. Removing the line changes nothing on the router.
 - `comment` (String)
 - `country` (String) An option determines which regulatory domain restrictions are applied to an interface.
-- `datapath` (Map of String) Datapath inline settings.
-- `disabled` (Boolean)
+- `datapath` (Map of String) Datapath inline settings. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dtim_period` (Number) A period at which to transmit multicast traffic, when there are client devices in power save mode connected to the AP.
 - `hide_ssid` (Boolean) This property has effect only in AP mode. Setting it to yes can remove this network from the list of wireless networks that are shown by some client software. Changing this setting does not improve the security of the wireless network, because SSID is included in other frames sent by the AP.
-- `interworking` (Map of String) Interworking inline settings.
+- `interworking` (Map of String) Interworking inline settings. Removing the line changes nothing on the router.
 - `manager` (String) An option to specify the remote CAP mode.
 - `mode` (String) An option to specify the access point operational mode.
 - `multicast_enhance` (String) An option to enable converting every multicast-address IP or IPv6 packet into multiple unicast-addresses frames for each connected station.
 - `qos_classifier` (String) An option to specify the QoS classifier.
-- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_wifi_security` and only its name here (`config`).
+- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_wifi_security` and only its name here (`config`). Removing the line changes nothing on the router.
 - `ssid` (String) SSID (service set identifier) is a name broadcast in the beacons that identifies wireless network.
-- `steering` (Map of String) Steering inline settings.
+- `steering` (Map of String) Steering inline settings. Removing the line changes nothing on the router.
 - `tx_chains` (Set of Number) Radio chains to use for transmitting signals.
 - `tx_power` (Number) A limit on the transmit power (in dBm) of the interface.
 

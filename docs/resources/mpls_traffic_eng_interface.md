@@ -22,7 +22,7 @@ resource "routeros_mpls_traffic_eng_interface" "core" {
 - `bandwidth` (Number) How many bits per second the tunnels can have together.
 - `blockade_k_factor` (Number) The manual of RouterOS has only the name of the argument.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `down_flood_thresholds` (List of String) The percentages of the bandwidth in use where OSPF tells the others, while the use goes down.
 - `igp_flood_period` (String) The manual of RouterOS has only the name of the argument.
 - `k_factor` (Number) The manual of RouterOS has only the name of the argument.

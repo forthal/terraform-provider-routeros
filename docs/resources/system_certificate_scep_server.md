@@ -30,10 +30,10 @@ resource "routeros_system_certificate_scep_server" "example_scep_server" {
 
 ### Optional
 
-- `days_valid` (Number) The number of days to sign certificates for.
-- `disabled` (Boolean)
-- `next_ca_cert` (String) Name of the next CA certificate or `none`.
-- `request_lifetime` (String) Request lifetime (5m minimum).
+- `days_valid` (Number) The number of days to sign certificates for. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `next_ca_cert` (String) Name of the next CA certificate or `none`. Removing the line changes nothing on the router.
+- `request_lifetime` (String) Request lifetime (5m minimum). Removing the line changes nothing on the router.
 
 ### Read-Only
 

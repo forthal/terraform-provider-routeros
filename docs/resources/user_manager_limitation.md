@@ -25,8 +25,8 @@ resource "routeros_user_manager_limitation" "test" {
 - `rate_limit_burst_rx` (Number)
 - `rate_limit_burst_threshold_rx` (Number)
 - `rate_limit_burst_threshold_tx` (Number)
-- `rate_limit_burst_time_rx` (String)
-- `rate_limit_burst_time_tx` (String)
+- `rate_limit_burst_time_rx` (String) Removing the line changes nothing on the router.
+- `rate_limit_burst_time_tx` (String) Removing the line changes nothing on the router.
 - `rate_limit_burst_tx` (Number)
 - `rate_limit_min_rx` (Number)
 - `rate_limit_min_tx` (Number)
@@ -37,7 +37,7 @@ resource "routeros_user_manager_limitation" "test" {
 - `reset_counters_start_time` (String) Static date and time value from which `reset_counters_interval` is calculated.
 - `transfer_limit` (Number) The total amount of aggregated (download+upload) traffic in bytes.
 - `upload_limit` (Number) The total amount of traffic a user can upload in bytes.
-- `uptime_limit` (String) The total amount of uptime a user can stay active.
+- `uptime_limit` (String) The total amount of uptime a user can stay active. Removing the line changes nothing on the router.
 
 ### Read-Only
 

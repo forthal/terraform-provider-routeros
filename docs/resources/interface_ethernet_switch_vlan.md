@@ -23,8 +23,8 @@ resource "routeros_interface_ethernet_switch_vlan" "test" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
-- `independent_learning` (Boolean) Whether to use shared-VLAN-learning (SVL) or independent-VLAN-learning (IVL).
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `independent_learning` (Boolean) Whether to use shared-VLAN-learning (SVL) or independent-VLAN-learning (IVL). Removing the line changes nothing on the router.
 
 ### Read-Only
 

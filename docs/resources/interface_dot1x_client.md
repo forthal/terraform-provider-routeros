@@ -23,9 +23,9 @@ resource "routeros_interface_dot1x_client" "ether2" {
 
 - `anon_identity` (String) Identity for outer layer EAP authentication. Used only with `eap-ttls` and `eap-peap` methods. If not set, the value from the identity parameter will be used for outer layer EAP authentication.
 - `certificate` (String) Name of a certificate. Required when the `eap-tls` method is used.
-- `check_certificate` (String) Whether to validate the certificate of the authentication server: `yes`, `no` or `yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a new client. Leaving the attribute out, or removing it, keeps the value on the router: set `yes` to turn the validation back on. RouterOS 7.26+.
+- `check_certificate` (String) Whether to validate the certificate of the authentication server: `yes`, `no` or `yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a new client. Leaving the attribute out, or removing it, keeps the value on the router: set `yes` to turn the validation back on. RouterOS 7.26+. Removing the line sets it back to `yes`.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `password` (String, Sensitive) Cleartext password for the supplicant.
 
 ### Read-Only

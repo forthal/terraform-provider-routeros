@@ -35,14 +35,14 @@ resource "routeros_zerotier_controller" "test" {
 
 - `broadcast` (Boolean) An option to allow receiving broadcast packets.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `ip6_6plane` (Boolean) An option to assign every member a `/80` address within a `/40` network with using NDP emulation.
 - `ip6_range` (String) The IPv6 range of the ZeroTier network.
 - `ip6_rfc4193` (Boolean) An option to assign every member a `/128` address within a `/88` network.
 - `ip_range` (String) The IP range of the ZeroTier network.
-- `mtu` (Number) Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).
+- `mtu` (Number) Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards). Removing the line changes nothing on the router.
 - `multicast_limit` (Number) An option to limit the maximum recipients of a multicast packet.
-- `network` (String) The ZeroTier network identifier. Left out, RouterOS makes one up from the ID of the instance.
+- `network` (String) The ZeroTier network identifier. Left out, RouterOS makes one up from the ID of the instance. Removing the line changes nothing on the router.
 - `private` (Boolean) The ZeroTier network access control.
 - `routes` (Set of String) The routes list that will be pushed to the client.
 

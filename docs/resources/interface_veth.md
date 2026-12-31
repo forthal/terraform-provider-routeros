@@ -22,12 +22,12 @@ resource "routeros_interface_veth" "test" {
 
 - `address` (Set of String) Ip address.
 - `comment` (String)
-- `container_mac_address` (String) RouterOS `container-mac-address` setting of the interface.
-- `dhcp` (Boolean)
-- `disabled` (Boolean)
+- `container_mac_address` (String) RouterOS `container-mac-address` setting of the interface. Removing the line changes nothing on the router.
+- `dhcp` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `gateway` (String) Gateway IP address.
 - `gateway6` (String) Gateway IPv6 address.
-- `mac_address` (String) MAC address.
+- `mac_address` (String) MAC address. Removing the line changes nothing on the router.
 
 ### Read-Only
 

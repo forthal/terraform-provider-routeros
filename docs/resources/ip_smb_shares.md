@@ -33,7 +33,7 @@ resource "routeros_ip_smb_shares" "backup" {
 
 - `comment` (String)
 - `directory` (String) The directory to share, with or without a `/` in front, which the router makes if it is not there, but not while the SMB server is off. Without it, it is the one called `name`. A destroy leaves the directory and its files.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `invalid_users` (Set of String) SMB users that may not open the share.
 - `read_only` (Boolean) Clients can read the files and not change them.
 - `require_encryption` (Boolean) Refuse connections that are not encrypted.

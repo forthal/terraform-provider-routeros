@@ -21,17 +21,17 @@ resource "routeros_queue_tree" "test" {
 
 ### Optional
 
-- `bucket_size` (String)
-- `burst_limit` (String) Maximal data rate which can be reached while the burst is active.
-- `burst_threshold` (String) When average data rate is below this value - burst is allowed, as soon as average data rate reach this value - burst is denied (basically this is burst on/off switch). For optimal burst behavior this value should above `limit-at` value and below `max-limit` value.
-- `burst_time` (String) Period of time, in seconds, over which the average data rate is calculated. This is NOT the time of actual burst.
+- `bucket_size` (String) Removing the line changes nothing on the router.
+- `burst_limit` (String) Maximal data rate which can be reached while the burst is active. Removing the line changes nothing on the router.
+- `burst_threshold` (String) When average data rate is below this value - burst is allowed, as soon as average data rate reach this value - burst is denied (basically this is burst on/off switch). For optimal burst behavior this value should above `limit-at` value and below `max-limit` value. Removing the line changes nothing on the router.
+- `burst_time` (String) Period of time, in seconds, over which the average data rate is calculated. This is NOT the time of actual burst. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
-- `limit_at` (String) Normal data rate that is guaranteed to a target.
-- `max_limit` (String) Maximal data rate that is allowed for a target to reach.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `limit_at` (String) Normal data rate that is guaranteed to a target. Removing the line changes nothing on the router.
+- `max_limit` (String) Maximal data rate that is allowed for a target to reach. Removing the line changes nothing on the router.
 - `packet_mark` (Set of String) Allows to use marked packets from `/ip firewall mangle`. Take look at this packet flow diagram. You need to make sure that packets are marked before the simple queues (before global-in HTB queue).
-- `priority` (Number) Prioritize one child queue over other child queue. Does not work on parent queues (if queue has at least one child). One is the highest, eight is the lowest priority. Child queue with higher priority will have chance to reach its `max-limit` before child with lower priority. Priority have nothing to do with bursts.
-- `queue` (String) Choose the type of the queue.
+- `priority` (Number) Prioritize one child queue over other child queue. Does not work on parent queues (if queue has at least one child). One is the highest, eight is the lowest priority. Child queue with higher priority will have chance to reach its `max-limit` before child with lower priority. Priority have nothing to do with bursts. Removing the line changes nothing on the router.
+- `queue` (String) Choose the type of the queue. Removing the line changes nothing on the router.
 
 ### Read-Only
 

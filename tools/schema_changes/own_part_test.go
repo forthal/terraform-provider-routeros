@@ -37,7 +37,7 @@ func TestOwnPartOfExisting(t *testing.T) {
 		"routeros_snmp_community": {"to: upgradeStringsToLists(_, \"denied_oids\")", "    default: MD5\n", "resourceSNMPCommunityStateUpgraders()",
 			"func resourceSNMPCommunityStateUpgraders() []schema.StateUpgrader {"},
 		// Settings, with a name of its own and functions of its own.
-		"routeros_tool_romon": {"rename:\n  romon_id: id\n", "keep: [romon_id, secrets]", "set: ReadContext, to: 'readAnew("},
+		"routeros_tool_romon": {"rename:\n  romon_id: id\n", "hidden: [romon_id, secrets]", "set: ReadContext, to: 'readAnew("},
 		// CustomizeDiff, written inside the function of the resource.
 		"routeros_system_certificate_settings": {"set: CustomizeDiff, to: resourceSystemCertificateSettingsCustomizeDiff()",
 			"func resourceSystemCertificateSettingsCustomizeDiff() schema.CustomizeDiffFunc {"},

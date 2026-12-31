@@ -33,7 +33,7 @@ resource "routeros_routing_bgp_vpls" "customer" {
 - `bridge_pvid` (Number) The VLAN of the bridge port, where the bridge has `vlan_filtering`.
 - `cisco_id` (String) The number of this router in a VPLS in the style of Cisco: an address and a number, such as `10.155.155.1&6550:123`. Use `site_id` where the other routers know it.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `export_route_targets` (Set of String) The route targets, such as `65000:10`, that the other routers know the VPLS by.
 - `import_route_targets` (Set of String) The route targets of the routers that belong to this VPLS.
 - `interface_list` (String) The interface list that gets the interfaces.

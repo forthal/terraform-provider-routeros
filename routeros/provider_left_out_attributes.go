@@ -25,10 +25,11 @@ import (
 // A state from an import, or from a release before this, is no record: it has
 // what the router reports. The first apply makes it one (recordKey).
 //
-// This is for the attributes whose removal a plan shows. For the others
-// (Computed, a Default, AlwaysPresentNotUserProvided) the state has the value
-// of the router, and a plan shows nothing (hiddenWhenLeftOut). hiddenKey tells which of
-// them were in the configuration. offWhenRemoved are those that a removal turns off.
+// This is for the attributes whose removal a plan shows. One with a Default goes
+// back to that. For the others (Computed, AlwaysPresentNotUserProvided and the like, also
+// next to a Default) the state has the value of the router, and a plan shows nothing
+// (hiddenWhenLeftOut). hiddenKey tells which of them were in the configuration, and
+// resetsOf what a removal sets them to.
 //
 // It works on the messages between Terraform and the SDK, as the SDK cannot
 // write "no value" for a bool or a number, nor plan the removal of a false or 0.
@@ -115,6 +116,7 @@ func keptWhenLeftOut(s map[string]*schema.Schema, name string) bool {
 func NewProviderServer() tfprotov5.ProviderServer { return providerServer(Provider()) }
 
 func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
+	describeRemovals(p.ResourcesMap)
 	s := &leftOutServer{GRPCProviderServer: schema.NewGRPCProviderServer(p), provider: p, resources: map[string]leftOutResource{}}
 	for name, r := range p.ResourcesMap {
 		if _, ok := r.Schema[MetaResourcePath]; !ok {
@@ -122,7 +124,7 @@ func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
 		}
 		names, hidden := shownWhenLeftOut(r.Schema), hiddenWhenLeftOut(r.Schema)
 		if len(names) > 0 || len(hidden) > 0 || hasDefault(r.Schema) {
-			s.resources[name] = leftOutResource{r.CoreConfigSchema().ImpliedType(), names, hidden, switches(r.Schema), r.Schema}
+			s.resources[name] = leftOutResource{r.CoreConfigSchema().ImpliedType(), names, hidden, resetsOf(r.Schema), r.Schema}
 		}
 	}
 	return s
@@ -136,9 +138,9 @@ type leftOutServer struct {
 
 type leftOutResource struct {
 	stateType cty.Type
-	names     []string // sorted
-	hidden    []string // sorted, none of names
-	switches  []string // some of hidden
+	names     []string             // sorted
+	hidden    []string             // sorted, none of names
+	resets    map[string]cty.Value // some of hidden: what a removed line sets them to
 	schema    map[string]*schema.Schema
 }
 
@@ -163,6 +165,11 @@ const (
 	hiddenKey = "configured_hidden"
 	// switchesKey is from 2.21 to 2.23, which had only a log that was turned on there.
 	switchesKey = "configured_switches"
+	// normalisedKey is only in a plan: the attributes of hiddenWhenLeftOut for which the
+	// plan has another value than its configuration, as 5m next to 00:05:00. It tells them
+	// from those of ignore_changes, where Terraform has the value of the state in the
+	// configuration of a plan, and what somebody wrote in that of an apply.
+	normalisedKey = "normalised"
 )
 
 func privateData(private []byte) (map[string]any, error) {
@@ -229,6 +236,44 @@ func withRecord(private []byte, names, firstApply []string) ([]byte, error) {
 	return json.Marshal(m)
 }
 
+// carried returns the private data for a schema that shows the removal of an attribute that it
+// hid in the last apply, or the other way round: the record of it goes to the other key.
+// One that was not in the configuration then has no record there, and with a value in the
+// state that is no record any more (isRecord).
+func (r leftOutResource) carried(private []byte, state cty.Value) ([]byte, error) {
+	names, ok := configured(private)
+	if !ok || state.IsNull() {
+		return private, nil
+	}
+	hidden, moved := recordedHidden(private), false
+	for name := range hidden {
+		if slices.Contains(r.names, name) {
+			moved = true
+			delete(hidden, name)
+			names = append(names, name)
+		}
+	}
+	names = slices.DeleteFunc(names, func(name string) bool {
+		if !slices.Contains(r.hidden, name) {
+			return false
+		}
+		moved = true
+		if hidden[name] = nil; r.stateType.AttributeType(name) == cty.Bool {
+			hidden[name] = new(isOn(state, name))
+		}
+		return true
+	})
+	if !moved {
+		return private, nil
+	}
+	slices.Sort(names)
+	private, err := withRecord(private, slices.Compact(names), nil)
+	if err != nil {
+		return private, err
+	}
+	return withHidden(private, hidden)
+}
+
 // recordedHidden returns what hiddenKey has, with a *bool for the value of a bool.
 func recordedHidden(private []byte) map[string]*bool {
 	hidden := map[string]*bool{}
@@ -261,11 +306,31 @@ func withHidden(private []byte, hidden map[string]*bool) ([]byte, error) {
 	return json.Marshal(m)
 }
 
+// withNormalised returns the private data of a plan with normalisedKey.
+func (r leftOutResource) withNormalised(private []byte, config, planned cty.Value) ([]byte, error) {
+	names := []string{}
+	for _, name := range r.hidden {
+		if v := config.GetAttr(name); !v.IsNull() && !v.RawEquals(planned.GetAttr(name)) {
+			names = append(names, name)
+		}
+	}
+	m, err := privateData(private)
+	if err != nil || len(names) == 0 {
+		return private, err
+	}
+	m[normalisedKey] = names
+	return json.Marshal(m)
+}
+
 // hiddenConfigured returns what an apply writes to hiddenKey. It takes the configuration
 // and not the plan: with ignore_changes, Terraform has the value of the state in that
-// one, as if somebody had written it there. And the state: with safe_mode it is as
-// before an update that failed (keepUndoneState).
-func (r leftOutResource) hiddenConfigured(config, now cty.Value, before map[string]*bool, failed bool) map[string]*bool {
+// one, as if somebody had written it there. What the configuration has next to
+// ignore_changes was not written, so it is not recorded, but it does not take away a
+// record from before. And it takes the state: with safe_mode it is as before an update
+// that failed (keepUndoneState).
+func (r leftOutResource) hiddenConfigured(config, planned, now cty.Value, private []byte, failed bool) map[string]*bool {
+	before := recordedHidden(private)
+	normalised, _ := namesIn(private, normalisedKey)
 	hidden := map[string]*bool{}
 	for _, name := range r.hidden {
 		old, was := before[name]
@@ -275,7 +340,8 @@ func (r leftOutResource) hiddenConfigured(config, now cty.Value, before map[stri
 		switch v := config.GetAttr(name); {
 		case v.IsNull():
 		case v.Type() != cty.Bool:
-			if !failed { // Else maybe the router has refused it, and has what nobody configured.
+			ignored := !v.RawEquals(planned.GetAttr(name)) && !slices.Contains(normalised, name)
+			if !failed && (was || !ignored) { // Else maybe the router has refused it, and has what nobody configured.
 				hidden[name] = nil
 			}
 		case failed && was && old != nil && *old: // Also with a false that it maybe did not write.
@@ -286,35 +352,8 @@ func (r leftOutResource) hiddenConfigured(config, now cty.Value, before map[stri
 	return hidden
 }
 
-// removedSwitches returns what the plan turns off: what the last apply turned on, is
-// still on, and is not in the configuration any more.
-func (r leftOutResource) removedSwitches(private []byte, prior, config cty.Value) map[string]cty.Value {
-	recorded := recordedHidden(private)
-	off := map[string]cty.Value{}
-	for _, name := range r.switches {
-		if on := recorded[name]; config.GetAttr(name).IsNull() && on != nil && *on && isOn(prior, name) {
-			off[name] = cty.False
-		}
-	}
-	return off
-}
-
 func isOn(state cty.Value, name string) bool {
 	return !state.IsNull() && state.GetAttr(name).RawEquals(cty.True)
-}
-
-// turnedOff returns the switches that removedSwitches has turned off in a plan.
-func (r leftOutResource) turnedOff(prior, planned, config cty.Value) map[string]cty.Value {
-	off := map[string]cty.Value{}
-	if prior.IsNull() || planned.IsNull() {
-		return off
-	}
-	for _, name := range r.switches {
-		if config.GetAttr(name).IsNull() && prior.GetAttr(name).RawEquals(cty.True) && planned.GetAttr(name).RawEquals(cty.False) {
-			off[name] = cty.False
-		}
-	}
-	return off
 }
 
 func (r leftOutResource) decode(values ...*tfprotov5.DynamicValue) ([]cty.Value, error) {
@@ -357,6 +396,13 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 		return resp, err
 	}
 	before, now := v[0], v[1]
+	private, err := r.carried(req.Private, before)
+	if err != nil {
+		return resp, err
+	}
+	if resp.Private, err = r.carried(resp.Private, before); err != nil {
+		return resp, err
+	}
 	if hidden := recordedHidden(resp.Private); len(hidden) > 0 {
 		// Switched by hand: one that is switched back by hand later is not of the configuration.
 		maps.DeleteFunc(hidden, func(name string, on *bool) bool {
@@ -366,10 +412,10 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 			return resp, err
 		}
 	}
-	if before.IsNull() || now.IsNull() || !r.isRecord(req.Private, before) {
+	if before.IsNull() || now.IsNull() || !r.isRecord(private, before) {
 		return resp, nil
 	}
-	names, _ := configured(req.Private)
+	names, _ := configured(private)
 	changed := map[string]cty.Value{}
 	for _, name := range r.names {
 		if !slices.Contains(names, name) {
@@ -412,8 +458,12 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	if planned.IsNull() || config.IsNull() {
 		return resp, nil
 	}
-	record := prior.IsNull() || r.isRecord(req.PriorPrivate, prior)
-	recorded, _ := configured(req.PriorPrivate)
+	private, err := r.carried(req.PriorPrivate, prior) // Without a refresh, nothing has done that yet.
+	if err != nil {
+		return resp, err
+	}
+	record := prior.IsNull() || r.isRecord(private, prior)
+	recorded, _ := configured(private)
 	names := []string{}
 	changed := map[string]cty.Value{}
 	removed := removedValues{}
@@ -442,7 +492,7 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 			changed[name], removed[name] = none, before
 		}
 	}
-	maps.Copy(changed, r.removedSwitches(req.PriorPrivate, prior, config))
+	maps.Copy(changed, r.reset(private, prior, config))
 	planned = withValues(planned, changed)
 	refused := r.refused(removed, planned)
 	undecided := map[string]cty.Value{}
@@ -523,7 +573,10 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 		return resp, err
 	}
 	// The SDK leaves it out: for an apply that fails.
-	resp.PlannedPrivate, err = withHidden(resp.PlannedPrivate, recordedHidden(req.PriorPrivate))
+	if resp.PlannedPrivate, err = withHidden(resp.PlannedPrivate, recordedHidden(private)); err != nil {
+		return resp, err
+	}
+	resp.PlannedPrivate, err = r.withNormalised(resp.PlannedPrivate, config, planned)
 	return resp, err
 }
 
@@ -651,9 +704,8 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 		copied := *req
 		copied.PlannedState, req = state, &copied
 	}
-	if off := r.turnedOff(prior, planned, config); len(off) > 0 {
-		// The SDK asks the DiffSuppressFunc again, which hides what is not configured.
-		c, err := r.replace(config, off)
+	if reset := r.wasReset(prior, planned, config); len(reset) > 0 {
+		c, err := r.replace(config, reset)
 		if err != nil {
 			return nil, err
 		}
@@ -696,7 +748,7 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 	if resp.Private, err = withRecord(resp.Private, names, nil); err != nil {
 		return resp, err
 	}
-	resp.Private, err = withHidden(resp.Private, r.hiddenConfigured(config, now, recordedHidden(req.PlannedPrivate), failed))
+	resp.Private, err = withHidden(resp.Private, r.hiddenConfigured(config, planned, now, req.PlannedPrivate, failed))
 	return resp, err
 }
 

@@ -16,11 +16,11 @@ resource "routeros_disk_settings" "test" {
 
 ### Optional
 
-- `auto_media_interface` (String) Interface that will be used in dynamic instance for ip/media when new disk/partition item is added in '/disk'.
-- `auto_media_sharing` (Boolean) Enables media dynamically when new disk/partition item is added in '/disk'.
-- `auto_smb_sharing` (Boolean) Enables dynamic SMB shares when new disk/partition item is added in '/disk'.
-- `auto_smb_user` (String) Default value for smb-sharing/smb-user setting, when new disk/partition item is added in '/disk'.
-- `default_mount_point_template` (String) Sets the default mount point template for each item added in `/disk`.
+- `auto_media_interface` (String) Interface that will be used in dynamic instance for ip/media when new disk/partition item is added in '/disk'. Removing the line changes nothing on the router.
+- `auto_media_sharing` (Boolean) Enables media dynamically when new disk/partition item is added in '/disk'. Removing the line changes nothing on the router.
+- `auto_smb_sharing` (Boolean) Enables dynamic SMB shares when new disk/partition item is added in '/disk'. Removing the line changes nothing on the router.
+- `auto_smb_user` (String) Default value for smb-sharing/smb-user setting, when new disk/partition item is added in '/disk'. Removing the line changes nothing on the router.
+- `default_mount_point_template` (String) Sets the default mount point template for each item added in `/disk`. Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -19,7 +19,7 @@ resource "routeros_wifi_access_list" "radius" {
 - `allow_signal_out_of_range` (String) An option that permits the client's signal to be out of the range always or for some time interval.
 - `client_isolation` (Boolean) An option that specifies whether to deny forwarding data between clients connected to the same interface.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `interface` (String) Interface name to compare with an interface to which the client actually connects to.
 - `mac_address` (String) MAC address of the client.
 - `mac_address_mask` (String) MAC address mask to apply when comparing clients' addresses.
@@ -31,7 +31,7 @@ resource "routeros_wifi_access_list" "radius" {
 - `signal_range` (String) The range in which the client signal must fall.
 - `ssid_regexp` (String) The regular expression to compare the actual SSID the client connects to.
 - `time` (String) Time of the day and days of the week when the rule is applicable.
-- `vlan_id` (String) VLAN ID to use for VLAN tagging or `none`.
+- `vlan_id` (String) VLAN ID to use for VLAN tagging or `none`. Removing the line changes nothing on the router.
 
 ### Read-Only
 

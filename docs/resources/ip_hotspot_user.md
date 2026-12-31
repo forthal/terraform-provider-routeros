@@ -17,20 +17,20 @@ resource "routeros_ip_hotspot_user" "test" {
 
 ### Optional
 
-- `address` (String) IP address, when specified client will get the address from the HotSpot one-to-one NAT translations. Address does not restrict HotSpot login only from this address.
+- `address` (String) IP address, when specified client will get the address from the HotSpot one-to-one NAT translations. Address does not restrict HotSpot login only from this address. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `email` (String) HotSpot client's e-mail, informational value for the HotSpot user.
 - `limit_bytes_in` (Number) Maximal amount of bytes that can be received from the user. User is disconnected from HotSpot after the limit is reached.
 - `limit_bytes_out` (Number) Maximal amount of bytes that can be transmitted from the user. User is disconnected from HotSpot after the limit is reached.
 - `limit_bytes_total` (Number) (limit-bytes-in+limit-bytes-out). User is disconnected from HotSpot after the limit is reached.
-- `limit_uptime` (String) Uptime limit for the HotSpot client, user is disconnected from HotSpot as soon as uptime is reached.
-- `mac_address` (String) Client is allowed to login only from the specified MAC-address. If value is 00:00:00:00:00:00, any mac address is allowed.
-- `otp_secret` (String, Sensitive) The secret of the one-time password that the user gives in addition to the password, in base32 (capital letters and `2` to `7`). Left out, the user keeps the secret of the router. To remove it, set it to `""`.
+- `limit_uptime` (String) Uptime limit for the HotSpot client, user is disconnected from HotSpot as soon as uptime is reached. Removing the line changes nothing on the router.
+- `mac_address` (String) Client is allowed to login only from the specified MAC-address. If value is 00:00:00:00:00:00, any mac address is allowed. Removing the line changes nothing on the router.
+- `otp_secret` (String, Sensitive) The secret of the one-time password that the user gives in addition to the password, in base32 (capital letters and `2` to `7`). Left out, the user keeps the secret of the router. To remove it, set it to `""`. Removing the line changes nothing on the router.
 - `password` (String, Sensitive) User password.
-- `profile` (String) User profile configured in `/ip hotspot user profile`.
+- `profile` (String) User profile configured in `/ip hotspot user profile`. Removing the line changes nothing on the router.
 - `routes` (String) Routes added to HotSpot gateway when client is connected. The route format dst-address gateway metric (for example, `192.168.1.0/24 192.168.0.1 1`).
-- `server` (String) HotSpot server's name to which user is allowed login.
+- `server` (String) HotSpot server's name to which user is allowed login. Removing the line changes nothing on the router.
 
 ### Read-Only
 

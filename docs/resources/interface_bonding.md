@@ -20,22 +20,22 @@ resource "routeros_interface_bonding" "test" {
 ### Optional
 
 - `arp` (String) Address Resolution Protocol for the interface. disabled - the interface will not use ARP enabled - the interface will use ARP proxy-arp - the interface will use the ARP proxy feature reply-only -the interface will only reply to requests originated from matching IPaddress/MAC address combinations which are entered as static entries inthe '/ip arp' table. No dynamic entries will be automatically stored inthe '/ip arp' table. Therefore for communications to be successful, avalid static entry must already exist.
-- `arp_interval` (String) Time in milliseconds defines how often to monitor ARP requests.
+- `arp_interval` (String) Time in milliseconds defines how often to monitor ARP requests. Removing the line changes nothing on the router.
 - `arp_ip_targets` (Set of String) IP addresses to monitor if link-monitoring is set to arp.
-- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
+- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
-- `down_delay` (String) If a link failure has been detected, the bonding interface is disabled for a down-delay time. The value should be a multiple of mii-interval, otherwise, it will be rounded down to the nearest value. This property only has an effect when link-monitoring is set to mii.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `down_delay` (String) If a link failure has been detected, the bonding interface is disabled for a down-delay time. The value should be a multiple of mii-interval, otherwise, it will be rounded down to the nearest value. This property only has an effect when link-monitoring is set to mii. Removing the line changes nothing on the router.
 - `forced_mac_address` (String) Bydefault, the bonding interface will use the MAC address of the firstselected slave interface. This property allows to configure static MACaddress for the bond interface (all zeros, broadcast or multicastaddresses will not apply). RouterOS will automatically change the MACaddress for slave interfaces and it will be visible in /interface ethernet configuration export.
 - `lacp_mode` (String) Specifies whether ports actively or passively participates in the LACP:
     - **active** - ports actively initiate LACP communication, regardless of the partner's LACP mode (i.e, it "speaks" even if the partner is silent)
-    - **passive** - ports only respond to LACP messages and do not initiate them unless the partner is in active mode (i.e., it "listens" and responds only if spoken to).
+    - **passive** - ports only respond to LACP messages and do not initiate them unless the partner is in active mode (i.e., it "listens" and responds only if spoken to). Removing the line changes nothing on the router.
 - `lacp_rate` (String) LinkAggregation Control Protocol rate specifies how often to exchange withLACPDUs between bonding peers. Used to determine whether a link is up orother changes have occurred in the network. LACP tries to adapt tothese changes providing failover.
-- `lacp_strict` (Boolean) RouterOS `lacp-strict` setting of the bonding (RouterOS 7.26 and later).
-- `lacp_system_priority` (Number) LACP system priority (1..65535).
+- `lacp_strict` (Boolean) RouterOS `lacp-strict` setting of the bonding (RouterOS 7.26 and later). Removing the line changes nothing on the router.
+- `lacp_system_priority` (Number) LACP system priority (1..65535). Removing the line changes nothing on the router.
 - `lacp_user_key` (Number) Specifiesthe upper 10 bits of the port key. The lower 6 bits are automaticallyassigned based on individual port link speed and duplex. The setting isavailable only since RouterOS v7.3.
 - `link_monitoring` (String) Method to use for monitoring the link (whether it is up or down) arp - uses Address Resolution Protocol to determine whether the remote interface is reachable mii - uses Media Independent Interface to determine link status. Link status determination relies on the device driver. none - no method for link monitoring is used. Note: some bonding modes require specific link monitoring to work properly.
-- `mii_interval` (String) How often to monitor the link for failures (the parameter used only if link-monitoring is mii)
+- `mii_interval` (String) How often to monitor the link for failures (the parameter used only if link-monitoring is mii). Removing the line changes nothing on the router.
 - `min_links` (Number) How many active slave links needed for bonding to become active.
 - `mlag_id` (Number) ChangesMLAG ID for bonding interface. The same MLAG ID should be used on bothpeer devices to successfully create a single MLAG. See more details on MLAG .
 - `mode` (String) Specifies one of the bonding policies:
@@ -52,7 +52,7 @@ resource "routeros_interface_bonding" "test" {
   * layer-2 -Uses XOR of hardware MAC addresses to generate the hash. This algorithm  will place all traffic to a particular network peer on the same slave.This algorithm is 802.3ad compliant.
   * layer-2-and-3 -This policy uses a combination of layer2 and layer3 protocolinformation to generate the hash. Uses XOR of hardware MAC addresses andIP addresses to generate the hash. This algorithm will place alltraffic to a particular network peer on the same slave. For non-IPtraffic, the formula is the same as for the layer2 transmit hash policy.This policy is intended to provide a more balanced distribution oftraffic than layer2 alone, especially in environments where a layer3gateway device is required to reach most destinations. This algorithm is802.3ad compliant.
   * layer-3-and-4 - This policyuses upper layer protocol information, when available, to generate thehash. This allows for traffic to a particular network peer to spanmultiple slaves, although a single connection will not span multipleslaves. For fragmented TCP or UDP packets and all other IP protocoltraffic, the source and destination port information is omitted. Fornon-IP traffic, the formula is the same as for the layer2 transmit hashpolicy. This algorithm is not fully 802.3ad compliant.
-- `up_delay` (String) If a link has been brought up, the bonding interface is disabled for up-delay time and after this time it is enabled. The value should be a multiple of mii-interval , otherwise, it will be rounded down to the nearest value. This property only has an effect when link-monitoring is set to mii.
+- `up_delay` (String) If a link has been brought up, the bonding interface is disabled for up-delay time and after this time it is enabled. The value should be a multiple of mii-interval , otherwise, it will be rounded down to the nearest value. This property only has an effect when link-monitoring is set to mii. Removing the line changes nothing on the router.
 
 ### Read-Only
 

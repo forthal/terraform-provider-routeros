@@ -80,20 +80,20 @@ resource "routeros_dns_record" "txt_record" {
 - `address_list` (String) Name of the Firewall address list to which address must be dynamically added when some request matches the entry.
 - `cname` (String) Alias name for a domain name.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `forward_to` (String) The IP address of a domain name server to which a particular DNS request must be forwarded.
 - `match_subdomain` (Boolean) Whether the record will match requests for subdomains.
 - `mx_exchange` (String) The domain name of the MX server.
-- `mx_preference` (Number) Preference of the particular MX record.
+- `mx_preference` (Number) Preference of the particular MX record. Removing the line changes nothing on the router.
 - `name` (String) The name of the DNS hostname to be created.
 - `ns` (String) Name of the authoritative domain name server for the particular record.
 - `regexp` (String) DNS regexp. Regexp entries are case sensitive, but since DNS requests are not case sensitive, RouterOS converts DNS names to lowercase, you should write regex only with lowercase letters.
-- `srv_port` (Number) The TCP or UDP port on which the service is to be found.
-- `srv_priority` (Number) Priority of the particular SRV record.
+- `srv_port` (Number) The TCP or UDP port on which the service is to be found. Removing the line changes nothing on the router.
+- `srv_priority` (Number) Priority of the particular SRV record. Removing the line changes nothing on the router.
 - `srv_target` (String) The canonical hostname of the machine providing the service ends in a dot.
-- `srv_weight` (String) Weight of the particular SRC record.
+- `srv_weight` (String) Weight of the particular SRC record. Removing the line changes nothing on the router.
 - `text` (String) Textual information about the domain name.
-- `ttl` (String) The ttl of the DNS record.
+- `ttl` (String) The ttl of the DNS record. Removing the line changes nothing on the router.
 
 ### Read-Only
 

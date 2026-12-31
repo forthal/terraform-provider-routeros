@@ -16,9 +16,9 @@ resource "routeros_ip_hotspot_walled_garden" "test" {
 
 ### Optional
 
-- `action` (String) Action to perform, when packet matches the rule `allow` - allow access to the web-page without authorization, `deny` - the authorization is required to access the web-page.
+- `action` (String) Action to perform, when packet matches the rule `allow` - allow access to the web-page without authorization, `deny` - the authorization is required to access the web-page. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dst_host` (String) Domain name of the destination web-server.
 - `dst_port` (Set of String) TCP port number, client sends request to. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `method` (String) HTTP method of the request.

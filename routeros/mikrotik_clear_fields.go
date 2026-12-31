@@ -12,5 +12,7 @@ func removedFromConfig(d *schema.ResourceData, name string) bool {
 		!config.IsKnown() || !plan.IsKnown() {
 		return false
 	}
-	return !state.GetAttr(name).IsNull() && config.GetAttr(name).IsNull() && plan.GetAttr(name).IsNull()
+	// Unknown is what wasReset has for one that the plan clears.
+	gone := config.GetAttr(name).IsNull() || !config.GetAttr(name).IsKnown()
+	return !state.GetAttr(name).IsNull() && gone && plan.GetAttr(name).IsNull()
 }

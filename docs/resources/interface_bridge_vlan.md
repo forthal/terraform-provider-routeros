@@ -42,8 +42,8 @@ resource "routeros_interface_bridge_vlan" "vlan_ranges" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
-- `mvrp_forbidden` (List of String) Ports that ignore all MRP messages and remains Not Registered (MT), as well as disables applicant from declaring specific VLAN ID (available since RouterOS 7.15).
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `mvrp_forbidden` (List of String) Ports that ignore all MRP messages and remains Not Registered (MT), as well as disables applicant from declaring specific VLAN ID (available since RouterOS 7.15). Removing the line changes nothing on the router.
 - `tagged` (Set of String) Interface list with a VLAN tag adding action in egress. This setting accepts comma separated values. E.g. tagged=ether1,ether2.
 - `untagged` (Set of String) Interface list with a VLAN tag removing action in egress. This setting accepts comma separated values. E.g. untagged=ether3,ether4
 

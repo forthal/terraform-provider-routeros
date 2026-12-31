@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -215,7 +216,7 @@ func TestRemovedLog(t *testing.T) {
 }
 
 // Every attribute whose removal a plan hides is recorded when it was in the
-// configuration, and nothing that a user sees changes with it.
+// configuration. What nobody has measured shows nothing after that, as in this test.
 func TestConfiguredHidden(t *testing.T) {
 	if !testInFakeProcess(t) {
 		return
@@ -276,41 +277,66 @@ func TestConfiguredHidden(t *testing.T) {
 		f.refuses = refused
 	}
 
-	run(bridge("mtu = 1400", "vlan_filtering = true", "disabled = false", "comment = \"a\""), "apply -auto-approve", "1 added")
-	const all = `{"disabled":false,"mtu":null,"vlan_filtering":true}`
+	run(bridge("mtu = 1400", "mvrp = true", "disabled = false", "comment = \"a\""), "apply -auto-approve", "1 added")
+	const all = `{"disabled":false,"mtu":null,"mvrp":true}`
 	recorded(all)
 
-	// A removed line shows nothing yet, and what is left is recorded with the next change.
+	// A removed line of what nobody has measured shows nothing, and what is left is recorded with the next change.
 	run(bridge("comment = \"a\""), "plan", none, "!Warning")
 	run(bridge("comment = \"a\""), "apply -auto-approve", none)
 	recorded(all)
 	router(func(item MikrotikItem) {
-		if item["mtu"] != "1400" || item["vlan-filtering"] != "yes" {
+		if item["mtu"] != "1400" || item["mvrp"] != "yes" {
 			t.Errorf("a removed line changed the router: %v", item)
 		}
 	})
-	run(bridge("mtu = 1400", "comment = \"b\""), "apply -auto-approve", "1 changed", "!Warning", "!vlan_filtering = true ->")
+	run(bridge("mtu = 1400", "comment = \"b\""), "apply -auto-approve", "1 changed", "!Warning", "!mvrp = true ->")
 	recorded(`{"mtu":null}`)
 
 	// What only ignore_changes puts into the plan was not configured.
-	run(bridge("vlan_filtering = true", "comment = \"c\"", "lifecycle { ignore_changes = [mtu] }"), "apply -auto-approve", "1 changed")
-	recorded(`{"vlan_filtering":true}`)
+	run(bridge("mvrp = true", "comment = \"c\"", "lifecycle { ignore_changes = [mtu] }"), "apply -auto-approve", "1 changed")
+	recorded(`{"mvrp":true}`)
+
+	// Nor was a value written that the configuration has next to ignore_changes. A record from before stays, and
+	// what the router has in another form is recorded.
+	const ignoreMtu = "lifecycle { ignore_changes = [mtu] }"
+	run(bridge("mtu = 9000", "mvrp = true", "comment = \"c2\"", ignoreMtu), "apply -auto-approve", "1 changed")
+	recorded(`{"mvrp":true}`)
+	run(bridge("mtu = 1400", "mvrp = true", "comment = \"c3\"", ignoreMtu), "apply -auto-approve", "1 changed")
+	recorded(`{"mtu":null,"mvrp":true}`)
+	run(bridge("mtu = 9000", "mvrp = true", "comment = \"c4\"", ignoreMtu), "apply -auto-approve", "1 changed")
+	recorded(`{"mtu":null,"mvrp":true}`)
+	run(bridge("ageing_time = \"5m\"", "comment = \"c5\""), "apply -auto-approve", "1 changed")
+	router(func(item MikrotikItem) { item["ageing-time"] = "00:05:00" })
+	private(func(m map[string]any) { delete(m, hiddenKey) })
+	run(bridge("ageing_time = \"300s\"", "comment = \"c6\""), "apply -auto-approve", "1 changed", "!ageing_time")
+	recorded(`{"ageing_time":null}`)
+	private(func(m map[string]any) {
+		if m[normalisedKey] != nil {
+			t.Errorf("%s is in the state: %v", normalisedKey, m)
+		}
+	})
 
 	// Switched by hand: the bool is not of the configuration any more. A number that somebody has changed still is.
-	run(bridge("mtu = 1500", "vlan_filtering = true", "comment = \"c\""), "apply -auto-approve", "1 changed")
-	router(func(item MikrotikItem) { item["mtu"], item["vlan-filtering"] = "1300", "no" })
+	run(bridge("mtu = 1500", "mvrp = true", "comment = \"c\""), "apply -auto-approve", "1 changed")
+	router(func(item MikrotikItem) { item["mtu"], item["mvrp"] = "1300", "no" })
 	run(bridge("comment = \"c\""), "apply -refresh-only -auto-approve")
 	recorded(`{"mtu":null}`)
 
 	// What the router refuses is not recorded, and what was there before stays.
-	run(bridge("vlan_filtering = true", "comment = \"d\""), "apply -auto-approve", "1 changed")
+	run(bridge("mvrp = true", "comment = \"d\""), "apply -auto-approve", "1 changed")
 	refuse(map[string]string{"mtu=1200": "not now"})
 	run(bridge("mtu = 1200", "comment = \"e\""), "!apply -auto-approve", "not now")
 	refuse(nil)
-	recorded(`{"vlan_filtering":true}`)
+	recorded(`{"mvrp":true}`)
+
+	// What this release does not hide leaves the record with a refresh.
+	private(func(m map[string]any) { m[hiddenKey].(map[string]any)["no_such_attribute"] = nil })
+	run(bridge("mvrp = true", "comment = \"d\""), "apply -refresh-only -auto-approve")
+	recorded(`{"mvrp":true}`)
 
 	// A log of 2.21 to 2.23 is taken over. Nothing is recorded for a state of a release before that, or of an import.
-	private(func(m map[string]any) { delete(m, hiddenKey); m[switchesKey] = []string{"vlan_filtering"} })
+	private(func(m map[string]any) { delete(m, hiddenKey); m[switchesKey] = []string{"mvrp"} })
 	run(bridge("comment = \"d\""), "apply -refresh-only -auto-approve")
 	if got := private(func(m map[string]any) {
 		if m[switchesKey] != nil {
@@ -320,12 +346,12 @@ func TestConfiguredHidden(t *testing.T) {
 	}); got != "null" {
 		t.Errorf("not deleted: %s", got)
 	}
-	run(bridge("vlan_filtering = true", "comment = \"d\""), "plan")
+	run(bridge("mvrp = true", "comment = \"d\""), "plan")
 	recorded("null")
 	id := ""
 	router(func(item MikrotikItem) { id = item[".id"] })
-	run(bridge("vlan_filtering = true"), "state rm routeros_interface_bridge.test")
-	run(bridge("vlan_filtering = true"), "import routeros_interface_bridge.test "+id)
+	run(bridge("mvrp = true"), "state rm routeros_interface_bridge.test")
+	run(bridge("mvrp = true"), "import routeros_interface_bridge.test "+id)
 	recorded("null")
 }
 
@@ -339,7 +365,7 @@ func TestHiddenConfigured(t *testing.T) {
 	mtu := cty.NumberIntVal(1400)
 	for name, tt := range map[string]struct {
 		config, now cty.Value
-		before      string
+		private     string
 		failed      bool
 		want        string
 	}{
@@ -353,23 +379,104 @@ func TestHiddenConfigured(t *testing.T) {
 		"refused, maybe turned on":      {object(noMtu, cty.True), object(noMtu, cty.True), `{"on":false}`, true, `{"on":true}`},
 		"refused, maybe not turned off": {object(noMtu, cty.False), object(noMtu, cty.False), `{"on":true}`, true, `{"on":true}`},
 	} {
-		before := map[string]*bool{}
-		if tt.before != "" {
-			before = recordedHidden([]byte(`{"` + hiddenKey + `":` + tt.before + `}`))
+		if tt.private == "" {
+			tt.private = "{}"
 		}
-		if got, _ := json.Marshal(r.hiddenConfigured(tt.config, tt.now, before, tt.failed)); string(got) != tt.want {
+		private := []byte(`{"` + hiddenKey + `":` + tt.private + `}`)
+		if got, _ := json.Marshal(r.hiddenConfigured(tt.config, tt.config, tt.now, private, tt.failed)); string(got) != tt.want {
 			t.Errorf("%s: %s, want %s", name, got, tt.want)
 		}
+	}
+	// The plan has another value than the configuration.
+	config, planned := object(mtu, noOn), object(cty.NumberIntVal(1500), noOn)
+	for private, want := range map[string]string{
+		`{}`:                                 `{}`,
+		`{"normalised":["mtu"]}`:             `{"mtu":null}`,
+		`{"normalised":["mtu2"]}`:            `{}`,
+		`{"configured_hidden":{"mtu":null}}`: `{"mtu":null}`,
+	} {
+		if got, _ := json.Marshal(r.hiddenConfigured(config, planned, planned, []byte(private), false)); string(got) != want {
+			t.Errorf("%s: %s, want %s", private, got, want)
+		}
+	}
+}
+
+// An attribute that another release showed, or hid, keeps its record.
+func TestCarriedRecord(t *testing.T) {
+	state := cty.ObjectVal(map[string]cty.Value{"mtu": cty.NumberIntVal(1400), "on": cty.True, "off": cty.NullVal(cty.Bool), "note": cty.StringVal("a")})
+	for name, tt := range map[string]struct {
+		names, hidden []string
+		private, want string
+	}{
+		"nothing moves":   {[]string{"note"}, []string{"mtu", "off", "on"}, `{"configured":["note"],"configured_hidden":{"mtu":null}}`, `{"configured":["note"],"configured_hidden":{"mtu":null}}`},
+		"now shown":       {[]string{"mtu", "note", "on"}, []string{"off"}, `{"configured":["note"],"configured_hidden":{"mtu":null,"off":false,"on":true}}`, `{"configured":["mtu","note","on"],"configured_hidden":{"off":false}}`},
+		"now hidden":      {[]string{"note"}, []string{"mtu", "off", "on"}, `{"configured":["mtu","note","off","on"]}`, `{"configured":["note"],"configured_hidden":{"mtu":null,"off":false,"on":true}}`},
+		"of 2.23":         {[]string{"note", "on"}, []string{"mtu", "off"}, `{"configured":["note"],"configured_switches":["on"]}`, `{"configured":["note","on"]}`},
+		"no record":       {[]string{"mtu", "note"}, []string{"off", "on"}, `{"configured_hidden":{"mtu":null}}`, `{"configured_hidden":{"mtu":null}}`},
+		"another key":     {[]string{"mtu"}, nil, `{"configured":[],"configured_hidden":{"mtu":null},"schema_version":"1"}`, `{"configured":["mtu"],"schema_version":"1"}`},
+		"gone altogether": {[]string{"note"}, nil, `{"configured":["note"],"configured_hidden":{"gone":null}}`, `{"configured":["note"],"configured_hidden":{"gone":null}}`},
+	} {
+		r := leftOutResource{stateType: state.Type(), names: tt.names, hidden: tt.hidden}
+		got, err := r.carried([]byte(tt.private), state)
+		if err != nil || string(got) != tt.want {
+			t.Errorf("%s: %s %v, want %s", name, got, err, tt.want)
+		}
+	}
+}
+
+// The same through the server, with a bridge that shows the removal of its arp, which the release before hid:
+// a plan has the record of the line, with a refresh and without one.
+func TestCarriedRecordServer(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{})
+	const bridge = "routeros_interface_bridge"
+	shows := func() tfprotov5.ProviderServer {
+		p := Provider()
+		s := maps.Clone(p.ResourcesMap[bridge].Schema)
+		arp := *s["arp"]
+		arp.DiffSuppressFunc, arp.Computed = nil, false
+		s["arp"] = &arp
+		r := *p.ResourcesMap[bridge]
+		r.Schema = s
+		p.ResourcesMap[bridge] = &r
+		return providerServer(p)
+	}
+	config := func(args string) string {
+		return fmt.Sprintf("resource %q \"test\" {\n  name = \"lan\"\n  %s\n}\n", bridge, args)
+	}
+	for _, command := range []string{"plan", "plan -refresh=false"} {
+		tf := testTerraform{t, t.TempDir()}
+		tf.contains(tf.run(NewProviderServer, config("arp = \"disabled\""), "apply -auto-approve"), "1 added")
+		tf.contains(tf.run(shows, config("arp = \"disabled\""), command), "No changes")
+		// Nobody has measured how to clear it. For a state without a record, that is no error, and the line would just go.
+		tf.contains(tf.run(shows, config(""), "!"+command), "arp cannot be removed from the configuration")
+		// The state goes on to be a record: what somebody else sets does not come into it.
+		f.mu.Lock()
+		f.menus["/interface/bridge"][0]["comment"] = "by hand"
+		f.mu.Unlock()
+		tf.run(shows, config("arp = \"disabled\""), "apply -refresh-only -auto-approve")
+		tf.contains(tf.run(shows, config("arp = \"disabled\""), "show"), "arp", "!by hand")
+		tf.run(shows, config("arp = \"disabled\""), "destroy -auto-approve")
 	}
 }
 
 // Each attribute that a user can remove is in one of the groups, so that none is forgotten.
 func TestRemovalGroups(t *testing.T) {
-	hidden := 0
+	hidden, defaults := 0, 0
 	for name, r := range Provider().ResourcesMap {
 		path, _ := r.Schema[MetaResourcePath].Default.(string)
 		shown, kept := shownWhenLeftOut(r.Schema), hiddenWhenLeftOut(r.Schema)
 		hidden += len(kept)
+		for _, attr := range kept {
+			if onlyInProvider(r.Schema, attr) {
+				t.Errorf("%s: %s is not on the router, and is recorded", name, attr)
+			}
+			if r.Schema[attr].Default != nil {
+				defaults++
+			}
+		}
 		for _, group := range [][]string{shown, alwaysManaged[path]} {
 			for _, attr := range group {
 				if slices.Contains(kept, attr) {
@@ -384,7 +491,7 @@ func TestRemovalGroups(t *testing.T) {
 		}
 		for attr, a := range r.Schema {
 			_, block := a.Elem.(*schema.Resource)
-			if !a.Optional || block || a.Default != nil || reMetadataFields.MatchString(attr) || onlyInProvider(r.Schema, attr) {
+			if !a.Optional || block || a.Default != nil && !keptWhenLeftOut(r.Schema, attr) || reMetadataFields.MatchString(attr) || onlyInProvider(r.Schema, attr) {
 				continue
 			}
 			if !slices.Contains(shown, attr) && !slices.Contains(kept, attr) && !slices.Contains(alwaysManaged[path], attr) {
@@ -396,6 +503,9 @@ func TestRemovalGroups(t *testing.T) {
 				}
 			}
 		}
+	}
+	if defaults < 20 {
+		t.Errorf("only %d attributes with a default and a hidden removal", defaults)
 	}
 	if hidden < 1000 {
 		t.Errorf("only %d attributes with a hidden removal", hidden)

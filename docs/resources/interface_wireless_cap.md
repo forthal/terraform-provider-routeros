@@ -21,7 +21,7 @@ resource "routeros_interface_wireless_cap" "settings" {
 - `caps_man_names` (List of String) An ordered list of CAPs Manager names that the CAP will connect to.
 - `certificate` (String) Certificate to use for authentication.
 - `discovery_interfaces` (Set of String) List of interfaces over which CAP should attempt to discover CAPs Manager.
-- `enabled` (Boolean) Disable or enable the CAP functionality.
+- `enabled` (Boolean) Disable or enable the CAP functionality. Removing the line changes nothing on the router.
 - `interfaces` (Set of String) List of interfaces managed by CAPs Manager.
 - `lock_to_caps_man` (Boolean) Lock CAP to the first CAPsMAN it connects to.
 - `static_virtual` (Boolean) An option that creates static virtual interfaces.

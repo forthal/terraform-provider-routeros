@@ -11,6 +11,7 @@ the resource stays? The plan tells:
 | The plan shows | What the apply does |
 |---|---|
 | `- comment = "lan" -> null` | It clears the attribute: the router has what a new item has |
+| `~ vlan_filtering = true -> false`<br>`~ arp = "disabled" -> "enabled"` | It sets the attribute to what a new item has |
 | `~ enabled = true -> false` | It turns the service off, and the plan warns. See [Services](#services) |
 | `~ log = true -> false` | It turns the logging of a firewall rule off |
 | `~ distance = 5 -> 1` | It sets the attribute to the default of the provider |
@@ -18,8 +19,12 @@ the resource stays? The plan tells:
 | An error | Nothing: RouterOS cannot clear the attribute. The error says what to do |
 | `No changes` | Nothing: the router keeps the value. Set the attribute to what you want instead of removing it |
 
-`No changes` is still the most common one, `disabled` among them. The releases
-to come move more attributes to the others, and their release notes say which.
+The description of an attribute says which value comes back, or "Removing the line
+changes nothing on the router." If it says neither, the attribute goes back to
+`false`, to no value, or to the default that the page has. The second sentence is still true for many attributes,
+`disabled` among them: nobody has measured yet what brings back the state of a new item, or
+the resource has not moved to the new rule. The releases to come move more of
+them, and their release notes say which.
 
 What you never had in the configuration stays on the router as it is, with the
 exceptions in
@@ -27,6 +32,14 @@ exceptions in
 defaults of the provider, nested blocks, `blackhole` of a route, `inner_auths`
 and `outer_auths` of a User Manager group, and the
 [first apply after an import](../index.md#the-first-apply-after-an-import-or-an-update-of-the-provider).
+
+For some attributes the provider has to know that the line was there. It writes
+that down with each apply that changes the resource, since release 2.24. If nobody
+has changed the resource since the update of the provider, or since an import, the
+plan shows no change for them. So write the value that you want in such a resource
+instead of removing the line. A yes or no that somebody has switched on the router
+since the last apply stays, too. So does the value of an attribute in
+`ignore_changes` that the provider has never written.
 
 ## Services
 

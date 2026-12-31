@@ -14,9 +14,9 @@ resource "routeros_system_logging" "log_snmp_disk" {
 
 ### Optional
 
-- `action` (String) specifies one of the system default actions or user specified action listed in actions menu. Left out, RouterOS takes `memory`.
+- `action` (String) specifies one of the system default actions or user specified action listed in actions menu. Left out, RouterOS takes `memory`. Removing the line sets it back to `memory`.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `prefix` (String) prefix added at the beginning of log messages
 - `regex` (String) Regex which will be used in order to match or not match message. If the regex is not matched, then even if topic is configured to be logged, but log message does not match regex, action will not be performed.
 - `topics` (Set of String) log all messages that falls into specified topic or list of topics.

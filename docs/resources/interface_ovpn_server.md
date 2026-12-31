@@ -25,7 +25,7 @@ resource "routeros_interface_ovpn_server" "user1" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

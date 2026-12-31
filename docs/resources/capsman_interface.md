@@ -27,18 +27,18 @@ resource "routeros_capsman_interface" "cap1" {
 
 ### Optional
 
-- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
-- `channel` (Map of String) Channel inline settings.
+- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line changes nothing on the router.
+- `channel` (Map of String) Channel inline settings. Removing the line changes nothing on the router.
 - `comment` (String)
-- `configuration` (Map of String) Configuration inline settings.
-- `datapath` (Map of String) Datapath inline settings.
-- `disabled` (Boolean)
-- `mac_address` (String) MAC address (BSSID) to use for the interface.
+- `configuration` (Map of String) Configuration inline settings. Removing the line changes nothing on the router.
+- `datapath` (Map of String) Datapath inline settings. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `mac_address` (String) MAC address (BSSID) to use for the interface. Removing the line changes nothing on the router.
 - `master_interface` (String) The corresponding master interface of the virtual one.
-- `radio_mac` (String) The MAC address of the associated radio.
-- `radio_name` (String) Name of the associated radio.
-- `rates` (Map of String) Rates inline settings.
-- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_capsman_security` and only its name here (`config`).
+- `radio_mac` (String) The MAC address of the associated radio. Removing the line changes nothing on the router.
+- `radio_name` (String) Name of the associated radio. Removing the line changes nothing on the router.
+- `rates` (Map of String) Rates inline settings. Removing the line changes nothing on the router.
+- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_capsman_security` and only its name here (`config`). Removing the line changes nothing on the router.
 
 ### Read-Only
 

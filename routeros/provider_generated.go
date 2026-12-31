@@ -15,8 +15,10 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_capsman_provisioning":                     ResourceCapsManProvisioning,
 	"routeros_container_envs":                           ResourceContainerEnvs,
 	"routeros_container_mounts":                         ResourceContainerMounts,
+	"routeros_interface_bridge":                         ResourceInterfaceBridge,
 	"routeros_interface_bridge_mdb":                     ResourceInterfaceBridgeMdb,
 	"routeros_interface_bridge_nat":                     ResourceInterfaceBridgeNat,
+	"routeros_interface_bridge_port":                    ResourceInterfaceBridgePort,
 	"routeros_interface_bridge_settings":                ResourceInterfaceBridgeSettings,
 	"routeros_interface_dot1x_client":                   ResourceInterfaceDot1xClient,
 	"routeros_interface_eoipv6":                         ResourceInterfaceEoipv6,
@@ -141,8 +143,10 @@ var generatedResources = map[string]func() *schema.Resource{
 var generatedUnsettableFields = map[string][]string{
 	"/app":                                   {"auto-update"},
 	"/caps-man/channel":                      {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
+	"/interface/bridge":                      {"dhcp-agent-circuit-id", "dhcp-agent-remote-id", "dhcpv6-agent-circuit-id", "dhcpv6-agent-remote-id"},
 	"/interface/bridge/mdb":                  {"vid"},
 	"/interface/bridge/nat":                  {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/interface/bridge/port":                 {"internal-path-cost", "path-cost"},
 	"/interface/eoipv6":                      {"ipsec-secret", "keepalive"},
 	"/interface/vpls":                        {"bridge", "bridge-cost", "bridge-horizon", "bridge-pvid", "cisco-static-id", "pw-control-word", "pw-l2mtu", "pw-type", "vpls-id"},
 	"/interface/wifi/aaa":                    {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
@@ -258,8 +262,18 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/container/mounts": {
 		"rw": {"mode"},
 	},
+	"/interface/bridge": {
+		"128":  {"mlag-priority"},
+		"no":   {"dhcp-snooping", "dhcpv6-snooping", "ra-guard"},
+		"none": {"mlag-peer-port"},
+		"yes":  {"fast-forward"},
+	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
+	},
+	"/interface/bridge/port": {
+		"no":  {"trusted-arp", "trusted-dhcpv6", "trusted-ipsg", "trusted-ra"},
+		"yes": {"hw", "ingress-filtering"},
 	},
 	"/interface/bridge/settings": {
 		"no":  {"use-ip-firewall", "use-ip-firewall-for-pppoe", "use-ip-firewall-for-vlan"},
@@ -456,6 +470,11 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/caps-man/provisioning": {
 		"empty": {"slave-configurations"},
 	},
+	"/interface/bridge": {
+		"0":     {"region-revision"},
+		"empty": {"region-name"},
+		"no":    {"multicast-querier"},
+	},
 	"/interface/bridge/nat": {
 		"no":  {"log"},
 		"yes": {"passthrough"},
@@ -564,7 +583,59 @@ var generatedNeverCleared = map[string]map[string]string{
 	},
 }
 
+// What a new item has, where the plan hides that a line was removed (provider_removed_lines.go).
+var generatedNewValues = map[string]map[string][]string{
+	"/container/mounts": {
+		"rw": {"mode"},
+	},
+	"/interface/bridge": {
+		"0x8000":  {"priority"},
+		"128":     {"mlag-priority"},
+		"15s":     {"forward-delay"},
+		"20s":     {"max-message-age"},
+		"5m":      {"ageing-time"},
+		"5s":      {"mlag-heartbeat"},
+		"6":       {"transmit-hold-count"},
+		"auto":    {"arp-timeout", "max-learned-entries"},
+		"enabled": {"arp"},
+		"false":   {"dhcpv6-snooping", "igmp-snooping", "ra-guard", "vlan-filtering"},
+		"long":    {"port-cost-mode"},
+		"none":    {"mlag-peer-port"},
+		"rstp":    {"protocol-mode"},
+		"true":    {"fast-forward"},
+	},
+	"/interface/bridge/port": {
+		"-":                  {"internal-path-cost", "path-cost"},
+		"0x80":               {"priority"},
+		"1":                  {"pvid"},
+		"admit-all":          {"frame-types"},
+		"auto":               {"edge", "learn", "point-to-point"},
+		"false":              {"auto-isolate", "bpdu-guard", "fast-leave", "restricted-role", "restricted-tcn", "tag-stacking", "trusted", "trusted-arp", "trusted-dhcpv6", "trusted-ipsg", "trusted-ra"},
+		"normal":             {"mvrp-registrar-state"},
+		"normal-participant": {"mvrp-applicant-state"},
+		"temporary-query":    {"multicast-router"},
+		"true":               {"broadcast-flood", "hw", "ingress-filtering", "unknown-multicast-flood", "unknown-unicast-flood"},
+	},
+	"/interface/dot1x/client": {
+		"yes": {"check-certificate"},
+	},
+	"/system/logging": {
+		"memory": {"action"},
+	},
+}
+
 var generatedMinVersions = map[string]map[string]string{
+	"/interface/bridge": {
+		"arp_inspection":                "7.25",
+		"dhcp_snooping_option82_policy": "7.26",
+		"ip_source_guard":               "7.25",
+		"mlag_init_delay":               "7.25",
+		"mlag_lacp_fallback":            "7.25",
+	},
+	"/interface/bridge/port": {
+		"trusted_arp":  "7.25",
+		"trusted_ipsg": "7.26",
+	},
 	"/interface/dot1x/client": {
 		"check_certificate": "7.26",
 	},

@@ -33,7 +33,7 @@ resource "routeros_ip_reverse_proxy" "app" {
 
 - `certificate` (String) Name of the certificate for this host name. With `none` it is the one of the `reverse-proxy` service, and without that no client can connect.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

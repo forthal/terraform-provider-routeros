@@ -17,9 +17,9 @@ resource "routeros_ip_dhcp_server_config" "settings" {
 ### Optional
 
 - `accounting` (Boolean) An option that enables accounting for DHCP leases.
-- `interim_update` (String) An option determining whether the DHCP server sends periodic updates to the accounting server during a lease.
+- `interim_update` (String) An option determining whether the DHCP server sends periodic updates to the accounting server during a lease. Removing the line changes nothing on the router.
 - `radius_password` (String) An option to set the password parameter for the RADIUS server. This option is available in RouterOS starting from version 7.0.
-- `store_leases_disk` (String) An option of how often the DHCP leases will be stored on disk.
+- `store_leases_disk` (String) An option of how often the DHCP leases will be stored on disk. Removing the line changes nothing on the router.
 
 ### Read-Only
 

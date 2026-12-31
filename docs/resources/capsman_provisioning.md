@@ -30,7 +30,7 @@ resource "routeros_capsman_provisioning" "test_provisioning" {
 - `action` (String) Provisioning action.
 - `comment` (String)
 - `common_name_regexp` (String) Regular expression to match radios by common name. Each CAP's common name identifier can be found under "/caps-man radio" as value "REMOTE-CAP-NAME"
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `hw_supported_modes` (Set of String) Match radios by supported wireless modes.
 - `identity_regexp` (String) Regular expression to match radios by router identity.
 - `ip_address_ranges` (Set of String) Match CAPs with IPs within configured address range.

@@ -26,7 +26,7 @@ resource "routeros_ip_socks_access" "rest" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dst_address` (String) Where the client wants to go: an IPv4 address, network or range, an IPv6 network, or a domain name. A name matches only a client that asks for the name and not for an address. With `!` in front, all others.
 - `dst_port` (String) The port the client wants to go to, or a range such as `1024-65535`. With `!` in front, all others.
 - `place_before` (String) Before which position the rule will be inserted.  

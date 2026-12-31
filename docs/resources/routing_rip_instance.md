@@ -43,7 +43,7 @@ variable "rip_key" {
 ### Optional
 
 - `afi` (String) `ip` for RIPv2, or `ipv6` for RIPng. Removing the line sets it back to `ip`.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `in_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that the neighbors send. Without it all of them are taken.
 - `originate_default` (String) Whether to advertise a default route: `always`, `never`, or `if-installed`, only while the router has an active one.
 - `out_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that the instance advertises. A route that no rule accepts is not sent.

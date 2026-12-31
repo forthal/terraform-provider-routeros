@@ -29,17 +29,6 @@ var minVersionAttributes = withGenerated(map[string]map[string]string{
 	"/interface/bonding": {
 		"lacp_strict": "7.26",
 	},
-	"/interface/bridge": {
-		"arp_inspection":                "7.25",
-		"dhcp_snooping_option82_policy": "7.26",
-		"ip_source_guard":               "7.25",
-		"mlag_init_delay":               "7.25",
-		"mlag_lacp_fallback":            "7.25",
-	},
-	"/interface/bridge/port": {
-		"trusted_arp":  "7.25",
-		"trusted_ipsg": "7.26",
-	},
 	"/interface/eoip": {
 		"arp_accept": "7.25",
 	},

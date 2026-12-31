@@ -137,6 +137,7 @@ func (f *facts) newMoved(src *sources, name string, provider *schema.Provider, k
 	}
 	o.Description = since(m.schema.Description, f.menuSince(menu))
 	o.Example = exampleOf(name)
+	o.ImportBy = importByOf(name, o.exampleValue)
 	if m.hand.wrap != "" {
 		o.Wrap = ownWrap{To: m.hand.wrap, Why: whyOfOld("Wrap", m.hand.wrap)}
 	}
@@ -383,6 +384,22 @@ func exampleOf(name string) string {
 	return o.Example
 }
 
+// importByOf is the attribute that import.sh of a resource by hand uses, where that is not name and the example has it.
+func importByOf(name string, inExample func(string) string) string {
+	b, err := os.ReadFile(filepath.Join("examples", "resources", name, importCommandFile))
+	if err != nil {
+		return ""
+	}
+	for _, m := range reImportBy.FindAllStringSubmatch(string(b), -1) {
+		if m[1] != "name" && inExample(m[1]) != "" {
+			return m[1]
+		}
+	}
+	return ""
+}
+
+var reImportBy = regexp.MustCompile(`"([a-z_]+)=`)
+
 // answers has what the generator asks about an argument, as the schema has it.
 func (f *facts) answers(o *ownPart, info menuInfo, name, arg, since string, a *schema.Schema, s map[string]*schema.Schema) ownAttribute {
 	entry := ownAttribute{Description: describeOr(a.Description)}
@@ -453,6 +470,8 @@ func (o *ownPart) setRemoval(name, way string) {
 	switch {
 	case way == "unknown", way == "depends", way == "replace", way == "", strings.HasPrefix(way, "unset since"):
 		way = "old"
+	case way == "keep": // Nobody has decided that: with a measurement, the provider sets what a new item has (resets).
+		way = "hidden"
 	}
 	for w, names := range o.Removal {
 		if o.Removal[w] = slices.DeleteFunc(names, func(n string) bool { return n == name }); len(o.Removal[w]) == 0 {
@@ -965,7 +984,7 @@ func (f *facts) ownPartsOf(root string, src *sources, knownFile, names string) (
 		list = nil
 		seen := map[string]bool{}
 		for _, name := range src.order {
-			if !seen[src.resources[name]] {
+			if !seen[src.resources[name]] && !strings.Contains(src.resources[name], "(") { // Not one that takes arguments, such as ResourceMoveItems.
 				seen[src.resources[name]] = true
 				list = append(list, name)
 			}

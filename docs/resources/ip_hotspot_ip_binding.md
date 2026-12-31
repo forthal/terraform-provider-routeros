@@ -18,9 +18,9 @@ resource "routeros_ip_hotspot_ip_binding" "test" {
 
 - `address` (String) The original IP address of the client.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `mac_address` (String) MAC address of the client.
-- `server` (String) Name of the HotSpot server. `all` - will be applied to all hotspot servers.
+- `server` (String) Name of the HotSpot server. `all` - will be applied to all hotspot servers. Removing the line changes nothing on the router.
 - `to_address` (String) New IP address of the client, translation occurs on the router (client does not know anything about the translation).
 - `type` (String) Type of the IP-binding action
   * regular - performs One-to-One NAT according to the rule, translates the address to to-address;

@@ -21,19 +21,19 @@ resource "routeros_pppoe_server" "server" {
 
 ### Optional
 
-- `accept_empty_service` (Boolean) Whether to accept clients whose PADI message has no service name, as well as those asking for `service_name`.
-- `accept_untagged` (Boolean) Whether to accept untagged packets when `pppoe_over_vlan_range` is set; untagged packets are always accepted otherwise.
-- `authentication` (Set of String) Authentication methods the server accepts.
+- `accept_empty_service` (Boolean) Whether to accept clients whose PADI message has no service name, as well as those asking for `service_name`. Removing the line changes nothing on the router.
+- `accept_untagged` (Boolean) Whether to accept untagged packets when `pppoe_over_vlan_range` is set; untagged packets are always accepted otherwise. Removing the line changes nothing on the router.
+- `authentication` (Set of String) Authentication methods the server accepts. Removing the line changes nothing on the router.
 - `comment` (String)
-- `default_profile` (String) PPP profile for the sessions, unless the user's profile says otherwise.
-- `disabled` (Boolean)
-- `keepalive_timeout` (String) Time after which the router starts to send keepalive packets every second. A client that sends no traffic and no keepalive response for twice this time is disconnected. `disabled` turns keepalive off.
-- `max_mru` (String) Maximum Receive Unit, or `auto`. The optimal value is the MTU of the interface the tunnel runs over minus 20 (1480 on a 1500-byte Ethernet link).
-- `max_mtu` (String) Maximum Transmission Unit, or `auto`. The optimal value is the MTU of the interface the tunnel runs over minus 20 (1480 on a 1500-byte Ethernet link).
-- `max_sessions` (String) Maximum number of clients the server serves, or `unlimited`.
-- `mrru` (String) Maximum packet size that can be received on the link, or `disabled`. A packet bigger than the tunnel MTU is split into several, so full-size IP or Ethernet packets can be sent over the tunnel.
-- `one_session_per_host` (Boolean) Allow only one session per host (by MAC address): a new session from the same host closes the old one.
-- `pado_delay` (String) Delay before the server answers a PADI message, to let other servers answer first.
+- `default_profile` (String) PPP profile for the sessions, unless the user's profile says otherwise. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `keepalive_timeout` (String) Time after which the router starts to send keepalive packets every second. A client that sends no traffic and no keepalive response for twice this time is disconnected. `disabled` turns keepalive off. Removing the line changes nothing on the router.
+- `max_mru` (String) Maximum Receive Unit, or `auto`. The optimal value is the MTU of the interface the tunnel runs over minus 20 (1480 on a 1500-byte Ethernet link). Removing the line changes nothing on the router.
+- `max_mtu` (String) Maximum Transmission Unit, or `auto`. The optimal value is the MTU of the interface the tunnel runs over minus 20 (1480 on a 1500-byte Ethernet link). Removing the line changes nothing on the router.
+- `max_sessions` (String) Maximum number of clients the server serves, or `unlimited`. Removing the line changes nothing on the router.
+- `mrru` (String) Maximum packet size that can be received on the link, or `disabled`. A packet bigger than the tunnel MTU is split into several, so full-size IP or Ethernet packets can be sent over the tunnel. Removing the line changes nothing on the router.
+- `one_session_per_host` (Boolean) Allow only one session per host (by MAC address): a new session from the same host closes the old one. Removing the line changes nothing on the router.
+- `pado_delay` (String) Delay before the server answers a PADI message, to let other servers answer first. Removing the line changes nothing on the router.
 - `pppoe_over_vlan_range` (Set of String) VLAN IDs on which the server also accepts 802.1Q tagged packets from clients and replies on the same VLAN, as single IDs and ranges, for example `["100-115", "120"]`.
 - `service_name` (String) The PPPoE service name. The server accepts clients whose PADI message asks for this service name, or for none.
 

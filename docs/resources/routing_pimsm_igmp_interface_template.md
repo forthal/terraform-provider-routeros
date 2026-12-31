@@ -22,7 +22,7 @@ resource "routeros_routing_pimsm_igmp_interface_template" "lan" {
 
 ### Optional
 
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `interfaces` (Set of String) The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
 - `last_member_query_interval` (String) How long hosts have to answer after one has left a group. RouterOS has `1s` without it: write `1s` to go back. Removing the line changes nothing on the router.
 - `place_before` (String) Before which position the rule will be inserted.  

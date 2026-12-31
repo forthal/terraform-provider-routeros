@@ -40,9 +40,9 @@ resource "routeros_interface_bridge_port_mst_override" "ether2" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
-- `internal_path_cost` (Number) Path cost of the port in the instance, from 1 to 200000000. Without one, RouterOS takes the cost from the speed of the interface. Removing it from the configuration does not change it on the router; replace the resource to go back to the automatic cost.
-- `priority` (String) Priority of the port in the instance, in steps of 16: `0x00`, `0x10` to `0xf0`, or the same as a decimal number. Removing it from the configuration does not change it on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `internal_path_cost` (Number) Path cost of the port in the instance, from 1 to 200000000. Without one, RouterOS takes the cost from the speed of the interface. Removing it from the configuration does not change it on the router; replace the resource to go back to the automatic cost. Removing the line changes nothing on the router.
+- `priority` (String) Priority of the port in the instance, in steps of 16: `0x00`, `0x10` to `0xf0`, or the same as a decimal number. Removing it from the configuration does not change it on the router. Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -15,31 +15,31 @@ resource "routeros_interface_bridge_port" "bridge_port" {
 
 ### Required
 
-- `bridge` (String)
+- `bridge` (String) Name of the bridge.
 - `interface` (String) Name of the interface.
 
 ### Optional
 
 - `auto_isolate` (Boolean) When enabled, prevents a port moving from discarding into forwarding state if no BPDUs are received from the neighboring bridge. The port will change into a forwarding state only when a BPDU is received. This property only has an effect when protocol-mode is set to rstp or mstp and edge is set to no.
 - `bpdu_guard` (Boolean) This property has no effect when protocol-mode is set to none.
-- `broadcast_flood` (Boolean) When enabled, bridge floods broadcast traffic to all bridge egress ports. When disabled, drops broadcast traffic on egress ports.
+- `broadcast_flood` (Boolean) When enabled, bridge floods broadcast traffic to all bridge egress ports. When disabled, drops broadcast traffic on egress ports. Removing the line sets it back to `true`.
 - `comment` (String)
-- `disabled` (Boolean)
-- `edge` (String) Set port as edge port or non-edge port, or enable edge discovery. Edge ports are connected to a LAN that has no other bridges attached.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `edge` (String) Set port as edge port or non-edge port, or enable edge discovery. Edge ports are connected to a LAN that has no other bridges attached. Removing the line sets it back to `auto`.
 - `fast_leave` (Boolean) Enables IGMP Fast leave feature on the port.
-- `frame_types` (String) Specifies allowed ingress frame types on a bridge port. This property only has effect when vlan-filtering is set to yes.
-- `horizon` (String) Use split horizon bridging to prevent bridging loops. Set the same value for group of ports, to prevent them from sending data to ports with the same horizon value. Split horizon is a software feature that disables hardware offloading. This value is integer '0'..'429496729' or 'none'.
-- `hw` (Boolean) Enable or disable Hardware Offloading of the interface.
-- `ingress_filtering` (Boolean) Enables or disables VLAN ingress filtering, which checks if the ingress port is a member of the received VLAN ID in the bridge VLAN table. Should be used with frame-types to specify if the ingress traffic should be tagged or untagged. This property only has effect when vlan-filtering is set to yes.
+- `frame_types` (String) Specifies allowed ingress frame types on a bridge port. This property only has effect when vlan-filtering is set to yes. Removing the line sets it back to `admit-all`.
+- `horizon` (String) Use split horizon bridging to prevent bridging loops. Set the same value for group of ports, to prevent them from sending data to ports with the same horizon value. Split horizon is a software feature that disables hardware offloading. This value is integer '0'..'429496729' or 'none'. Removing the line changes nothing on the router.
+- `hw` (Boolean) Enable or disable Hardware Offloading of the interface. Removing the line sets it back to `true`.
+- `ingress_filtering` (Boolean) Enables or disables VLAN ingress filtering, which checks if the ingress port is a member of the received VLAN ID in the bridge VLAN table. Should be used with frame-types to specify if the ingress traffic should be tagged or untagged. This property only has effect when vlan-filtering is set to yes. Removing the line sets it back to `true`.
 - `internal_path_cost` (Number) Path cost to the interface for MSTI0 inside a region. This property only has effect when protocol-mode is set to mstp.
-- `learn` (String) Changes MAC learning behaviour on a bridge port
-- `multicast_router` (String) Changes the state of a bridge port whether IGMP membership reports are going to be forwarded to this port.
-- `mvrp_applicant_state` (String) MVRP applicant options (available since RouterOS 7.15): - non-participant - port does not send any MRP messages; - normal-participant - port participates normally in MRP exchanges.
-- `mvrp_registrar_state` (String) MVRP registrar options (available since RouterOS 7.15): - fixed - port ignores all MRP messages, and remains Registered (IN) in all configured vlans. - normal - port receives MRP messages and handles them according to the standard.
+- `learn` (String) Changes MAC learning behaviour on a bridge port. Removing the line sets it back to `auto`.
+- `multicast_router` (String) Changes the state of a bridge port whether IGMP membership reports are going to be forwarded to this port. Removing the line sets it back to `temporary-query`.
+- `mvrp_applicant_state` (String) MVRP applicant options (available since RouterOS 7.15): - non-participant - port does not send any MRP messages; - normal-participant - port participates normally in MRP exchanges. Removing the line sets it back to `normal-participant`.
+- `mvrp_registrar_state` (String) MVRP registrar options (available since RouterOS 7.15): - fixed - port ignores all MRP messages, and remains Registered (IN) in all configured vlans. - normal - port receives MRP messages and handles them according to the standard. Removing the line sets it back to `normal`.
 - `path_cost` (String) Path cost to the interface, used by STP to determine the "best" path, used by MSTP todetermine "best" path between regions. This property has no effect when protocol-mode is set to none.
-- `point_to_point` (String) Specifies if a bridge port is connected to a bridge using a point-to-point link for faster convergence in case of failure. This property has no effect when protocol-mode is set to none.
-- `priority` (String) The priority of the interface, used by STP to determine the root port, used by MSTP to determine root port between regions.
-- `pvid` (Number) ort VLAN ID (pvid) specifies which VLAN the untagged ingress traffic is assigned to. This property only has effect when vlan-filtering is set to yes.
+- `point_to_point` (String) Specifies if a bridge port is connected to a bridge using a point-to-point link for faster convergence in case of failure. This property has no effect when protocol-mode is set to none. Removing the line sets it back to `auto`.
+- `priority` (String) The priority of the interface, used by STP to determine the root port, used by MSTP to determine root port between regions. Removing the line sets it back to `0x80`.
+- `pvid` (Number) Port VLAN ID (pvid) specifies which VLAN the untagged ingress traffic is assigned to. This property only has effect when vlan-filtering is set to yes. Removing the line sets it back to `1`.
 - `restricted_role` (Boolean) Enable the restricted role on a port, used by STP to forbid a port becoming a root port. This property only has effect when protocol-mode is set to mstp.
 - `restricted_tcn` (Boolean) Disable topology change notification (TCN) sending on a port, used by STP to forbid network topology changes to propagate. This property only has effect when protocol-mode is set to mstp.
 - `tag_stacking` (Boolean) Forces all packets to be treated as untagged packets. Packets on ingress port will be tagged with another VLAN tag regardless if a VLAN tag already exists, packets will be tagged with a VLAN ID that matches the pvid value and will use EtherType that is specified in ether-type. This property only has effect when vlan-filtering is set to yes.
@@ -48,8 +48,8 @@ resource "routeros_interface_bridge_port" "bridge_port" {
 - `trusted_dhcpv6` (Boolean) RouterOS `trusted-dhcpv6` setting of the port.
 - `trusted_ipsg` (Boolean) RouterOS `trusted-ipsg` setting of the port (RouterOS 7.26 and later).
 - `trusted_ra` (Boolean) RouterOS `trusted-ra` setting of the port.
-- `unknown_multicast_flood` (Boolean) When enabled, bridge floods unknown multicast traffic to all bridge egress ports.
-- `unknown_unicast_flood` (Boolean) When enabled, bridge floods unknown unicast traffic to all bridge egress ports.
+- `unknown_multicast_flood` (Boolean) When enabled, bridge floods unknown multicast traffic to all bridge egress ports. Removing the line sets it back to `true`.
+- `unknown_unicast_flood` (Boolean) When enabled, bridge floods unknown unicast traffic to all bridge egress ports. Removing the line sets it back to `true`.
 
 ### Read-Only
 
@@ -71,7 +71,7 @@ resource "routeros_interface_bridge_port" "bridge_port" {
 - `last_topology_change` (String, Deprecated) Last topology change timer, records time since the last change. The provider no longer reads it, so it is always empty.
 - `learning` (Boolean) Shows whether the port is capable of learning MAC addresses.
 - `managed` (Boolean) Read-only `managed` value RouterOS reports.
-- `nextid` (String)
+- `nextid` (String) Always empty. The provider does not read it.
 - `point_to_point_port` (Boolean) Whether the port is connected to a bridge port using full-duplex (true) or half-duplex (false).
 - `port_id` (String) In Spanning Tree Protocol each port has a unique Port Identifier. Priority[hex] + port number.
 - `role` (String) (R/M)STP algorithm assigned role of the port
@@ -84,7 +84,7 @@ An `import` block works in Terraform 1.5 and newer, and in OpenTofu 1.6 and newe
 ```terraform
 import {
   to = routeros_interface_bridge_port.bridge_port
-  id = "*0"
+  id = "*1"
 }
 ```
 
@@ -92,7 +92,7 @@ The command does the same:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/bridge/port get [print show-ids]]
-terraform import routeros_interface_bridge_port.bridge_port "*0"
+terraform import routeros_interface_bridge_port.bridge_port "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_interface_bridge_port.bridge_port "interface=ether5"
 ```

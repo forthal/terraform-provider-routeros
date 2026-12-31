@@ -28,19 +28,19 @@ resource "routeros_capsman_rates" "test_rates" {
 
 - `basic` (Set of String) List of basic rates. Client will connect to AP only if it supports all basic rates announced by the AP. AP will establish WDS link only if it supports all basic rates of the other AP.
 - `comment` (String)
-- `ht_basic_mcs` (Set of String) Modulation and Coding Schemes that every connecting client must support. Refer to 802.11n for MCS specification.
-- `ht_supported_mcs` (Set of String) Modulation and Coding Schemes that this device advertises as supported. Refer to 802.11n for MCS specification.
+- `ht_basic_mcs` (Set of String) Modulation and Coding Schemes that every connecting client must support. Refer to 802.11n for MCS specification. Removing the line changes nothing on the router.
+- `ht_supported_mcs` (Set of String) Modulation and Coding Schemes that this device advertises as supported. Refer to 802.11n for MCS specification. Removing the line changes nothing on the router.
 - `supported` (Set of String) List of supported rates. Two devices will communicate only using rates that are supported by both devices.
 - `vht_basic_mcs` (List of String) Modulation and Coding Schemes that every connecting client must support. Refer to 802.11ac for MCS specification. You can set MCS interval for each of Spatial Stream
   * none - will not use selected
   * MCS 0-7 - client must support MCS-0 to MCS-7
   * MCS 0-8 - client must support MCS-0 to MCS-8
-  * MCS 0-9 - client must support MCS-0 to MCS-9
+  * MCS 0-9 - client must support MCS-0 to MCS-9. Removing the line changes nothing on the router.
 - `vht_supported_mcs` (List of String) Modulation and Coding Schemes that this device advertises as supported. Refer to 802.11ac for MCS specification. You can set MCS interval for each of Spatial Stream
   * none - will not use selected
   * MCS 0-7 - devices will advertise as supported MCS-0 to MCS-7
   * MCS 0-8 - devices will advertise as supported MCS-0 to MCS-8
-  * MCS 0-9 - devices will advertise as supported MCS-0 to MCS-9
+  * MCS 0-9 - devices will advertise as supported MCS-0 to MCS-9. Removing the line changes nothing on the router.
 
 ### Read-Only
 

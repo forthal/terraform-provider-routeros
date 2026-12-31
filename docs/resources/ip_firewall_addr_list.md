@@ -21,7 +21,7 @@ resource "routeros_ip_firewall_addr_list" "example_list" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `timeout` (String) Time after address will be removed from address list. If timeout is not specified,
 the address will be stored into the address list permanently.  
 	> Please plan your work logic based on the fact that after the timeout    
@@ -29,6 +29,7 @@ the address will be stored into the address list permanently.
 
 	> RouterOS counts the time down, so a longer `timeout` in the configuration looks the same as the
 	> time already passed: raising it plans no change. To start a longer time, replace the resource.
+ Removing the line changes nothing on the router.
 
 ### Read-Only
 

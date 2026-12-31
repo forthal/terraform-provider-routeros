@@ -19,44 +19,44 @@ resource "routeros_interface_vxlan" "test" {
 
 ### Optional
 
-- `allow_fast_path` (Boolean) Whether to allow Fast Path processing. Fragmented and flooded packets over VXLAN are redirected via a slow path. Fast Path is disabled for VXLAN interface that uses IPv6 VTEP version or VRF. The setting is available since RouterOS version 7.8.
+- `allow_fast_path` (Boolean) Whether to allow Fast Path processing. Fragmented and flooded packets over VXLAN are redirected via a slow path. Fast Path is disabled for VXLAN interface that uses IPv6 VTEP version or VRF. The setting is available since RouterOS version 7.8. Removing the line changes nothing on the router.
 - `arp` (String) Address Resolution Protocol mode:
   * disabled - the interface will not use ARP
   * enabled - the interface will use ARP
   * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
   * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
-  * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
-- `arp_accept` (Boolean) RouterOS `arp-accept` setting of the interface. RouterOS 7.25+.
-- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
+  * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist. Removing the line changes nothing on the router.
+- `arp_accept` (Boolean) RouterOS `arp-accept` setting of the interface. RouterOS 7.25+. Removing the line changes nothing on the router.
+- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line changes nothing on the router.
 - `bridge` (String) Bridge to which RouterOS adds the VXLAN interface as a dynamic port. Removing it from the configuration removes the interface from the bridge.
-- `bridge_pvid` (Number) Port VLAN ID of the dynamic bridge port that `bridge` creates; it has an effect only when the bridge has `vlan_filtering`. RouterOS reports `1` when only `bridge` is set. Leaving the attribute out does not change it on the router.
+- `bridge_pvid` (Number) Port VLAN ID of the dynamic bridge port that `bridge` creates; it has an effect only when the bridge has `vlan_filtering`. RouterOS reports `1` when only `bridge` is set. Leaving the attribute out does not change it on the router. Removing the line changes nothing on the router.
 - `checksum` (Boolean) Setting controls whether a UDP checksum is calculated in the transmitted outer VXLAN packets:
     - `no` - the UDP checksum is set to zero in transmitted outer packets. This also allows receiving VXLAN packets over IPv6 that have a zero UDP checksum.
     - `yes` - the UDP checksum is calculated in transmitted outer packets.
 If hardware offloading is used for packet transmission, this setting is ignored, and the behavior defaults to sending packets with a zero UDP checksum.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dont_fragment` (String) The Don't Fragment (DF) flag controls whether a packet can be broken into smaller packets, called fragments, before being sent over a network. When configuring VXLAN, this setting determines the presence of the DF flag on the outer IPv4 header and can control packet fragmentation if the encapsulated packet exceeds the outgoing interface MTU. This setting has three options:
   * disabled - the DF flag is not set on the outer IPv4 header, which means that packets can be fragmented if they are too large to be sent over the outgoing interface. This also allows packet fragmentation when VXLAN uses IPv6 underlay. 
   * enabled - the DF flag is always set on the outer IPv4 header, which means that packets will not be fragmented and will be dropped if they exceed the outgoing interface's MTU. This also avoids packet fragmentation when VXLAN uses IPv6 underlay.
-  * inherit - The DF flag on the outer IPv4 header is based on the inner IPv4 DF flag. If the inner IPv4 header has the DF flag set, the outer IPv4 header will also have it set. If the packet exceeds the outgoing interface's MTU and DF is set, it will be dropped. If the inner packet is non-IP, the outer IPv4 header will not have the DF flag set and packets can be fragmented. If the inner packet is IPv6, the outer IPv4 header will always set the DF flag and packets cannot be fragmented. Note that when VXLAN uses IPv6 underlay, this setting does not have any effect and is treated the same as disabled. The setting is available since RouterOS version 7.8.
+  * inherit - The DF flag on the outer IPv4 header is based on the inner IPv4 DF flag. If the inner IPv4 header has the DF flag set, the outer IPv4 header will also have it set. If the packet exceeds the outgoing interface's MTU and DF is set, it will be dropped. If the inner packet is non-IP, the outer IPv4 header will not have the DF flag set and packets can be fragmented. If the inner packet is IPv6, the outer IPv4 header will always set the DF flag and packets cannot be fragmented. Note that when VXLAN uses IPv6 underlay, this setting does not have any effect and is treated the same as disabled. The setting is available since RouterOS version 7.8. Removing the line changes nothing on the router.
 - `group` (String) When specified, a multicast group address can be used to forward broadcast, unknown-unicast, and multicast traffic between VTEPs. This property requires specifying the interface setting. The interface will use IGMP or MLD to join the specified multicast group, make sure to add the necessary PIM and IGMP/MDL configuration. When this property is set, the vteps-ip-version automatically gets updated to the used multicast IP version.
-- `hw` (Boolean)
+- `hw` (Boolean) Removing the line changes nothing on the router.
 - `interface` (String) Interface name used for multicast forwarding. This property requires specifying the group setting.
-- `learning` (Boolean) Setting controls whether inner source MAC addresses and remote VTEP IP/IPv6 addresses are learned dynamically from received packets.
+- `learning` (Boolean) Setting controls whether inner source MAC addresses and remote VTEP IP/IPv6 addresses are learned dynamically from received packets. Removing the line changes nothing on the router.
 - `local_address` (String) Specifies the local source address for the VXLAN interface. If not set, one IP address of the egress interface will be selected as a source address for VXLAN packets. When the property is set, the vteps-ip-version automatically gets updated to the used local IP version. The setting is available since RouterOS version 7.7.
-- `loop_protect` (String)
-- `loop_protect_disable_time` (String)
-- `loop_protect_send_interval` (String)
-- `mac_address` (String) Static MAC address of the interface. A randomly generated MAC address will be assigned when not specified.
-- `max_fdb_size` (Number) Limits the maximum number of MAC addresses that VXLAN can store in the forwarding database (FDB).
-- `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation
-- `port` (Number) Used UDP port number.
+- `loop_protect` (String) Removing the line changes nothing on the router.
+- `loop_protect_disable_time` (String) Removing the line changes nothing on the router.
+- `loop_protect_send_interval` (String) Removing the line changes nothing on the router.
+- `mac_address` (String) Static MAC address of the interface. A randomly generated MAC address will be assigned when not specified. Removing the line changes nothing on the router.
+- `max_fdb_size` (Number) Limits the maximum number of MAC addresses that VXLAN can store in the forwarding database (FDB). Removing the line changes nothing on the router.
+- `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. Removing the line changes nothing on the router.
+- `port` (Number) Used UDP port number. Removing the line changes nothing on the router.
 - `rem_csum` (String) Changes the Remote Checksum Offload (RCO) settings for VXLAN interface. RCO is a technique for eliding the inner checksum of an encapsulated datagram, allowing the outer checksum to be offloaded by network driver. It does, however, involve a change to the encapsulation protocols, which the receiver must also support. For this reason, it is disabled by default and setting is available to ensure compatibility with systems that rely on this feature.
-If hardware offloading is used, this setting is ignored, and the behavior defaults to `none`.
-- `ttl` (String) Time to live of the outer IPv4 packets (hop limit for IPv6): `auto` (the default: 64 for unicast underlays, 1 for multicast) or a number from 0 to 255. Set `auto` to go back to the default; leaving the attribute out does not change it on the router.
-- `vrf` (String) The VRF table this resource operates on.
-- `vteps_ip_version` (String) Used IP protocol version for statically configured VTEPs. The RouterOS VXLAN interface does not support dual-stack, any configured remote VTEPs with the opposite IP version will be ignored. When multicast group or local-address properties are set, the vteps-ip-version automatically gets updated to the used IP version. The setting is available since RouterOS version 7.6.
+If hardware offloading is used, this setting is ignored, and the behavior defaults to `none`. Removing the line changes nothing on the router.
+- `ttl` (String) Time to live of the outer IPv4 packets (hop limit for IPv6): `auto` (the default: 64 for unicast underlays, 1 for multicast) or a number from 0 to 255. Set `auto` to go back to the default; leaving the attribute out does not change it on the router. Removing the line changes nothing on the router.
+- `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
+- `vteps_ip_version` (String) Used IP protocol version for statically configured VTEPs. The RouterOS VXLAN interface does not support dual-stack, any configured remote VTEPs with the opposite IP version will be ignored. When multicast group or local-address properties are set, the vteps-ip-version automatically gets updated to the used IP version. The setting is available since RouterOS version 7.6. Removing the line changes nothing on the router.
 
 ### Read-Only
 

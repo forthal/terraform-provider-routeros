@@ -25,7 +25,7 @@ resource "routeros_ip_kid_control" "anna" {
 
 ### Optional
 
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `fri` (Set of String) When the devices may use the internet on Friday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["7h-22h"]`.
 - `mon` (Set of String) When the devices may use the internet on Monday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["7h-21h"]`.
 - `rate_limit` (String) The most that each device may use, in bits per second: `3M` for upload and for download, each, or `2M/1M` for 2M of upload and 1M of download. RouterOS takes whole numbers, also with `k` or `M`. Without it there is no limit.

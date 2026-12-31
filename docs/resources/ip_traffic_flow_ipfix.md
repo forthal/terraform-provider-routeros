@@ -14,44 +14,44 @@ resource "routeros_ip_traffic_flow_ipfix" "test" {
 
 ### Optional
 
-- `bytes` (Boolean) Total number of bytes processed in the flow.
-- `dst_address` (Boolean) The destination IP address of the flow.
-- `dst_address_mask` (Boolean) Network mask for the destination address.
-- `dst_mac_address` (Boolean) Destination MAC address.
-- `dst_port` (Boolean) Destination port number.
-- `first_forwarded` (Boolean) Timestamp of the first packet forwarded in a flow.
-- `gateway` (Boolean) IP address of the gateway through which the flow was routed.
-- `icmp_code` (Boolean) ICMP code for error messaging and operational information.
-- `icmp_type` (Boolean) Type of ICMP message, important for diagnostic messages.
-- `igmp_type` (Boolean) Type of Internet Group Management Protocol operation.
-- `in_interface` (Boolean) Interface through which packets of the flow are received.
-- `ip_header_length` (Boolean) Length of the IP header.
-- `ip_total_length` (Boolean) Total length of the IP packet.
-- `ipv6_flow_label` (Boolean) Label field from an IPv6 header, used to classify flows.
-- `is_multicast` (Boolean) Indicates whether the flow is a multicast flow.
-- `last_forwarded` (Boolean) Timestamp of the last packet forwarded in a flow.
-- `nat_dst_address` (Boolean) Translated destination IP address by NAT.
-- `nat_dst_address6` (Boolean) Whether to export the translated IPv6 destination address (RouterOS `nat-dst-address6`, 7.26 and later).
-- `nat_dst_port` (Boolean) Translated destination port number by NAT.
-- `nat_events` (Boolean) Events related to Network Address Translation for the flow.
-- `nat_src_address` (Boolean) Translated source IP address by NAT.
-- `nat_src_address6` (Boolean) Whether to export the translated IPv6 source address (RouterOS `nat-src-address6`, 7.26 and later).
-- `nat_src_port` (Boolean) Translated source port number by NAT.
-- `out_interface` (Boolean) Interface through which packets of the flow are sent out.
-- `packets` (Boolean) Number of packets processed in the flow.
-- `protocol` (Boolean) Protocol number (e.g., TCP, UDP, ICMP).
-- `src_address` (Boolean) The source IP address of the flow.
-- `src_address_mask` (Boolean) Network mask for the source address, useful in summarizing data.
-- `src_mac_address` (Boolean) Source MAC address.
-- `src_port` (Boolean) Source port number.
-- `sys_init_time` (Boolean) System initialization time, can be used for timing analysis.
-- `tcp_ack_num` (Boolean) Acknowledgment number in a TCP connection.
-- `tcp_flags` (Boolean) Flags from the TCP header (e.g., SYN, ACK).
-- `tcp_seq_num` (Boolean) Sequence number in a TCP connection.
-- `tcp_window_size` (Boolean) Window size in a TCP connection, indicating the scale of received data buffering.
-- `tos` (Boolean) Type of Service field in the IP header, indicating priority and handling of the packet.
-- `ttl` (Boolean) Time To Live for the packet, decremented by each router to prevent infinite loops.
-- `udp_length` (Boolean) Length of the UDP payload.
+- `bytes` (Boolean) Total number of bytes processed in the flow. Removing the line changes nothing on the router.
+- `dst_address` (Boolean) The destination IP address of the flow. Removing the line changes nothing on the router.
+- `dst_address_mask` (Boolean) Network mask for the destination address. Removing the line changes nothing on the router.
+- `dst_mac_address` (Boolean) Destination MAC address. Removing the line changes nothing on the router.
+- `dst_port` (Boolean) Destination port number. Removing the line changes nothing on the router.
+- `first_forwarded` (Boolean) Timestamp of the first packet forwarded in a flow. Removing the line changes nothing on the router.
+- `gateway` (Boolean) IP address of the gateway through which the flow was routed. Removing the line changes nothing on the router.
+- `icmp_code` (Boolean) ICMP code for error messaging and operational information. Removing the line changes nothing on the router.
+- `icmp_type` (Boolean) Type of ICMP message, important for diagnostic messages. Removing the line changes nothing on the router.
+- `igmp_type` (Boolean) Type of Internet Group Management Protocol operation. Removing the line changes nothing on the router.
+- `in_interface` (Boolean) Interface through which packets of the flow are received. Removing the line changes nothing on the router.
+- `ip_header_length` (Boolean) Length of the IP header. Removing the line changes nothing on the router.
+- `ip_total_length` (Boolean) Total length of the IP packet. Removing the line changes nothing on the router.
+- `ipv6_flow_label` (Boolean) Label field from an IPv6 header, used to classify flows. Removing the line changes nothing on the router.
+- `is_multicast` (Boolean) Indicates whether the flow is a multicast flow. Removing the line changes nothing on the router.
+- `last_forwarded` (Boolean) Timestamp of the last packet forwarded in a flow. Removing the line changes nothing on the router.
+- `nat_dst_address` (Boolean) Translated destination IP address by NAT. Removing the line changes nothing on the router.
+- `nat_dst_address6` (Boolean) Whether to export the translated IPv6 destination address (RouterOS `nat-dst-address6`, 7.26 and later). Removing the line changes nothing on the router.
+- `nat_dst_port` (Boolean) Translated destination port number by NAT. Removing the line changes nothing on the router.
+- `nat_events` (Boolean) Events related to Network Address Translation for the flow. Removing the line changes nothing on the router.
+- `nat_src_address` (Boolean) Translated source IP address by NAT. Removing the line changes nothing on the router.
+- `nat_src_address6` (Boolean) Whether to export the translated IPv6 source address (RouterOS `nat-src-address6`, 7.26 and later). Removing the line changes nothing on the router.
+- `nat_src_port` (Boolean) Translated source port number by NAT. Removing the line changes nothing on the router.
+- `out_interface` (Boolean) Interface through which packets of the flow are sent out. Removing the line changes nothing on the router.
+- `packets` (Boolean) Number of packets processed in the flow. Removing the line changes nothing on the router.
+- `protocol` (Boolean) Protocol number (e.g., TCP, UDP, ICMP). Removing the line changes nothing on the router.
+- `src_address` (Boolean) The source IP address of the flow. Removing the line changes nothing on the router.
+- `src_address_mask` (Boolean) Network mask for the source address, useful in summarizing data. Removing the line changes nothing on the router.
+- `src_mac_address` (Boolean) Source MAC address. Removing the line changes nothing on the router.
+- `src_port` (Boolean) Source port number. Removing the line changes nothing on the router.
+- `sys_init_time` (Boolean) System initialization time, can be used for timing analysis. Removing the line changes nothing on the router.
+- `tcp_ack_num` (Boolean) Acknowledgment number in a TCP connection. Removing the line changes nothing on the router.
+- `tcp_flags` (Boolean) Flags from the TCP header (e.g., SYN, ACK). Removing the line changes nothing on the router.
+- `tcp_seq_num` (Boolean) Sequence number in a TCP connection. Removing the line changes nothing on the router.
+- `tcp_window_size` (Boolean) Window size in a TCP connection, indicating the scale of received data buffering. Removing the line changes nothing on the router.
+- `tos` (Boolean) Type of Service field in the IP header, indicating priority and handling of the packet. Removing the line changes nothing on the router.
+- `ttl` (Boolean) Time To Live for the packet, decremented by each router to prevent infinite loops. Removing the line changes nothing on the router.
+- `udp_length` (Boolean) Length of the UDP payload. Removing the line changes nothing on the router.
 
 ### Read-Only
 

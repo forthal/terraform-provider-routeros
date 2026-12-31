@@ -35,7 +35,7 @@ resource "routeros_system_script" "script" {
 	* sniff - Policy that grants rights to use packet sniffer tool.  
 	* test - Policy that grants rights to run ping, traceroute, bandwidth-test, wireless scan, snooper, and other test commands.  
 	* write - Policy that grants write access to the router's configuration, except for user management. This policy does not allow to read the configuration, so make sure to enable read policy as well.  
-policy = ["ftp", "read", "write"]
+policy = ["ftp", "read", "write"]. Removing the line changes nothing on the router.
 
 ### Read-Only
 

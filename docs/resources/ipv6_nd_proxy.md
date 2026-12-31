@@ -20,7 +20,7 @@ resource "routeros_ipv6_nd_proxy" "server" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

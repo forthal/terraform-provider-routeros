@@ -16,10 +16,10 @@ resource "routeros_ip_smb" "test" {
 
 ### Optional
 
-- `comment` (String) Set comment for the server.
-- `domain` (String) Name of Windows Workgroup.
-- `enabled` (String) The default value is 'auto'. This means that the SMB server will automatically be enabled when the first non-disabled SMB share is configured under '/ip smb share'.
-- `interfaces` (Set of String) List of interfaces on which SMB service will be running.
+- `comment` (String) Set comment for the server. Removing the line changes nothing on the router.
+- `domain` (String) Name of Windows Workgroup. Removing the line changes nothing on the router.
+- `enabled` (String) The default value is 'auto'. This means that the SMB server will automatically be enabled when the first non-disabled SMB share is configured under '/ip smb share'. Removing the line changes nothing on the router.
+- `interfaces` (Set of String) List of interfaces on which SMB service will be running. Removing the line changes nothing on the router.
 
 ### Read-Only
 

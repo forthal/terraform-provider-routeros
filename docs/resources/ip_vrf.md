@@ -31,7 +31,7 @@ resource "routeros_ip_vrf" "test_vrf_a" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

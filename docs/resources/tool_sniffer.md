@@ -22,10 +22,10 @@ resource "routeros_tool_sniffer" "test" {
 ### Optional
 
 - `enabled` (Boolean) Start packet capture. A capture that runs is stopped before a change of the settings. To start or stop it, the login needs the policies `sniff` and `test`; without them the apply fails, and so does a destroy while the sniffer runs.
-- `file_limit` (Number) File size limit. Sniffer will stop when a limit is reached.
+- `file_limit` (Number) File size limit. Sniffer will stop when a limit is reached. Removing the line changes nothing on the router.
 - `file_name` (String) Name of the file where sniffed packets will be saved.
 - `filter_cpu` (Set of String) CPU cores used as a filter; `!0` leaves out core 0.
-- `filter_direction` (String) Specifies which direction filtering will be applied.
+- `filter_direction` (String) Specifies which direction filtering will be applied. Removing the line changes nothing on the router.
 - `filter_dst_ip_address` (Set of String) Up to 16 IP destination addresses used as a filter. Without a prefix length it is a `/32`.
 - `filter_dst_ipv6_address` (Set of String) Up to 16 IPv6 destination addresses used as a filter.
 - `filter_dst_mac_address` (Set of String) Up to 16 MAC destination addresses and MAC address masks used as a filter. Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`). `!` in front of an address negates it.
@@ -80,21 +80,21 @@ resource "routeros_tool_sniffer" "test" {
   * rarp - Reverse Address Resolution Protocol (0x8035)
   * service-vlan - Provider Bridging (IEEE 802.1ad) & Shortest Path Bridging IEEE 802.1aq (0x88A8)
   * vlan - VLAN-tagged frame (IEEE 802.1Q) and Shortest Path Bridging IEEE 802.1aq with NNI compatibility (0x8100)
-- `filter_operator_between_entries` (String) Changes the logic for filters with multiple entries.
+- `filter_operator_between_entries` (String) Changes the logic for filters with multiple entries. Removing the line changes nothing on the router.
 - `filter_port` (Set of String) Up to 16 ports used as a filter. A list of predefined port names is also available, like ssh and telnet.
 - `filter_size` (Set of String) Filters packets of the specified sizes or size ranges in bytes.
 - `filter_src_ip_address` (Set of String) Up to 16 IP source addresses used as a filter. Without a prefix length it is a `/32`.
 - `filter_src_ipv6_address` (Set of String) Up to 16 IPv6 source addresses used as a filter.
 - `filter_src_mac_address` (Set of String) Up to 16 MAC source addresses and MAC address masks used as a filter. Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`). `!` in front of an address negates it.
 - `filter_src_port` (Set of String) Up to 16 source ports used as a filter. A list of predefined port names is also available, like ssh and telnet.
-- `filter_stream` (Boolean) Sniffed packets that are devised for the sniffer server are ignored.
+- `filter_stream` (Boolean) Sniffed packets that are devised for the sniffer server are ignored. Removing the line changes nothing on the router.
 - `filter_vlan` (Set of Number) Up to 16 VLAN IDs used as a filter.
-- `max_packet_size` (Number)
-- `memory_limit` (Number) Memory amount used to store sniffed data.
-- `memory_scroll` (Boolean) Whether to rewrite older sniffed data when the memory limit is reached.
+- `max_packet_size` (Number) Removing the line changes nothing on the router.
+- `memory_limit` (Number) Memory amount used to store sniffed data. Removing the line changes nothing on the router.
+- `memory_scroll` (Boolean) Whether to rewrite older sniffed data when the memory limit is reached. Removing the line changes nothing on the router.
 - `only_headers` (Boolean) Save in the memory only the packet's headers, not the whole packet.
 - `streaming_enabled` (Boolean) Defines whether to send sniffed packets to the streaming server.
-- `streaming_server` (String) Tazmen Sniffer Protocol (TZSP) stream receiver. Without a port, it is port 37008.
+- `streaming_server` (String) Tazmen Sniffer Protocol (TZSP) stream receiver. Without a port, it is port 37008. Removing the line changes nothing on the router.
 
 ### Read-Only
 

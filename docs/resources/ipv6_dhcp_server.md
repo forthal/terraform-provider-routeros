@@ -28,8 +28,8 @@ resource "routeros_ipv6_dhcp_server" "test" {
 
 ### Optional
 
-- `add_dns_entries` (Boolean) Whether to add a dynamic AAAA DNS entry for each address binding, named after the FQDN the client sends followed by `add_dns_entries_suffix`. RouterOS 7.25+.
-- `add_dns_entries_suffix` (String) Domain suffix of the DNS entries added for bindings (1..64 characters). RouterOS 7.25+.
+- `add_dns_entries` (Boolean) Whether to add a dynamic AAAA DNS entry for each address binding, named after the FQDN the client sends followed by `add_dns_entries_suffix`. RouterOS 7.25+. Removing the line changes nothing on the router.
+- `add_dns_entries_suffix` (String) Domain suffix of the DNS entries added for bindings (1..64 characters). RouterOS 7.25+. Removing the line changes nothing on the router.
 - `address_lists` (Set of String) Firewall address lists to which the allocated addresses and prefixes will be added if the lease is bound.
 - `address_pool` (String) IPv6 pool, from which to take IPv6 address for the clients. The prefix length of the pool must be 128.
 - `allow_dual_stack_queue` (Boolean) Creates a single simple queue entry for both IPv4 and IPv6 addresses, and uses the MAC address and DUID for identification. Requires IPv6 DHCP Server to have this option enabled as well to work properly.
@@ -41,17 +41,17 @@ resource "routeros_ipv6_dhcp_server" "test" {
     - bindingPrefix - active prefix.
 - `comment` (String)
 - `dhcp_option` (Set of String) Add additional DHCP options from option list.
-- `disabled` (Boolean)
-- `dns_none` (Boolean) Do not pass the DNS servers of the router to the clients when the server has none set (RouterOS `dns-none`, 7.26 and later).
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `dns_none` (Boolean) Do not pass the DNS servers of the router to the clients when the server has none set (RouterOS `dns-none`, 7.26 and later). Removing the line changes nothing on the router.
 - `ignore_ia_na_bindings` (Boolean) Do not reply to DHCPv6 address requests and process only prefixes. Without this setting even if server does not have address-pool configured, it has to respond to client that there is no address available for the client. That can lead up to the situation when DHCPv6 client requests address and prefix in a loop.
-- `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with a rate-limit parameter set.
-- `lease_time` (String) The time that a client may use the assigned address. The client will try to renew this address after half of this time and will request a new address after the time limit expires.
+- `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with a rate-limit parameter set. Removing the line changes nothing on the router.
+- `lease_time` (String) The time that a client may use the assigned address. The client will try to renew this address after half of this time and will request a new address after the time limit expires. Removing the line changes nothing on the router.
 - `parent_queue` (String) A dynamically created queue for this lease will be configured as a child queue of the specified parent queue.
-- `preference` (Number)
+- `preference` (Number) Removing the line changes nothing on the router.
 - `prefix_pool` (String) IPv6 pool, from which to take IPv6 prefix for the clients.
-- `rapid_commit` (Boolean)
-- `route_distance` (Number) Distance of the route.
-- `use_radius` (String) Whether to use RADIUS server. `true`, `false` or `accounting`.
+- `rapid_commit` (Boolean) Removing the line changes nothing on the router.
+- `route_distance` (Number) Distance of the route. Removing the line changes nothing on the router.
+- `use_radius` (String) Whether to use RADIUS server. `true`, `false` or `accounting`. Removing the line changes nothing on the router.
 - `use_reconfigure` (Boolean) Allow the server to send Reconfigure messages to clients.
 
 ### Read-Only

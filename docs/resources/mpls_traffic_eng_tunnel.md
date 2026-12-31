@@ -41,7 +41,7 @@ resource "routeros_mpls_traffic_eng_tunnel" "r4" {
 - `bandwidth` (Number) How many bits per second the tunnel gets on its way. The traffic can be more, see `bandwidth_limit`.
 - `bandwidth_limit` (String) The most traffic in the tunnel, in percent of its bandwidth, or `disabled`.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `from_address` (String) The IPv4 address where the tunnel begins, such as the one of a loopback interface.
 - `primary_path` (String) Name of the path, a `routeros_mpls_traffic_eng_path`, that the tunnel takes first.
 - `primary_retry_interval` (String) How often a tunnel on another path tries the first one again.

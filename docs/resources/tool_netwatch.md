@@ -27,43 +27,43 @@ resource "routeros_tool_netwatch" "test" {
 
 ### Optional
 
-- `accept_icmp_time_exceeded` (Boolean) If the ICMP `time exceeded` message should be considered a valid response.
-- `certificate` (String) Certificate from the local store to verify the host with (`https-get` probes). Set `""` to unset it; leaving the attribute out does not change it on the router.
-- `check_certificate` (Boolean) Whether to validate the host's trust chain against the local certificate store (`https-get` probes).
+- `accept_icmp_time_exceeded` (Boolean) If the ICMP `time exceeded` message should be considered a valid response. Removing the line changes nothing on the router.
+- `certificate` (String) Certificate from the local store to verify the host with (`https-get` probes). Set `""` to unset it; leaving the attribute out does not change it on the router. Removing the line changes nothing on the router.
+- `check_certificate` (Boolean) Whether to validate the host's trust chain against the local certificate store (`https-get` probes). Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
-- `dns_server` (String) The DNS server that the probe should send its requests to, if not specified it will use the value from `/ip dns`.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `dns_server` (String) The DNS server that the probe should send its requests to, if not specified it will use the value from `/ip dns`. Removing the line changes nothing on the router.
 - `down_script` (String) Script to execute on the event of probe state change `OK` --> `fail`.
 - `early_failure_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `down`.
 - `early_success_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `up`.
-- `http_codes` (Set of String) HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).
-- `http_host` (String) RouterOS `http-host` setting of `http-get` and `https-get` probes. Leaving the attribute out does not change it on the router. RouterOS 7.26+.
-- `http_path` (String) RouterOS `http-path` setting of `http-get` and `https-get` probes, up to 2048 characters. Leaving the attribute out does not change it on the router. RouterOS 7.26+.
-- `ignore_initial_down` (Boolean) Whether to skip `down_script` when the probe state changes from unknown to down, for example after the probe is enabled or after a reboot.
-- `ignore_initial_up` (Boolean) Whether to skip `up_script` when the probe state changes from unknown to up, for example after the probe is enabled or after a reboot.
-- `interval` (String) The time interval between probe tests.
-- `name` (String) Task name.
-- `packet_count` (Number) Total count of ICMP packets to send out within a single test.
-- `packet_interval` (String) The time between ICMP-request packet send.
-- `packet_size` (Number) The total size of the IP ICMP packet.
-- `port` (Number) TCP port (for both tcp-conn and http-get probes)
-- `record_type` (String) Record type that will be used for DNS probe.
-- `sni` (String) RouterOS `sni` setting (TLS server name) of `https-get` probes. Leaving the attribute out does not change it on the router. RouterOS 7.26+.
+- `http_codes` (Set of String) HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15). Removing the line changes nothing on the router.
+- `http_host` (String) RouterOS `http-host` setting of `http-get` and `https-get` probes. Leaving the attribute out does not change it on the router. RouterOS 7.26+. Removing the line changes nothing on the router.
+- `http_path` (String) RouterOS `http-path` setting of `http-get` and `https-get` probes, up to 2048 characters. Leaving the attribute out does not change it on the router. RouterOS 7.26+. Removing the line changes nothing on the router.
+- `ignore_initial_down` (Boolean) Whether to skip `down_script` when the probe state changes from unknown to down, for example after the probe is enabled or after a reboot. Removing the line changes nothing on the router.
+- `ignore_initial_up` (Boolean) Whether to skip `up_script` when the probe state changes from unknown to up, for example after the probe is enabled or after a reboot. Removing the line changes nothing on the router.
+- `interval` (String) The time interval between probe tests. Removing the line changes nothing on the router.
+- `name` (String) Task name. Removing the line changes nothing on the router.
+- `packet_count` (Number) Total count of ICMP packets to send out within a single test. Removing the line changes nothing on the router.
+- `packet_interval` (String) The time between ICMP-request packet send. Removing the line changes nothing on the router.
+- `packet_size` (Number) The total size of the IP ICMP packet. Removing the line changes nothing on the router.
+- `port` (Number) TCP port (for both tcp-conn and http-get probes). Removing the line changes nothing on the router.
+- `record_type` (String) Record type that will be used for DNS probe. Removing the line changes nothing on the router.
+- `sni` (String) RouterOS `sni` setting (TLS server name) of `https-get` probes. Leaving the attribute out does not change it on the router. RouterOS 7.26+. Removing the line changes nothing on the router.
 - `src_address` (String) Source IP address which the Netwatch will try to use in order to reach the host. If address is not present, then the host will be considered as `down`.
-- `start_delay` (String) Time to wait before starting probe (on add, enable, or system start).
-- `startup_delay` (String) Time to wait until starting Netwatch probe after system startup.
+- `start_delay` (String) Time to wait before starting probe (on add, enable, or system start). Removing the line changes nothing on the router.
+- `startup_delay` (String) Time to wait until starting Netwatch probe after system startup. Removing the line changes nothing on the router.
 - `test_script` (String) Script to execute at the end of every probe test.
-- `thr_avg` (String) Fail threshold for rtt-avg.
-- `thr_fail_count` (Number) RouterOS `thr-fail-count` setting of the probe, 1 or more. RouterOS 7.26+.
-- `thr_http_time` (String) Fail threshold for http-resp-time.
-- `thr_jitter` (String) Fail threshold for rtt-jitter.
-- `thr_loss_count` (Number) Fail threshold for loss-count.
-- `thr_loss_percent` (Number) Fail threshold for loss-percent.
-- `thr_max` (String) Fail threshold for rtt-max (a value above thr-max is a probe fail).
-- `thr_resolve_time` (String) Fail threshold for resolve-time. RouterOS 7.26+.
-- `thr_stdev` (String) Fail threshold for rtt-stdev.
-- `thr_tcp_conn_time` (String) Fail threshold for tcp-connect-time, the configuration uses microseconds, if the time unit is not specified (s/m/h), log and status pages display the same value in milliseconds.
-- `timeout` (String) Max time limit to wait for a response.
+- `thr_avg` (String) Fail threshold for rtt-avg. Removing the line changes nothing on the router.
+- `thr_fail_count` (Number) RouterOS `thr-fail-count` setting of the probe, 1 or more. RouterOS 7.26+. Removing the line changes nothing on the router.
+- `thr_http_time` (String) Fail threshold for http-resp-time. Removing the line changes nothing on the router.
+- `thr_jitter` (String) Fail threshold for rtt-jitter. Removing the line changes nothing on the router.
+- `thr_loss_count` (Number) Fail threshold for loss-count. Removing the line changes nothing on the router.
+- `thr_loss_percent` (Number) Fail threshold for loss-percent. Removing the line changes nothing on the router.
+- `thr_max` (String) Fail threshold for rtt-max (a value above thr-max is a probe fail). Removing the line changes nothing on the router.
+- `thr_resolve_time` (String) Fail threshold for resolve-time. RouterOS 7.26+. Removing the line changes nothing on the router.
+- `thr_stdev` (String) Fail threshold for rtt-stdev. Removing the line changes nothing on the router.
+- `thr_tcp_conn_time` (String) Fail threshold for tcp-connect-time, the configuration uses microseconds, if the time unit is not specified (s/m/h), log and status pages display the same value in milliseconds. Removing the line changes nothing on the router.
+- `timeout` (String) Max time limit to wait for a response. Removing the line changes nothing on the router.
 - `ttl` (Number) Manually set time to live value for ICMP packet.
 - `type` (String) Type of the probe:
   *  icmp - (ping-style) series of ICMP request-response with statistics
@@ -71,7 +71,7 @@ resource "routeros_tool_netwatch" "test" {
   *  http-get - do an HTTP Get request and test for a range of correct replies
   *  https-get - do an HTTPS Get request and test for a range of correct replies
   *  dns - do a DNS query for `host` against `dns_server`, using `record_type`
-  *  simple - simplified ICMP probe, with fewer options than **ICMP** type, used for backward compatibility with the older Netwatch version
+  *  simple - simplified ICMP probe, with fewer options than **ICMP** type, used for backward compatibility with the older Netwatch version. Removing the line changes nothing on the router.
 - `up_script` (String) Script to execute on the event of probe state change `fail` --> `OK`.
 
 ### Read-Only

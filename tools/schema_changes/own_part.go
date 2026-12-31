@@ -765,6 +765,8 @@ func (f *facts) makeAll(all []*moved) {
 var reFieldGap = regexp.MustCompile(`gap: ([a-z0-9_.]+): (Type|Elem|ValidateFunc): `)
 var reRemovalError = regexp.MustCompile(`(?m)^\w+: (?:gap: )?([a-z0-9_.]+): (?:removal: |RouterOS \S+ offers an unset)`)
 var reNeverRemoved = regexp.MustCompile(`removal: \S+: ([a-z0-9_.]+) is never removed alone`)
+var reIdleHarmless = regexp.MustCompile(`harmless: ([a-z0-9_]+) is protective here, or nothing clears it`)
+var reUndecidedReset = regexp.MustCompile(`gap: ([a-z0-9_]+): a removed line sets it back`)
 
 // neverRemoved is for m.tried: the question about the removal does not come up.
 const neverRemoved = 4
@@ -778,6 +780,21 @@ func (m *moved) answer(f *facts, err error) bool {
 	for _, g := range reRemovalError.FindAllStringSubmatch(err.Error(), -1) {
 		if !slices.Contains(m.own.Removal["old"], g[1]) {
 			m.own.setRemoval(g[1], "")
+			took = true
+		}
+	}
+	for _, g := range reUndecidedReset.FindAllStringSubmatch(err.Error(), -1) {
+		if m.own.Harmless[g[1]] == "" {
+			if m.own.Harmless == nil {
+				m.own.Harmless = map[string]string{}
+			}
+			m.own.Harmless[g[1]] = "TODO why it lets nothing in or through without the line. If it protects, put it into protectiveAttributes instead"
+			took = true
+		}
+	}
+	for _, g := range reIdleHarmless.FindAllStringSubmatch(err.Error(), -1) {
+		if strings.HasPrefix(m.own.Harmless[g[1]], "TODO") { // The question went away with another answer.
+			delete(m.own.Harmless, g[1])
 			took = true
 		}
 	}

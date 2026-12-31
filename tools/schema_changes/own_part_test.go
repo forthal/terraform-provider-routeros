@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -147,5 +148,17 @@ func TestOwnPartOrder(t *testing.T) {
 				t.Fatalf("%s: two runs differ:\n%s\n%s", name, first, text)
 			}
 		}
+	}
+}
+
+// A draft asks about each attribute that a removed line sets back, and goes on: only then the command compares the schemas.
+func TestOwnPartAsksWhatProtects(t *testing.T) {
+	m := &moved{name: "routeros_x", own: &ownPart{Harmless: map[string]string{"decided": "A reason."}}, tried: map[string]int{}}
+	err := errors.New("routeros_x: gap: rp_filter: a removed line sets it back to what a new item has: add it to …\nrouteros_x: gap: decided: a removed line sets it back to …")
+	if !m.answer(nil, err) || !strings.HasPrefix(m.own.Harmless["rp_filter"], "TODO") || m.own.Harmless["decided"] != "A reason." {
+		t.Errorf("got %q", m.own.Harmless)
+	}
+	if m.answer(nil, err) {
+		t.Error("it asks a second time")
 	}
 }

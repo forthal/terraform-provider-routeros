@@ -1,0 +1,28 @@
+resource: routeros_mpls_settings
+menu: /mpls/settings
+docs: https://manual.mikrotik.com/docs/cli-reference/mpls/settings/
+description: >-
+  Global settings of MPLS: the labels that the router gives by itself, the TTL and the fast path.
+secrets: {}
+example: |
+  resource "routeros_mpls_settings" "settings" {
+    dynamic_label_range = "10000-1048575"
+    propagate_ttl       = false
+  }
+skipped:
+  mpls_fast_path_bytes: A counter.
+  mpls_fast_path_packets: A counter.
+attributes:
+  allow_fast_path:
+    description: Whether to allow the fast path for MPLS packets.
+  dynamic_label_range:
+    description: >-
+      The labels that the router gives by itself, at least 1024 of them, such as `10000-1048575`. Leave out the labels of
+      `routeros_mpls_ldp_local_mapping`: the manual asks for a range without them. The labels 0 to 15 have a meaning of
+      their own.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateLabelRange, why: "RouterOS refuses fewer than 1024 labels, and the plan says so before."}
+  propagate_ttl:
+    description: >-
+      Whether the router copies the TTL of an IP packet into the label. With `false` on the router where the packets come in,
+      a traceroute through it does not show the routers of the MPLS network.

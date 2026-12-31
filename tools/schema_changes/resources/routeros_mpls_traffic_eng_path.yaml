@@ -1,0 +1,62 @@
+resource: routeros_mpls_traffic_eng_path
+menu: /mpls/traffic-eng/path
+docs: https://manual.mikrotik.com/docs/cli-reference/mpls/traffic-eng/path/
+description: >-
+  A path for the tunnels of `routeros_mpls_traffic_eng_tunnel`: one that the router calculates from what OSPF knows of the links,
+  or fixed hops.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_mpls_traffic_eng_path" "dynamic" {
+    name                = "dynamic"
+    use_cspf            = true
+    record_route        = true
+    reoptimize_interval = "1h"
+  }
+
+  resource "routeros_mpls_traffic_eng_path" "via_r1" {
+    name     = "via-r1"
+    use_cspf = false
+    hops     = ["10.0.12.1/strict", "10.0.14.2/strict"]
+  }
+setup:
+  other: {name: lifecycle-2, use-cspf: "no", hops: 192.0.2.1/strict}
+attributes:
+  affinity_exclude:
+    description: Leave out the links that have one of these bits in `resource_class`. A decimal number.
+  affinity_include_all:
+    description: Take only links that have all of these bits in `resource_class`. A decimal number.
+  affinity_include_any:
+    description: Take only links that have one of these bits in `resource_class`. A decimal number.
+  holding_priority:
+    description: >-
+      How well the tunnel keeps its bandwidth when another one wants it, `0` to `7`. `0` keeps it best.
+  hops:
+    order: matters
+    description: >-
+      The routers on the way. Behind each address is `/strict` (it is the next router, on a common network) or `/loose` (other
+      routers may be between), such as `10.0.12.1/strict`.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: hopsEqual, why: RouterOS writes an IPv6 address in its short form.}
+      - {kind: dump, set: Elem, to: ListElemFunc(validateHop), why: The dumps have only the address.}
+  name:
+    description: Name of the path.
+  record_route:
+    description: Whether the tunnel writes down the routers and labels on its way.
+  reoptimize_interval:
+    description: >-
+      How often the router calculates the path again, and moves the tunnel to a better one. Without it a tunnel that is up
+      stays where it is.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
+  setup_priority:
+    description: >-
+      How well a new tunnel takes the bandwidth of others, `0` to `7`. `0` takes it best.
+  use_cspf:
+    description: Whether the router calculates the path.
+test:
+  spelled:
+    reoptimize_interval: {as: 90s, why: RouterOS writes it in minutes.}
+  values:
+    hops: [[192.0.2.1/strict], [192.0.2.2/loose, 192.0.2.1/strict]]
+    reoptimize_interval: [20s, 1m30s]

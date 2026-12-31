@@ -98,6 +98,10 @@ func TestHiddenSecretsOfAllResources(t *testing.T) {
 				t.Fatal("keepHidden does not look into blocks: extend it, or add the attribute to neverRead with the reason")
 			}
 			r, ctx := resources[resource], context.Background()
+			if since := MinVersionAttributes()[GetMetadata(r.Schema).Path][name]; since != "" { // The plan refuses it before.
+				defer func(v string) { RouterOSVersion = v }(RouterOSVersion)
+				RouterOSVersion = since
+			}
 			field, reply, value := hiddenSecretValues(r, name, attr)
 
 			// The item, with what the resource requires.

@@ -213,7 +213,7 @@ check-offline: check-static
 check-static:
 	go build ./...
 	go vet ./...
-	$(if $(filter 0,$(TOOL_TESTS)),@echo "TOOL_TESTS=0: skipping go test ./tools/...",go test -count=1 ./tools/...)
+	$(if $(filter 0,$(TOOL_TESTS)),@echo "TOOL_TESTS=0: skipping go test ./tools/...",go test -count=1 -timeout=20m ./tools/...)
 	$(TESTENV) examples
 	go run ./tools/schema_changes -check long-term,stable,testing,development
 

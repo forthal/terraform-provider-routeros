@@ -32,10 +32,12 @@ type secretItem struct {
 	needs                 []unsettableNeed
 	item                  MikrotikItem
 	hidden, shown, either MikrotikItem
+	since                 string // the first release with the secret; before, RouterOS refuses the item
 }
 
 // secretItems has the sensitive attributes of the provider that an item can be
-// given. Measured on 7.25.3 (hAP ax3), without either.
+// given. Measured on 7.25.3 (hAP ax3), without either; those with since on
+// that release (CHR).
 func secretItems() []secretItem {
 	ospf := []unsettableNeed{
 		{"/routing/ospf/instance", MikrotikItem{"name": "t047", "version": "2", "disabled": "yes"}},
@@ -108,6 +110,10 @@ func secretItems() []secretItem {
 		{path: "/ip/smb/users", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
 		{path: "/ip/socks/users", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
 		{path: "/ip/socksify", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"socks5-password": "S3cret035"}},
+		{path: "/mpls/ldp", since: "7.26", item: MikrotikItem{"lsr-id": "192.0.2.47", "disabled": "yes"},
+			hidden: MikrotikItem{"tcp-md5-key": "S3cret035"}},
+		{path: "/mpls/ldp/neighbor", since: "7.26", item: MikrotikItem{"transport": "192.0.2.47", "disabled": "yes"},
+			hidden: MikrotikItem{"tcp-md5-key": "S3cret035"}},
 		{path: "/ppp/l2tp-secret", item: MikrotikItem{"address": "192.0.2.47/32"}, either: MikrotikItem{"secret": "S3cret035"}},
 		{path: "/routing/rip/interface-template", needs: []unsettableNeed{{"/routing/rip/instance", MikrotikItem{"name": "t047", "disabled": "yes"}}},
 			item: MikrotikItem{"instance": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
@@ -309,6 +315,9 @@ func TestAccHiddenSecretFields(t *testing.T) {
 			}
 			for n, i := range append(secretItems(), secretSettings...) {
 				t.Run(fmt.Sprintf("%02d%s", n, strings.ReplaceAll(i.path, "/", ".")), func(t *testing.T) {
+					if i.since != "" && !testCheckMinVersion(t, i.since) {
+						t.Skipf("RouterOS %s and later have it", i.since)
+					}
 					var id *ItemId
 					if i.item != nil {
 						for _, fields := range []MikrotikItem{i.hidden, i.shown, i.either} {

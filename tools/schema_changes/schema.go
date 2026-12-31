@@ -244,7 +244,9 @@ func dumpSchema(version, dir string) (Schema, string, error) {
 }
 
 // minorOf is the release a version belongs to: 7.26 of 7.26rc2 and of 7.26.1.
-func minorOf(v string) string { return regexp.MustCompile(`^\d+\.\d+`).FindString(v) }
+func minorOf(v string) string { return reMinor.FindString(v) }
+
+var reMinor = regexp.MustCompile(`^\d+\.\d+`)
 
 // schemaSet is what -check compares the provider with.
 type schemaSet struct {

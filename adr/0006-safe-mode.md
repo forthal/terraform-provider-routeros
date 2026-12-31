@@ -150,6 +150,10 @@ decision 2 is in the table above.
    undone and all of them get the error, which names them; `-parallelism=1`
    finds the one. A group takes writes for 3 seconds, and at most 50 changes,
    for the limit of 100.
+
+   Amended 2026-12-31: the moves of one `routeros_move_items` wait together, as
+   a list can need one for each item. They are sent in their order and share the
+   checks, 50 changes in each. After one that fails, the rest are not sent.
 4. **It never touches the Safe Mode of somebody else.** `take` cannot take it
    over. Without `ret=true` the provider tries again for 30 s, then fails
    before writing, and names the user and the kind of session that

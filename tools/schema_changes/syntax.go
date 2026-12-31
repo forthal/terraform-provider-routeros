@@ -338,6 +338,19 @@ func (d syntaxDump) args(path string) []string {
 	return out
 }
 
+// byMenu lists the arguments of every path, as args does for one.
+func (d syntaxDump) byMenu() map[string][]string {
+	out := map[string][]string{}
+	for k := range d {
+		path, arg, _ := strings.Cut(k, " ")
+		out[path] = append(out[path], arg)
+	}
+	for _, args := range out {
+		slices.Sort(args)
+	}
+	return out
+}
+
 // syntaxDumpCmd dumps the syntax of the test router that make testenv-env
 // describes (plain API port on 127.0.0.1), or of the real router of
 // -hardware, into syntaxDir. It only reads.

@@ -48,6 +48,8 @@ var newItems = []struct {
 		[]MikrotikItem{{}, {"add-default-route": "yes"}, {"l2tp-proto-version": "l2tpv3-udp", "l2tpv3-circuit-id": "t075"}, {"dial-on-demand": "yes"}}},
 	{"/interface/macsec", nil, MikrotikItem{"name": "t075", "interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"profile": "default"}}},
 	{"/interface/macsec/profile", nil, MikrotikItem{"name": "t075", "ciphers": "aes-gcm-128"}, []MikrotikItem{{}, {"ciphers": "aes-gcm-xpn-128"}}},
+	{"/interface/vpls", nil, MikrotikItem{"name": "t075", "peer": "192.0.2.75", "vpls-id": "65000:75", "disabled": "yes"},
+		[]MikrotikItem{{}, {"vpls-id": "", "cisco-static-id": "75"}}},
 	{"/interface/wifi/access-list", nil, MikrotikItem{"disabled": "yes"},
 		[]MikrotikItem{{}, {"action": "accept"}, {"action": "reject"}, {"action": "query-radius"}, {"mac-address": "02:00:00:00:00:75"}}},
 	{"/interface/wifi/configuration", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
@@ -85,6 +87,18 @@ var newItems = []struct {
 	{"/ppp/profile", nil, MikrotikItem{"name": "t075"}, []MikrotikItem{{}, {"use-ipv6": "no"}, {"use-ipv6": "required"}, {"local-address": "192.0.2.1"}}},
 	{"/queue/simple", nil, MikrotikItem{"name": "t075", "target": "192.0.2.1/32", "disabled": "yes"},
 		[]MikrotikItem{{}, {"max-limit": "1M/1M"}, {"total-max-limit": "1M"}, {"total-queue": "default"}}},
+	{"/mpls/interface", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"interface": "all"}}},
+	{"/mpls/ldp", nil, MikrotikItem{"lsr-id": "192.0.2.75", "disabled": "yes"}, []MikrotikItem{{}, {"afi": "ipv6"}, {"vrf": "main"}}},
+	{"/mpls/ldp/accept-filter", nil, MikrotikItem{"disabled": "yes"}, []MikrotikItem{{}, {"prefix": "192.0.2.0/24"}}},
+	{"/mpls/ldp/advertise-filter", nil, MikrotikItem{"disabled": "yes"}, []MikrotikItem{{}, {"prefix": "192.0.2.0/24"}}},
+	{"/mpls/ldp/interface", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"afi": "ipv6"}}},
+	{"/mpls/ldp/neighbor", nil, MikrotikItem{"transport": "192.0.2.75", "disabled": "yes"}, []MikrotikItem{{}, {"transport": "2001:db8:75::1"}}},
+	{"/mpls/traffic-eng/interface", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"bandwidth": "1000000"}}},
+	{"/mpls/traffic-eng/path", nil, MikrotikItem{"name": "t075", "disabled": "yes"}, []MikrotikItem{{}, {"use-cspf": "no", "hops": "192.0.2.75/strict"}}},
+	{"/mpls/traffic-eng/tunnel", nil, MikrotikItem{"name": "t075", "to-address": "192.0.2.75", "disabled": "yes"},
+		[]MikrotikItem{{}, {"bandwidth": "1000000"}, {"vrf": "main"}}},
+	{"/routing/bgp/vpls", nil, MikrotikItem{"name": "t075", "site-id": "75", "disabled": "yes"},
+		[]MikrotikItem{{}, {"site-id": "", "cisco-id": "192.0.2.75&65000:75"}}},
 	{"/routing/bfd/configuration", nil, MikrotikItem{"disabled": "yes"}, []MikrotikItem{{}, {"interfaces": "ether4"}, {"addresses": "192.0.2.0/24"}}},
 	{"/routing/bgp/connection", []unsettableNeed{{"/routing/bgp/instance", MikrotikItem{"name": "t075", "as": "65000", "disabled": "yes"}}},
 		MikrotikItem{"name": "t075", "instance": "t075", "local.role": "ebgp", "remote.address": "192.0.2.1", "disabled": "yes"},
@@ -134,7 +148,7 @@ var newItems = []struct {
 // default out, and none of these is there with a false.
 var newSettings = []string{
 	"/app/settings", "/interface/lte/settings", "/interface/wifi/cap", "/interface/wifi/capsman", "/ip/proxy", "/ip/service/webserver", "/ip/socks",
-	"/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings",
+	"/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings", "/mpls/settings",
 }
 
 // zeroFields returns the attributes with a false or a 0 that the first apply clears

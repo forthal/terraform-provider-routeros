@@ -14,12 +14,13 @@ func ResourceMplsTrafficEngTunnel() *schema.Resource {
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("affinity_exclude", "affinity_include_all", "affinity_include_any", "forwarding", "forwarding_on", "holding_priority", "invalid", "primary", "primary_pending", "record_route", "reoptimize_interval", "secondary", "secondary_pending", "session", "setup_priority"),
 
+		// ValidateFunc (dump): RouterOS refuses a shorter time. The longest one ends in milliseconds, and the generator reads no such range.
 		// DiffSuppressFunc (own): The plan shows that the value was removed.
 		"auto_bandwidth_avg_interval": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "Over which time the router measures the traffic, for `auto_bandwidth_range`.",
-			ValidateFunc:     ValidationTime,
+			Description:      "Over which time the router measures the traffic, for `auto_bandwidth_range`. At least 1 second.",
+			ValidateFunc:     ValidationDurationBetween(1, 42949672),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		// Type (dump): The dumps have only the first number.
@@ -40,12 +41,14 @@ func ResourceMplsTrafficEngTunnel() *schema.Resource {
 			Description:  "How many percent to add to the traffic that the router has measured.",
 			ValidateFunc: ValidationInt(0, 4294967295),
 		},
+		// ValidateFunc (dump): RouterOS refuses a shorter time. The longest one ends in milliseconds, and the generator reads no such range.
 		// DiffSuppressFunc (own): The plan shows that the value was removed.
 		"auto_bandwidth_update_interval": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "How often the router sets the bandwidth, to the most of what it has measured since then.",
-			ValidateFunc:     ValidationTime,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "How often the router sets the bandwidth, to the most of what it has measured since then. At " +
+				"least 1 minute.",
+			ValidateFunc:     ValidationDurationBetween(60, 42949672),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"bandwidth": {

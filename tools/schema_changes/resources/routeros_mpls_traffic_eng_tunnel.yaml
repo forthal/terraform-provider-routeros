@@ -56,8 +56,9 @@ left_out:
   setup_priority: *hidden
 attributes:
   auto_bandwidth_avg_interval:
-    description: Over which time the router measures the traffic, for `auto_bandwidth_range`.
+    description: Over which time the router measures the traffic, for `auto_bandwidth_range`. At least 1 second.
     own:
+      - {kind: dump, set: ValidateFunc, to: "ValidationDurationBetween(1, 42949672)", why: &least "RouterOS refuses a shorter time. The longest one ends in milliseconds, and the generator reads no such range."}
       - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
   auto_bandwidth_range:
     description: >-
@@ -73,8 +74,9 @@ attributes:
       - {kind: dump, set: Type, to: schema.TypeInt, why: "It is a number, and RouterOS shows 10% as 10."}
       - {kind: dump, set: ValidateFunc, to: "ValidationInt(0, 4294967295)", why: The same.}
   auto_bandwidth_update_interval:
-    description: How often the router sets the bandwidth, to the most of what it has measured since then.
+    description: How often the router sets the bandwidth, to the most of what it has measured since then. At least 1 minute.
     own:
+      - {kind: dump, set: ValidateFunc, to: "ValidationDurationBetween(60, 42949672)", why: *least}
       - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
   bandwidth:
     description: >-

@@ -34,10 +34,10 @@ resource "routeros_mpls_traffic_eng_tunnel" "r4" {
 
 ### Optional
 
-- `auto_bandwidth_avg_interval` (String) Over which time the router measures the traffic, for `auto_bandwidth_range`.
+- `auto_bandwidth_avg_interval` (String) Over which time the router measures the traffic, for `auto_bandwidth_range`. At least 1 second.
 - `auto_bandwidth_range` (String) The least and the most bits per second, such as `1000000-2000000`, when the router sets the bandwidth of the tunnel by the traffic that it measures.
 - `auto_bandwidth_reserve` (Number) How many percent to add to the traffic that the router has measured.
-- `auto_bandwidth_update_interval` (String) How often the router sets the bandwidth, to the most of what it has measured since then.
+- `auto_bandwidth_update_interval` (String) How often the router sets the bandwidth, to the most of what it has measured since then. At least 1 minute.
 - `bandwidth` (Number) How many bits per second the tunnel gets on its way. The traffic can be more, see `bandwidth_limit`.
 - `bandwidth_limit` (String) The most traffic in the tunnel, in percent of its bandwidth, or `disabled`.
 - `comment` (String)

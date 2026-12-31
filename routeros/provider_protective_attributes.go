@@ -94,7 +94,6 @@ var protectiveAttributes = map[string][]string{
 	"/mpls/ldp":                    {"tcp_md5_key", "vrf"},
 	"/mpls/ldp/accept-filter":      {"neighbor", "prefix", "vrf"},
 	"/mpls/ldp/advertise-filter":   {"neighbor", "prefix", "vrf"},
-	"/mpls/ldp/interface":          {"accept_dynamic_neighbors"},
 	"/mpls/ldp/neighbor":           {"tcp_md5_key"},
 	"/ppp/profile": {
 		"address_list", "bridge_horizon", "incoming_filter", "interface_list", "only_one", "outgoing_filter",
@@ -147,7 +146,8 @@ var protectiveAttributes = map[string][]string{
 // protectiveFalses are those whose false protects, and not their true: without it,
 // clients reach each other, or a MAC address is enough to log in, or the router
 // announces the prefix of the address to its clients, or it gets no answer from a DNS
-// server whose certificate it cannot check. An app can open connections to the outside, or
+// server whose certificate it cannot check, or every router on the link becomes a neighbor
+// that it takes labels from. An app can open connections to the outside, or
 // gets a rule of the reverse proxy, and the web server offers again what somebody turned off.
 var protectiveFalses = map[string][]string{
 	"/app":                     {"network_outgoing_access", "use_https"},
@@ -158,7 +158,8 @@ var protectiveFalses = map[string][]string{
 		"acme_plain", "crl_plain", "graphs_plain", "graphs_secure", "index_plain", "index_secure", "rest_plain", "rest_secure",
 		"scep_plain", "webfig_plain", "webfig_secure",
 	},
-	"/ipv6/address": {"advertise"},
+	"/ipv6/address":       {"advertise"},
+	"/mpls/ldp/interface": {"accept_dynamic_neighbors"},
 }
 
 // UndecidedProtection says what a person has to decide before a menu gets a resource, for the attributes of it that a plan

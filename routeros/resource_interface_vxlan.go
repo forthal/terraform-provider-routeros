@@ -151,7 +151,7 @@ func ResourceInterfaceVxlan() *schema.Resource {
 				"(FDB).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		"mtu":   PropMtuRw(),
+		"mtu":   PropMtuRw(mtuOfJumbo),
 		KeyName: PropName("Name of the interface."),
 		// ValidateFunc (old): The check that the resource has always had.
 		"port": {

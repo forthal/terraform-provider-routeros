@@ -40,7 +40,7 @@ resource "routeros_interface_vlan" "interface_vlan" {
 - `loop_protect` (String) Removing the line sets it back to `default`.
 - `loop_protect_disable_time` (String) Removing the line sets it back to `5m`.
 - `loop_protect_send_interval` (String) Removing the line sets it back to `5s`.
-- `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. Removing the line sets it back to `1500`.
+- `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. A larger one, as for jumbo frames, goes back to 1500, too, when its line is removed. Removing the line sets it back to `1500`.
 - `mvrp` (Boolean) Specifies whether this VLAN should declare its attributes through Multiple VLAN Registration Protocol (MVRP) as an applicant (available since RouterOS 7.15). It can be used to register the VLAN with connected bridges that support MVRP. This property only has an effect when use-service-tag is disabled.
 - `use_service_tag` (Boolean) Use the tag of 802.1ad (0x88a8) instead of the one of 802.1Q (0x8100).
 

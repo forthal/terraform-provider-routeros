@@ -43,7 +43,7 @@ resource "routeros_interface_macvlan" "test" {
   * bridge - allows communication between MACVLAN instances on the same parent interface.
 
   Removing the line sets it back to `bridge`.
-- `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. Removing the line sets it back to `1500`.
+- `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. RouterOS refuses 1500 on an interface with a smaller MTU. So write a value that fits there, and do not remove the line: the apply would end with an error. Removing the line sets it back to `1500`.
 
 ### Read-Only
 

@@ -72,7 +72,7 @@ func ResourceInterfaceVlan() *schema.Resource {
 			Computed:    true,
 			Description: "Current mac address.",
 		},
-		"mtu": PropMtuRw(),
+		"mtu": PropMtuRw(mtuOfJumbo),
 		"mvrp": {
 			Type:     schema.TypeBool,
 			Optional: true,

@@ -106,6 +106,7 @@ func TestResets(t *testing.T) {
 		"a helper that shows it":   {a: genAttribute{name: "comment", arg: "pvid", kind: "String", helper: "KeyComment: PropCommentRw"}},
 		"a helper that replaces":   {a: genAttribute{name: "place_before", arg: "pvid", kind: "String", helper: "KeyPlaceBefore: PropPlaceBefore"}},
 		"an unknown helper":        {a: genAttribute{name: "mtu", arg: "pvid", kind: "String", helper: "KeyMtu: PropNobodyHas"}, stops: "nobody can read what PropNobodyHas is"},
+		"a helper with a variable": {a: genAttribute{name: "mtu", arg: "pvid", kind: "String", helper: "KeyMtu: PropMtuRw()", fields: []field{{"ForceNew", "replaces"}}}, stops: "nobody can read whether PropMtuRw() is ForceNew"},
 		"protects, one is missing": {a: attribute("pvid", "pvid", hidden), without: "7.25.3", stops: "pvid protects, and nobody has measured on RouterOS 7.25.3"},
 		"off protects, missing":    {a: attribute("hw", "hw", hidden), without: "7.26rc4", stops: "hw protects, and nobody has measured on RouterOS 7.26rc4"},
 		"protects, and is kept":    {a: attribute("pvid", "pvid", hidden), without: "7.25.3", keep: []string{"pvid"}},

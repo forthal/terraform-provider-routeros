@@ -69,6 +69,33 @@ interface with a smaller MTU. Write a value that fits.
 After a router has gone back to an older release of RouterOS, the plan does not set back
 what this release does not have.
 
+## Lines that protect
+
+These lines protect the router or its clients, and a new item does not have them. When
+one goes, the router can let more in, or through, than before. Look for them in the plan,
+above all in the first one after the update to release 3.0.0. A line with a value in the
+table protects only with that value.
+
+| Resource | Lines |
+|---|---|
+| `routeros_bridge`<br>`routeros_interface_bridge` | `arp`, `dhcpv6_snooping`, `fast_forward = false`, `igmp_snooping`, `ra_guard`, `vlan_filtering` |
+| `routeros_bridge_port`<br>`routeros_interface_bridge_port` | `bpdu_guard`, `broadcast_flood = false`, `frame_types`, `hw = false`, `learn`, `mvrp_registrar_state`, `pvid`, `restricted_role`, `restricted_tcn`, `tag_stacking`, `unknown_multicast_flood = false`, `unknown_unicast_flood = false` |
+| `routeros_container_mounts` | `mode` |
+| `routeros_gre`<br>`routeros_interface_gre`<br>`routeros_interface_ipip`<br>`routeros_ipip` | `allow_fast_path = false`, `ipsec_secret` |
+| `routeros_interface_6to4`<br>`routeros_interface_gre6` | `ipsec_secret` |
+| `routeros_interface_eoip` | `allow_fast_path = false`, `arp`, `ipsec_secret` |
+| `routeros_interface_macvlan`<br>`routeros_interface_vlan`<br>`routeros_vlan` | `arp` |
+| `routeros_interface_vxlan` | `allow_fast_path = false`, `arp`, `hw = false`, `learning = false` |
+| `routeros_ip_firewall_connection_tracking` | `loose_tcp_tracking = false` |
+| `routeros_ip_neighbor_discovery_settings` | `discover_interface_list`, `mode`, `protocol` |
+| `routeros_ip_settings` | `ip_forward = false`, `rp_filter`, `tcp_syncookies` |
+| `routeros_ipv6_settings` | `accept_redirects`, `accept_router_advertisements`, `accept_router_advertisements_on`, `disable_link_local_address`, `forward = false` |
+| `routeros_tool_netwatch` | `check_certificate` |
+
+Of these, the plan warns only for `ipsec_secret`. See [Tunnels](#tunnels). Lines that the
+plan has always shown as removed, such as the matchers of a firewall rule, are not in the
+table.
+
 ## Services
 
 Without the line `enabled = true`, the apply turns the service off:

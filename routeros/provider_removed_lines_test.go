@@ -558,3 +558,54 @@ func TestWithSentence(t *testing.T) {
 		}
 	}
 }
+
+// The guide names the lines that protect and that a plan now sets back, of every resource and with their older names.
+func TestGuideNamesWhatProtects(t *testing.T) {
+	b, err := os.ReadFile("../templates/guides/removing_a_line.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, table, _ := strings.Cut(string(b), "## Lines that protect\n")
+	table, _, _ = strings.Cut(table, "\n## ")
+	code := regexp.MustCompile("`([^`]+)`")
+	guide := map[string][]string{}
+	for line := range strings.Lines(table) {
+		cells := strings.Split(line, "|")
+		if len(cells) != 4 || !strings.Contains(cells[1], "`") {
+			continue
+		}
+		lines := []string{}
+		for _, m := range code.FindAllStringSubmatch(cells[2], -1) {
+			lines = append(lines, m[1])
+		}
+		for _, m := range code.FindAllStringSubmatch(cells[1], -1) {
+			if guide[m[1]] != nil {
+				t.Errorf("%s is there twice", m[1])
+			}
+			guide[m[1]] = slices.Sorted(slices.Values(lines))
+		}
+	}
+	for name, r := range Provider().ResourcesMap {
+		if r.Schema[MetaResourcePath] == nil {
+			continue
+		}
+		path, lines := r.Schema[MetaResourcePath].Default.(string), []string{}
+		for attribute := range resetsOf(r.Schema) {
+			switch {
+			case slices.Contains(switches(r.Schema), attribute): // They have a table of their own.
+			case ProtectsOff(path, attribute):
+				lines = append(lines, attribute+" = false")
+			case Protects(path, attribute):
+				lines = append(lines, attribute)
+			}
+		}
+		slices.Sort(lines)
+		if !slices.Equal(guide[name], lines) {
+			t.Errorf("%s: the guide has %q, want %q", name, guide[name], lines)
+		}
+		delete(guide, name)
+	}
+	if len(guide) > 0 {
+		t.Errorf("no such resources: %v", guide)
+	}
+}

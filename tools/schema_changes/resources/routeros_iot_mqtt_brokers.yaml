@@ -1,0 +1,91 @@
+resource: routeros_iot_mqtt_brokers
+menu: /iot/mqtt/brokers
+docs: https://manual.mikrotik.com/docs/cli-reference/iot/mqtt/brokers/
+description: >-
+  An MQTT server that the router connects to as a client. Without `auto_connect` it connects only when somebody runs
+  `/iot/mqtt/connect`. The resource ends the connection before it removes the server, and the subscriptions go with it. It
+  needs the package `iot`.
+replaced: {}
+skipped:
+  connected: The connection comes and goes by itself.
+secrets: {}
+harmless:
+  password: It is what the router sends to the server. A server that wants one refuses the router without it.
+  certificate: It is what the router shows to the server, and protects nothing on the router.
+needs: {package: iot}
+example: |
+  variable "mqtt_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_iot_mqtt_brokers" "home" {
+    name         = "home"
+    address      = "mqtt.example.com"
+    port         = 8883
+    ssl          = true
+    auto_connect = true
+    client_id    = "router-a"
+    username     = "router-a"
+    password     = var.mqtt_password
+  }
+# The probe cannot remove a broker (see DeleteContext), so a test of its own asked the same questions on 7.24.8, 7.25.3 and
+# 7.26rc4, and its answers are in reads/.
+setup:
+  set: {name: lifecycle-1, address: 192.0.2.1}
+  other: {name: lifecycle-2, address: 192.0.2.2}
+required: [address]
+removal:
+  empty: [client_id, password, username, will_message, will_topic]
+  none: [certificate]
+  "no": [auto_connect, ssl, will_retain]
+  "0": [will_qos]
+  value 3: [parallel_scripts_limit]
+  "60": [keep_alive]
+  "1883": [port]
+extra:
+  - {kind: own, set: DeleteContext, to: deleteMqttBroker(resSchema), why: "RouterOS does not finish the removal of a broker without a refused connection before it, and the menu then gives no answer any more until a restart."}
+attributes:
+  address:
+    description: IP address or name of the server.
+  auto_connect:
+    description: Connect, and connect again when the connection is lost.
+  certificate:
+    list: false
+    description: Name of the certificate that the router shows the server, or `none`.
+  client_id:
+    description: >-
+      The name of the router on the server. Two clients with one name throw each other out, so each router needs its own.
+      Without one it is `MT`.
+  keep_alive:
+    description: After how many seconds the router shows the server that it is still there.
+  name:
+    description: Name of the server on the router.
+  parallel_scripts_limit:
+    words: open
+    description: >-
+      How many scripts of the subscriptions run at the same time, from 3 to 1000, or `off` for no limit. Above it a message
+      starts no script.
+  password:
+    description: The password of the user.
+  port:
+    description: TCP port of the server. `ssl` does not change it, and such a server mostly has 8883.
+  ssl:
+    description: >-
+      Connect with TLS. Without it everybody on the way can read the messages and the password. The router has to have the
+      certificate of the authority of the server.
+  username:
+    description: The user on the server.
+  will_message:
+    description: The message that the server sends to `will_topic` when the router is gone without a word.
+  will_qos:
+    description: How sure that message has to arrive, `0`, `1` or `2`.
+  will_retain:
+    description: The server keeps that message for the clients that come later.
+  will_topic:
+    description: The topic of that message.
+test:
+  values:
+    address: [192.0.2.1, 192.0.2.2]
+    certificate: {object: /certificate}
+    parallel_scripts_limit: ["5", "off"]

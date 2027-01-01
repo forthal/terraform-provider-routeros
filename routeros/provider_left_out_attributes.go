@@ -515,6 +515,8 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	resp.Diagnostics = append(resp.Diagnostics, r.serviceOffWarning(req.TypeName, routerHost(s.provider.Meta()), prior, config, planned, record)...)
 	if len(resp.RequiresReplace) > 0 {
 		resp.Diagnostics = append(resp.Diagnostics, dataLostWarning(req.TypeName, prior, true)...)
+	} else {
+		resp.Diagnostics = append(resp.Diagnostics, dataCutWarning(req.TypeName, prior, planned)...)
 	}
 	if record {
 		stays = nil

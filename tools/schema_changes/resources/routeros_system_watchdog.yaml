@@ -1,0 +1,85 @@
+resource: routeros_system_watchdog
+menu: /system/watchdog
+docs: https://manual.mikrotik.com/docs/cli-reference/system/watchdog/
+description: >-
+  Restarts the router when it hangs, or when an address does not answer any more. While `watch_address` stays out of
+  reach the router restarts again and again, so choose one that always answers.
+secrets: {}
+careful:
+  watch_address:
+    only: [none, 127.0.0.1, "::1"]
+    why: >-
+      The router restarts when an address does not answer for ping_timeout, at once on a router that has been up longer
+      than ping_start_after_boot.
+removal:
+  # The probe leaves this menu alone, so a test of its own measured it on 7.24.8, 7.25.3 and 7.26rc4.
+  empty: [send_email_from, send_email_to, send_smtp_server]
+  value none: [watch_address]
+  5m: [ping_start_after_boot]
+  1m: [ping_timeout]
+  "yes": [automatic_supout, watchdog_timer]
+  "no": [auto_send_supout]
+example: |
+  # The router restarts each time this address does not answer, so take one that always does.
+  variable "watch_address" {
+    type = string
+  }
+
+  resource "routeros_system_watchdog" "watchdog" {
+    watch_address         = var.watch_address
+    ping_start_after_boot = "10m"
+    ping_timeout          = "2m"
+  }
+attributes:
+  auto_send_supout:
+    description: Send the support file of `automatic_supout` to `send_email_to`.
+  automatic_supout:
+    description: >-
+      Write a support file, `autosupout.rif`, when the software fails. The one before is kept as `autosupout.old.rif`.
+      A restart because of `watch_address` writes none.
+  ping_start_after_boot:
+    description: >-
+      How long to wait after a start before the first ping to `watch_address`. It has to be longer than the connection
+      needs to come up.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "A line that is removed brings back the default."}
+  ping_timeout:
+    description: How long `watch_address` may stay silent, from 10 s to 10 min. The router sends six pings in this time.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "A line that is removed brings back the default."}
+  send_email_from:
+    description: Sender of the email with the support file. Without it the one of `/tool/e-mail` is used.
+  send_email_to:
+    description: Email address for the support file.
+  send_smtp_server:
+    list: false
+    description: Mail server for the support file, an IPv4 address or a name. Without it the one of `/tool/e-mail` is used.
+    own:
+      - {kind: own, set: ValidateFunc, to: "", why: "RouterOS takes an IPv4 address or a name, and shows both as written."}
+      - {kind: own, set: DiffSuppressFunc, to: "", why: "The same."}
+  watch_address:
+    list: false
+    description: >-
+      IP address to ping; the router restarts when it does not answer. `none` turns this off. A link-local address needs
+      an interface: `fe80::1%ether1`.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateWatchAddress, why: "RouterOS takes an IP address, with an interface for a link-local one, or none."}
+      - {kind: own, set: DiffSuppressFunc, to: watchAddressEqual, why: "RouterOS shows ::1 as ::1%*0."}
+    reads:
+      "::1": >-
+        The part %*0 is the number of no interface: RouterOS writes it to an address without one, also in a new configuration
+        (7.24.8, 7.25.3 and 7.26rc4). An address with an interface shows its name.
+  watchdog_timer:
+    description: Restart the router when it does not respond for a minute.
+test:
+  untested:
+    watch_address: Another address can restart the router. TestAccSystemWatchdogAddress has 127.0.0.1 and ::1.
+  values:
+    auto_send_supout: [false, true]
+    automatic_supout: [true, false]
+    ping_start_after_boot: [6m, 7m]
+    ping_timeout: [2m, 3m]
+    send_email_from: [router-a@example.com, router-b@example.com]
+    send_email_to: [support-a@example.com, support-b@example.com]
+    send_smtp_server: [192.0.2.25, smtp.example.com]
+    watchdog_timer: [true, false]

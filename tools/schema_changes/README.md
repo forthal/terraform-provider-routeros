@@ -1233,6 +1233,13 @@ manual.
 * None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of
   its own there, one at a time. Nor for `/tool/sms port`, where it writes only `none`: another
   port can be the console of the router or a modem.
+* A probe of real routers, as above, for `/ip/media interface`. A CHR takes one value.
+* A probe of 7.26rc2: `/system/package/update vrf` and `/tr069-client vrf`. A CHR with 7.26rc4 takes one value.
+* A list probe with two values. The tests of the resources write one: `/disk file_path`, `/disk iscsi_address`,
+  `/disk media_interface`, `/disk nfs_address`, `/disk nvme_tcp_address`, `/disk smb_address`,
+  `/iot/mqtt/brokers certificate`, `/ip/media/settings thumbnails` and `/system/watchdog send_smtp_server`.
+* None: `/system/watchdog watch_address`. The probe may write only `none` and the addresses of the router itself
+  there, as the router restarts when another one does not answer.
 
 ### Verdicts from the manual
 

@@ -16,8 +16,8 @@ resource "routeros_routing_filter_rule" "test" {
 
 ### Required
 
-- `chain` (String) Chain name.
-- `rule` (String) Filter rule.
+- `chain` (String) Chain name. **While `/routing/settings` names the chain**, also when that was set by hand, or a rule of such a chain jumps to it, the provider refuses a change after which no rule accepts a route or a jump finds no rule: the router could no longer be reached. A rule that is on cannot go to another chain then, unless it accepts nothing and one stays that does. For another name add the new rules next to the old ones, let `routeros_routing_settings`, or the rule with the `jump`, refer to the last of the new rules, and apply that. Then remove the old rules in a second apply. For another text in the last rule that accepts a route, as when a list with `count` gets a rule before it, first add a second rule at the end that accepts the rest, and apply that. A removal or a replacement is refused only in the apply.
+- `rule` (String) Filter rule. A chain that is in use, see `chain`, takes a `jump` only to a chain that has a rule that is on, so write `"jump ${routeros_routing_filter_rule.other.chain}"` with the last rule of that chain, which also keeps the order. The provider looks for the words `accept` and `jump`, and not at the conditions or the order of the rules: a `reject` before the `accept`, or an `accept` for other networks only, can still cut the router off.
 
 ### Optional
 

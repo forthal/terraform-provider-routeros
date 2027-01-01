@@ -13,8 +13,14 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_capsman_channel":                          ResourceCapsManChannel,
 	"routeros_capsman_manager_interface":                ResourceCapsManManagerInterface,
 	"routeros_capsman_provisioning":                     ResourceCapsManProvisioning,
+	"routeros_certificate_crl":                          ResourceCertificateCrl,
+	"routeros_certificate_scep_server_ra":               ResourceCertificateScepServerRa,
+	"routeros_console_settings":                         ResourceConsoleSettings,
 	"routeros_container_envs":                           ResourceContainerEnvs,
 	"routeros_container_mounts":                         ResourceContainerMounts,
+	"routeros_disk":                                     ResourceDisk,
+	"routeros_file_rsync_daemon":                        ResourceFileRsyncDaemon,
+	"routeros_file_sync":                                ResourceFileSync,
 	"routeros_interface_bridge_mdb":                     ResourceInterfaceBridgeMdb,
 	"routeros_interface_bridge_nat":                     ResourceInterfaceBridgeNat,
 	"routeros_interface_bridge_settings":                ResourceInterfaceBridgeSettings,
@@ -29,10 +35,15 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_macsec_profile":                 ResourceInterfaceMacsecProfile,
 	"routeros_interface_ovpn_server":                    ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":                   ResourceInterfacePppoeServer,
+	"routeros_interface_pptp_client":                    ResourceInterfacePptpClient,
+	"routeros_interface_pptp_server":                    ResourceInterfacePptpServer,
+	"routeros_interface_pptp_server_binding":            ResourceInterfacePptpServerBinding,
 	"routeros_interface_sstp_server_binding":            ResourceInterfaceSstpServerBinding,
 	"routeros_interface_vpls":                           ResourceInterfaceVpls,
 	"routeros_interface_vxlan_vteps":                    ResourceInterfaceVxlanVteps,
 	"routeros_interface_xfrm":                           ResourceInterfaceXfrm,
+	"routeros_iot_mqtt_brokers":                         ResourceIotMqttBrokers,
+	"routeros_iot_mqtt_subscriptions":                   ResourceIotMqttSubscriptions,
 	"routeros_ip_address":                               ResourceIPAddress,
 	"routeros_ip_cloud_advanced":                        ResourceIpCloudAdvanced,
 	"routeros_ip_dhcp_client_option":                    ResourceDhcpClientOption,
@@ -47,6 +58,8 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_ipsec_policy_group":                    ResourceIpIpsecPolicyGroup,
 	"routeros_ip_kid_control":                           ResourceIpKidControl,
 	"routeros_ip_kid_control_device":                    ResourceIpKidControlDevice,
+	"routeros_ip_media":                                 ResourceIpMedia,
+	"routeros_ip_media_settings":                        ResourceIpMediaSettings,
 	"routeros_ip_pool":                                  ResourceIPPool,
 	"routeros_ip_proxy":                                 ResourceIpProxy,
 	"routeros_ip_proxy_access":                          ResourceIpProxyAccess,
@@ -101,6 +114,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_filter_select_rule":               ResourceRoutingFilterSelectRule,
 	"routeros_routing_gmp":                              ResourceRoutingGmp,
 	"routeros_routing_id":                               ResourceRoutingId,
+	"routeros_routing_igmp_proxy":                       ResourceRoutingIgmpProxy,
 	"routeros_routing_igmp_proxy_mfc":                   ResourceRoutingIgmpProxyMfc,
 	"routeros_routing_isis_instance":                    ResourceRoutingIsisInstance,
 	"routeros_routing_isis_interface_template":          ResourceRoutingIsisInterfaceTemplate,
@@ -117,19 +131,24 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_rip_keys":                         ResourceRoutingRipKeys,
 	"routeros_routing_rip_static_neighbor":              ResourceRoutingRipStaticNeighbor,
 	"routeros_routing_rpki":                             ResourceRoutingRpki,
+	"routeros_routing_settings":                         ResourceRoutingSettings,
 	"routeros_routing_table":                            ResourceRoutingTable,
+	"routeros_system_clock_manual":                      ResourceSystemClockManual,
 	"routeros_system_identity":                          ResourceSystemIdentity,
 	"routeros_system_logging":                           ResourceSystemLogging,
 	"routeros_system_ntp_client_servers":                ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":                           ResourceSystemNtpKey,
+	"routeros_system_package_update":                    ResourceSystemPackageUpdate,
 	"routeros_system_script":                            ResourceSystemScript,
 	"routeros_system_user_settings":                     ResourceSystemUserSettings,
 	"routeros_system_user_sshkeys":                      ResourceUserSshKeys,
+	"routeros_system_watchdog":                          ResourceSystemWatchdog,
 	"routeros_tool_graphing":                            ResourceToolGraphing,
 	"routeros_tool_mac_server":                          ResourceToolMacServer,
 	"routeros_tool_mac_server_winbox":                   ResourceToolMacServerWinBox,
 	"routeros_tool_sms":                                 ResourceToolSms,
 	"routeros_tool_traffic_monitor":                     ResourceToolTrafficMonitor,
+	"routeros_tr069_client":                             ResourceTr069Client,
 	"routeros_user_manager_advanced":                    ResourceUserManagerAdvanced,
 	"routeros_user_manager_database":                    ResourceUserManagerDatabase,
 	"routeros_user_manager_user_profile":                ResourceUserManagerUserProfile,
@@ -143,6 +162,7 @@ var generatedResources = map[string]func() *schema.Resource{
 var generatedUnsettableFields = map[string][]string{
 	"/app":                                   {"auto-update"},
 	"/caps-man/channel":                      {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
+	"/disk":                                  {"mount-point-template"},
 	"/interface/bridge/mdb":                  {"vid"},
 	"/interface/bridge/nat":                  {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
 	"/interface/eoipv6":                      {"ipsec-secret", "keepalive"},
@@ -261,8 +281,23 @@ var generatedClearingWays = map[string]map[string][]string{
 		"empty":             {"common-name-regexp", "hw-supported-modes", "identity-regexp", "ip-address-ranges", "name-prefix"},
 		"none":              {"action"},
 	},
+	"/certificate/scep-server/ra": {
+		"1h":              {"ra-transaction-lifetime"},
+		"DummyCAIdentity": {"ca-identity"},
+		"empty":           {"challenge-password", "ra-path"},
+		"sha256":          {"fingerprint-algorithm"},
+	},
+	"/console/settings": {
+		"4":   {"tab-width"},
+		"no":  {"sanitize-names"},
+		"yes": {"log-script-errors"},
+	},
 	"/container/mounts": {
 		"rw": {"mode"},
+	},
+	"/file/sync": {
+		"admin": {"user"},
+		"empty": {"password"},
 	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
@@ -300,6 +335,23 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/interface/macsec/profile": {
 		"10": {"server-priority"},
 	},
+	"/interface/pptp-client": {
+		"1450":                     {"max-mru", "max-mtu"},
+		"60":                       {"keepalive-timeout"},
+		"default-encryption":       {"profile"},
+		"disabled":                 {"mrru"},
+		"empty":                    {"password"},
+		"no":                       {"add-default-route", "dial-on-demand", "use-peer-dns"},
+		"pap,chap,mschap1,mschap2": {"allow"},
+	},
+	"/interface/pptp-server/server": {
+		"1450":               {"max-mru", "max-mtu"},
+		"30":                 {"keepalive-timeout"},
+		"default-encryption": {"default-profile"},
+		"disabled":           {"mrru"},
+		"mschap1,mschap2":    {"authentication"},
+		"no":                 {"enabled"},
+	},
 	"/ip/dhcp-server/alert": {
 		"empty": {"on-alert", "valid-server"},
 	},
@@ -316,6 +368,11 @@ var generatedClearingWays = map[string]map[string][]string{
 		"7h-21h": {"mon", "thu", "tue", "wed"},
 		"7h-22h": {"fri"},
 		"empty":  {"rate-limit", "tur-fri", "tur-mon", "tur-sat", "tur-sun", "tur-thu", "tur-tue", "tur-wed"},
+	},
+	"/ip/media": {
+		"0.0.0.0":                    {"allowed-ip"},
+		"MikroTik Home Media Server": {"friendly-name"},
+		"empty":                      {"allowed-hostname", "path"},
 	},
 	"/ip/pool": {
 		"none": {"next-pool"},
@@ -403,6 +460,12 @@ var generatedClearingWays = map[string]map[string][]string{
 		"default": {"profile"},
 		"empty":   {"caller-id", "ipv6-routes", "password", "routes"},
 	},
+	"/routing/igmp-proxy": {
+		"10s":  {"query-response-interval"},
+		"1s":   {"last-member-query-interval"},
+		"2":    {"robustness"},
+		"2m5s": {"query-interval"},
+	},
 	"/routing/igmp-proxy/mfc": {
 		"empty": {"downstream-interfaces"},
 	},
@@ -416,6 +479,17 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/routing/ospf/static-neighbor": {
 		"0": {"instance-id"},
 	},
+	"/routing/settings": {
+		"10s": {"check-gateway-ping-interval"},
+		"1s":  {"check-gateway-ping-timeout"},
+		"2":   {"check-gateway-ping-count"},
+		"mangle,vrf-lookup,vrf-unreach,local,user,main": {"policy-rules"},
+		"no": {"single-process"},
+	},
+	"/system/clock/manual": {
+		"1970-01-01 00:00:00": {"dst-end", "dst-start"},
+		"none":                {"dst-delta", "time-zone"},
+	},
 	"/system/logging": {
 		"empty": {"prefix", "regex", "topics"},
 	},
@@ -424,6 +498,12 @@ var generatedClearingWays = map[string]map[string][]string{
 		"6":    {"min-poll"},
 		"none": {"auth-key"},
 		"yes":  {"iburst"},
+	},
+	"/system/package/update": {
+		"auto":   {"ip-version"},
+		"https":  {"mode"},
+		"main":   {"vrf"},
+		"stable": {"channel"},
 	},
 	"/system/script": {
 		"no": {"dont-require-permissions"},
@@ -445,6 +525,13 @@ var generatedClearingWays = map[string]map[string][]string{
 		"empty":       {"on-event"},
 		"transmitted": {"traffic"},
 	},
+	"/tr069-client": {
+		"1d":   {"periodic-inform-interval"},
+		"7547": {"connection-request-port"},
+		"main": {"vrf"},
+		"none": {"client-certificate"},
+		"yes":  {"check-certificate", "periodic-inform-enabled"},
+	},
 	"/user-manager/advanced": {
 		"USD": {"paypal-currency"},
 		"no":  {"paypal-allow", "paypal-use-sandbox"},
@@ -462,6 +549,24 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/caps-man/provisioning": {
 		"empty": {"slave-configurations"},
 	},
+	"/disk": {
+		"0":         {"file-offset", "tmpfs-max-size"},
+		"10485760":  {"ramdisk-size"},
+		"127.0.0.1": {"iscsi-address", "nfs-address", "nvme-tcp-address", "smb-address", "sshfs-address"},
+		"22":        {"sshfs-port"},
+		"3260":      {"iscsi-port", "iscsi-server-port"},
+		"4420":      {"nvme-tcp-port", "nvme-tcp-server-port"},
+		"MikroTik":  {"nvme-tcp-host-name"},
+		"admin":     {"sshfs-user"},
+		"empty":     {"iscsi-iqn", "nfs-share", "nvme-tcp-nqn", "nvme-tcp-password", "nvme-tcp-server-allow-host-name", "nvme-tcp-server-password", "smb-password", "smb-server-password", "smb-share", "sshfs-password", "sshfs-path"},
+		"guest":     {"smb-server-user", "smb-user"},
+		"no":        {"compress", "iscsi-export", "media-sharing", "mount-read-only", "nfs-sharing", "nvme-tcp-export", "smb-encryption", "smb-server-encryption", "smb-sharing"},
+		"none":      {"media-interface"},
+		"yes":       {"mount-filesystem"},
+	},
+	"/file/rsync-daemon": {
+		"no": {"enabled"},
+	},
 	"/interface/bridge/nat": {
 		"no":  {"log"},
 		"yes": {"passthrough"},
@@ -473,15 +578,34 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"auto":     {"mode"},
 		"firmware": {"firmware-path"},
 	},
+	"/interface/pptp-client": {
+		"1": {"default-route-distance"},
+	},
 	"/interface/vpls": {
 		"enabled": {"arp"},
 		"no":      {"disable-running-check"},
+	},
+	"/iot/mqtt/brokers": {
+		"0":     {"will-qos"},
+		"1883":  {"port"},
+		"3":     {"parallel-scripts-limit"},
+		"60":    {"keep-alive"},
+		"empty": {"client-id", "password", "username", "will-message", "will-topic"},
+		"no":    {"auto-connect", "ssl", "will-retain"},
+		"none":  {"certificate"},
+	},
+	"/iot/mqtt/subscriptions": {
+		"0":     {"qos"},
+		"empty": {"on-message"},
 	},
 	"/ip/dhcp-client/option": {
 		"empty": {"value"},
 	},
 	"/ip/firewall/layer7-protocol": {
 		"empty": {"name", "regexp"},
+	},
+	"/ip/media/settings": {
+		"empty": {"thumbnails"},
 	},
 	"/ip/proxy": {
 		"4":  {"cache-hit-dscp"},
@@ -535,12 +659,33 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"1":   {"cost"},
 		"yes": {"poison-reverse"},
 	},
+	"/routing/settings": {
+		"empty": {"connected-in-chain", "dynamic-in-chain"},
+	},
+	"/system/package/update": {
+		"yes": {"check-certificate"},
+	},
+	"/system/watchdog": {
+		"1m":    {"ping-timeout"},
+		"5m":    {"ping-start-after-boot"},
+		"empty": {"send-email-from", "send-email-to", "send-smtp-server"},
+		"no":    {"auto-send-supout"},
+		"none":  {"watch-address"},
+		"yes":   {"automatic-supout", "watchdog-timer"},
+	},
+	"/tr069-client": {
+		"empty": {"acs-url", "connection-request-password", "connection-request-username", "password", "provisioning-code", "username"},
+		"no":    {"enabled"},
+	},
 	"/user-manager/advanced": {
 		"empty": {"paypal-password", "paypal-signature", "paypal-user", "web-private-password", "web-private-username"},
 	},
 }
 
 var generatedNeverCleared = map[string]map[string]string{
+	"/disk": {
+		"file-path": orReplace,
+	},
 	"/interface/vpls": {
 		"mtu": orReplace,
 	},
@@ -633,5 +778,15 @@ var generatedMinVersions = map[string]map[string]string{
 	},
 	"/mpls/ldp/neighbor": {
 		"tcp_md5_key": "7.26",
+	},
+	"/routing/igmp-proxy": {
+		"last_member_query_interval": "7.25",
+		"robustness":                 "7.25",
+	},
+	"/system/package/update": {
+		"vrf": "7.26",
+	},
+	"/tr069-client": {
+		"vrf": "7.26",
 	},
 }

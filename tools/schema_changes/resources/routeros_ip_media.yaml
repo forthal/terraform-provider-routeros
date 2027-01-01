@@ -1,0 +1,51 @@
+resource: routeros_ip_media
+menu: /ip/media
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/media/
+description: >-
+  A media server (DLNA) that shows the videos, the music and the pictures in a folder to the players in one network, on TCP
+  port 2828. **It asks nobody for a password**, so let only that network in with the firewall.
+replaced: {}
+skipped:
+  status: It says whether the server runs, and changes by itself.
+secrets: {}
+example: |
+  resource "routeros_ip_media" "living_room" {
+    interface     = "bridge"
+    path          = "usb1/media"
+    friendly_name = "Living room"
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: t012-extra1}}
+    - {menu: /interface/bridge, set: {name: t012-extra2}}
+  set: {interface: t012-extra1, path: lifecycle-1}
+  other: {interface: t012-extra2, path: lifecycle-2}
+attributes:
+  allowed_hostname:
+    own:
+      - {kind: own, set: ConflictsWith, to: '[]string{"allowed_ip"}', why: "RouterOS refuses both: can't set both allowed IP and allowed hostname."}
+    description: >-
+      Only the player with this name gets something, as the DHCP server of the router knows it. RouterOS refuses it together
+      with `allowed_ip`.
+  allowed_ip:
+    own:
+      - {kind: own, set: ConflictsWith, to: '[]string{"allowed_hostname"}', why: "The same."}
+    description: >-
+      Only the player with this IPv4 address gets something. `0.0.0.0` is for all.
+  friendly_name:
+    description: The name that the players show.
+  interface:
+    list: false
+    description: The interface of the network with the players.
+  path:
+    list: false
+    description: >-
+      The folder with the files, such as `usb1/media`. **Without it the server shows the files of the whole router.**
+test:
+  values:
+    interface: {object: /interface/bridge}
+    path: [lifecycle-1, lifecycle-2]
+  apart:
+    - why: The name of a player, which does not go together with its address.
+      with: {interface: ether1, path: lifecycle-1, disabled: true}
+      values: {allowed_hostname: [lifecycle-1, lifecycle-2]}

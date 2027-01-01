@@ -1,0 +1,449 @@
+resource: routeros_disk
+menu: /disk
+docs: https://manual.mikrotik.com/docs/cli-reference/disk/
+description: >-
+  A disk in the memory of the router, in a file, or on another machine. **It is not for the disks in the router**: RouterOS
+  adds those by itself, and the resource refuses to change or to remove one, or a partition, an array or an encrypted disk.
+  It never formats anything. A `terraform destroy` removes the disk from the list of the router: what was in memory is gone,
+  and a file and what is on another machine stay. All kinds but `tmpfs`, `file`, `smb` and `sshfs` need the package
+  `rose-storage`, and so do `nfs_sharing`, `iscsi_export` and `nvme_tcp_export`.
+replaced:
+  type: "RouterOS refuses the change: cannot change device type."
+skipped:
+  acquired: Only a physical disk, a partition or an array has it.
+  active_time: It counts or measures, and changes all the time.
+  available_spare: Only a physical disk has it, and it changes by itself.
+  available_spare_threshold: Only a physical disk has it, and it changes by itself.
+  block_device: It says what the router does with the disk at the moment.
+  controller_busy_time: It counts or measures, and changes all the time.
+  critical_temperature: Only a physical disk has it, and it changes by itself.
+  critical_temperature_time: It counts or measures, and changes all the time.
+  critical_warning: Only a physical disk has it, and it changes by itself.
+  discard_bytes: It counts or measures, and changes all the time.
+  discard_merges: It counts or measures, and changes all the time.
+  discard_ops: It counts or measures, and changes all the time.
+  discard_time: It counts or measures, and changes all the time.
+  empty: Only a physical disk, a partition or an array has it.
+  encrypted: Only a physical disk, a partition or an array has it.
+  flush_ops: It counts or measures, and changes all the time.
+  flush_time: It counts or measures, and changes all the time.
+  formatting: Only a physical disk, a partition or an array has it.
+  free: It counts or measures, and changes all the time.
+  free_inodes: It counts or measures, and changes all the time.
+  fs_label: It says what the router does with the disk at the moment.
+  fs_uuid: It says what the router does with the disk at the moment.
+  fw_version: Only a physical disk, a partition or an array has it.
+  guid_partition_table: Only a physical disk, a partition or an array has it.
+  host_read_bytes: It counts or measures, and changes all the time.
+  host_read_cmds: It counts or measures, and changes all the time.
+  host_write_bytes: It counts or measures, and changes all the time.
+  host_write_cmds: It counts or measures, and changes all the time.
+  in_flight_ops: It counts or measures, and changes all the time.
+  interface: Only a physical disk, a partition or an array has it.
+  interface_speed: Only a physical disk, a partition or an array has it.
+  io_errors: It counts or measures, and changes all the time.
+  io_ops: It counts or measures, and changes all the time.
+  last_seen: Only a physical disk, a partition or an array has it.
+  model: It says what the router does with the disk at the moment.
+  mounted: It says what the router does with the disk at the moment.
+  nvme_tcp_secret: RouterOS makes it from the password.
+  nvme_tcp_server_secret: RouterOS makes it from the password.
+  partition: Only a physical disk, a partition or an array has it.
+  percentage_used: Only a physical disk has it, and it changes by itself.
+  power_cycles: Only a physical disk has it, and it changes by itself.
+  power_on_time: It counts or measures, and changes all the time.
+  raid_member: Only a physical disk, a partition or an array has it.
+  raid_member_state: Only a physical disk, a partition or an array has it.
+  raid_uuid: Only a physical disk, a partition or an array has it.
+  read_bytes: It counts or measures, and changes all the time.
+  read_merges: It counts or measures, and changes all the time.
+  read_ops: It counts or measures, and changes all the time.
+  read_ops_per_second: It counts or measures, and changes all the time.
+  read_rate: It counts or measures, and changes all the time.
+  read_time: It counts or measures, and changes all the time.
+  sector_size: It says what the router does with the disk at the moment.
+  self_encrypted_and_locked: Only a physical disk, a partition or an array has it.
+  self_encryption_enabled: Only a physical disk, a partition or an array has it.
+  self_encryption_supported: Only a physical disk, a partition or an array has it.
+  serial: Only a physical disk, a partition or an array has it.
+  size: It counts or measures, and changes all the time.
+  slot_default: Only a physical disk, a partition or an array has it.
+  sshfs_local_user: It says what the router does with the disk at the moment.
+  state: It says what the router does with the disk at the moment.
+  swap_enabled: It says what the router does with the disk at the moment.
+  temperature: Only a physical disk has it, and it changes by itself.
+  temperatures: Only a physical disk has it, and it changes by itself.
+  total_inodes: It counts or measures, and changes all the time.
+  unrecovered_integrity_errors: It counts or measures, and changes all the time.
+  unsafe_shutdowns: Only a physical disk has it, and it changes by itself.
+  use: It counts or measures, and changes all the time.
+  wait_time: It counts or measures, and changes all the time.
+  warning_temperature: Only a physical disk has it, and it changes by itself.
+  warning_temperature_time: It counts or measures, and changes all the time.
+  write_bytes: It counts or measures, and changes all the time.
+  write_merges: It counts or measures, and changes all the time.
+  write_ops: It counts or measures, and changes all the time.
+  write_ops_per_second: It counts or measures, and changes all the time.
+  write_rate: It counts or measures, and changes all the time.
+  write_time: It counts or measures, and changes all the time.
+left_out:
+  crypted_backend: An encrypted disk is on a physical one, and a wrong key makes its data look like an empty disk.
+  encryption_key: An encrypted disk is on a physical one, and a wrong key makes its data look like an empty disk.
+  parent: A partition is on a physical disk, and a wrong one costs the data there.
+  partition_number: A partition is on a physical disk, and a wrong one costs the data there.
+  partition_offset: A partition is on a physical disk, and a wrong one costs the data there.
+  partition_size: A partition is on a physical disk, and a wrong one costs the data there.
+  raid_chunk_size: An array takes whole physical disks, and writes over what is on them.
+  raid_device_count: An array takes whole physical disks, and writes over what is on them.
+  raid_master: An array takes whole physical disks, and writes over what is on them.
+  raid_max_component_size: An array takes whole physical disks, and writes over what is on them.
+  raid_member_failed: An array takes whole physical disks, and writes over what is on them.
+  raid_role: An array takes whole physical disks, and writes over what is on them.
+  raid_type: An array takes whole physical disks, and writes over what is on them.
+  self_encryption_password: It encrypts a physical disk, and without it the data there is lost.
+  swap: RouterOS writes over the disk for it. Only containers use it, and it needs the device mode for them.
+secrets: {}
+harmless:
+  nvme_tcp_password: It is what the router sends to the other machine, which refuses it without one.
+  smb_password: The same.
+  sshfs_password: The same.
+  smb_user: It is a name on the other machine.
+  sshfs_user: The same.
+careful:
+  type:
+    only: [tmpfs, ramdisk, file, nfs, smb, sshfs, iscsi, nvme-tcp]
+    why: The others are physical disks, or write over them.
+example: |
+  # A folder in memory, which is empty after a restart.
+  resource "routeros_disk" "scratch" {
+    type           = "tmpfs"
+    slot           = "scratch"
+    tmpfs_max_size = 67108864
+  }
+
+  variable "nas_password" {
+    type      = string
+    sensitive = true
+  }
+
+  # A folder of a file server.
+  resource "routeros_disk" "backup" {
+    type           = "smb"
+    slot           = "nas"
+    smb_address    = "192.0.2.10"
+    smb_share      = "backup"
+    smb_user       = "router"
+    smb_password   = var.nas_password
+    smb_encryption = true
+  }
+# The probe has one kind of item for each menu, and here each kind has arguments of its own. So a test of its own asked the
+# same questions on 7.24.8, 7.25.3 and 7.26rc4, with an item of each kind, and its answers are in reads/.
+setup:
+  set: {type: tmpfs, tmpfs-max-size: "4194304"}
+  other: {type: ramdisk, ramdisk-size: "4194304"}
+required: [type]
+removal:
+  unset: [mount_point_template]
+  keep: [file_size, slot] # RouterOS takes auto for the size, and shows the one of the file.
+  empty: [iscsi_iqn, nfs_share, nvme_tcp_nqn, nvme_tcp_password, nvme_tcp_server_allow_host_name, nvme_tcp_server_password, smb_password, smb_server_password, smb_share, sshfs_password, sshfs_path]
+  none: [media_interface]
+  "yes": [mount_filesystem]
+  "no": [compress, iscsi_export, media_sharing, mount_read_only, nfs_sharing, nvme_tcp_export, smb_encryption, smb_server_encryption, smb_sharing]
+  "0": [file_offset, tmpfs_max_size]
+  "22": [sshfs_port]
+  "3260": [iscsi_port, iscsi_server_port]
+  "4420": [nvme_tcp_port, nvme_tcp_server_port]
+  "10485760": [ramdisk_size]
+  127.0.0.1: [iscsi_address, nfs_address, nvme_tcp_address, smb_address]
+  value 127.0.0.1: [sshfs_address]
+  guest: [smb_server_user]
+  value guest: [smb_user]
+  value admin: [sshfs_user]
+  value MikroTik: [nvme_tcp_host_name]
+  never: [file_path]
+  depends: [iscsi_server_iqn, nvme_tcp_server_nqn]
+extra:
+  - {kind: own, set: CustomizeDiff, to: diskDiff, why: "RouterOS takes an argument of another kind of disk, and never shows it. So it is with those for other machines while nothing is shared."}
+  - {kind: own, set: UpdateContext, to: "onlyVirtualDisk(resSchema, sizeOfOtherFile(DefaultUpdate(resSchema)))", why: "An import can bring in a physical disk. And RouterOS gives another file the size of the one before."}
+  - {kind: own, set: DeleteContext, to: "onlyVirtualDisk(resSchema, DefaultDelete(resSchema))", why: "The same."}
+attributes:
+  compress:
+    description: >-
+      Compress what is written. Only a disk with btrfs can do it, and RouterOS says so for the others in `.about`.
+  file_offset:
+    description: >-
+      Where the disk starts in the file, in bytes, for `file`.
+  file_path:
+    list: false
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: smbDirectoryEqual, why: "RouterOS writes it with a / in front."}
+    description: >-
+      The file, for `file`, which needs it. RouterOS makes one that is not there. Another file later leaves the old one on the router,
+      as a destroy does.
+  file_size:
+    words: open
+    reads:
+      "?": A test of its own wrote two sizes, and RouterOS showed them as written (7.24.8, 7.25.3 and 7.26rc4).
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationWholeNumber(1, math.MaxInt64)", why: "RouterOS takes auto, too, and shows the number then."}
+    description: >-
+      The size of the file in bytes, for `file`. Without it RouterOS takes the size of a file that is there, and a new file
+      is empty. **A smaller number cuts off the end of the file**, also of one that another `file_path` names.
+  fs:
+    read_only: String
+    description: >-
+      The file system.
+  iscsi_address:
+    list: false
+    own:
+      - {kind: own, set: ValidateFunc, to: validation.IsIPv4Address, why: "RouterOS takes no name and no IPv6 address here."}
+      - {kind: own, set: DiffSuppressFunc, to: "", why: "RouterOS shows it as written."}
+    description: >-
+      IPv4 address of the machine with the disk, for `iscsi`.
+  iscsi_export:
+    description: >-
+      Let other machines use this disk over iSCSI. Only a `ramdisk`, `file`, `iscsi` or `nvme-tcp` can do it, and not
+      together with `nvme_tcp_export`. **It asks nobody for a password**: let only those machines in with the
+      firewall.
+  iscsi_iqn:
+    description: >-
+      Name of the disk there (IQN), for `iscsi`.
+  iscsi_port:
+    description: >-
+      TCP port there, for `iscsi`.
+  iscsi_server_iqn:
+    description: >-
+      Name of this disk (IQN) for `iscsi_export`. Without it RouterOS makes one of `slot`. Only together with `iscsi_export`
+      can it be removed. RouterOS keeps the name then, and uses it again when `iscsi_export` comes back without one.
+  iscsi_server_port:
+    description: >-
+      TCP port for `iscsi_export`.
+  media_interface:
+    list: false
+    description: >-
+      Name of the interface for `media_sharing`, or `none`.
+  media_sharing:
+    description: >-
+      Show the videos, the music and the pictures on the disk to the players at `media_interface`. RouterOS adds an
+      item to `/ip/media` for it.
+  mount_filesystem:
+    description: >-
+      Show the files of the disk in `/file`.
+  mount_point:
+    read_only: String
+    description: >-
+      The folder in `/file` with the files.
+  mount_point_template:
+    description: >-
+      The name of that folder. `[slot]`, `[model]`, `[serial]`, `[fw-version]`, `[fs-label]`, `[fs-uuid]` and `[fs]`
+      stand for what the disk has. Without it the name is that of `slot`.
+  mount_read_only:
+    description: >-
+      Do not write to the disk.
+  nfs_address:
+    list: false
+    own:
+      - {kind: own, set: ValidateFunc, to: validation.IsIPv4Address, why: "RouterOS takes no name and no IPv6 address here."}
+      - {kind: own, set: DiffSuppressFunc, to: "", why: "RouterOS shows it as written."}
+    description: >-
+      IPv4 address of the server, for `nfs`.
+  nfs_share:
+    description: >-
+      The folder on the server, for `nfs`.
+  nfs_sharing:
+    description: >-
+      Let other machines use the files over NFS. **It asks nobody for a password**: let only those machines in with
+      the firewall.
+  nvme_tcp_address:
+    list: false
+    own:
+      - {kind: own, set: ValidateFunc, to: validation.IsIPv4Address, why: "RouterOS takes no name and no IPv6 address here."}
+      - {kind: own, set: DiffSuppressFunc, to: "", why: "RouterOS shows it as written."}
+    description: >-
+      IPv4 address of the machine with the disk, for `nvme-tcp`.
+  nvme_tcp_export:
+    description: >-
+      Let other machines use this disk over NVMe over TCP. Only a `ramdisk`, `file`, `iscsi` or `nvme-tcp` can do it,
+      and not together with `iscsi_export`. **Without `nvme_tcp_server_password` everybody who reaches the port can do
+      it.**
+  nvme_tcp_host_name:
+    description: >-
+      The name with which the router asks, for `nvme-tcp`.
+  nvme_tcp_nqn:
+    description: >-
+      Name of the disk there (NQN), for `nvme-tcp`.
+  nvme_tcp_password:
+    description: >-
+      Password there, for `nvme-tcp`.
+  nvme_tcp_port:
+    description: >-
+      TCP port there, for `nvme-tcp`.
+  nvme_tcp_server_allow_host_name:
+    description: >-
+      The only name that can use the disk of `nvme_tcp_export`. A machine can call itself anything, so it needs
+      `nvme_tcp_server_password`, too.
+  nvme_tcp_server_nqn:
+    description: >-
+      Name of this disk (NQN) for `nvme_tcp_export`. Without it RouterOS makes one of `slot`. Only together with
+      `nvme_tcp_export` can it be removed. RouterOS keeps the name then, and uses it again when `nvme_tcp_export` comes back
+      without one.
+  nvme_tcp_server_password:
+    description: >-
+      Password for `nvme_tcp_export`. RouterOS takes one only with `nvme_tcp_server_allow_host_name`. Disks with the same name there
+      need the same password.
+  nvme_tcp_server_port:
+    description: >-
+      TCP port for `nvme_tcp_export`.
+  ramdisk_size:
+    own:
+      - {kind: own, set: ValidateFunc, to: "validation.IntDivisibleBy(16384)", why: "RouterOS rounds others, which is a change in every plan."}
+    description: >-
+      The size in bytes, for `ramdisk`, a multiple of 16384.
+  slot:
+    description: >-
+      The name of the disk, which other menus use for it. Without it RouterOS chooses one.
+  smb_address:
+    list: false
+    own:
+      - {kind: own, set: ValidateFunc, to: validation.IsIPv4Address, why: "RouterOS takes no name and no IPv6 address here."}
+      - {kind: own, set: DiffSuppressFunc, to: "", why: "RouterOS shows it as written."}
+    description: >-
+      IPv4 address of the server, for `smb`.
+  smb_encryption:
+    description: >-
+      Encrypt the connection to the server, for `smb`.
+  smb_password:
+    description: >-
+      Password of the user there, for `smb`.
+  smb_server_encryption:
+    description: >-
+      Refuse connections to `smb_sharing` that are not encrypted.
+  smb_server_password:
+    description: >-
+      Password of `smb_server_user`.
+  smb_server_user:
+    list: false
+    words: open
+    reads:
+      "?": A test of its own wrote two names, and RouterOS showed them as written (7.24.8, 7.25.3 and 7.26rc4).
+    description: >-
+      The user for `smb_sharing`. **`guest` without a password lets everybody in who reaches the server.**
+  smb_share:
+    description: >-
+      Name of the share on the server, for `smb`.
+  smb_sharing:
+    description: >-
+      Let other machines use the files over SMB. The server is `/ip/smb`. **Without `smb_server_user` the user is `guest`, who
+      has no password: everybody who reaches the server gets in.**
+  smb_user:
+    description: >-
+      The user there, for `smb`.
+  sshfs_address:
+    description: >-
+      IP address or name of the server, for `sshfs`.
+  sshfs_password:
+    description: >-
+      Password of the user there, for `sshfs`.
+  sshfs_path:
+    description: >-
+      The folder on the server, for `sshfs`.
+  sshfs_port:
+    description: >-
+      TCP port of the server, for `sshfs`.
+  sshfs_user:
+    description: >-
+      The user on the server, for `sshfs`.
+  tmpfs_max_size:
+    description: >-
+      The most that the files can take, in bytes, for `tmpfs`. With 0 it is about half of the memory of the router.
+  type:
+    words: closed
+    own:
+      - {kind: own, set: ValidateFunc, to: "validation.StringInSlice(virtualDisks, false)", why: "The other kinds of RouterOS are physical disks, or write over them."}
+    reads:
+      "?": A test of its own added one of each kind, and RouterOS showed it as written (7.24.8, 7.25.3 and 7.26rc4).
+    description: >-
+      `tmpfs` for a folder in memory, `ramdisk` for a disk in memory without a file system, `file` for a disk in a
+      file, such as an image; and on another machine `nfs`, `smb`, `sshfs`, `iscsi` or `nvme-tcp`.
+test:
+  untested:
+    nvme_tcp_server_allow_host_name: The password needs it. TestAccDiskNvmeTcpServer changes it.
+    nvme_tcp_server_nqn: >-
+      RouterOS 7.26 refuses the same one for two disks, which the step with two disks makes for a moment.
+      TestAccDiskNvmeTcpServer changes it.
+    nvme_tcp_server_password: >-
+      RouterOS refuses two disks with the same host name and different passwords, which the step with two disks makes for
+      a moment. TestAccDiskNvmeTcpServer changes it.
+    file_path: RouterOS refuses a file without it. TestAccDiskFilePath changes it.
+  fixed:
+    iscsi_export: A folder has no blocks, and RouterOS refuses it. A test below has it.
+    nvme_tcp_export: The same.
+    smb_sharing: Without it RouterOS does not show the smb_server attributes.
+    type: RouterOS refuses the change.
+  values:
+    type: [tmpfs, tmpfs]
+    compress: [false, true]
+    iscsi_export: [false, false]
+    media_interface: {object: /interface/bridge}
+    media_sharing: [false, true]
+    mount_filesystem: [true, false]
+    mount_point_template: ["a-[slot]", "b-[slot]"]
+    mount_read_only: [false, true]
+    nfs_sharing: [false, true]
+    nvme_tcp_export: [false, false]
+    slot: [lifecycle-1, lifecycle-2]
+    smb_server_encryption: [true, false]
+    smb_server_user: [lifecycle-1, lifecycle-2]
+    smb_sharing: [true, true]
+    tmpfs_max_size: [8388608, 16777216]
+  apart:
+    - why: The size of a disk in memory, and NVMe over TCP, which needs a disk with blocks.
+      with: {type: ramdisk, nvme_tcp_export: true, nvme_tcp_server_allow_host_name: host-a, nvme_tcp_server_password: lifecycle-one}
+      values:
+        nvme_tcp_server_port: [4421, 4422]
+        ramdisk_size: [4194304, 8388608]
+    - why: iSCSI, which does not go together with NVMe over TCP.
+      with: {type: ramdisk, ramdisk_size: 4194304, iscsi_export: true}
+      values:
+        iscsi_server_iqn: ["iqn.2000-02.com.mikrotik:a", "iqn.2000-02.com.mikrotik:b"]
+        iscsi_server_port: [3261, 3262]
+    - why: A disk in a file. RouterOS refuses one without file_path, and TestAccDiskFilePath changes it.
+      with: {type: file, file_path: /lifecycle-1.img}
+      values:
+        file_offset: [4096, 8192]
+        file_size: ["4194304", "8388608"]
+    - why: A folder over NFS. Nothing answers at the address, so the disk is off, as those below.
+      with: {type: nfs, disabled: true}
+      values:
+        nfs_address: [192.0.2.1, 192.0.2.2]
+        nfs_share: [/a, /b]
+    - why: A folder over SMB.
+      with: {type: smb, disabled: true}
+      values:
+        smb_address: [192.0.2.1, 192.0.2.2]
+        smb_encryption: [true, false]
+        smb_password: [lifecycle-one, lifecycle-two]
+        smb_share: [a, b]
+        smb_user: [a, b]
+    - why: A folder over SSH.
+      with: {type: sshfs, disabled: true}
+      values:
+        sshfs_address: [192.0.2.1, nas.example.com]
+        sshfs_password: [lifecycle-one, lifecycle-two]
+        sshfs_path: [/a, /b]
+        sshfs_port: [2222, 2223]
+        sshfs_user: [a, b]
+    - why: A disk over iSCSI.
+      with: {type: iscsi, disabled: true}
+      values:
+        iscsi_address: [192.0.2.1, 192.0.2.2]
+        iscsi_iqn: ["iqn.2000-02.com.mikrotik:a", "iqn.2000-02.com.mikrotik:b"]
+        iscsi_port: [3261, 3262]
+    - why: A disk over NVMe over TCP.
+      with: {type: nvme-tcp, disabled: true}
+      values:
+        nvme_tcp_address: [192.0.2.1, 192.0.2.2]
+        nvme_tcp_host_name: [a, b]
+        nvme_tcp_nqn: ["nqn.2000-02.com.mikrotik:a", "nqn.2000-02.com.mikrotik:b"]
+        nvme_tcp_password: [lifecycle-one, lifecycle-two]
+        nvme_tcp_port: [4421, 4422]

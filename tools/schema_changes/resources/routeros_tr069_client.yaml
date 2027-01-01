@@ -1,0 +1,98 @@
+resource: routeros_tr069_client
+menu: /tr069-client
+docs: https://manual.mikrotik.com/docs/cli-reference/tr069-client/
+description: >-
+  The client for TR-069, with which a provider manages many routers. **Whoever runs the server in `acs_url` controls the
+  router**: it can read and change the configuration, and install other versions of RouterOS. What the server changes, the
+  plan shows as a change. Take only a server that you trust, with `https://` and `check_certificate = true`. It needs the
+  package `tr069-client`.
+secrets: {}
+harmless:
+  password: It is what the router sends to the server, and nobody comes in with it.
+  vrf: It says which way the router takes to the server, and opens nothing.
+needs: {package: tr069-client}
+skipped:
+  last_session_error: It is about the last connection, and changes by itself.
+  retry_count: The same, a counter.
+  status: The same.
+example: |
+  variable "acs_password" {
+    type      = string
+    sensitive = true
+  }
+
+  variable "connection_request_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_tr069_client" "client" {
+    enabled  = true
+    acs_url  = "https://acs.example.com/"
+    username = "router"
+    password = var.acs_password
+
+    # Without these two, everybody who reaches the port can make the router connect.
+    connection_request_username = "acs"
+    connection_request_password = var.connection_request_password
+  }
+setup:
+  needs:
+    - {menu: /certificate, set: {name: t012-cert1, common-name: t012-cert1, key-size: prime256v1}}
+    - {menu: /certificate, set: {name: t012-cert2, common-name: t012-cert2, key-size: prime256v1}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
+  other: {client-certificate: t012-cert1, vrf: lifecycle-vrf-a}
+removal:
+  # The probe writes nothing where there was no value, and no secret to settings. A test of its own measured these on
+  # 7.24.8, 7.25.3 and 7.26rc4.
+  empty: [acs_url, connection_request_password, connection_request_username, password, provisioning_code, username]
+attributes:
+  acs_url:
+    description: Where the server is, such as `https://acs.example.com/`.
+  check_certificate:
+    description: >-
+      Whether the certificate of the server has to be valid. With `false` the router gives its password, and
+      itself, to everybody who answers in place of the server.
+  client_certificate:
+    list: false
+    description: Name of the certificate that the router shows the server, or `none`.
+  connection_request_password:
+    description: The password with which the server asks the router to connect.
+  connection_request_port:
+    description: The TCP port for such a request. The firewall has to let the server in.
+  connection_request_username:
+    description: >-
+      The user with which the server asks the router to connect. Without a user and a password the router takes the request
+      from everybody.
+  enabled:
+    description: Run the client. A line that is removed from the configuration turns it off.
+    reads:
+      "?": A test of its own turned it on with a server that does not answer, and RouterOS showed that (7.24.8, 7.25.3 and 7.26rc4).
+      by@?: The same test wrote the others, and it stayed off.
+  password:
+    description: The password of the router on the server.
+  periodic_inform_enabled:
+    description: Connect to the server every `periodic_inform_interval`.
+  periodic_inform_interval:
+    description: The time between two connections to the server.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "A line that is removed brings back the default."}
+  provisioning_code:
+    description: Any text for the server, for example to tell groups of routers apart.
+  username:
+    description: The user of the router on the server.
+  vrf:
+    list: false
+    description: Name of the VRF with the way to the server.
+test:
+  fixed:
+    enabled: A server that answers takes over the router. TestAccTr069ClientOn turns it on, with an address where nothing answers.
+  # The addresses are on the router itself, on a port where nothing answers.
+  values:
+    acs_url: ["http://127.0.0.1:9/a", "http://127.0.0.1:9/b"]
+    client_certificate: {object: /certificate}
+    enabled: [false, false]
+    vrf: {object: /ip/vrf}

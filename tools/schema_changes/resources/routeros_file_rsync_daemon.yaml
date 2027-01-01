@@ -1,0 +1,15 @@
+resource: routeros_file_rsync_daemon
+menu: /file/rsync-daemon
+docs: https://manual.mikrotik.com/docs/cli-reference/file/rsync-daemon/
+description: >-
+  The other end of a `routeros_file_sync` on another router. **A user of this router with its password can then read and
+  write files over the network**, so let only the other router in with the firewall. It needs the package `rose-storage`.
+secrets: {}
+needs: {package: rose-storage}
+example: |
+  resource "routeros_file_rsync_daemon" "daemon" {
+    enabled = true
+  }
+attributes:
+  enabled:
+    description: Run the daemon. A line that is removed from the configuration turns it off.

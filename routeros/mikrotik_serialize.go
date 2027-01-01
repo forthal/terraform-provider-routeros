@@ -592,6 +592,11 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 			}
 		}
 
+		// No argument has a space in its name. /iot/mqtt/brokers has "Will message enabled" (7.24.8, 7.25.3 and 7.26rc4).
+		if strings.Contains(mikrotikKebabName, " ") {
+			continue
+		}
+
 		// field-name => field_name
 		terraformSnakeName := KebabToSnake(mikrotikKebabName)
 

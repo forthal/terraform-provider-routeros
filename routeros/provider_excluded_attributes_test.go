@@ -15,6 +15,7 @@ import (
 // drops one of the two without a word. The list is by hand, so that a schema that loses the check fails.
 var excludedAttributes = map[string]string{
 	"routeros_interface_vpls":                      "cisco_static_id vpls_id",
+	"routeros_ip_media":                            "allowed_hostname allowed_ip",
 	"routeros_routing_bgp_vpls":                    "cisco_id site_id",
 	"routeros_routing_filter_community_ext_list":   "communities regexp",
 	"routeros_routing_filter_community_large_list": "communities regexp",

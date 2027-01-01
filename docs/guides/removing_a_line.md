@@ -49,7 +49,7 @@ These services go off:
 | Resource | When |
 |---|---|
 | `routeros_capsman_manager`<br>`routeros_interface_l2tp_server`<br>`routeros_interface_sstp_server`<br>`routeros_ip_nat_pmp`<br>`routeros_ip_traffic_flow`<br>`routeros_ip_upnp`<br>`routeros_ovpn_server`<br>`routeros_snmp`<br>`routeros_system_ntp_client`<br>`routeros_system_ntp_server`<br>`routeros_tool_romon`<br>`routeros_user_manager_settings`<br>`routeros_wifi_cap`<br>`routeros_wifi_capsman` | If an apply of release 2.24 or later has created or changed the resource with this line in it. The provider writes that down then. Otherwise, as after an import or an update from an older release, the plan shows no change and the service stays on. One that somebody has turned on by hand stays on, too |
-| `routeros_ip_proxy`<br>`routeros_ip_socks` | Always: the plan shows `enabled = true -> null`. The first apply after an import turns off also one that never had the line, with a warning of its own |
+| `routeros_file_rsync_daemon`<br>`routeros_interface_pptp_server`<br>`routeros_ip_proxy`<br>`routeros_ip_socks`<br>`routeros_tr069_client` | Always: the plan shows `enabled = true -> null`. The first apply after an import turns off also one that never had the line, with a warning of its own |
 
 To turn a service off in any case, write `enabled = false`.
 
@@ -57,7 +57,9 @@ To turn a service off in any case, write `enabled = false`.
 line was there, and still said `No changes` when it was gone. So the first plan
 after the update turns the service off, and warns, although you changed nothing
 since. Read that plan before you apply it. Where the service has to stay on, put
-`enabled = true` back.
+`enabled = true` back. But if an apply of 2.24 has changed the resource after the
+line was gone, the plan shows nothing and the service stays on: write
+`enabled = false` to turn it off.
 
 These stay on when the line goes, and the plan shows no change:
 
@@ -74,7 +76,8 @@ These stay on when the line goes, and the plan shows no change:
   `~ enabled` lines of the plan always have every resource.
 - **If the plan replaces the resource at the same time**, as with `-replace`, the
   service stays on in spite of the warning, except `routeros_ip_proxy` and
-  `routeros_ip_socks`. Write `enabled = false` then.
+  `routeros_ip_socks`. Write `enabled = false` then. For a tainted resource the
+  same happens, but without the warning.
 
 To keep a service on that the plan turns off, put the line back:
 

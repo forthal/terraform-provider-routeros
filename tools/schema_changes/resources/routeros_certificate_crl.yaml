@@ -1,0 +1,29 @@
+resource: routeros_certificate_crl
+menu: /certificate/crl
+docs: https://manual.mikrotik.com/docs/cli-reference/certificate/crl/
+description: >-
+  A list of revoked certificates that the router downloads. `crl_use` and `crl_download` of
+  `routeros_system_certificate_settings` turn the use of such lists on.
+replaced: {}
+skipped:
+  akid: It is in the list, which the router downloads again and again.
+  cert: Only a list that RouterOS has added from a certificate has one.
+  expired: The same as akid.
+  fingerprint: The same as akid.
+  last_update: The same as akid.
+  next_update: The same as akid.
+  num: The same as akid.
+  revoked: The same as akid.
+  signature: The same as akid.
+  trust_store: RouterOS decides it.
+secrets: {}
+example: |
+  resource "routeros_certificate_crl" "company" {
+    url = "http://crl.example.com/company.crl"
+  }
+attributes:
+  url:
+    description: >-
+      Where the list is, with `http://`: RouterOS takes nothing else, as the list has a signature of its own.
+    own:
+      - {kind: own, set: ValidateFunc, to: ValidationHttpUrl, why: "RouterOS refuses the others (failure: Only HTTP supported!), and only in the apply."}

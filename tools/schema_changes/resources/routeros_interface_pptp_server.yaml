@@ -1,0 +1,48 @@
+# The items of /interface/pptp-server are routeros_interface_pptp_server_binding, as with L2TP.
+resource: routeros_interface_pptp_server
+menu: /interface/pptp-server/server
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/pptp-server/server/
+description: >-
+  The settings of the PPTP server, on TCP port 1723. **PPTP is not secure**: its encryption and its logins can be broken.
+  Take it only for clients that have nothing else, let only their addresses in with the firewall, and take WireGuard or
+  IPsec for everything that has to stay secret.
+secrets: {}
+example: |
+  resource "routeros_interface_pptp_server" "server" {
+    enabled        = true
+    authentication = ["mschap2"]
+  }
+in_use:
+  keepalive_timeout: It names no item. It is a number, or disabled.
+  mrru: It names no item. It is a number, or disabled.
+setup:
+  needs:
+    - {menu: /ppp/profile, set: {name: t012-extra1}}
+  other: {default-profile: t012-extra1}
+attributes:
+  authentication:
+    words: closed
+    description: >-
+      The ways to log in that the server accepts: `pap`, `chap`, `mschap1` and `mschap2`. With `pap` the password goes over
+      the network as it is, and only `mschap2` and `mschap1` allow encryption.
+  default_profile:
+    list: false
+    words: open
+    description: >-
+      The PPP profile of the users that name no other one. Whether a tunnel is encrypted stands there.
+  enabled:
+    description: Run the server. A line that is removed from the configuration turns it off.
+  keepalive_timeout:
+    words: open
+    own:
+      - {kind: own, set: ValidateFunc, to: keepaliveTimeouts.Validate, why: "RouterOS cuts a larger number to the largest one."}
+      - {kind: own, set: DiffSuppressFunc, to: keepaliveTimeouts.Equal, why: "RouterOS shows 0 as disabled."}
+    description: After how many seconds without a packet the server asks whether the client is there, or `disabled`.
+  max_mru:
+    description: The largest packet that the server takes from a tunnel.
+  max_mtu:
+    description: The largest packet that the server sends through a tunnel.
+  mrru:
+    words: open
+    description: >-
+      The largest packet that goes through a tunnel in several parts (MLPPP), or `disabled`.

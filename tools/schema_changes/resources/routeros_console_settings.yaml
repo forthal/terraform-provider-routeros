@@ -1,0 +1,24 @@
+resource: routeros_console_settings
+menu: /console/settings
+docs: https://manual.mikrotik.com/docs/cli-reference/console/settings/
+description: Settings of the console and of scripts.
+secrets: {}
+example: |
+  resource "routeros_console_settings" "settings" {
+    sanitize_names = true
+    tab_width      = 2
+  }
+attributes:
+  log_script_errors:
+    description: Write the errors of scripts that run in the background to the log.
+  sanitize_names:
+    description: >-
+      Write `_` for the characters `\ / : * ? |` in the names of files and scripts. A resource with such a name then reads
+      another one back, and the plan shows it as a change.
+  tab_width:
+    description: How many columns a tab takes in the editor of the console.
+test:
+  values:
+    log_script_errors: [true, false]
+    sanitize_names: [false, true]
+    tab_width: [2, 8]

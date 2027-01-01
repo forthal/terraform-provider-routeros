@@ -25,7 +25,8 @@
 //	ACCEL     kvm | tcg (default: kvm if /dev/kvm is usable, else tcg)
 //	BOOT_TIMEOUT  seconds to wait for the router to boot (default: 300)
 //	PACKAGES  extra packages: comma-separated, all or none
-//	          (default: container,wireless,user-manager,zerotier)
+//	          (default: container,wireless,user-manager,zerotier,iot,
+//	          rose-storage,tr069-client)
 //	DEVICE_MODE  device-mode features to enable, comma-separated, e.g.
 //	          container (default: none). Each needs a power cycle of the VM.
 //	          With container, the router also gets the image of the

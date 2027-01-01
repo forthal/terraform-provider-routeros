@@ -1,0 +1,114 @@
+resource: routeros_routing_settings
+menu: /routing/settings
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/settings/
+description: >-
+  Settings for all routes of the router. **`connected_in_chain` and `dynamic_in_chain` can cut the router off**, as a chain
+  refuses every route that none of its rules accepts. Do not rename such a chain, or one that its rules jump to, and do
+  not turn off, remove or replace the last rule there, while it is named here: see `chain` of `routeros_routing_filter_rule`. A destroy takes both away, and leaves the other values on the router.
+secrets: {}
+setup:
+  needs:
+    - {menu: /routing/filter/rule, set: {chain: lifecycle-1, rule: accept}}
+    - {menu: /routing/filter/rule, set: {chain: lifecycle-2, rule: accept}}
+in_use:
+  policy_rules: It names no item. These are words for the parts of RouterOS that choose a table.
+careful:
+  connected_in_chain:
+    only: ["", lifecycle-1, lifecycle-2]
+    why: A chain that refuses the connected routes cuts the router off. The rules of these two accept everything.
+  dynamic_in_chain:
+    only: ["", lifecycle-1, lifecycle-2]
+    why: A chain that refuses the dynamic routes takes away the default route of a DHCP client.
+  policy_rules:
+    only: ["mangle,vrf-lookup,vrf-unreach,local,user,main", "user,mangle,vrf-lookup,vrf-unreach,local,main", mangle, vrf-lookup, vrf-unreach, local, user, main]
+    why: The router finds no way back without the main table. RouterOS refuses a list without it, and nobody has tried every order.
+removal:
+  empty: [connected_in_chain, dynamic_in_chain] # Measured on 7.25.3: the field is gone then.
+extra:
+  - {kind: own, set: CreateContext, to: withFilterChains(DefaultSystemCreate(resSchema)), why: "RouterOS takes a chain that is not there, and then refuses every route: the router cannot be reached any more."}
+  - {kind: own, set: UpdateContext, to: withFilterChains(DefaultSystemUpdate(resSchema)), why: "The same."}
+  - {kind: own, set: DeleteContext, to: leaveFilterChains(resSchema), why: "The rules of the chains go with a destroy, and a chain without rules refuses every route."}
+  - {kind: own, set: CustomizeDiff, to: policyRulesDiff, why: "RouterOS moves main to the end, and every plan would show that."}
+example: |
+  # A chain refuses what no rule accepts, so the last rule accepts the rest. The settings refer to that one, and each rule
+  # to the one before it, so that Terraform writes all rules first. For another name of the chain, add rules with the new
+  # name next to these, let the settings refer to the last of them, and apply that. Then remove these in a second apply. A
+  # chain that a rule jumps to goes the same way: let the jump refer to the last rule of the new one.
+  resource "routeros_routing_filter_rule" "dynamic_guest" {
+    chain = "dynamic-in"
+    rule  = "if (dst in 192.0.2.0/24) { reject }"
+  }
+
+  resource "routeros_routing_filter_rule" "dynamic_rest" {
+    chain = routeros_routing_filter_rule.dynamic_guest.chain
+    rule  = "accept"
+  }
+
+  resource "routeros_routing_settings" "settings" {
+    dynamic_in_chain           = routeros_routing_filter_rule.dynamic_rest.chain
+    check_gateway_ping_count   = 4
+    check_gateway_ping_timeout = "500ms"
+  }
+attributes:
+  check_gateway_ping_count:
+    description: >-
+      How many pings in a row a gateway may miss. After one more, the routes with `check_gateway = "ping"` through it are
+      off.
+  check_gateway_ping_interval:
+    description: The time between two pings to a gateway, from `100ms` to `10m`.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "A line that is removed brings back the default."}
+  check_gateway_ping_timeout:
+    description: How long the router waits for the answer of a gateway, from `1ms` to `1s`.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "A line that is removed brings back the default."}
+  connected_in_chain:
+    list: false
+    description: >-
+      Name of the chain in `routeros_routing_filter_rule` that decides about the connected routes, those of the addresses of
+      the router. **Without a rule that accepts the network that you come from you lose the router.** Refer to
+      the last rule of the chain, the one that accepts the rest: Terraform can write the settings before a rule that they do
+      not refer to. The resource refuses a chain where no rule that is on accepts a route, and one with a rule that is on and
+      that RouterOS cannot use (`inactive`). Take the chain away here, and apply that, before you remove its rules.
+    reads:
+      "?": &chain A test of its own wrote the name of a chain, and RouterOS showed it as written (7.25.3).
+  dynamic_in_chain:
+    list: false
+    description: >-
+      Name of the chain in `routeros_routing_filter_rule` that decides about the dynamic routes, such as the default route
+      of a DHCP client. The same holds as for `connected_in_chain`.
+    reads:
+      "?": *chain
+  policy_rules:
+    list: true
+    order: matters
+    description: >-
+      In which order the router decides which table a packet takes: `mangle` by the routing mark, `vrf-lookup`,
+      `vrf-unreach`, `local`, `user` by the rules in `/routing/rule`, and `main`. RouterOS wants all of them except `user`,
+      and `main` at the end. Without `user` the rules in `/routing/rule` do nothing.
+  single_process:
+    description: >-
+      Run all routing in one process, which needs less memory. It changes with the next restart of the router. A new
+      router with 64 MB of memory or less has it on. A line that is removed turns it off, also on such a router.
+test:
+  config:
+    why: Two chains that the values name. They accept every route.
+    hcl: |
+      resource "routeros_routing_filter_rule" "a" {
+        chain = "lifecycle-1"
+        rule  = "accept"
+      }
+      resource "routeros_routing_filter_rule" "b" {
+        chain = "lifecycle-2"
+        rule  = "accept"
+      }
+  values:
+    check_gateway_ping_count: [3, 4]
+    check_gateway_ping_interval: [20s, 30s]
+    check_gateway_ping_timeout: [500ms, 200ms]
+    connected_in_chain: &chains
+      - {ref: routeros_routing_filter_rule.a.chain, is: lifecycle-1}
+      - {ref: routeros_routing_filter_rule.b.chain, is: lifecycle-2}
+    dynamic_in_chain: *chains
+    policy_rules: [[mangle, vrf-lookup, vrf-unreach, local, user, main], [user, mangle, vrf-lookup, vrf-unreach, local, main]]
+    single_process: [false, true]

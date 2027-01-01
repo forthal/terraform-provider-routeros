@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"strconv"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
@@ -11,12 +12,39 @@ import (
 
 // dataLost has the resources whose item takes data with it that no apply brings back, and says which. A plan that destroys
 // or replaces one warns: the SDK has no warning for a plan. Terraform does not tell the provider of a replacement that only
-// it wants, for -replace, replace_triggered_by or a tainted resource, so there is no warning for those.
+// it wants, for -replace, replace_triggered_by or a tainted resource, so there is no warning for those. "" is for an item
+// that leaves its data where it is.
 var dataLost = map[string]func(state cty.Value) string{
 	"routeros_app": func(state cty.Value) string {
 		return fmt.Sprintf("RouterOS deletes the directory apps/%s on the disk of the apps with the app, and all data that its "+
 			"containers have there. This cannot be undone. Save what you need first. lifecycle { prevent_destroy = true } "+
 			"in the resource refuses such a plan, as long as the block is in the configuration.", stringOf(state, KeyName))
+	},
+	"routeros_disk": func(state cty.Value) string {
+		if kind := stringOf(state, "type"); kind != "tmpfs" && kind != "ramdisk" {
+			return "" // The file and what is on another machine stay.
+		}
+		return fmt.Sprintf("The disk %s is in the memory of the router, and what is on it is gone with it. This cannot be undone. Save "+
+			"what you need first.", stringOf(state, "slot"))
+	},
+}
+
+// dataCut has the resources with a change that takes data away while the item stays, and says which.
+var dataCut = map[string]func(prior, planned cty.Value) string{
+	"routeros_disk": func(prior, planned cty.Value) string {
+		size := func(state cty.Value) int64 {
+			if v := state.GetAttr("file_size"); v.IsKnown() && !v.IsNull() {
+				n, _ := strconv.ParseInt(v.AsString(), 10, 64)
+				return n
+			}
+			return 0
+		}
+		before, after := size(prior), size(planned)
+		if after == 0 || after >= before || !smbDirectoryEqual("", stringOf(prior, "file_path"), stringOf(planned, "file_path"), nil) {
+			return ""
+		}
+		return fmt.Sprintf("file_size goes from %d to %d, and RouterOS cuts off the end of %s. This cannot be undone. Save what you need first.",
+			before, after, stringOf(planned, "file_path"))
 	},
 }
 
@@ -33,6 +61,10 @@ func dataLostWarning(typeName string, state cty.Value, replaced bool) []*tfproto
 	if !ok || state.IsNull() {
 		return nil
 	}
+	detail := lost(state)
+	if detail == "" {
+		return nil
+	}
 	what := "Destroying"
 	if replaced {
 		what = "Replacing"
@@ -40,7 +72,24 @@ func dataLostWarning(typeName string, state cty.Value, replaced bool) []*tfproto
 	return []*tfprotov5.Diagnostic{{
 		Severity: tfprotov5.DiagnosticSeverityWarning,
 		Summary:  fmt.Sprintf("%s this %s deletes its data", what, typeName),
-		Detail:   lost(state),
+		Detail:   detail,
+	}}
+}
+
+// dataCutWarning is for a plan that changes the item and keeps it.
+func dataCutWarning(typeName string, prior, planned cty.Value) []*tfprotov5.Diagnostic {
+	cut, ok := dataCut[typeName]
+	if !ok || prior.IsNull() {
+		return nil
+	}
+	detail := cut(prior, planned)
+	if detail == "" {
+		return nil
+	}
+	return []*tfprotov5.Diagnostic{{
+		Severity: tfprotov5.DiagnosticSeverityWarning,
+		Summary:  fmt.Sprintf("This change of a %s deletes data", typeName),
+		Detail:   detail,
 	}}
 }
 

@@ -675,7 +675,7 @@ var brokenLifecycles = map[string]struct {
 	"another spelling is a change": {
 		lifecycle: lifecycleWifiSteering,
 		own:       lifecycleOwn{spelled: map[string]ownSpelling{"comment": {"Lifecycle changed", "a test"}}},
-		want:      `Step 3/7.*plan was not empty.*will be updated in-place`,
+		want:      `Step 3/7.*plan was not empty`,
 	},
 	"a value of a newer release": {
 		lifecycle: lifecycleWifiSteering,

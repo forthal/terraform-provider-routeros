@@ -25,6 +25,11 @@ router, or its removal is an error.
 **Amended:** 2026-12-31 — decision 8: the attributes whose removal a plan hides
 follow in steps, each in the release notes. The provider records first which of
 them the configuration had.
+**Amended:** 2027-01-01 — decisions 5, 6 and 7: the owner decided that
+breaking changes make a major release after all, 3.0.0 being the next one.
+This replaces the amendments of 2026-12-21 and 2026-12-22 where they name a
+minor release; what they say about deprecations, aliases, state upgraders and
+footers stays.
 
 Records the policy the fork has followed since 2.0.0 (commit `21dfa2a`,
 pull request #2).
@@ -87,6 +92,11 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    that was never deprecated is deprecated first and removed in a later
    minor release. When it may be removed stays as above: once long-term no
    longer takes the old parameter.
+   *Amended 2027-01-01:* a removal makes a major release: `.releaserc` maps
+   the `BREAKING CHANGE:` footer to one. The attribute is `Deprecated` in at
+   least one earlier release, of any kind. People expect a breaking change in
+   a major release, and a constraint such as `~> 2.0` then keeps it away until
+   they choose it. Removals are collected, so that major releases stay rare.
 6. **Attributes no supported release takes** (a misspelling, or a name
    RouterOS changed before long-term without a drift entry) never worked on
    them, so they are renamed or removed; that is a breaking change and goes
@@ -99,6 +109,7 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    nothing. The alias is removed later as decision 5 says (a minor
    release, after at least one minor release with the deprecation). An
    attribute removed without a new name follows decision 5 too.
+   *Amended 2027-01-01:* the alias is removed in a major release (decision 5).
 7. **Type changes.** Widening a type so that every existing configuration
    still works (for example Int to String, so that `unlimited` or `disabled`
    can be set) ships in a minor release with a state upgrader and a test of
@@ -119,6 +130,9 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    upgrader keeps a plan from failing on the old state; the configuration
    still has to be changed, so a release like this can need work from users
    of `~> 2.0`.
+   *Amended 2027-01-01:* such a change makes a major release, like every
+   commit with a `BREAKING CHANGE:` footer (decision 5). The minor releases
+   from 2.5 to 2.23 that had such changes keep their numbers.
 8. **Attributes left out of a configuration do not reset the router.** A
    resource changes only what the configuration sets; changing that would
    change behaviour for every user and is a breaking change.
@@ -356,7 +370,8 @@ cost of carrying the conversions for a while.
   next run; new fields or changed behaviour show up there first, usually on
   testing and development.
 - Deprecations accumulate until long-term moves on; then a major release can
-  drop them (*amended 2026-12-22:* a minor release, decision 5). Drift
+  drop them (*amended 2026-12-22:* a minor release; *2027-01-01:* a major one
+  again, decision 5). Drift
   entries for plain renames stay.
 
 ## Action items
@@ -367,4 +382,5 @@ cost of carrying the conversions for a while.
    #2, breaking, 2.0.0).
 3. [x] Document the policy in `README.md`, `TESTING.md` and `AGENTS.md`.
 4. [ ] When long-term moves to 7.25, review the deprecated attributes for the
-   next major release. *Amended 2026-12-22:* a minor release (decision 5).
+   next major release. *Amended 2026-12-22:* a minor release; *2027-01-01:* a
+   major one again (decision 5).

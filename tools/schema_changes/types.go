@@ -416,9 +416,9 @@ type typeProblem struct {
 // problemKinds explains each kind of type problem, with the ADR-0003 group
 // of its fix: (a) widening, minor release with a state upgrader; (b) a fix
 // that keeps the type in the state, patch release; (c) a change existing
-// configurations cannot survive: a minor release, with a state upgrader
+// configurations cannot survive: a major release, with a state upgrader
 // where the type in the state changes, and release notes that say what to
-// change in the configuration (it does not wait for a 3.0).
+// change in the configuration.
 var problemKinds = map[string]string{
 	"bool":       "RouterOS takes only yes and no; the attribute is not a bool (c)",
 	"not-bool":   "the attribute is a bool, RouterOS takes other values too (a)",
@@ -1085,7 +1085,7 @@ func typesMarkdown(out io.Writer, findings []typeFinding, known map[string]known
 	titles := map[string]string{
 		"a":  "(a) Widening: minor release with a state upgrader",
 		"b":  "(b) Fix without a type change in the state: patch release",
-		"c":  "(c) Configuration change: minor release, a state upgrader where the state type changes, release notes say what to change",
+		"c":  "(c) Configuration change: major release, a state upgrader where the state type changes, release notes say what to change",
 		"?":  "Not probed: only the list probe can tell a list from one value",
 		"ok": "Checked, not a problem",
 	}

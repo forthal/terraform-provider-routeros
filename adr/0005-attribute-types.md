@@ -222,7 +222,7 @@ Where the types can come from:
    release; (c) a change existing configurations cannot survive, which
    ships as a minor release (`feat`) with a state upgrader where the type
    in the state changes (ADR-0003, amended 2026-12-21: it does not wait for
-   a 3.0), and whose pull request and release
+   a 3.0; *amended 2027-01-01:* it makes a major release), and whose pull request and release
    notes say what to change in the configuration. Making an optional
    attribute required (`required`) is such a change: a configuration that
    leaves it out, such as an imported item or an attribute RouterOS fills
@@ -276,7 +276,8 @@ adds), which a CHR thrown away afterwards can live with.
   `(a)`/`(b)` lines are work still to do, which the check keeps visible.
 - Group (c) fixes ship one by one in minor releases with a state upgrader;
   each says in its pull request and release notes what users change in
-  their configuration.
+  their configuration. *Amended 2027-01-01:* they make a major release, so
+  they are collected and released together.
 
 ## Action items
 
@@ -302,6 +303,7 @@ adds), which a CHR thrown away afterwards can live with.
 5. [x] The owner's decision on group (c): it does not wait for a major
    release; (c) fixes ship as minor releases, with a state upgrader where
    the type in the state changes (2026-12-21, ADR-0003 decision 7 amended).
+   *Amended 2027-01-01:* they make a major release.
 6. [ ] Fixes of group (c), each with the change of configuration it needs
    in its pull request and release notes, including which sets whose order
    RouterOS keeps are lists (`set-order`).

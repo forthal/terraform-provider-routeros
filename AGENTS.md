@@ -21,16 +21,17 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
 
 - Conventional commits: `type(scope): summary`, for example
   `fix(ovpn_server): ...`. semantic-release picks the next version from them:
-  `fix` a patch, `feat` a minor release. Type changes do not wait for a 3.0
-  (ADR-0003, amended 2026-12-21): `!` after the type or a `BREAKING CHANGE:`
-  footer makes a minor release too (`.releaserc`), and puts the footer under
-  "BREAKING CHANGES" in the release notes. There is no 3.0 for removals
-  and renames either (ADR-0003 decisions 5 and 6, amended 2026-12-22): they
-  are minor releases with that footer too. `chore(release)` is reserved for
-  the release commit.
+  `fix` a patch, `feat` a minor release, and `!` after the type or a
+  `BREAKING CHANGE:` footer a major one (`.releaserc`; ADR-0003, amended
+  2027-01-01), with the footer under "BREAKING CHANGES" in the release notes.
+  One such commit on `main` makes the next release a major one, so breaking
+  changes are collected and released together: the maintainer approves no
+  release before the last of them is on `main`. `chore(release)` is reserved
+  for the release commit.
 - A change existing configurations need a change for (a String that becomes
-  a list, an attribute that becomes required) has that footer, and the
-  footer says what users have to change in their configuration. Examples in
+  a list, an attribute that becomes required), or that makes an unchanged
+  configuration do something else, has that footer, and the footer says what
+  users have to change in their configuration. Examples in
   it are fenced code (```` ```terraform ````): text that is only indented is
   not shown as code in the release notes.
 - Branches: `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,
@@ -86,10 +87,10 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   supported release) never worked, so it is not translated: rename or remove
   it, and Terraform then rejects it at plan instead of the router at apply.
   Removing or renaming a provider attribute (ADR-0003 decisions 5 and 6,
-  amended 2026-12-22):
+  amended 2026-12-22 and 2027-01-01):
   - Remove only an attribute that was `Deprecated` (the SDK's
-    `Deprecated:` field) in at least one earlier minor release: deprecate it
-    first, remove it in a later minor release, with a `BREAKING CHANGE:`
+    `Deprecated:` field) in at least one earlier release: deprecate it
+    first, remove it in a later major release, with a `BREAKING CHANGE:`
     footer that says what to delete from configurations.
   - Rename by adding the new name and keeping the old one as a `Deprecated`
     alias: the same RouterOS field, `ConflictsWith` the new name, both

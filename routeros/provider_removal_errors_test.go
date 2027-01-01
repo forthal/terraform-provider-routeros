@@ -249,7 +249,7 @@ var harmlessHere = map[string]map[string][]string{
 		"/interface/ovpn-client": {"password"}, "/ip/ipsec/identity": {"certificate"}, "/tool/e-mail": {"password", "user"},
 	},
 	"It says what the item does or gives, and not for whom it is.": {
-		"/container": {"file"}, "/interface/ethernet/switch/ingress-vlan-translation": {"protocol"}, "/interface/veth": {"address"},
+		"/container": {"file", "labels"}, "/interface/ethernet/switch/ingress-vlan-translation": {"protocol"}, "/interface/veth": {"address"},
 		"/interface/vxlan": {"interface"}, "/interface/wifi/interworking": {"authentication_types"},
 		"/interface/wireless/cap": {"interfaces"}, "/ip/dns/static": {"address", "regexp"}, "/ip/ipsec/mode-config": {"address"},
 		"/ip/traffic-flow/target": {"version"}, "/radius": {"service"}, "/routing/bfd/configuration": {"address_list", "interfaces"},
@@ -329,7 +329,7 @@ func TestProtectiveMatchersByName(t *testing.T) {
 		"routeros_capsman_access_list":  {"ap_tx_limit", "client_to_client_forwarding", "client_tx_limit", "comment", "place_before", "radius_accounting"},
 		"routeros_capsman_provisioning": {"comment", "name_prefix", "slave_configurations"},
 		"routeros_wifi_access_list":     {"comment", "place_before", "radius_accounting"},
-		"routeros_wifi_provisioning":    {"comment", "master_configuration", "name_format", "slave_configurations"},
+		"routeros_wifi_provisioning":    {"comment", "master_configuration", "multi_link_mode", "name_format", "slave_configurations"},
 	} {
 		if got := slices.Compact(others[resource]); !slices.Equal(got, want) {
 			t.Errorf("%s: %q do not protect, want only %q", resource, got, want)

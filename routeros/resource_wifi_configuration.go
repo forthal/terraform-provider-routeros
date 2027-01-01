@@ -1,6 +1,10 @@
 package routeros
 
 import (
+	"fmt"
+	"strconv"
+	"strings"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -93,6 +97,15 @@ func ResourceWifiConfiguration() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyDisabled: PropDisabledRw,
+		"distance": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Maximum link distance in kilometers, a decimal number with up to three digits after the point, such " +
+				"as `2.5`. It is for long outdoor links: a larger value than needed makes the link slower, and not all radios " +
+				"support it.",
+			ValidateFunc:     validateWifiDistance,
+			DiffSuppressFunc: wifiDistanceEqual,
+		},
 		"dtim_period": {
 			Type:         schema.TypeInt,
 			Optional:     true,
@@ -105,6 +118,21 @@ func ResourceWifiConfiguration() *schema.Resource {
 			Description: "This property has effect only in AP mode. Setting it to yes can remove this network from " +
 				"the list of wireless networks that are shown by some client software. Changing this setting does not " +
 				"improve the security of the wireless network, because SSID is included in other frames sent by the AP.",
+		},
+		"hw_protection_mode": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Protection of the frames against collisions: `cts-to-self` sends a CTS frame to the own address before " +
+				"each frame, `rts-cts` an RTS frame that the receiver answers, `none` nothing. Left out, only frames that are " +
+				"sent again have an RTS frame.",
+			ValidateFunc: validation.StringInSlice([]string{"cts-to-self", "none", "rts-cts"}, false),
+		},
+		"installation": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Where the device is installed. With `outdoor` the interface does not use the channels that are " +
+				"allowed only indoors.",
+			ValidateFunc: validation.StringInSlice([]string{"indoor", "outdoor"}, false),
 		},
 		"interworking": {
 			Type:             schema.TypeMap,
@@ -119,6 +147,12 @@ func ResourceWifiConfiguration() *schema.Resource {
 			Optional:     true,
 			Description:  "An option to specify the remote CAP mode.",
 			ValidateFunc: validation.StringInSlice([]string{"capsman", "capsman-or-local", "local", "easymesh"}, false),
+		},
+		"max_clients": {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Description:  "Maximum number of clients that can be connected at the same time.",
+			ValidateFunc: validation.IntBetween(1, 1000),
 		},
 		"mode": {
 			Type:         schema.TypeString,
@@ -154,6 +188,12 @@ func ResourceWifiConfiguration() *schema.Resource {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Description: "SSID (service set identifier) is a name broadcast in the beacons that identifies wireless network.",
+		},
+		"station_roaming": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether an interface in the mode `station` or `station-bridge` looks for an access point with a " +
+				"better signal and moves to it.",
 		},
 		"steering": {
 			Type:             schema.TypeMap,
@@ -192,4 +232,36 @@ func ResourceWifiConfiguration() *schema.Resource {
 
 		Schema: resSchema,
 	}
+}
+
+// wifiDistance reads a distance in kilometers as RouterOS keeps it: a 32-bit number of meters.
+// The distances are read, checked and compared after the example of the fork of TohaUA (Anton Petryk, MPL-2.0).
+func wifiDistance(s string) (uint64, bool) {
+	km, m, point := strings.Cut(s, ".")
+	if km == "" || point && m == "" || len(m) > 3 {
+		return 0, false
+	}
+	n, err := strconv.ParseUint(km+m+strings.Repeat("0", 3-len(m)), 10, 32)
+	return n, err == nil
+}
+
+// validateWifiDistance takes no more digits than RouterOS keeps.
+func validateWifiDistance(v any, k string) ([]string, []error) {
+	if s, ok := v.(string); !ok || s != "" && !validWifiDistance(s) {
+		return nil, []error{fmt.Errorf("%s has to be a number of kilometers from 0 to 4294967.295, with up to three digits "+
+			"after the point, got %v", k, v)}
+	}
+	return nil, nil
+}
+
+func validWifiDistance(s string) bool {
+	_, ok := wifiDistance(s)
+	return ok
+}
+
+// wifiDistanceEqual compares 2.5 with 2.500.
+func wifiDistanceEqual(_, old, new string, _ *schema.ResourceData) bool {
+	a, okA := wifiDistance(old)
+	b, okB := wifiDistance(new)
+	return old == new || okA && okB && a == b
 }

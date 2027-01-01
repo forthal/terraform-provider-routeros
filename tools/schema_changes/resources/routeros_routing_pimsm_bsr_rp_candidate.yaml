@@ -43,8 +43,8 @@ attributes:
     own:
       - {kind: own, set: Required, to: "true", why: "Without it all groups are meant, and RouterOS refuses to go back to that while the item is on (failure: group should be multicast address)."}
       - {kind: own, set: Optional, to: "", why: The same.}
-      - {kind: own, set: DiffSuppressFunc, to: multicastRangeEqual, why: "RouterOS writes an IPv6 address in its short form."}
-      - {kind: own, set: ValidateFunc, to: validateMulticastRange, why: "RouterOS takes every address, and only a multicast group has a rendezvous point."}
+      - {kind: own, set: DiffSuppressFunc, to: multicastRangeEqual, despite: addressOrNetworkEqual, why: "RouterOS writes an IPv6 address in its short form."}
+      - {kind: own, set: ValidateFunc, to: validateMulticastRange, despite: validateAddressOrNetwork, why: "RouterOS takes every address, and only a multicast group has a rendezvous point."}
   holdtime:
     description: >-
       How many seconds the bootstrap router keeps the offer without a new one, 150 to 65535 by the manual. RouterOS

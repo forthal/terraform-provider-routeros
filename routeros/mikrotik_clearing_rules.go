@@ -252,6 +252,7 @@ var assumedWays = withGenerated(map[string]map[string][]string{
 	"/interface/ethernet/switch/vlan":                     {"empty": {"ports"}, "no": {"flood", "ingress-mirror", "svl"}},
 	"/interface/lte":                                      {"unset": {"modem-init"}},
 	"/interface/w60g":                                     {"no": {"mdmg-fix"}},
+	"/interface/wifi/datapath":                            {"unset": {"openflow-switch"}},
 	"/interface/wireless": {
 		"empty": {"area", "nv2-preshared-key"},
 		"no":    {"allow-sharedkey", "compression", "disable-running-check", "hide-ssid", "wds-ignore-ssid"},
@@ -380,7 +381,7 @@ type need struct {
 var neverCleared = withGenerated(map[string]map[string]string{
 	"/caps-man/datapath": {"arp": orReplace, "l2mtu": orReplace, "mtu": orReplace},
 	"/caps-man/security": {"tls-certificate": orReplace, "tls-mode": orReplace},
-	"/interface/wifi":    {"master-interface": ""},
+	"/interface/wifi":    {"master-interface": "", "mld-name": ""},
 	"/ip/ipsec/policy":   {"peer": "Or name another peer.", "template": orReplace},
 	"/system/leds":       {"leds": "Or name other LEDs."},
 }, generatedNeverCleared)
@@ -425,7 +426,7 @@ var keptOnPurpose = map[string]map[string]clearing{
 
 // noSettings are arguments of a command, which a router does not keep, and those
 // of routeros_move_items.
-var noSettings = []string{"copy-from", "place-before", "resource-name", "resource-path"}
+var noSettings = []string{"copy-from", "place-after", "place-before", "resource-name", "resource-path"}
 
 // clearing is what an update does about a removed attribute: it sends key and
 // value, or nothing without a key. With refused it cannot be done, and this is

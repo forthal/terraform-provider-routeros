@@ -4,6 +4,7 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 // ResourceWifiSteering is the menu /interface/wifi/steering: https://manual.mikrotik.com/docs/cli-reference/interface/wifi/steering/
@@ -11,6 +12,7 @@ func ResourceWifiSteering() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/interface/wifi/steering"),
 		MetaId:           PropId(Id),
+		MetaTransformSet: PropTransformSet("probe_delay_2g: 2g-probe-delay"),
 
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -22,10 +24,56 @@ func ResourceWifiSteering() *schema.Resource {
 			Description: "Neighbor group of potential roaming candidates.",
 			Elem:        &schema.Schema{Type: schema.TypeString},
 		},
+		"probe_delay_2g": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether an access point in the 2.4 GHz band leaves the first probe requests of a client with a " +
+				"strong signal without an answer, if its neighbor group has one in the 5 GHz band. In RouterOS " +
+				"the name is `2g-probe-delay`, and Terraform takes no name that begins with a digit.",
+		},
 		"rrm": {
 			Type:        schema.TypeBool,
 			Optional:    true,
 			Description: "An option to enable sending 802.11k neighbor reports.",
+		},
+		// ValidateFunc (own): The dumps have the word only.
+		"transition_request_count": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "How many times the access point asks a client with a weak signal to move to another one, or " +
+				"`unlimited`.",
+			ValidateFunc: ValidationWholeNumber(0, 4294967295, "unlimited"),
+		},
+		// DiffSuppressFunc (own): Another form of the same time is no change, and the plan shows a removal.
+		"transition_request_period": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Time between these requests.",
+			ValidateFunc:     ValidationTime,
+			DiffSuppressFunc: TimeValueEqual,
+		},
+		"transition_threshold": {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Description:  "Signal in dBm below which a client is asked to move to another access point.",
+			ValidateFunc: validation.IntBetween(-2147483648, 2147483647),
+		},
+		// DiffSuppressFunc (own): Another form of the same time is no change, and the plan shows a removal.
+		"transition_threshold_time": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "How long the signal has to be below `transition_threshold` before the first request.",
+			ValidateFunc:     ValidationTime,
+			DiffSuppressFunc: TimeValueEqual,
+		},
+		// DiffSuppressFunc (own): RouterOS shows 0 as immediate, as measured in /interface/wifi/network, and the plan shows a removal.
+		"transition_time": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Time after which a client that has not moved is disconnected: `immediate`, `unlimited` (never) " +
+				"or a time.",
+			ValidateFunc:     ValidationTimeOr("immediate", "unlimited"),
+			DiffSuppressFunc: wifiTimeOrWordEqual("immediate"),
 		},
 		"wnm": {
 			Type:        schema.TypeBool,

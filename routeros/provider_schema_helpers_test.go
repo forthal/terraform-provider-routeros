@@ -232,6 +232,29 @@ func TestNetworkForm(t *testing.T) {
 	}
 }
 
+func TestAddressOrNetwork(t *testing.T) {
+	for _, c := range []struct {
+		old, new    string
+		same, taken bool // taken: new is an address or a network
+	}{
+		{"192.0.2.1", "192.0.2.1", true, true}, {"192.0.2.1", "192.0.2.1/32", false, true}, {"192.0.2.1/32", "192.0.2.1", false, true},
+		{"192.0.2.77/24", "192.0.2.77/24", true, true}, {"192.0.2.77/24", "192.0.2.0/24", false, true},
+		{"2001:db8::1", "2001:DB8:0:0::1", true, true}, {"2001:db8::1", "2001:db8::1/128", false, true},
+		{"2001:db8::/64", "2001:DB8:0::/64", true, true}, {"2001:db8::77/64", "2001:db8::/64", false, true},
+		{"0.0.0.0/0", "::/0", false, true}, {"192.0.2.1", "::ffff:192.0.2.1", false, true},
+		{"192.0.2.0/24", "192.0.2.0/255.255.255.0", false, false}, {"192.0.2.1", "!192.0.2.1", false, false},
+		{"192.0.2.1", "192.0.2.1/33", false, false}, {"192.0.2.1", "192.0.2.1/", false, false}, {"", "", false, false},
+		{"fe80::1%ether1", "fe80::1%ether1", false, false}, {"192.0.2.1", "router.example", false, false},
+	} {
+		if got := addressOrNetworkEqual("", c.old, c.new, nil); got != c.same {
+			t.Errorf("%q and %q: %v, want %v", c.old, c.new, got, c.same)
+		}
+		if _, errs := validateAddressOrNetwork(c.new, "prefix"); (len(errs) == 0) != c.taken {
+			t.Errorf("%q: %v", c.new, errs)
+		}
+	}
+}
+
 func TestImplicitSingleHostCIDR4(t *testing.T) {
 	type args struct {
 		old string

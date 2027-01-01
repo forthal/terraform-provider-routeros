@@ -1,0 +1,56 @@
+resource: routeros_mpls_ldp_interface
+menu: /mpls/ldp/interface
+docs: https://manual.mikrotik.com/docs/cli-reference/mpls/ldp/interface/
+description: >-
+  An interface where the router looks for neighbors of LDP, over UDP and TCP port 646. **Every router there can become a
+  neighbor**: use it only on the links to your other MPLS routers, and never on one to a customer or to the internet.
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_mpls_ldp" "core" {
+    lsr_id              = "10.255.255.1"
+    transport_addresses = ["10.255.255.1"]
+  }
+
+  resource "routeros_mpls_ldp_interface" "core" {
+    interface = "ether2"
+    comment   = "to the next MPLS router"
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a}
+  other: {interface: lifecycle-b, afi: ipv6}
+attributes:
+  accept_dynamic_neighbors:
+    description: >-
+      Whether routers that the interface finds become neighbors. With `false` these are only those of
+      `routeros_mpls_ldp_neighbor`.
+  afi:
+    description: The address families, `ip` and `ipv6`, of the hello packets.
+  hello_interval:
+    description: The time between two hello packets.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
+  hold_time:
+    description: How long a neighbor stays without a hello packet.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: The plan shows that the value was removed.}
+  interface:
+    list: false
+    description: The interface, or an interface list.
+  transport_addresses:
+    order: matters
+    description: >-
+      The addresses that the neighbors on this interface connect to, in place of those of the instance.
+test:
+  spelled:
+    hello_interval: {as: 60s, why: RouterOS writes it in minutes.}
+    hold_time: {as: 180s, why: The same.}
+  values:
+    afi: [[ip], [ip, ipv6]]
+    hello_interval: [6s, 1m]
+    hold_time: [20s, 3m]
+    interface: {object: /interface/bridge}
+    transport_addresses: [[192.0.2.1], [192.0.2.2, 192.0.2.1]]

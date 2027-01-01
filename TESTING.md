@@ -49,7 +49,7 @@ versions should work, but nobody checks them.
 | `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers; `testLifecycle` on a fake router |
 | `go test ./tools/...` | no | The tools themselves: the test environment, the schema check and the CI steps (`tools/ci`) |
 | `make generate` | no | Writes the resources that have an own part (`tools/schema_changes/README.md`, "Generated resources"). `go test ./tools/...` fails when it would change a file, or an own part has a gap. |
-| `make lint` | no | Static analysis with golangci-lint, only issues that are new since `origin/main`, and the use of the shared helpers. See "Static analysis". |
+| `make lint` | no | Static analysis with golangci-lint, only issues that are new since `origin/main`, the use of the shared helpers, and a build for a 32-bit system. See "Static analysis". |
 | `make vulncheck` | no | Known vulnerabilities in the dependencies and in Go's standard library that the code reaches. See "Static analysis". |
 | `make examples` | no | `terraform validate` of every example in `examples/` against the provider built from the checkout. These examples are the code shown in the documentation. |
 | `make testacc` | yes | Acceptance tests (`TestAcc*`, about 185). Each runs twice, over the API (`apis://`) and over REST (`https://`): create, read, import, update, destroy. |
@@ -84,6 +84,10 @@ or two the first time. `GOMAXPROCS=4 make lint` uses fewer CPUs.
   `//nolint:staticcheck // the only way to get this type`.
 - A Go file that changes has to be formatted as a whole, because `gofmt`
   may realign the lines next to the changed ones.
+
+`make lint` also builds everything for a 32-bit system (`GOARCH=386`), as a
+release does. An `int` is shorter there, and a constant such as 4294967295 stops
+the build: a function that takes such a limit takes `int64`.
 
 `make lint` also runs `go run ./tools/helpers`: the resources and data sources
 have to use the shared validators, comparisons and attributes of `routeros/`

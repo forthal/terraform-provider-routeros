@@ -1481,6 +1481,9 @@ func (p *prober) addLeast(ctx context.Context, path string, dump syntaxDump, giv
 		if len(names) == 0 {
 			return l, err
 		}
+		if !sure {
+			names = givenOf(names, given)
+		}
 		for _, n := range names {
 			v := given[n]
 			if v != "" {
@@ -1502,6 +1505,21 @@ func (p *prober) addLeast(ctx context.Context, path string, dump syntaxDump, giv
 		}
 	}
 	return l, errors.New("could not add an item")
+}
+
+// givenOf leaves those of names that the setup of the menu gives, or all if it gives none. An error that only mentions
+// arguments can name two of which RouterOS takes one ("must set either vpls-id or cisco-static-id").
+func givenOf(names []string, given map[string]string) []string {
+	var out []string
+	for _, n := range names {
+		if given[n] != "" {
+			out = append(out, n)
+		}
+	}
+	if len(out) == 0 {
+		return names
+	}
+	return out
 }
 
 // fresh adds an item to a menu as a user would, with no argument but those

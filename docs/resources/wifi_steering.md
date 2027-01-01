@@ -21,7 +21,13 @@ resource "routeros_wifi_steering" "steering1" {
 - `comment` (String)
 - `disabled` (Boolean)
 - `neighbor_group` (List of String) Neighbor group of potential roaming candidates.
+- `probe_delay_2g` (Boolean) Whether an access point in the 2.4 GHz band leaves the first probe requests of a client with a strong signal without an answer, if its neighbor group has one in the 5 GHz band. In RouterOS the name is `2g-probe-delay`, and Terraform takes no name that begins with a digit.
 - `rrm` (Boolean) An option to enable sending 802.11k neighbor reports.
+- `transition_request_count` (String) How many times the access point asks a client with a weak signal to move to another one, or `unlimited`.
+- `transition_request_period` (String) Time between these requests.
+- `transition_threshold` (Number) Signal in dBm below which a client is asked to move to another access point.
+- `transition_threshold_time` (String) How long the signal has to be below `transition_threshold` before the first request.
+- `transition_time` (String) Time after which a client that has not moved is disconnected: `immediate`, `unlimited` (never) or a time.
 - `wnm` (Boolean) An option to enable sending 802.11v BSS transition management requests.
 
 ### Read-Only

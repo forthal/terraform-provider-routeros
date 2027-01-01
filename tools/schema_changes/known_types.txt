@@ -65,9 +65,20 @@
 /interface/pppoe-server/server pppoe_over_vlan_range set-order         # ok: the order means nothing (VLAN IDs); a set fits
 /interface/sstp-client password not-required                           # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /interface/veth address set-order                                      # ok: the order means nothing (addresses or prefixes); a set fits
+/interface/vpls arp rejects=local-proxy-arp                            # ok: RouterOS offers it and refuses it (arp wrong; 7.24.8, 7.25.3, 7.26rc4)
+/interface/wifi mld_interface not-probed                               # todo: one value on a hAP ax3 (7.25.3, by hand) and in the manual; a CHR has no interface that can be a link
 /interface/wifi/access-list signal_range not-number                    # ok: a compound value (min..max); the syntax shows its first part
 /interface/wifi/cap discovery_interfaces set-order                     # ok: the order means nothing (interfaces); a set fits
 /interface/wifi/interworking connection_capabilities not-number        # ok: a compound value (protocol:port); the syntax shows its first part
+/interface/wifi/network interworking_connection_capabilities not-number # ok: a compound value (protocol:port:status); the syntax shows its first part
+/interface/wifi/network labels not-probed                              # todo: a list on a CHR (7.24.8, 7.25.3) and on a hAP ax3 (7.25.3, by hand); the probe has not tried it there
+/interface/wifi/network security_eap_methods set-order                 # ok: RouterOS documents no meaning of the order; a set fits
+/interface/wifi/network security_owe_transition_interface not-probed   # todo: one value on a CHR (7.24.8, 7.25.3) and on a hAP ax3 (7.25.3, by hand); the probe has not tried it there
+/interface/wifi/network/radio channel_frequency not-probed             # todo: a list on a CHR (7.24.8, 7.25.3, 7.26rc4); 7.26rc2 has other limits in the syntax
+/interface/wifi/network/radio extra_labels set-order                   # ok: the order means nothing (labels); a set fits
+/interface/wifi/network/radio labels not-probed                        # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its radios add labels of their own
+/interface/wifi/provisioning supported_hw_caps not-probed              # todo: a list on a CHR (7.24.8, 7.25.3, 7.26rc4); the arm64 router and 7.26rc2 have not tried it
+/interface/wifi/provisioning supported_hw_caps set-order               # ok: the order means nothing (capabilities to match); a set fits
 /interface/wifi/security connect_priority not-number                   # ok: a compound value (accept/hold); the syntax shows its first part
 /interface/wifi/security eap_methods set-order                         # ok: RouterOS documents no meaning of the order; a set fits
 /interface/wireguard listen_port rejects=0,4294967295                    # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535), and picks a random port for 0: a change in every plan (7.25.3)
@@ -236,6 +247,14 @@
 /ipv6/pool address_lists set-order                                     # ok: the order means nothing (address lists); a set fits
 /ipv6/route dst_address not-required                                   # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ipv6/route gateway not-required                                       # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
+/mpls/interface interface not-probed                                   # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/mpls/ldp/interface interface not-probed                               # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/mpls/ldp/local-mapping label rejects=1048576                          # ok: a label has 20 bits, up to 1048575; RouterOS takes one more
+/mpls/ldp/neighbor transport not-probed                                # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/mpls/ldp/remote-mapping label rejects=1048576                         # ok: a label has 20 bits, up to 1048575; RouterOS takes one more
+/mpls/ldp/remote-mapping nexthop not-probed                            # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/mpls/traffic-eng/interface interface not-probed                       # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/mpls/traffic-eng/tunnel auto_bandwidth_reserve int-other              # ok: a number of percent; RouterOS also takes 10% for 10, and shows 10
 /ppp/l2tp-secret secret not-required                                   # ok: RouterOS takes an empty secret, which proves nothing
 /ppp/profile address_list set-order                                    # ok: the order means nothing (address lists); a set fits
 /ppp/profile insert_queue_before enum=bottom,first                     # ok: also takes queue names; the completion lists only the keywords
@@ -251,6 +270,8 @@
 /routing/bgp/evpn export.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
 /routing/bgp/evpn import.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
 /routing/bgp/template as not-required                                  # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
+/routing/bgp/vpls export_route_targets set-order                       # ok: the order means nothing (route targets); a set fits
+/routing/bgp/vpls import_route_targets set-order                       # ok: the order means nothing (route targets); a set fits
 /routing/bgp/vpn export.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
 /routing/bgp/vpn import.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
 /routing/filter/community-ext-list communities set-order               # ok: the order means nothing (communities); a set fits
@@ -469,6 +490,7 @@
 /user-manager/user/group attributes abbreviation=Acct-Interim-Interval,Delegated-IPv6-Prefix,Framed-IP-Address,Framed-IP-Netmask,Framed-IPv6-Address,Framed-IPv6-Pool,Framed-IPv6-Prefix,Framed-Pool,Idle-Timeout,Mikrotik-Address-List,Mikrotik-Advertise-Interval,Mikrotik-Advertise-URL,Mikrotik-DHCP-Option-Param-STR1,Mikrotik-DHCP-Option-Param-STR2,Mikrotik-DHCP-Option-Set,Mikrotik-Delegated-IPv6-Pool,Mikrotik-Group,Mikrotik-Host-IP,Mikrotik-Mark-Id,Mikrotik-Rate-Limit,Mikrotik-Realm,Mikrotik-Recv-Limit,Mikrotik-Recv-Limit-Gigawords,Mikrotik-Switching-Filter,Mikrotik-Total-Limit,Mikrotik-Total-Limit-Gigawords,Mikrotik-Wireless-Comment,Mikrotik-Wireless-Enc-Algo,Mikrotik-Wireless-Enc-Key,Mikrotik-Wireless-Forward,Mikrotik-Wireless-MPKey,Mikrotik-Wireless-Maxsignal,Mikrotik-Wireless-Minsignal,Mikrotik-Wireless-PSK,Mikrotik-Wireless-Skip-Dot1x%20,Mikrotik-Wireless-VLANID,Mikrotik-Wireless-VLANIDtype,Mikrotik-Xmit-Limit,Mikrotik-Xmit-Limit-Gigawords,Session-Timeout,Tunnel-Medium-Type,Tunnel-Private-Group-ID,Tunnel-Type # ok: RADIUS attributes with a value (name:value), also ones the user adds
 /user-manager/user caller_id abbreviation=bind                         # ok: also takes any text, a MAC or IP address of the caller (7.25.3: RouterOS keeps b for bind)
 /ip/hotspot/walled-garden method abbreviation=CONNECT,DELETE,GET,HEAD,OPTIONS,POST,PUT,TRACE # ok: also takes any other text (7.25.3: RouterOS keeps P for POST)
+/mpls/mangle set_mark abbreviation=no-mark                             # ok: also takes the name of a packet mark (7.24.8, 7.25.3, 7.26rc4: RouterOS keeps the start of a word as a name)
 /disk file_path not-probed                                             # todo: one value in the tests on a CHR (7.24.8, 7.25.3, 7.26rc4); the list probe needs a disk of the right type
 /disk iscsi_address not-probed                                         # todo: one value in the tests on a CHR (7.24.8, 7.25.3, 7.26rc4); the list probe needs a disk of the right type
 /disk nfs_address not-probed                                           # todo: one value in the tests on a CHR (7.24.8, 7.25.3, 7.26rc4); the list probe needs a disk of the right type

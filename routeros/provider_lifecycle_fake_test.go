@@ -41,6 +41,8 @@ type fakeRouter struct {
 	last     int
 	refuses  map[string]string // the error for an argument with an empty value, or for an argument=value
 	hides    map[string]string // the arguments with a value that RouterOS does not report; * is any
+	// empties are the arguments with a value that RouterOS reports as empty, by menu.
+	empties map[string]map[string]string
 	// broken, when set, changes a request before the router acts on it. It
 	// makes a router, or a provider, with a bug.
 	broken func(method, path string, item MikrotikItem) (ignore bool)
@@ -48,6 +50,8 @@ type fakeRouter struct {
 	down bool
 	// keeps, when set, returns the error for the removal of an item that RouterOS does not remove.
 	keeps func(menu string, item MikrotikItem) string
+	// moved, when set, is called after each item that a move has moved, with the menu as it is then.
+	moved func(menu string, items []MikrotikItem)
 	// heldVrfs are the names that no VRF can have any more.
 	heldVrfs map[string]bool
 }
@@ -249,6 +253,11 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reported := func(item MikrotikItem) MikrotikItem {
 			item = maps.Clone(item)
 			maps.DeleteFunc(item, func(k, v string) bool { hidden, ok := f.hides[k]; return ok && (v == hidden || hidden == "*") })
+			for k, v := range f.empties[menu] {
+				if item[k] == v {
+					item[k] = ""
+				}
+			}
 			return item
 		}
 		if f.settings[menu] && f.menus[menu][0][".id"] == "" {
@@ -309,6 +318,14 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	case http.MethodPost:
+		if menu, ok := strings.CutSuffix(menu, "/move"); ok {
+			if message := f.move(menu, sent); message != "" {
+				reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": message})
+				return
+			}
+			reply(http.StatusOK, []MikrotikItem{})
+			return
+		}
 		if menu, ok := strings.CutSuffix(menu, "/set"); ok {
 			if _, ok := sent[f.keys[menu]]; ok {
 				reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "unknown parameter " + f.keys[menu]})
@@ -393,6 +410,35 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		reply(http.StatusNotFound, map[string]any{"error": 404, "message": "Not Found", "detail": "no such command or item"})
 	}
+}
+
+// move does what RouterOS does (TestAccMoveItemsOfRouterOS): one item after another, until one that it cannot move. A
+// destination that does not exist is the end of the menu.
+func (f *fakeRouter) move(menu string, sent MikrotikItem) (message string) {
+	place := func(id string) int {
+		return slices.IndexFunc(f.menus[menu], func(i MikrotikItem) bool { return i[".id"] == id })
+	}
+	for _, id := range strings.Split(sent["numbers"], ",") {
+		from, to := place(id), place(sent["destination"])
+		switch {
+		case from < 0:
+			return "no such item (4)"
+		case from == to:
+			return "failure: can not move object before itself"
+		case f.menus[menu][from][KeyDynamic] == "true" || to >= 0 && f.menus[menu][to][KeyDynamic] == "true":
+			return "failure: cannot move builtin"
+		}
+		item := f.menus[menu][from]
+		f.menus[menu] = slices.Delete(slices.Clone(f.menus[menu]), from, from+1)
+		if to = place(sent["destination"]); to < 0 {
+			to = len(f.menus[menu])
+		}
+		f.menus[menu] = slices.Insert(f.menus[menu], to, item)
+		if f.moved != nil {
+			f.moved(menu, f.menus[menu])
+		}
+	}
+	return ""
 }
 
 // testFakeAPI serves the fake router over the API, too, and points the provider

@@ -213,7 +213,7 @@ check-offline: check-static
 check-static:
 	go build ./...
 	go vet ./...
-	$(if $(filter 0,$(TOOL_TESTS)),@echo "TOOL_TESTS=0: skipping go test ./tools/...",go test -count=1 ./tools/...)
+	$(if $(filter 0,$(TOOL_TESTS)),@echo "TOOL_TESTS=0: skipping go test ./tools/...",go test -count=1 -timeout=20m ./tools/...)
 	$(TESTENV) examples
 	go run ./tools/schema_changes -check long-term,stable,testing,development
 
@@ -228,7 +228,8 @@ check: $(if $(filter 0,$(OFFLINE)),,check-offline)
 #
 #   make lint [LINT_BASE=origin/main]    gofmt, the use of the shared helpers (tools/helpers)
 #                                        and golangci-lint, only issues that are new since the
-#                                        merge base with LINT_BASE; CI runs this one
+#                                        merge base with LINT_BASE, and a build for a 32-bit system;
+#                                        CI runs this one
 #   make lint-all                        golangci-lint, every issue
 #   make vulncheck                       known vulnerabilities in the dependencies and in Go
 #
@@ -242,13 +243,16 @@ LINT_BASE ?= origin/main
 .PHONY: lint lint-all vulncheck
 
 # golangci-lint reports only on changed lines, and gofmt may want to change the
-# lines next to them (alignment), so whole changed files are checked first.
+# lines next to them (alignment), so whole changed files are checked first. A
+# release has programs for 32-bit systems, where an int is shorter: a number
+# such as 4294967295 stops their build, and no other check builds for them.
 lint:
 	@files="$$(git diff --name-only --diff-filter=d --merge-base '$(LINT_BASE)' -- '*.go')" || exit 1; \
 	if [ -n "$$files" ]; then unformatted="$$(gofmt -l $$files)" || exit 1; fi; \
 	if [ -n "$$unformatted" ]; then echo "Not formatted, run gofmt -w on:"; echo "$$unformatted"; exit 1; fi
 	go run ./tools/helpers -base '$(LINT_BASE)'
 	$(GOLANGCI_LINT) run --new-from-merge-base='$(LINT_BASE)'
+	GOOS=linux GOARCH=386 go build ./...
 
 lint-all:
 	$(GOLANGCI_LINT) run

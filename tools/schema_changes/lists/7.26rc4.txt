@@ -2,9 +2,118 @@
 /interface/pptp-client allow list json=array order=sorted dup=dropped values=chap,mschap1
 /interface/pptp-client connect-to single json=string values=192.0.2.1,192.0.2.2
 /interface/pptp-server/server authentication list json=array order=sorted dup=dropped values=chap,mschap1
+/interface/vpls bridge single json=string values=lifecycle-a,lifecycle-b
+/interface/vpls mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/vpls peer single json=string values=192.0.2.1,192.0.2.2
+/interface/vpls pw-control-word single json=string values=disabled,enabled
+/interface/vpls vpls-id single json=string values=65001:3,192.0.2.1:4
+/interface/wifi/network datapath.batman-adv single json=string values=none
+/interface/wifi/network datapath.bridge single json=string values=none
+/interface/wifi/network datapath.bridge-horizon single json=number values=1,2
+/interface/wifi/network datapath.interface-list single json=string values=all,dynamic
+/interface/wifi/network datapath.openflow-switch single json=string values=lifecycle-a,lifecycle-b
+/interface/wifi/network datapath.traffic-processing single json=string values=on-cap,on-capsman
+/interface/wifi/network datapath.vlan-id single json=number values=10,20
+/interface/wifi/network hw-protection-mode single json=string values=cts-to-self,none
+/interface/wifi/network interworking.3gpp-info list json=array order=kept dup=kept values=260/01,260/02
+/interface/wifi/network interworking.authentication-types list json=array order=kept dup=kept values=dns-redirection,https-redirection
+/interface/wifi/network interworking.connection-capabilities list json=array order=kept dup=kept values=1,2
+/interface/wifi/network interworking.domain-names list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.hessid single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/wifi/network interworking.ipv4-availability single json=string values=double-nated,not-available
+/interface/wifi/network interworking.ipv6-availability single json=string values=available,not-available
+/interface/wifi/network interworking.network-type single json=string values=emergency-only,personal-device
+/interface/wifi/network interworking.operational-classes list json=array order=kept dup=kept values=1,2
+/interface/wifi/network interworking.operator-names list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.realms list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.realms-raw list json=array order=kept dup=kept values=00045465737401020d00,00045465737501020d00 read=00045465737401020D00,00045465737501020D00
+/interface/wifi/network interworking.roaming-ois list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.venue single json=string values=assembly-amphitheater,assembly-amusement-park
+/interface/wifi/network interworking.venue-names list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network interworking.wan-status single json=string values=down,reserved
+/interface/wifi/network labels list json=array order=kept dup=kept values=2ghz,5ghz
+/interface/wifi/network mode single json=string values=ap,meshpoint
+/interface/wifi/network multicast-enhance single json=string values=disabled,enabled
+/interface/wifi/network qos-classifier single json=string values=dscp-high-3-bits,priority
+/interface/wifi/network security.authentication-types list json=array order=sorted dup=dropped values=owe,wpa-eap
+/interface/wifi/network security.beacon-protection single json=string values=disabled,enabled
+/interface/wifi/network security.connect-priority single json=number values=1,2
+/interface/wifi/network security.dh-groups list json=array order=sorted dup=dropped values=19,20
+/interface/wifi/network security.eap-certificate-mode single json=string values=dont-verify-certificate,no-certificates
+/interface/wifi/network security.eap-methods list json=array order=kept dup=kept values=peap,tls
+/interface/wifi/network security.eap-tls-certificate single json=string values=ssl
+/interface/wifi/network security.encryption list json=array order=sorted dup=dropped values=ccmp,ccmp-256
+/interface/wifi/network security.ft-mobility-domain single json=number values=1,2 read=0x1,0x2
+/interface/wifi/network security.group-encryption single json=string values=ccmp,ccmp-256
+/interface/wifi/network security.management-encryption single json=string values=cmac,cmac-256
+/interface/wifi/network security.management-protection single json=string values=allowed,disabled
+/interface/wifi/network security.owe-transition-interface single json=string values=auto
+/interface/wifi/network security.sae-anti-clogging-threshold single json=number values=5,10
+/interface/wifi/network security.sae-max-failure-rate single json=number values=40,50
+/interface/wifi/network security.sae-pwe single json=string values=both,hash-to-element
+/interface/wifi/network security.wps single json=string values=disable,push-button
+/interface/wifi/network steering.neighbor-group list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network steering.transition-request-count single json=number values=5,unlimited
+/interface/wifi/network/radio channel.band single json=string values=2ghz-ax,2ghz-be
+/interface/wifi/network/radio channel.frequency list json=array order=kept dup=kept values=2412,2437
+/interface/wifi/network/radio channel.reselect-interval single json=string values=10s,20s
+/interface/wifi/network/radio channel.reselect-time single json=string values=01:00:00..01:30:00,02:00:00..02:30:00
+/interface/wifi/network/radio channel.secondary-frequency list json=array order=kept dup=kept values=5530,6265
+/interface/wifi/network/radio channel.skip-dfs-channels single json=string values=10min-cac,all
+/interface/wifi/network/radio channel.width single json=string values=1/2/4/8mhz,1/2/4mhz
+/interface/wifi/network/radio configuration.chains list json=array order=sorted dup=dropped values=0,1
+/interface/wifi/network/radio configuration.country single json=string values=Afghanistan,Aland%20Islands
+/interface/wifi/network/radio configuration.distance single json=number values=2.5,3
+/interface/wifi/network/radio configuration.installation single json=string values=indoor,outdoor
+/interface/wifi/network/radio configuration.tx-chains list json=array order=sorted dup=dropped values=0,1
+/interface/wifi/network/radio extra-labels list json=array order=kept dup=kept values=t012a,t012b
+/interface/wifi/network/radio labels list json=array order=kept dup=kept values=2ghz,5ghz
+/interface/wifi/network/radio security.authentication-types list json=array order=sorted dup=dropped values=owe,wpa-eap
+/interface/wifi/provisioning multi-link-mode single json=string values=all,auto
+/interface/wifi/provisioning supported-hw-caps list json=array order=kept dup=kept values=beacon-protection,channel-switch
 /ip/media allowed-ip single json=string values=192.0.2.1,192.0.2.2
 /ip/media interface single json=string values=bridge,ether2
 /ip/media path both json=string order=kept dup=kept values=t012-media1,t012-media2
+/mpls/interface interface single json=string values=lifecycle-a,lifecycle-b
+/mpls/ldp afi list json=array order=sorted dup=dropped values=ip,ipv6
+/mpls/ldp lsr-id single json=string values=192.0.2.1,192.0.2.2
+/mpls/ldp transport-addresses list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
+/mpls/ldp vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
+/mpls/ldp/accept-filter neighbor single json=string values=192.0.2.1,192.0.2.2
+/mpls/ldp/accept-filter prefix single json=string values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/advertise-filter neighbor single json=string values=192.0.2.1,192.0.2.2
+/mpls/ldp/advertise-filter prefix single json=string values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/interface afi list json=array order=sorted dup=dropped values=ip,ipv6
+/mpls/ldp/interface interface single json=string values=lifecycle-a,lifecycle-b
+/mpls/ldp/interface transport-addresses list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
+/mpls/ldp/local-mapping dst-address single json=string values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/local-mapping vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
+/mpls/ldp/neighbor transport single json=string values=192.0.2.1,192.0.2.2
+/mpls/ldp/remote-mapping dst-address single json=string values=192.0.2.0/24,198.51.100.0/24
+/mpls/ldp/remote-mapping nexthop single json=string values=198.51.100.1,198.51.100.2
+/mpls/ldp/remote-mapping vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
+/mpls/mangle chain list json=array order=sorted dup=dropped values=forward,output
+/mpls/mangle exp list json=array order=sorted dup=dropped values=1,2
+/mpls/settings dynamic-label-range single json=string values=1000-2999,3000-5999
+/mpls/traffic-eng/interface down-flood-thresholds list json=array order=kept dup=kept values=40,70
+/mpls/traffic-eng/interface interface single json=string values=lifecycle-a,lifecycle-b
+/mpls/traffic-eng/interface up-flood-thresholds list json=array order=kept dup=kept values=50,80
+/mpls/traffic-eng/path hops list json=array order=kept dup=kept values=192.0.2.1/strict,192.0.2.2/loose
+/mpls/traffic-eng/tunnel auto-bandwidth-range single json=string values=1000000-2000000,1000000-3000000
+/mpls/traffic-eng/tunnel auto-bandwidth-reserve single json=number values=10,20
+/mpls/traffic-eng/tunnel from-address single json=string values=192.0.2.10,192.0.2.11
+/mpls/traffic-eng/tunnel primary-path single json=string values=lifecycle-1,lifecycle-2
+/mpls/traffic-eng/tunnel secondary-paths list json=array order=kept dup=kept values=lifecycle-1,lifecycle-2
+/mpls/traffic-eng/tunnel to-address single json=string values=192.0.2.1,192.0.2.2
+/mpls/traffic-eng/tunnel vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
+/routing/bgp/vpls bridge single json=string values=lifecycle-a,lifecycle-b
+/routing/bgp/vpls cisco-id single json=string values=192.0.2.1&65001:3,192.0.2.2&65001:4
+/routing/bgp/vpls export-route-targets list json=array order=kept dup=kept values=65001:1,192.0.2.1:2
+/routing/bgp/vpls import-route-targets list json=array order=kept dup=kept values=65001:1,192.0.2.1:2
+/routing/bgp/vpls interface-list single json=string values=lifecycle-list-a,lifecycle-list-b
+/routing/bgp/vpls pw-control-word single json=string values=disabled,enabled
+/routing/bgp/vpls rd single json=string values=65001:3,192.0.2.1:4
+/routing/bgp/vpls vrf single json=string values=lifecycle-vrf-a,lifecycle-vrf-b
 /routing/filter/community-ext-list communities list json=array order=kept dup=kept values=rt:65001:1,soo:192.0.2.1:2
 /routing/filter/community-large-list communities list json=array order=kept dup=kept values=65001:1:1,65001:1:2
 /routing/filter/community-list communities list json=array order=kept dup=kept values=65001:1,65001:2

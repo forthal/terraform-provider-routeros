@@ -37,19 +37,29 @@ var protectiveAttributes = map[string][]string{
 	"/interface/list":                           {"exclude"},
 	"/interface/ovpn-server/server":             {"default_profile", "require_client_certificate", "tls_version"},
 	"/interface/pptp-server/server":             {"authentication", "default_profile"},
+	"/interface/vpls":                           {"bridge_horizon"},
 	"/interface/vrrp":                           {"password"},
 	"/interface/wifi/access-list": {
-		"action", "allow_signal_out_of_range", "client_isolation", "interface", "mac_address", "mac_address_mask",
-		"passphrase", "signal_range", "ssid_regexp", "time",
+		"action", "allow_signal_out_of_range", "client_isolation", "days", "interface", "mac_address", "mac_address_mask",
+		"multi_passphrase_group", "passphrase", "signal_range", "ssid_regexp", "time",
 	},
 	"/interface/wifi/cap": {
 		"caps_man_addresses", "caps_man_certificate_common_names", "caps_man_names", "certificate", "lock_to_caps_man",
 	},
-	"/interface/wifi/capsman":      {"ca_certificate", "certificate", "interfaces", "require_peer_certificate"},
-	"/interface/wifi/datapath":     {"bridge_horizon", "client_isolation", "interface_list"},
-	"/interface/wifi/provisioning": {"address_ranges", "common_name_regexp", "identity_regexp", "supported_bands"},
+	"/interface/wifi/capsman":  {"ca_certificate", "certificate", "interfaces", "require_peer_certificate"},
+	"/interface/wifi/datapath": {"bridge_horizon", "client_isolation", "interface_list"},
+	"/interface/wifi/network": {
+		"datapath_bridge_horizon", "datapath_client_isolation", "datapath_interface_list", "labels", "security_authentication_types",
+		"security_beacon_protection", "security_dh_groups", "security_disable_pmkid", "security_eap_certificate_mode",
+		"security_eap_methods", "security_eap_tls_certificate", "security_encryption", "security_group_encryption",
+		"security_management_encryption", "security_management_protection", "security_multi_passphrase_group",
+		"security_passphrase", "security_sae_anti_clogging_threshold", "security_sae_max_failure_rate", "security_sae_pwe",
+		"security_wps",
+	},
+	"/interface/wifi/network/radio": {"labels", "security_authentication_types"},
+	"/interface/wifi/provisioning":  {"address_ranges", "common_name_regexp", "identity_regexp", "supported_bands", "supported_hw_caps"},
 	"/interface/wifi/security": {
-		"authentication_types", "dh_groups", "disable_pmkid", "eap_certificate_mode", "eap_methods", "eap_tls_certificate",
+		"authentication_types", "beacon_protection", "dh_groups", "disable_pmkid", "eap_certificate_mode", "eap_methods", "eap_tls_certificate",
 		"encryption", "group_encryption", "management_encryption", "management_protection", "multi_passphrase_group",
 		"passphrase", "sae_anti_clogging_threshold", "sae_max_failure_rate", "sae_pwe", "wps",
 	},
@@ -91,6 +101,10 @@ var protectiveAttributes = map[string][]string{
 	"/system/ntp/client/servers":   {"auth_key"},
 	"/ipv6/route":                  {"blackhole"},
 	"/ipv6/settings":               {"disable_ipv6"},
+	"/mpls/ldp":                    {"tcp_md5_key", "vrf"},
+	"/mpls/ldp/accept-filter":      {"neighbor", "prefix", "vrf"},
+	"/mpls/ldp/advertise-filter":   {"neighbor", "prefix", "vrf"},
+	"/mpls/ldp/neighbor":           {"tcp_md5_key"},
 	"/ppp/profile": {
 		"address_list", "bridge_horizon", "incoming_filter", "interface_list", "only_one", "outgoing_filter",
 		"use_encryption", "use_upnp",
@@ -111,6 +125,7 @@ var protectiveAttributes = map[string][]string{
 		"input.limit_process_routes_ipv6", "output.filter_chain", "output.filter_select", "templates",
 	},
 	"/routing/bgp/vpn":                       {"export.filter_chain", "export.filter_select", "import.filter_chain"},
+	"/routing/bgp/vpls":                      {"bridge_horizon", "interface_list", "vrf"},
 	"/routing/isis/instance":                 {"in_filter_chain", "l1_out_filter_chain", "l1_out_filter_select", "l2_out_filter_chain", "l2_out_filter_select"},
 	"/routing/isis/interface-template":       {"passive"},
 	"/routing/ospf/instance":                 {"in_filter_chain", "out_filter_chain", "out_filter_select"},
@@ -141,7 +156,8 @@ var protectiveAttributes = map[string][]string{
 // protectiveFalses are those whose false protects, and not their true: without it,
 // clients reach each other, or a MAC address is enough to log in, or the router
 // announces the prefix of the address to its clients, or it gets no answer from a DNS
-// server whose certificate it cannot check. An app can open connections to the outside, or
+// server whose certificate it cannot check, or every router on the link becomes a neighbor
+// that it takes labels from. An app can open connections to the outside, or
 // gets a rule of the reverse proxy, and the web server offers again what somebody turned off.
 var protectiveFalses = map[string][]string{
 	"/app":                     {"network_outgoing_access", "use_https"},
@@ -152,7 +168,8 @@ var protectiveFalses = map[string][]string{
 		"acme_plain", "crl_plain", "graphs_plain", "graphs_secure", "index_plain", "index_secure", "rest_plain", "rest_secure",
 		"scep_plain", "webfig_plain", "webfig_secure",
 	},
-	"/ipv6/address": {"advertise"},
+	"/ipv6/address":       {"advertise"},
+	"/mpls/ldp/interface": {"accept_dynamic_neighbors"},
 }
 
 // UndecidedProtection says what a person has to decide before a menu gets a resource, for the attributes of it that a plan

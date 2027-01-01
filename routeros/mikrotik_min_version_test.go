@@ -3,16 +3,29 @@ package routeros
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/hcl/v2"
+	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
+
+// minVersionElement is an element for a list or set: of the configuration, of the state, and as the SDK has it.
+func minVersionElement(s *schema.Schema) (cty.Value, string, any) {
+	if elem, ok := s.Elem.(*schema.Schema); ok && elem.Type == schema.TypeInt {
+		return cty.NumberIntVal(1), "1", 1
+	}
+	return cty.StringVal("x"), "x", "x"
+}
 
 // eachMinVersionAttribute runs f for every attribute of minVersionAttributes in
 // every resource of the provider that has it, with a value for the
@@ -39,7 +52,11 @@ func eachMinVersionAttribute(t *testing.T, f func(t *testing.T, res *schema.Reso
 				case schema.TypeInt:
 					config, state[attr] = cty.NumberIntVal(1), "1"
 				case schema.TypeSet:
-					config, state[attr+".#"], state[attr+".1"] = cty.SetVal([]cty.Value{cty.StringVal("x")}), "1", "x"
+					element, value, _ := minVersionElement(res.Schema[attr])
+					config, state[attr+".#"], state[attr+".1"] = cty.SetVal([]cty.Value{element}), "1", value
+				case schema.TypeList:
+					element, value, _ := minVersionElement(res.Schema[attr])
+					config, state[attr+".#"], state[attr+".0"] = cty.ListVal([]cty.Value{element}), "1", value
 				default:
 					t.Fatalf("%s.%s: no test value for a %s", name, attr, typ)
 				}
@@ -112,19 +129,20 @@ func TestMinVersionAttributes_unchanged(t *testing.T) {
 			{"no value before", nil, map[string]string{"id": "*1"}, true},
 		} {
 			raw := map[string]interface{}{attr: "x"}
+			_, _, element := minVersionElement(res.Schema[attr])
 			switch res.Schema[attr].Type {
 			case schema.TypeBool:
 				raw[attr] = true
 			case schema.TypeInt:
 				raw[attr] = 1
-			case schema.TypeSet:
-				raw[attr] = []interface{}{"x"}
+			case schema.TypeList, schema.TypeSet:
+				raw[attr] = []interface{}{element}
 			}
 			// The hash of an element is not 1, as in state.
 			attrs := map[string]string{}
 			for k, v := range tt.attrs {
 				if k == attr+".1" {
-					k = attr + "." + strconv.Itoa(schema.HashSchema(res.Schema[attr].Elem.(*schema.Schema))("x"))
+					k = attr + "." + strconv.Itoa(schema.HashSchema(res.Schema[attr].Elem.(*schema.Schema))(element))
 				}
 				attrs[k] = v
 			}
@@ -233,7 +251,7 @@ func TestMinVersionAttributes_sent(t *testing.T) {
 				Attributes: state,
 				RawConfig:  rawConfigFor(res, config),
 			}))
-			if v, sent := item[SnakeToKebab(attr)]; sent != (config != nil) {
+			if v, sent := item[attributeFields(res.Schema)[attr]]; sent != (config != nil) {
 				t.Errorf("configured %v: sent %v (%q)", config != nil, sent, v)
 			}
 		}
@@ -369,5 +387,91 @@ resource "routeros_interface_vlan" "test" {
 				})
 			})
 		}
+	}
+}
+
+// newerMenus are the resources whose menu came with the release. No example of them works before.
+var newerMenus = map[string]string{"routeros_interface_xfrm": "7.25"}
+
+// A copied example works on long-term: a resource with an attribute of a newer release comes after another one of its
+// kind, under a comment with the release.
+func TestExamplesOfNewerAttributes(t *testing.T) {
+	files, err := filepath.Glob("../examples/*/*/*.tf")
+	if err != nil || len(files) < 250 {
+		t.Fatalf("%d examples (%v)", len(files), err)
+	}
+	newer := 0
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		errs, n := newerInExample(string(b), newerMenus[filepath.Base(filepath.Dir(file))])
+		for _, err := range errs {
+			t.Errorf("%s: %v", strings.TrimPrefix(file, "../examples/"), err)
+		}
+		newer += n
+	}
+	if newer < 3 {
+		t.Errorf("only %d resources with a newer attribute", newer)
+	}
+}
+
+// newerInExample are the resources of an example that long-term refuses without a word about it, and the number of all
+// that it refuses. The whole example can be for a newer release.
+func newerInExample(example, since string) (errs []error, newer int) {
+	f, diags := hclsyntax.ParseConfig([]byte(example), "example.tf", hcl.InitialPos)
+	if diags.HasErrors() {
+		return []error{diags}, 0
+	}
+	lines, before := strings.Split(example, "\n"), map[string]bool{}
+	for _, b := range f.Body.(*hclsyntax.Body).Blocks {
+		if b.Type != "resource" || len(b.Labels) != 2 {
+			continue
+		}
+		name := b.Labels[0]
+		res := Provider().ResourcesMap[name]
+		if res == nil || res.Schema[MetaResourcePath] == nil {
+			continue
+		}
+		var comment string
+		for i := b.TypeRange.Start.Line - 2; i >= 0 && strings.HasPrefix(lines[i], "#"); i-- {
+			comment += lines[i] + "\n"
+		}
+		found := false
+		for attr, min := range minVersionAttributes[res.Schema[MetaResourcePath].Default.(string)] {
+			if b.Body.Attributes[attr] == nil || min == since {
+				continue
+			}
+			found = true
+			if !strings.Contains(comment, "RouterOS "+min+" and later") {
+				errs = append(errs, fmt.Errorf("%s.%s: %s needs a comment \"RouterOS %s and later\" above the resource", name, b.Labels[1], attr, min))
+			}
+			if !before[name] {
+				errs = append(errs, fmt.Errorf("%s.%s: %s needs RouterOS %s: show a %s without it first", name, b.Labels[1], attr, min, name))
+			}
+		}
+		if found {
+			newer++
+		} else {
+			before[name] = true
+		}
+	}
+	return errs, newer
+}
+
+func TestNewerInExample(t *testing.T) {
+	const plain, key = "resource \"routeros_mpls_ldp\" \"a\" {\n}\n\n", "resource \"routeros_mpls_ldp\" \"b\" {\n  tcp_md5_key = \"x\"\n}\n"
+	for example, want := range map[string]int{
+		plain: 0, plain + "# RouterOS 7.26 and later: a key.\n" + key: 0, plain + "# RouterOS 7.26 and later:\n# a key.\n" + key: 0,
+		plain + key: 1, plain + "# RouterOS 7.25 and later\n" + key: 1, plain + "# RouterOS 7.26 and later\n\n" + key: 1,
+		"# RouterOS 7.26 and later\n" + key: 1, key: 2, "resource {": 1,
+	} {
+		if errs, _ := newerInExample(example, "7.25"); len(errs) != want {
+			t.Errorf("%d errors, want %d: %v\n%s", len(errs), want, errs, example)
+		}
+	}
+	if errs, _ := newerInExample(key, "7.26"); len(errs) > 0 {
+		t.Errorf("an example of a menu that came with the release: %v", errs)
 	}
 }

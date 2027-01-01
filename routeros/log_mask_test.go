@@ -87,6 +87,8 @@ func TestSecretField(t *testing.T) {
 		want        bool
 	}{
 		{"/interface/wifi", "security.passphrase", true},
+		{"/interface/wifi/network", "security.passphrase", true},
+		{"/interface/wifi/network", "!security.eap-password", true},
 		{"/file/set", "contents", true},
 		{"/container/envs/*1", "value", true},
 		{"/container/envs", "key", false},
@@ -118,6 +120,7 @@ func TestSecretField(t *testing.T) {
 		{"/user/ssh-keys", "key", true},
 		{"/ip/dhcp-server/option", "value", false},
 		{"/interface/wireguard", "public-key", false},
+		{"/interface/wifi/network", "security.multi-passphrase-group", false},
 		{"/interface/wifi/security", "group-key-update", false},
 		{"/interface/wifi/aaa", "password-format", false},
 		{"/certificate", "key-size", false},

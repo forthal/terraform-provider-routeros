@@ -40,6 +40,7 @@ var lifecycleWifiSecurity = lifecycle{
 	path:     "/interface/wifi/security",
 	values: map[string]pair{
 		"authentication_types":        {[]string{"wpa2-psk", "wpa3-psk"}, []string{"wpa2-eap", "wpa3-eap"}},
+		"beacon_protection":           {"disabled", "enabled"},
 		"comment":                     {"lifecycle", "lifecycle changed"},
 		"connect_group":               {"lifecycle", "lifecycle-changed"},
 		"connect_priority":            {"1", "2"},

@@ -24,6 +24,12 @@ func ResourceWifiChannel() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/interface/wifi/channel"),
 		MetaId:           PropId(Id),
 
+		"afc": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether to use Automated Frequency Coordination (AFC) in the 6 GHz band. It needs a radio and a " +
+				"country that have it.",
+		},
 		"band": {
 			Type:         schema.TypeString,
 			Optional:     true,
@@ -47,6 +53,13 @@ func ResourceWifiChannel() *schema.Resource {
 			Description: "Channel frequency value or range in MHz on which AP or station will operate.",
 		},
 		KeyName: PropName("Name of the channel."),
+		"preamble_puncturing": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether an 802.11be (Wi-Fi 7) access point may leave out a part of a wide channel that is not " +
+				"usable, for example because of radar, and keep the rest. It needs a Wi-Fi 7 radio; the provider is " +
+				"tested without one.",
+		},
 		"reselect_interval": {
 			Type:             schema.TypeString,
 			Optional:         true,

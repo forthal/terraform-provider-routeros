@@ -16,7 +16,9 @@ var keywordTable = []keywordSet{
 		"/interface/wifi/configuration datapath.batman_adv",
 		"/interface/wifi/configuration datapath.bridge_horizon",
 		"/interface/wifi/configuration datapath.vlan_id",
+		"/interface/wifi/datapath batman_adv",
 		"/interface/wifi/datapath bridge_horizon",
+		"/interface/wifi/network datapath_batman_adv",
 		"/ip/cloud ddns_update_interval",
 		"/ip/dhcp-relay delay_threshold",
 		"/ip/dhcp-server delay_threshold",
@@ -367,6 +369,7 @@ var keywordTable = []keywordSet{
 		"Wallis and Futuna|Yemen|Zimbabwe", false, []string{
 		"/interface/wifi configuration.country",
 		"/interface/wifi/configuration country",
+		"/interface/wifi/network/radio configuration_country",
 	}},
 	{"indoor|outdoor", false, []string{
 		"/interface/wifi configuration.installation",
@@ -603,6 +606,10 @@ var keywordTable = []keywordSet{
 		"/ipv6/nd/prefix valid_lifetime",
 		"/routing/bgp/connection hold_time",
 		"/routing/bgp/template hold_time",
+	}},
+	{"any|main", false, []string{
+		"/mpls/ldp/accept-filter vrf",
+		"/mpls/ldp/advertise-filter vrf",
 	}},
 	{"aggressive|filter|none", false, []string{
 		"/queue/type cake_ack_filter",

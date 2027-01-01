@@ -523,6 +523,10 @@ func TestBulkReadWrite(t *testing.T) {
 		"move": func(_ *testing.T, c Client) error {
 			return c.SendRequest(crudMove, &URL{Path: "/ip/firewall/filter"}, MikrotikItem{"numbers": "*1"}, nil)
 		},
+		"moves in order": func(_ *testing.T, c Client) error {
+			_, err := sendInOrder(c, crudMove, &URL{Path: "/ip/firewall/filter"}, []MikrotikItem{{"numbers": "*1"}, {"numbers": "*2"}})
+			return err
+		},
 		"script": func(_ *testing.T, c Client) error {
 			return c.SendRequest(crudRun, &URL{Path: "/system/script"}, MikrotikItem{".id": "*1"}, nil)
 		},

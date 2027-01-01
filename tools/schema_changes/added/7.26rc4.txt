@@ -25,11 +25,31 @@
 /interface/pptp-client use-peer-dns default=no json=string
 /interface/pptp-server * required=user compared
 /interface/pptp-server name picked=pptp-in1 json=string
+/interface/vpls * required=peer filled=vpls-id
+/interface/vpls arp-timeout default=auto json=string
+/interface/vpls mac-address default=redacted-mac json=string
+/interface/vpls name default=vpls2 json=string
+/interface/wifi/network * required= compared
+/interface/wifi/network/radio * required= compared
 /ip/media * required=interface compared
 /ip/media allowed-hostname default= json=string
 /ip/media allowed-ip default=0.0.0.0 json=string
 /ip/media friendly-name default=MikroTik%20Home%20Media%20Server json=string
 /ip/media path default= json=string
+/mpls/interface * required=interface compared
+/mpls/ldp * required= compared
+/mpls/ldp/accept-filter * required= compared
+/mpls/ldp/advertise-filter * required= compared
+/mpls/ldp/interface * required=interface compared
+/mpls/ldp/local-mapping * required=dst-address,label compared
+/mpls/ldp/neighbor * required=transport compared
+/mpls/ldp/remote-mapping * required=dst-address,label,nexthop compared
+/mpls/mangle * required= compared
+/mpls/traffic-eng/interface * required=interface compared
+/mpls/traffic-eng/path * required=name compared
+/mpls/traffic-eng/tunnel * required=name,to-address compared
+/routing/bgp/vpls * required= compared
+/routing/bgp/vpls name picked=bgp-vpls1 json=string
 /routing/filter/community-ext-list * required=list filled=communities compared
 /routing/filter/community-large-list * required=list filled=communities compared
 /routing/filter/community-list * required=list filled=communities compared

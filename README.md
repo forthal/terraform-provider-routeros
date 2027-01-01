@@ -157,22 +157,22 @@ servers = ["192.0.2.1", "192.0.2.2"]
 
 ## Other forks and providers
 
-Compared on 2026-12-25 from the code, documentation, workflows and Registry pages of each project; this fork and upstream on 2026-12-28. The other projects were not run. The column names are the GitHub accounts of the projects.
+Compared on 2026-12-25 from the code, documentation, workflows and Registry pages of each project; this fork and upstream on 2026-12-31. The other projects were not run. The column names are the GitHub accounts of the projects.
 
 | | This fork | upstream | the-maldridge | TohaUA | ripclap | ebogdum |
 |---|---|---|---|---|---|---|
-| Version compared | 2.23.0 | 1.99.1 | 1.100.0 | 2.11.0 | 2.0.4 | 5.0.1 |
+| Version compared | 2.24.0 | 1.99.1 | 1.100.0 | 2.11.0 | 2.0.4 | 5.0.1 |
 | Origin | fork of upstream | | fork of upstream | fork of upstream | fork of upstream | written from scratch |
 | License | MPL-2.0 | MPL-2.0 | MPL-2.0 | MPL-2.0 | MPL-2.0 | MIT |
 | Registry | Terraform | Terraform and OpenTofu | Terraform | Terraform | OpenTofu | Terraform and OpenTofu |
 | RouterOS, as the project states | current long-term and stable | 7.12, 7.15 and 7.16 tested | long-term | 7.25 and later | 7.23 | 7.1 and later |
-| Menus with a resource, of about 440 with settings in RouterOS 7.25.3 | about 300 | about 220 | about 225 | about 245 | about 365 | about 295 |
+| Menus with a resource, of about 440 with settings in RouterOS 7.25.3 | about 315 | about 220 | about 225 | about 245 | about 365 | about 295 |
 | Data sources | 27 | 16 | 16 | 32 | 308 | 286 |
 | Transport | API and REST | API and REST | API and REST | API and REST | API and REST | REST |
 | Acceptance tests in CI | pull requests, on the current release of all four channels | pull requests, on 7.12 to 7.16 | pull requests, on 7.12 to 7.24 | pull requests, on 7.25.2 | started by hand, on 7.12 to 7.16; unit tests on pull requests | no CI in the repository; tests are run by hand |
 | Moving from upstream | names stay; many attributes change type, and almost every firewall rule needs an edit | | names stay | 25 old resource names are gone; secrets need an edit | names stay; a few attributes change | new configuration |
 | Secrets kept out of the state | no | no | no | most of those you set (Terraform 1.11 and later) | no | the password of `routeros_user` (Terraform 1.11 and later) |
-| Order of firewall rules | `routeros_move_items` | `routeros_move_items` | `routeros_move_items` | `routeros_move_items`, and an optional check of the order for the IPv4 filter | `routeros_move_items` | `routeros_rule_order` |
+| Order of firewall rules | `routeros_move_items`, before or after a given rule, and a check of the order | `routeros_move_items` | `routeros_move_items` | `routeros_move_items`, and an optional check of the order for the IPv4 filter | `routeros_move_items` | `routeros_rule_order` |
 | Against locking yourself out | `safe_mode`: most changes that cut off the provider are undone (API only) | no | no | refuses some changes of IP services and MAC WinBox | refuses some changes of the firewall filter, IP services and MAC server | refuses some changes of the firewall, users, IP services, MAC server and more; resources that run the Safe Mode commands |
 | Router certificate pinned by its fingerprint | yes | no | no | yes | no | no |
 | Several routers in one provider block | no | no | no | no | no | yes |

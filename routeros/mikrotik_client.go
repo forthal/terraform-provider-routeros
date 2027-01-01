@@ -29,6 +29,24 @@ type Client interface {
 	SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error
 }
 
+// orderedClient is a client that has a faster way to make writes one after another.
+type orderedClient interface {
+	SendInOrder(method crudMethod, url *URL, items []MikrotikItem) (made int, err error)
+}
+
+// sendInOrder makes the writes one after another, up to the first that fails, and returns how many were made.
+func sendInOrder(c Client, method crudMethod, url *URL, items []MikrotikItem) (made int, err error) {
+	if c, ok := c.(orderedClient); ok {
+		return c.SendInOrder(method, url, items)
+	}
+	for i, item := range items {
+		if err := c.SendRequest(method, url, item, nil); err != nil {
+			return i, err
+		}
+	}
+	return len(items), nil
+}
+
 type crudMethod int
 
 const (

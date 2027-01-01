@@ -117,7 +117,7 @@ func NewProviderServer() tfprotov5.ProviderServer { return providerServer(Provid
 
 func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
 	describeRemovals(p.ResourcesMap)
-	describeTunnels(p.ResourcesMap)
+	describeEncryptions(p.ResourcesMap)
 	s := &leftOutServer{GRPCProviderServer: schema.NewGRPCProviderServer(p), provider: p, resources: map[string]leftOutResource{}}
 	for name, r := range p.ResourcesMap {
 		if _, ok := r.Schema[MetaResourcePath]; !ok {

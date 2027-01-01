@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// The arguments that a tunnel of each menu of encryptedTunnels needs.
+// The arguments that a tunnel of each menu with an ipsec_secret needs.
 func tunnelArguments(path string) string {
 	remote, id := "192.0.2.1", ""
 	if strings.HasSuffix(path, "v6") || strings.HasSuffix(path, "gre6") {
@@ -28,11 +28,11 @@ func TestTunnelEncryptionOff(t *testing.T) {
 	}
 	resources := map[string]string{}
 	for name, r := range Provider().ResourcesMap {
-		if path, _ := r.Schema[MetaResourcePath].Default.(string); encryptedTunnels[path] != "" {
+		if path, _ := r.Schema[MetaResourcePath].Default.(string); encryptions[path].by == KeyIpsecSecret {
 			resources[path] = name
 		}
 	}
-	for _, path := range slices.Sorted(maps.Keys(encryptedTunnels)) {
+	for _, path := range slices.Sorted(maps.Keys(resources)) {
 		name := resources[path]
 		t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {
 			f := testFakeRouter(t, &lifecycleRun{path: path})
@@ -61,7 +61,7 @@ func TestTunnelEncryptionOff(t *testing.T) {
 				run(config(), plan, "No changes", "!Warning") // Nobody has measured it: it stays.
 				return
 			}
-			warning := []string{encryptedTunnels[path] + " branch of ", "loses its encryption: ipsec_secret was removed from this " + name, "without encryption", "put the line back"}
+			warning := []string{encryptions[path].what + " branch of ", "loses its encryption: ipsec_secret was removed from this " + name, "without encryption", "put the line back"}
 			run(config(), plan, append(warning, "1 to change")...)
 			run(config("ipsec_secret = null"), plan, append(warning, "1 to change")...)
 			run(config(`ipsec_secret = ""`), plan, "!Warning")
@@ -115,34 +115,96 @@ func TestFastPathNextToIpsec(t *testing.T) {
 	}
 }
 
-// Every ipsec_secret is one that encrypts a tunnel alone, or on this list for a reason: a new resource has to be in one of them.
-func TestTunnelsWithSecret(t *testing.T) {
-	others := map[string]string{
-		"/interface/l2tp-ether":         "use_ipsec turns IPsec on and off, and the secret is only the key for it",
-		"/interface/l2tp-client":        "use_ipsec turns IPsec on and off, and the secret is only the key for it",
-		"/interface/l2tp-server/server": "use_ipsec turns IPsec on and off, and the secret is only the key for it",
+// The other two, which say it in other words: a yes, and a resource without a name. One that is written off is a line, and one
+// that somebody turned off by hand has nothing to lose.
+func TestOtherEncryptionOff(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	for _, tt := range []struct {
+		name, path, arguments, on, off, field string
+		warning                               []string
+	}{
+		{"routeros_interface_l2tp_client", "/interface/l2tp-client", "name = \"branch\"\n  connect_to = \"192.0.2.1\"\n  user = \"u\"", "use_ipsec = true", "use_ipsec = false", "use-ipsec",
+			[]string{"The L2TP client branch of ", "loses IPsec: use_ipsec was removed from this routeros_interface_l2tp_client", "PPP profile"}},
+		{"routeros_file_sync", "/file/sync", "mode = \"upload\"\n  local_path = \"a\"\n  remote_path = \"b\"\n  remote_address = \"192.0.2.1\"", `password = "lifecycle-Test-1"`, `password = ""`, "password",
+			[]string{"The file sync with 192.0.2.1 of ", "loses its encryption: password was removed from this routeros_file_sync", "can be read on the way"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := testFakeRouter(t, &lifecycleRun{path: tt.path})
+			config := func(lines string) string {
+				return fmt.Sprintf("resource %q \"test\" {\n  %s\n  %s\n}\n", tt.name, tt.arguments, lines)
+			}
+			tf := testTerraform{t, t.TempDir()}
+			run := func(config, command string, want ...string) {
+				t.Helper()
+				tf.contains(tf.run(NewProviderServer, config, command), append(want, "!lifecycle-Test")...)
+			}
+			router := func(value string) string {
+				f.mu.Lock()
+				defer f.mu.Unlock()
+				was := f.menus[tt.path][0][tt.field]
+				f.menus[tt.path][0][tt.field] = value
+				return was
+			}
+			const plan, apply = "plan", "apply -auto-approve"
+			warning := append(slices.Clone(tt.warning), "put the line back", "1 to change")
+			run(config(tt.on), apply, "1 added", "!Warning")
+			run(config(tt.on), plan, "No changes", "!Warning")
+			run(config(""), plan, warning...)
+			run(config(tt.off), plan, "1 to change", "!Warning")
+			run(config("comment = \"x\"\n  "+tt.on), plan, "1 to change", "!Warning")
+			run(config(""), apply, append(warning, "1 changed")...)
+			none := map[string]string{"password": "", "use-ipsec": "no"}[tt.field]
+			if got := router(none); got != none {
+				t.Errorf("the router has %s = %q, want %q", tt.field, got, none)
+			}
+			run(config(tt.on), apply, "1 changed", "!Warning")
+			router(none)
+			run(config(""), plan, "!Warning")
+		})
+	}
+}
+
+// Every ipsec_secret and use_ipsec encrypts something alone, or is on this list for a reason: a new resource has to be in one
+// of them.
+func TestEncryptions(t *testing.T) {
+	const key = "use_ipsec turns IPsec on and off, and the secret is only the key for it"
+	others := map[string]map[string]string{
+		"/interface/l2tp-ether":         {KeyIpsecSecret: key, "use_ipsec": ""}, // "" for one that a removed line leaves on the router.
+		"/interface/l2tp-client":        {KeyIpsecSecret: key},
+		"/interface/l2tp-server/server": {KeyIpsecSecret: key, "use_ipsec": ""},
 	}
 	found := map[string]bool{}
 	for name, r := range Provider().ResourcesMap {
-		attr := r.Schema[KeyIpsecSecret]
-		if attr == nil || !attr.Optional {
-			continue
-		}
 		path, _ := r.Schema[MetaResourcePath].Default.(string)
-		found[path] = true
-		if (encryptedTunnels[path] == "") == (others[path] == "") {
-			t.Errorf("%s: %s is in encryptedTunnels or on this list, and not in both or none", name, path)
+		if e, ok := encryptions[path]; ok {
+			found[path] = true
+			if attr := r.Schema[e.by]; attr == nil || !attr.Optional || r.Schema[e.name] == nil {
+				t.Errorf("%s has no %s that can be removed, or no %s", name, e.by, e.name)
+			}
+		}
+		for _, by := range []string{KeyIpsecSecret, "use_ipsec"} {
+			attr := r.Schema[by]
+			if attr == nil || !attr.Optional {
+				continue
+			}
+			why, other := others[path][by]
+			if (encryptions[path].by == by) == other {
+				t.Errorf("%s: %s is in encryptions or on this list, and not in both or none", name, by)
+			}
+			if other && why == "" && takenAway(r.Schema, by) {
+				t.Errorf("%s: a removed %s takes the encryption away now, so it needs a warning", name, by)
+			}
 		}
 		_, fast := r.Schema[KeyAllowFastPath]
-		if encryptedTunnels[path] != "" && fast != slices.Contains(fastPathOrIpsec, path) {
+		if encryptions[path].by == KeyIpsecSecret && fast != slices.Contains(fastPathOrIpsec, path) {
 			t.Errorf("%s: allow_fast_path is there: %v, and fastPathOrIpsec says the other", name, fast)
 		}
 	}
-	for _, menus := range []map[string]string{encryptedTunnels, others} {
-		for path := range menus {
-			if !found[path] {
-				t.Errorf("%s: no resource has an ipsec_secret there", path)
-			}
+	for path := range encryptions {
+		if !found[path] {
+			t.Errorf("%s: no resource has this menu", path)
 		}
 	}
 }

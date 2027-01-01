@@ -286,11 +286,12 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
       line is on, so that a removed `disabled = true` turns on a rule or an account.
 
    The plan is there to be read, so only three kinds get a warning, too: a service that
-   goes off, an item that goes on, and a tunnel that goes on without encryption
-   (`ipsec_secret`, `encryptedTunnels`), because its line was removed. The third came
-   later: such a tunnel works as before, so nobody notices that its traffic can be read,
-   and Terraform hides the value of a secret in the plan. It is for the secrets that
-   turn encryption on alone, and for no other secret. The warning names the
+   goes off, an item that goes on, and a connection that goes on without encryption
+   (`encryptions`), because its line was removed. The third came later: such a tunnel
+   works as before, so nobody notices that its traffic can be read, and Terraform hides
+   the value of a secret in the plan. It is for the attributes that turn encryption on
+   alone: `ipsec_secret` of most tunnels, `use_ipsec` of an L2TP client and
+   `password` of a file sync, and for no other secret. The warning names the
    resource and the attribute, and the line that keeps things as they are. Terraform shows
    one of several warnings with the same summary, and in 1.17 without a hint of the
    others. So the summary has the host of the router, for one module with several of them.

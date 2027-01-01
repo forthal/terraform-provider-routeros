@@ -43,7 +43,7 @@ resource "routeros_interface_l2tp_client" "test" {
 - `profile` (String) Specifies which PPP profile configuration will be used when establishing the tunnel. Removing the line changes nothing on the router.
 - `random_source_port` (Boolean) Removing the line changes nothing on the router.
 - `src_address` (String) Specify source address.
-- `use_ipsec` (Boolean) When this option is enabled, dynamic IPSec peer configuration and policy (transport mode) is added to encapsulate L2TP connection into IPSec tunnel. Multiple L2tp/ipsec clients behind the same NAT will not work in this mode. To achieve such scenario, disable use-ipsec and set static policies for clients with enabled `tunnel=yes`, `level=unique` settings.
+- `use_ipsec` (Boolean) When this option is enabled, dynamic IPSec peer configuration and policy (transport mode) is added to encapsulate L2TP connection into IPSec tunnel. Multiple L2tp/ipsec clients behind the same NAT will not work in this mode. To achieve such scenario, disable use-ipsec and set static policies for clients with enabled `tunnel=yes`, `level=unique` settings. Removing the line turns IPsec off, and the plan warns.
 - `use_peer_dns` (String) To use peer dns. Removing the line changes nothing on the router.
 
 ### Read-Only

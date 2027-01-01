@@ -27,7 +27,7 @@ var protectiveAttributes = map[string][]string{
 		"authentication_types", "disable_pmkid", "eap_methods", "encryption", "group_encryption", "passphrase",
 	},
 	"/container":        {"user"},
-	"/container/mounts": {"mode"}, // Without ro the container writes to the files of the router.
+	"/container/mounts": {"mode"}, // Without ro the container writes to the files of the router, and without noexec it can run them.
 	"/interface/6to4":   {"ipsec_secret"},
 	"/interface/bridge": {"arp", "dhcp_snooping", "dhcpv6_snooping", "igmp_snooping", "ra_guard", "vlan_filtering"},
 	"/interface/bridge/port": {
@@ -118,7 +118,7 @@ var protectiveAttributes = map[string][]string{
 	"/ipv6/nd/settings":               {"router_advertisement_ignored_options"},
 	"/system/ntp/client/servers":      {"auth_key"},
 	"/ipv6/route":                     {"blackhole"},
-	"/ip/neighbor/discovery-settings": {"discover_interface_list", "mode", "protocol"}, // who hears the name and the version of the router
+	"/ip/neighbor/discovery-settings": {"discover_interface_list", "mode", "protocol"}, // who hears the name and the version of the router, and whose packets it reads
 	"/ip/settings":                    {"rp_filter", "tcp_syncookies"},
 	"/tool/netwatch":                  {"check_certificate"},
 	"/ipv6/settings": {

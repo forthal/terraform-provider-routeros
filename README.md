@@ -20,7 +20,7 @@ terraform {
   required_providers {
     routeros = {
       source  = "forthal/routeros"
-      version = "~> 2.0"
+      version = "~> 3.0"
     }
   }
 }
@@ -71,11 +71,11 @@ The full guide, with breaking changes and deprecations, is [Switching from terra
    ```terraform
    routeros = {
      source  = "forthal/routeros"  # was "terraform-routeros/routeros"
-     version = "~> 2.0"
+     version = "~> 3.0"
    }
    ```
 
-   `~> 2.0` takes every 2.x release, and no 3.0. From 3.0 on, only a new major version asks for a change in your configuration. In the 2.x line minor releases did too (an attribute that became a list where RouterOS takes one, for example): their release notes say what to change, under "BREAKING CHANGES" (see [Upgrading and troubleshooting](#upgrading-and-troubleshooting)). Prereleases from the `devel` branch (`2.x.y-devel.N`) install only when pinned exactly.
+   `~> 3.0` takes every 3.x release, and no 4.0: only a new major version asks for a change in your configuration. `~> 2.0` stays on the last 2.x release, which gets no more fixes. In the 2.x line minor releases asked for changes, too (an attribute that became a list where RouterOS takes one, for example). The release notes say what to change, under "BREAKING CHANGES" (see [Upgrading and troubleshooting](#upgrading-and-troubleshooting)). Prereleases from the `devel` branch (`3.x.y-devel.N`) install only when pinned exactly.
 
 2. Back up the state, which upstream cannot read once the fork has written it. Then move it to the fork and install the fork:
 
@@ -93,13 +93,16 @@ Expect deprecation warnings for parameters that RouterOS replaced while a suppor
 
 ## Upgrading and troubleshooting
 
-A release that removes an attribute, renames one, changes its type or changes
-what an unchanged configuration does is a new major version, from 3.0 on. In
-the 2.x line such changes came in minor releases. Every release with such
-changes, 2.x or major, lists what to change under "BREAKING CHANGES" in its
+A release that removes an attribute, changes its type or changes what an
+unchanged configuration does is a new major version, from 3.0 on. A new name for
+an attribute is none: the old one goes on working, with a warning, until a major
+version removes it. In the 2.x line such changes came in minor releases. Every
+release with such changes, 2.x or major, lists what to change under "BREAKING
+CHANGES" in its
 [release notes](https://github.com/forthal/terraform-provider-routeros/releases)
 and in [CHANGELOG.md](CHANGELOG.md): read them before you raise the version
-you pin, or after `terraform init -upgrade` picked up a newer 2.x release.
+you pin. With `~> 2.0` Terraform stays on the last 2.x release, which gets no
+more fixes: pin `~> 3.0`.
 
 **An attribute was removed, and your configuration still sets it.** `terraform
 plan` fails:

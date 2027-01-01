@@ -33,7 +33,7 @@ var (
   required_providers {
     routeros = {
       source  = "forthal/routeros"
-      version = "~> 2"
+      version = "~> 3.0"
     }
   }
 }

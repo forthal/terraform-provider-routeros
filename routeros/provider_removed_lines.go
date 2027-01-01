@@ -199,7 +199,7 @@ func (r leftOutResource) removalSentence(name string, fields map[string]string, 
 	switch {
 	case slices.Contains(r.hidden, name), !slices.Contains(r.names, name) && keptWhenLeftOut(r.schema, name): // Also of what is only in the provider.
 		return removalChangesNothing
-	case attr.ForceNew:
+	case attr.ForceNew, slices.Contains(replacedWithout[path], field):
 		return removalReplaces
 	case attr.Default != nil:
 		v, err := convert.Convert(cty.StringVal(fmt.Sprint(attr.Default)), r.stateType.AttributeType(name))

@@ -104,14 +104,32 @@ func hiddenWhenLeftOut(s map[string]*schema.Schema) (names []string) {
 }
 
 // keptWhenLeftOut tells whether the DiffSuppressFunc of an attribute hides its
-// removal from the configuration (AlwaysPresentNotUserProvided and others).
+// removal from the configuration (AlwaysPresentNotUserProvided and others). The SDK
+// compares with an empty text then, which TimeLeftEqual does not hide, although it
+// takes one number for what is left of another one.
 func keptWhenLeftOut(s map[string]*schema.Schema, name string) bool {
 	if s[name].DiffSuppressFunc == nil {
 		return false
 	}
-	leftOut := cty.ObjectVal(map[string]cty.Value{name: cty.NullVal(cty.DynamicPseudoType)})
-	d, err := schema.InternalMap(s).Data(nil, &terraform.InstanceDiff{RawConfig: leftOut})
-	return err == nil && s[name].DiffSuppressFunc(name, "1", "2", d)
+	leftOut := map[string]cty.Value{} // All of them: some functions ask for another attribute.
+	for other := range s {
+		leftOut[other] = cty.NullVal(cty.DynamicPseudoType)
+	}
+	d, err := schema.InternalMap(s).Data(nil, &terraform.InstanceDiff{RawConfig: cty.ObjectVal(leftOut)})
+	return err == nil && s[name].DiffSuppressFunc(name, "1", "2", d) && (s[name].Default != nil || s[name].DiffSuppressFunc(name, "1", "", d))
+}
+
+// replaceWithout plans a new item when the configuration has the attribute no longer, for one of replacedWithout.
+func replaceWithout(name string) schema.CustomizeDiffFunc {
+	return func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+		if d.Id() == "" || !d.HasChange(name) || !d.NewValueKnown(name) {
+			return nil
+		}
+		if before, now := d.GetChange(name); before == "" || now != "" {
+			return nil
+		}
+		return d.ForceNew(name)
+	}
 }
 
 // NewProviderServer is the provider as Terraform talks to it.
@@ -740,6 +758,9 @@ func (r leftOutResource) refused(removed removedValues, planned cty.Value) map[s
 	refused := map[string]clearing{}
 	for name, v := range removed {
 		empty := isZeroCty(v) && v.Type() != cty.Number
+		if slices.Contains(replacedWithout[r.path()], attributeFields(r.schema)[name]) {
+			continue // The plan replaces the resource for it, also after an import.
+		}
 		if c := clearingOf(r.schema, name, planned); c.refused != "" && !empty {
 			refused[name] = c
 		}

@@ -30,7 +30,7 @@ the address will be stored into the address list permanently.
 	> RouterOS counts the time down, so a longer `timeout` in the configuration looks the same as the
 	> time already passed: raising it plans no change. To start a longer time, replace the resource.
 
-  Removing the line changes nothing on the router.
+  Removing the line deletes the object and creates it again without the attribute.
 
 ### Read-Only
 

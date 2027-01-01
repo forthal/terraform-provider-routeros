@@ -383,6 +383,14 @@ var neverCleared = withGenerated(map[string]map[string]string{
 	"/system/leds":       {"leds": "Or name other LEDs."},
 }, generatedNeverCleared)
 
+// replacedWithout has more of them, whose resource the plan replaces (replaceWithout): an entry of an address list
+// with a timeout is a dynamic one, and stays that. RouterOS refuses an empty timeout, an unset changes nothing, and 0s
+// stops the countdown only, so that the entry is gone after a restart (TestAccAddrListTimeoutRemoved).
+var replacedWithout = map[string][]string{
+	"/ip/firewall/address-list":   {"timeout"},
+	"/ipv6/firewall/address-list": {"timeout"},
+}
+
 // orReplace is for an item that can be created without the field. The option
 // -replace is no way: Terraform plans the change first, and that is refused.
 const orReplace = "Or have the resource deleted on the router and created without it: run terraform taint with the address of the resource, then terraform apply."
@@ -488,7 +496,7 @@ func RemovalOf(s map[string]*schema.Schema, name string) string {
 		return "keep"
 	case !slices.Contains(shownWhenLeftOut(s), name) && !slices.Contains(alwaysManaged[path], name):
 		return ""
-	case attr.ForceNew:
+	case attr.ForceNew, slices.Contains(replacedWithout[path], field):
 		return "replace"
 	}
 	if _, ok := neededWith[path][field]; ok {
@@ -568,6 +576,9 @@ func clearingOfField(path, field string, planned func(field string) (attribute s
 	}
 	if slices.Contains(unsettableFields[path], field) && releaseUnsets(path, field) {
 		return by("unset")
+	}
+	if slices.Contains(replacedWithout[path], field) {
+		return clearing{refused: noWayToClear, or: orReplace}
 	}
 	if or, ok := neverCleared[path][field]; ok {
 		return clearing{refused: noWayToClear, or: or}

@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -210,14 +211,18 @@ var uncheckedMenus = []string{
 	"/interface/wireless/connect-list",
 }
 
+// oldestRelease is the oldest release of RouterOS that the provider supports (ADR-0003).
+const oldestRelease = "7.24"
+
 // attributeFields returns the name RouterOS has for each settable attribute of
-// the schema.
+// the schema. Before the provider knows the release of the router, as when Terraform asks for
+// the schemas, it is that of the oldest supported one: nothing has the names from before.
 func attributeFields(s map[string]*schema.Schema) map[string]string {
 	transformSet := map[string]string{}
 	if ts, ok := s[MetaTransformSet]; ok {
 		transformSet = loadTransformSet(ts.Default.(string), false)
 	}
-	for k, v := range AttributeDrift(RouterOSVersion, s[MetaResourcePath].Default.(string)) {
+	for k, v := range AttributeDrift(cmp.Or(RouterOSVersion, oldestRelease), s[MetaResourcePath].Default.(string)) {
 		transformSet[k] = v
 	}
 	fields := map[string]string{}

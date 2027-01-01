@@ -16,7 +16,7 @@ the resource stays? The plan tells:
 | `- ipsec_secret = (sensitive value) -> null` of a tunnel<br>`- use_ipsec = true -> null` of an L2TP client<br>`- password = (sensitive value) -> null` of a file sync | It turns the encryption off, and the plan warns. See [Tunnels](#tunnels) |
 | `~ log = true -> false` | It turns the logging of a firewall rule off |
 | `~ distance = 5 -> 1` | It sets the attribute to the default of the provider |
-| `# forces replacement` | It deletes the object, and creates it again without the attribute |
+| `# forces replacement` | It deletes the object, and creates it again without the attribute, or with the default of the provider |
 | An error | Nothing: RouterOS cannot clear the attribute. The error says what to do |
 | `No changes` | Nothing: the router keeps the value. Set the attribute to what you want instead of removing it |
 
@@ -26,7 +26,7 @@ The description of an attribute says what happens without its line:
 |---|---|
 | "Removing the line sets it back to …" | This value comes back, of a new item or of the provider |
 | "Removing the line gives an error in the plan", for some only "while" another attribute has a certain value | Nothing changes on the router |
-| "Removing the line deletes the object and creates it again without the attribute." | The plan replaces the resource |
+| "Removing the line deletes the object and creates it again without the attribute.", or "with" the default of the provider | The plan replaces the resource |
 | "Removing the line turns … off, and the plan warns." | See [Services](#services) and [Tunnels](#tunnels) |
 | "Removing the line changes nothing on the router." | The plan says `No changes` |
 | Nothing about it | The attribute goes back to what means none: no value, `false` or `0` |

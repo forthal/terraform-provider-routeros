@@ -406,6 +406,7 @@ func TestDescribeRemovals(t *testing.T) {
 // What a description says by hand, or from a generated file, is what the provider does.
 func TestDescriptionsOfRemovals(t *testing.T) {
 	stays := regexp.MustCompile(`(?i)(leaving (the attribute|it|the line) out|left out|removing it|without the line)[^.;]*(does not change|is kept|keeps|stays|nothing is written)`)
+	goes := regexp.MustCompile(`(?i)(leaving (the attribute|it|the line) out|left out|removing it|without (the line|both|those))[^.;]*((is|are) cleared|stays (if|when|while))`)
 	for resource, r := range NewProviderServer().(*leftOutServer).resources {
 		sentence := r.removalSentences()
 		for name, attr := range r.schema {
@@ -417,6 +418,9 @@ func TestDescriptionsOfRemovals(t *testing.T) {
 				t.Errorf("%s: %s: the description says %q, and the provider does %q", resource, name, attr.Description, says)
 			}
 			if old := stays.FindString(attr.Description); old != "" && says != removalChangesNothing {
+				t.Errorf("%s: %s: the description says %q, and the provider does %q", resource, name, old, says)
+			}
+			if old := goes.FindString(attr.Description); old != "" && says == removalChangesNothing && !strings.Contains(attr.Description, "changes nothing on the router while") {
 				t.Errorf("%s: %s: the description says %q, and the provider does %q", resource, name, old, says)
 			}
 			path, field := r.path(), attributeFields(r.schema)[name]

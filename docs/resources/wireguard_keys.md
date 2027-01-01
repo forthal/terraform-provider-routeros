@@ -22,7 +22,7 @@ output "wg_key" {
 
 ### Optional
 
-- `number` (Number) The number of key sets.
+- `number` (Number) The number of key sets. Removing the line deletes the object and creates it again with `1`.
 
 ### Read-Only
 

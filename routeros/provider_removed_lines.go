@@ -145,6 +145,8 @@ const (
 	removalRefused = "Removing the line gives an error in the plan"
 	// removalReplaces is in that of one that only a new item can be without.
 	removalReplaces = "Removing the line deletes the object and creates it again without the attribute."
+	// removalReplacesWith is in that of one that the provider then has a default for.
+	removalReplacesWith = "Removing the line deletes the object and creates it again with `%s`."
 )
 
 // describeRemovals adds to the description of each attribute what a removed line does. One
@@ -199,6 +201,8 @@ func (r leftOutResource) removalSentence(name string, fields map[string]string, 
 	switch {
 	case slices.Contains(r.hidden, name), !slices.Contains(r.names, name) && keptWhenLeftOut(r.schema, name): // Also of what is only in the provider.
 		return removalChangesNothing
+	case attr.ForceNew && attr.Default != nil:
+		return fmt.Sprintf(removalReplacesWith, fmt.Sprint(attr.Default))
 	case attr.ForceNew, slices.Contains(replacedWithout[path], field):
 		return removalReplaces
 	case attr.Default != nil:

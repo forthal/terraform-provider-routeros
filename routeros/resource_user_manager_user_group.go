@@ -38,9 +38,9 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 			ConflictsWith:    []string{"inner_auths", "outer_auths"},
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			Description: "A set of allowed authentication methods (`pap`, `chap`, `mschap1`, `mschap2`, `eap-tls`, `eap-mschap2`, " +
-				"`eap-ttls-pap`, `eap-ttls-chap`, `eap-ttls-mschap1`, `eap-ttls-mschap2`, `eap-peap-mschap2`). Left " +
-				"out, the value on the router stays if `offered_eap_methods` is configured. In a group without both, the methods " +
-				"follow `inner_auths` and `outer_auths`, and are cleared without those. RouterOS 7.26+.",
+				"`eap-ttls-pap`, `eap-ttls-chap`, `eap-ttls-mschap1`, `eap-ttls-mschap2`, `eap-peap-mschap2`). Removing " +
+				"the line changes nothing on the router while `offered_eap_methods` is configured. In a group without both, the " +
+				"methods follow `inner_auths` and `outer_auths`, and are cleared without those. RouterOS 7.26+.",
 		},
 		"attributes": {
 			Type:        schema.TypeList,
@@ -79,9 +79,9 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 			// RouterOS drops the old fields without an error when a write has both.
 			ConflictsWith:    []string{"inner_auths", "outer_auths"},
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			Description: "A set of EAP methods the server offers (`tls`, `ttls`, `peap`, `mschap2`). Left out, the value on the " +
-				"router stays if `allowed_auth_methods` is configured. In a group without both, the methods follow `inner_auths` " +
-				"and `outer_auths`, and are cleared without those. RouterOS 7.26+.",
+			Description: "A set of EAP methods the server offers (`tls`, `ttls`, `peap`, `mschap2`). Removing the line changes " +
+				"nothing on the router while `allowed_auth_methods` is configured. In a group without both, the methods follow " +
+				"`inner_auths` and `outer_auths`, and are cleared without those. RouterOS 7.26+.",
 		},
 		"outer_auths": {
 			Type:     schema.TypeSet,

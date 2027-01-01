@@ -291,6 +291,9 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
       release that does not have the attribute, as after a downgrade. And an apply that got
       no answer writes down what it wanted to write (`unreadKey`): the next refresh sees
       whether the router took it, and corrects the record. A secret is not written down.
+      Terraform asks for the schema before the provider knows the release of the router, so
+      that the sentences are those for the names of the oldest supported release, and a test
+      plans the removal of every such attribute against its sentence on each release.
    4. *`disabled`*, everywhere, last and in a release of its own: an item without the
       line is on, so that a removed `disabled = true` turns on a rule or an account.
 

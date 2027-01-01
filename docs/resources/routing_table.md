@@ -16,7 +16,7 @@ resource "routeros_routing_table" "test_table" {
 
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.
-- `fib` (Boolean) fib parameter should be specified if the routing table is intended to push routes to the FIB. Removing the line deletes the object and creates it again without the attribute.
+- `fib` (Boolean) fib parameter should be specified if the routing table is intended to push routes to the FIB. Removing the line deletes the object and creates it again with `true`.
 - `name` (String) Routing table name. Left out, RouterOS picks one (rtab-1). Removing the line changes nothing on the router.
 
 ### Read-Only

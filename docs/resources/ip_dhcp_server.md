@@ -45,7 +45,7 @@ resource "routeros_ip_dhcp_server" "server" {
 - `lease_time` (String) The time that a client may use the assigned address. The client will try to renew this address after half of this time and will request a new address after the time limit expires. Removing the line changes nothing on the router.
 - `parent_queue` (String)
 - `relay` (String) The IP address of the relay this DHCP server.
-- `src_address` (String) The address which the DHCP client must send requests to in order to renew an IP address lease. Removing the line gives an error in the plan.
+- `src_address` (String) The address which the DHCP client must send requests to in order to renew an IP address lease.
 - `support_broadband_tr101` (Boolean) Support broadband TR101
 - `use_framed_as_classless` (Boolean) Forward RADIUS Framed-Route as a DHCP Classless-Static-Route to DHCP-client. Removing the line sets it back to `true`.
 - `use_radius` (String) Whether to use RADIUS server. Removing the line changes nothing on the router.

@@ -10,7 +10,6 @@ skipped:
   status: It says what the router does at the moment, and changes by itself.
 secrets: {}
 harmless:
-  password: It is what the router sends to the other one, which refuses it without one.
   user: It is a name on the other router.
 needs: {package: rose-storage}
 example: |

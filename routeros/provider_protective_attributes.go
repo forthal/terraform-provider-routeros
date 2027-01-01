@@ -26,7 +26,12 @@ var protectiveAttributes = map[string][]string{
 	"/caps-man/security": {
 		"authentication_types", "disable_pmkid", "eap_methods", "encryption", "group_encryption", "passphrase",
 	},
-	"/container":                                {"user"},
+	"/container": {"user"},
+	"/disk": {
+		"mount_read_only", "nvme_tcp_server_allow_host_name", "nvme_tcp_server_password", "smb_encryption",
+		"smb_server_encryption", "smb_server_password", "smb_server_user",
+	},
+	"/file/sync":                                {"password"}, // without one, RouterOS makes no IPsec connection
 	"/interface/bridge":                         {"dhcp_snooping"},
 	"/interface/bridge/settings":                {"use_ip_firewall", "use_ip_firewall_for_pppoe", "use_ip_firewall_for_vlan"},
 	"/interface/ethernet/switch":                {"drop_if_no_vlan_assignment_on_ports"},
@@ -36,6 +41,7 @@ var protectiveAttributes = map[string][]string{
 	"/interface/l2tp-client":                    {"ipsec_secret", "use_ipsec"},
 	"/interface/list":                           {"exclude"},
 	"/interface/ovpn-server/server":             {"default_profile", "require_client_certificate", "tls_version"},
+	"/interface/pptp-client":                    {"allow"}, // the default has pap, which sends the password as it is
 	"/interface/pptp-server/server":             {"authentication", "default_profile"},
 	"/interface/vpls":                           {"bridge_horizon"},
 	"/interface/vrrp":                           {"password"},
@@ -73,6 +79,7 @@ var protectiveAttributes = map[string][]string{
 		"disable_pmkid", "management_protection_key", "radius_mac_authentication", "static_key_0", "static_key_1",
 		"static_key_2", "static_key_3", "static_sta_private_key", "wpa2_pre_shared_key", "wpa_pre_shared_key",
 	},
+	"/iot/mqtt/brokers":            {"ssl"},
 	"/ip/dhcp-client":              {"use_peer_dns"},
 	"/ip/dhcp-server/lease":        {"address_lists", "block_access"},
 	"/ip/dns":                      {"use_doh_server", "verify_doh_cert"},
@@ -89,6 +96,7 @@ var protectiveAttributes = map[string][]string{
 	"/ip/ipsec/peer":               {"address"},
 	"/ip/ipsec/policy/group":       {"interface"}, // Without it the policies look at all traffic.
 	"/ip/kid-control":              {"fri", "mon", "sat", "sun", "thu", "tue", "wed"},
+	"/ip/media":                    {"allowed_hostname", "allowed_ip", "path"},
 	"/ip/route":                    {"blackhole"},
 	"/ip/smb/shares":               {"invalid_users", "read_only", "require_encryption", "valid_users"},
 	"/ip/smb/users":                {"password", "read_only"},
@@ -134,6 +142,7 @@ var protectiveAttributes = map[string][]string{
 	"/routing/pimsm/interface-template":      {"interfaces"},
 	"/routing/rip/instance":                  {"in_filter_chain", "out_filter_chain", "out_filter_select"},
 	"/routing/rip/interface-template":        {"interfaces", "key_chain", "mode", "password"},
+	"/routing/settings":                      {"connected_in_chain", "dynamic_in_chain"},
 	"/snmp/community": {
 		"authentication_password", "authentication_protocol", "encryption_password", "encryption_protocol", "read_access",
 		"security",
@@ -141,6 +150,7 @@ var protectiveAttributes = map[string][]string{
 	"/system/logging/action":   {"email_start_tls"},
 	"/tool/bandwidth-server":   {"allowed_addresses4", "allowed_addresses6"},
 	"/tool/sms":                {"allowed_number", "secret"},
+	"/tr069-client":            {"connection_request_password", "connection_request_username"},
 	"/user":                    {"address"},
 	"/user-manager/advanced":   {"web_private_password"},
 	"/user-manager/limitation": {"download_limit", "transfer_limit", "upload_limit"},

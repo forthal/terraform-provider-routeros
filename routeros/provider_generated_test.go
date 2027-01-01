@@ -1688,8 +1688,7 @@ var generatedHarmless = map[string]map[string]string{
 		"sshfs_user":        "The same.",
 	},
 	"/file/sync": {
-		"password": "It is what the router sends to the other one, which refuses it without one.",
-		"user":     "It is a name on the other router.",
+		"user": "It is a name on the other router.",
 	},
 	"/interface/lte/settings": {
 		"mode": "How the router talks to the modem.",

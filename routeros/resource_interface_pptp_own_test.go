@@ -10,10 +10,10 @@ func TestPptpClientValues(t *testing.T) {
 	}
 	const path = "/interface/pptp-client"
 	f := testFakeRouter(t, &lifecycleRun{path: path})
-	tf := testTerraform{t, t.TempDir()}
-	want := func(lines, command string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, "resource \"routeros_interface_pptp_client\" \"test\" {\n  name = \"a\"\n  connect_to = \"192.0.2.1\"\n  user = \"u\"\n"+lines+"\n}\n", command), want...)
+	tf := newTerraformCLI(t)
+	const test = "routeros_interface_pptp_client.test"
+	client := func(lines string) string {
+		return "resource \"routeros_interface_pptp_client\" \"test\" {\n  name = \"a\"\n  connect_to = \"192.0.2.1\"\n  user = \"u\"\n" + lines + "\n}\n"
 	}
 	router := func(field, value string) {
 		t.Helper()
@@ -24,16 +24,16 @@ func TestPptpClientValues(t *testing.T) {
 		}
 	}
 	f.hides = map[string]string{"default-route-distance": "*"}
-	want("  default_route_distance = 5\n  keepalive_timeout = \"0\"", "apply -auto-approve", "1 added")
+	tf.apply(client("  default_route_distance = 5\n  keepalive_timeout = \"0\"")).does("create " + test)
 	router("default-route-distance", "5")
 	f.menus[path][0]["keepalive-timeout"] = "disabled"
-	want("  default_route_distance = 5\n  keepalive_timeout = \"0\"", "plan", "No changes")
-	want("  keepalive_timeout = \"0\"", "plan", "default_route_distance = 5 -> null", "1 to change")
-	want("  keepalive_timeout = \"0\"", "apply -auto-approve", "1 changed")
+	tf.plan(client("  default_route_distance = 5\n  keepalive_timeout = \"0\"")).does()
+	tf.plan(client("  keepalive_timeout = \"0\"")).does("update "+test).changes(test, planned{"default_route_distance": {5, nil}})
+	tf.apply(client("  keepalive_timeout = \"0\"")).does("update " + test)
 	router("default-route-distance", "1")
-	want("  keepalive_timeout = \"0\"", "plan", "No changes")
-	want("  keepalive_timeout = \"1m\"", "!plan", "keepalive_timeout")
-	want("", "apply -auto-approve", "1 changed")
+	tf.plan(client("  keepalive_timeout = \"0\"")).does()
+	tf.planFails(client("  keepalive_timeout = \"1m\"")).refuses(test, "keepalive_timeout")
+	tf.apply(client("")).does("update " + test)
 	router("keepalive-timeout", "60")
 }
 

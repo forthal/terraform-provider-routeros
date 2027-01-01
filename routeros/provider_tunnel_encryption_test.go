@@ -51,7 +51,7 @@ func TestTunnelEncryptionOff(t *testing.T) {
 			tf.apply(config(secret)).does("create " + test).quiet()
 			tf.plan(config(secret)).does().quiet()
 			tf.plan(config(`ipsec_secret = "lifecycle-Test-2"`)).does("update "+test).quiet().
-				changes(test, map[string]attributeChange{"ipsec_secret": {"lifecycle-Test-1", "lifecycle-Test-2"}})
+				changes(test, planned{"ipsec_secret": {"lifecycle-Test-1", "lifecycle-Test-2"}})
 			if hidden && !sets {
 				tf.plan(config()).does().quiet() // Nobody has measured it: it stays.
 				return
@@ -67,7 +67,7 @@ func TestTunnelEncryptionOff(t *testing.T) {
 			tf.apply(config(secret)).does("update " + test).quiet()
 			unknown := config("ipsec_secret = terraform_data.later.output") + "resource \"terraform_data\" \"later\" {\n  input = \"\"\n}\n"
 			tf.plan(unknown).does("create terraform_data.later", "update "+test).quiet().
-				changes(test, map[string]attributeChange{"ipsec_secret": {"lifecycle-Test-1", unknownValue}})
+				changes(test, planned{"ipsec_secret": {"lifecycle-Test-1", unknownValue}})
 			tf.apply(unknown).does("create terraform_data.later", "update "+test).warns(test, empty...).omits("was removed") // Terraform plans again when it knows the value.
 			tf.apply(config(secret)).does("delete terraform_data.later", "update "+test).quiet()
 			tf.apply(config()).does("update "+test).warns(test, warning...)
@@ -105,7 +105,7 @@ func TestFastPathNextToIpsec(t *testing.T) {
 			tf.planFails(config(secret)).refuses(test, refused, "Without a line")
 			tf.planFails(config(secret, on)).refuses(test, refused)
 			tf.plan(config(on)).does("update " + test)
-			tf.plan(config()).changes(test, map[string]attributeChange{"allow_fast_path": {false, true}, "ipsec_secret": {"lifecycle-Test-1", nil}})
+			tf.plan(config()).changes(test, planned{"allow_fast_path": {false, true}, "ipsec_secret": {"lifecycle-Test-1", nil}})
 			tf.apply(config()).does("update "+test).warns(test, "loses its encryption") // Both lines go.
 			tf.planFails(config(secret)).refuses(test, refused)
 			f.mu.Lock()
@@ -122,7 +122,7 @@ func TestFastPathNextToIpsec(t *testing.T) {
 			tf.apply(config(on, `ipsec_secret = ""`)).does("update " + test)
 			later := config(on, "ipsec_secret = terraform_data.later.output") + "resource \"terraform_data\" \"later\" {\n  input = \"known-later\"\n}\n"
 			tf.plan(later).does("create terraform_data.later", "update "+test).quiet().
-				changes(test, map[string]attributeChange{"ipsec_secret": {"", unknownValue}})
+				changes(test, planned{"ipsec_secret": {"", unknownValue}})
 			tf.applyFails(later).refuses(test, refused)
 		})
 	}
@@ -163,10 +163,10 @@ func TestOtherEncryptionOff(t *testing.T) {
 			if off := tf.plan(config(tt.off)).does("update " + test); tt.field == "password" {
 				off.warns(test, "loses its encryption: password is empty in this routeros_file_sync", "give it a value")
 			} else {
-				off.quiet().changes(test, map[string]attributeChange{"use_ipsec": {true, false}}) // In clear text.
+				off.quiet().changes(test, planned{"use_ipsec": {true, false}}) // In clear text.
 			}
 			tf.plan(config("comment = \"x\"\n  "+tt.on)).does("update "+test).quiet().
-				changes(test, map[string]attributeChange{"comment": {nil, "x"}})
+				changes(test, planned{"comment": {nil, "x"}})
 			tf.apply(config("")).does("update "+test).warns(test, warning...)
 			none := map[string]string{"password": "", "use-ipsec": "no"}[tt.field]
 			if got := router(none); got != none {

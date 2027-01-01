@@ -355,7 +355,7 @@ func TestRemovedSocks(t *testing.T) {
 		return
 	}
 	const name, on, password, five = "routeros_ip_socks", "enabled = true", `auth_method = "password"`, `version = "5"`
-	const stays, needs, none, off = "the server stays on", `needs version = "5"`, "No changes", "enabled = true -> null"
+	const stays, needs, warning = "the server stays on", `needs version = "5"`, "The SOCKS server of 127.0.0.1"
 	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleIpSocks})
 	have := f.menus["/ip/socks"][0]
 	byHand := func(item MikrotikItem) {
@@ -384,30 +384,25 @@ func TestRemovedSocks(t *testing.T) {
 	socks := func(args ...string) string {
 		return fmt.Sprintf("resource %q \"test\" {\n  %s\n}\n", name, strings.Join(args, "\n  "))
 	}
-	tf := testTerraform{t, t.TempDir()}
-	run := func(command, config string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, config, command), want...)
-	}
-	const plan, refused, apply = "plan", "!plan", "apply -auto-approve"
+	tf, test, off := newTerraformCLI(t), name+".test", planned{"enabled": {true, nil}}
 
-	run(apply, socks(on, password, five), "1 added")
+	tf.apply(socks(on, password, five)).does("create " + test)
 	onRouter("yes", "password", "5")
 
 	// One of them.
-	run(refused, socks(on, five), stays, `Set auth_method = "none"`, `write auth_method = "password" and version = "5"`)
-	run(refused, socks(on, password), needs)
-	run(plan, socks(password, five), off, "Warning: The SOCKS server of 127.0.0.1")
-	run(apply, socks(password, five), "1 changed")
+	tf.planFails(socks(on, five)).refuses(test, stays, `Set auth_method = "none"`, `write auth_method = "password" and version = "5"`)
+	tf.planFails(socks(on, password)).refuses(test, needs)
+	tf.plan(socks(password, five)).warns(test, warning).changes(test, off)
+	tf.apply(socks(password, five)).does("update " + test)
 	onRouter("no", "password", "5")
 
 	// What somebody turns on by hand stays, and counts.
-	run(plan, socks(password, five), none)
+	tf.plan(socks(password, five)).does()
 	byHand(MikrotikItem{"enabled": "yes"})
-	run(plan, socks(password, five), none)
-	run(refused, socks(five), stays)
+	tf.plan(socks(password, five)).does()
+	tf.planFails(socks(five)).refuses(test, stays)
 	byHand(MikrotikItem{"enabled": "no"})
-	run(apply, socks(five), "1 changed")
+	tf.apply(socks(five)).does("update " + test)
 	onRouter("no", "none", "5")
 
 	// Two of them, and all: not even for a moment is the server on without the password.
@@ -415,22 +410,22 @@ func TestRemovedSocks(t *testing.T) {
 		left    []string
 		version string
 	}{{[]string{five}, "5"}, {nil, "4"}} {
-		run(apply, socks(on, password, five), "1 changed")
-		run(plan, socks(tt.left...), off)
-		run(apply, socks(tt.left...), "1 changed")
+		tf.apply(socks(on, password, five)).does("update " + test)
+		tf.plan(socks(tt.left...)).warns(test, warning).includes(test, off)
+		tf.apply(socks(tt.left...)).does("update " + test)
 		onRouter("no", "none", tt.version)
-		run(plan, socks(tt.left...), none)
+		tf.plan(socks(tt.left...)).does()
 	}
-	run(apply, socks(on, password, five), "1 changed")
-	run(refused, socks(on), stays)
-	run(refused, socks(password), needs) // It is off then, but the password would be none for the next one who turns it on.
+	tf.apply(socks(on, password, five)).does("update " + test)
+	tf.planFails(socks(on)).refuses(test, stays)
+	tf.planFails(socks(password)).refuses(test, needs) // It is off then, but the password would be none for the next one who turns it on.
 
 	// The first apply after an import turns off what the configuration does not have, with a warning.
-	run("state rm "+name+".test", socks(on, password, five))
-	run("import "+name+".test .", socks(password, five))
-	run(refused, socks(on, five), stays)
-	run(plan, socks(password, five), off, "Warning", "enabled")
-	run(apply, socks(password, five), "1 changed")
+	tf.stateRm(test)
+	tf.imports(socks(password, five), test, ".")
+	tf.planFails(socks(on, five)).refuses(test, stays)
+	tf.plan(socks(password, five)).warns(test, "enabled").includes(test, off)
+	tf.apply(socks(password, five)).does("update " + test)
 	onRouter("no", "password", "5")
 
 	f.mu.Lock()
@@ -440,8 +435,8 @@ func TestRemovedSocks(t *testing.T) {
 	f.mu.Unlock()
 
 	// Who asks for it gets it.
-	run(apply, socks(on, password, five), "1 changed")
-	run(apply, socks(on, `auth_method = "none"`, five), "1 changed")
+	tf.apply(socks(on, password, five)).does("update " + test)
+	tf.apply(socks(on, `auth_method = "none"`, five)).does("update " + test)
 	onRouter("yes", "none", "5")
 }
 

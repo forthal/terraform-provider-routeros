@@ -25,11 +25,11 @@ import (
 // terraformCLI is Terraform itself, for what the test framework does not show, such as the warnings. Its answers are data
 // (-json), and no test looks for a text of Terraform: that changes with its version.
 type terraformCLI struct {
-	t      *testing.T
-	exec   *tfexec.Terraform
-	server func() tfprotov5.ProviderServer
-	shows  func() tfprotov5.ProviderServer // The same one, made once: a file of a plan needs only its schemas.
-	secret string
+	t       *testing.T
+	exec    *tfexec.Terraform
+	server  func() tfprotov5.ProviderServer // nil for a provider that Terraform starts itself.
+	shows   func() tfprotov5.ProviderServer // The same one, made once: a plan or a state needs only its schemas.
+	secrets []string
 }
 
 func newTerraformCLI(t *testing.T) terraformCLI {
@@ -47,18 +47,22 @@ func newTerraformCLI(t *testing.T) terraformCLI {
 
 // with is the same directory and state with another provider, such as released.
 func (tf terraformCLI) with(server func() tfprotov5.ProviderServer) terraformCLI {
-	tf.server, tf.shows = server, sync.OnceValue(server)
+	if tf.server, tf.shows = server, nil; server != nil {
+		tf.shows = sync.OnceValue(server)
+	}
 	return tf
 }
 
-// hiding fails the test when what Terraform says has the secret, or a plan has it in an attribute that is not sensitive.
-// The JSON of a plan has every secret as it is, and marks it: Terraform shows those as (sensitive value).
-func (tf terraformCLI) hiding(secret string) terraformCLI {
+// hiding fails the test when what Terraform says has one of the secrets, or a plan has it in an attribute that is not
+// sensitive. The JSON of a plan has every secret as it is, and marks it: Terraform shows those as (sensitive value).
+func (tf terraformCLI) hiding(secrets ...string) terraformCLI {
 	tf.t.Helper()
-	if asJSON(secret) != `"`+secret+`"` {
-		tf.t.Fatalf("the JSON writes %q in another way, so nothing would find it there", secret)
+	for _, secret := range secrets {
+		if asJSON(secret) != `"`+secret+`"` {
+			tf.t.Fatalf("the JSON writes %q in another way, so nothing would find it there", secret)
+		}
 	}
-	tf.secret = secret
+	tf.secrets = secrets
 	return tf
 }
 
@@ -81,6 +85,83 @@ func (tf terraformCLI) apply(config string, options ...tfexec.ApplyOption) terra
 func (tf terraformCLI) applyFails(config string, options ...tfexec.ApplyOption) terraformResult {
 	tf.t.Helper()
 	return tf.runApply(config, true, options)
+}
+
+func (tf terraformCLI) destroy(config string, options ...tfexec.DestroyOption) terraformResult {
+	tf.t.Helper()
+	return tf.runDestroy(config, false, options)
+}
+
+func (tf terraformCLI) destroyFails(config string, options ...tfexec.DestroyOption) terraformResult {
+	tf.t.Helper()
+	return tf.runDestroy(config, true, options)
+}
+
+// planRefresh is plan -refresh-only, and refresh the apply of one. Both tell what the state gets from the router.
+func (tf terraformCLI) planRefresh(config string) terraformResult {
+	tf.t.Helper()
+	r := tf.plan(config, tfexec.RefreshOnly(true))
+	r.did, r.refresh = r.drift, true
+	return r
+}
+
+func (tf terraformCLI) refresh(config string) terraformResult {
+	tf.t.Helper()
+	r := tf.apply(config, tfexec.RefreshOnly(true))
+	r.did = r.drift
+	return r
+}
+
+// updates plans and then applies an update of one resource, and nothing else. An apply does not say the values.
+func (tf terraformCLI) updates(config, address string, want planned) terraformResult {
+	tf.t.Helper()
+	tf.plan(config).does("update "+address).changes(address, want)
+	return tf.apply(config).does("update " + address)
+}
+
+// resource is what the state has of a resource, or nil.
+func (tf terraformCLI) resource(address string) (found *tfjson.StateResource) {
+	tf.t.Helper()
+	tf.serve(tf.shows, func(ctx context.Context, at *tfexec.ReattachOption) {
+		state, err := tf.exec.Show(ctx, at)
+		if err != nil {
+			tf.t.Fatal(err)
+		}
+		if state.Values == nil {
+			return
+		}
+		for _, r := range state.Values.RootModule.Resources {
+			if r.Address == address {
+				found = r
+			}
+		}
+	})
+	return found
+}
+
+// stateFile is for the private data, which no command shows.
+func (tf terraformCLI) stateFile() string {
+	return filepath.Join(tf.exec.WorkingDir(), "terraform.tfstate")
+}
+
+// imports runs terraform import, which has no -json: only that it works counts.
+func (tf terraformCLI) imports(config, address, id string) {
+	tf.t.Helper()
+	tf.write(config)
+	tf.serve(tf.server, func(ctx context.Context, at *tfexec.ReattachOption) { tf.works(tf.exec.Import(ctx, address, id, at)) })
+}
+
+// These change only the file of the state, without the provider.
+func (tf terraformCLI) stateRm(address string)  { tf.works(tf.exec.StateRm(tf.t.Context(), address)) }
+func (tf terraformCLI) stateMv(from, to string) { tf.works(tf.exec.StateMv(tf.t.Context(), from, to)) }
+func (tf terraformCLI) taint(address string)    { tf.works(tf.exec.Taint(tf.t.Context(), address)) }
+func (tf terraformCLI) untaint(address string)  { tf.works(tf.exec.Untaint(tf.t.Context(), address)) }
+
+func (tf terraformCLI) works(err error) {
+	tf.t.Helper()
+	if err != nil {
+		tf.t.Fatal(err)
+	}
 }
 
 func (tf terraformCLI) runPlan(config string, fails bool, options []tfexec.PlanOption) terraformResult {
@@ -107,11 +188,13 @@ func (tf terraformCLI) runPlan(config string, fails bool, options []tfexec.PlanO
 		})
 		return plan
 	})
-	if tf.secret != "" && len(r.did) > 0 {
-		for _, c := range r.plan().ResourceChanges {
+	if len(tf.secrets) > 0 && len(r.did)+len(r.drift) > 0 {
+		for _, c := range slices.Concat(r.plan().ResourceChanges, r.plan().ResourceDrift) {
 			for _, side := range [][2]any{{c.Change.Before, c.Change.BeforeSensitive}, {c.Change.After, c.Change.AfterSensitive}} {
-				if at := shownSecret(side[0], side[1], tf.secret); at != "" {
-					tf.t.Errorf("the plan shows the secret in %s%s", c.Address, at)
+				for _, secret := range tf.secrets {
+					if at := shownSecret(side[0], side[1], secret); at != "" {
+						tf.t.Errorf("the plan shows the secret %s in %s%s", secret, c.Address, at)
+					}
 				}
 			}
 		}
@@ -127,20 +210,33 @@ func (tf terraformCLI) runApply(config string, fails bool, options []tfexec.Appl
 	})
 }
 
+func (tf terraformCLI) runDestroy(config string, fails bool, options []tfexec.DestroyOption) terraformResult {
+	tf.t.Helper()
+	return tf.run(config, fails, func(ctx context.Context, at *tfexec.ReattachOption, out *bytes.Buffer) error {
+		defer tf.exec.SetStdout(nil)
+		return tf.exec.DestroyJSON(ctx, out, append(options, at)...)
+	})
+}
+
+func (tf terraformCLI) write(config string) {
+	tf.t.Helper()
+	tf.works(os.WriteFile(filepath.Join(tf.exec.WorkingDir(), "main.tf"), []byte(providerConfig+config), 0o600))
+}
+
 // run writes the configuration, runs a command, and reads what it says.
 func (tf terraformCLI) run(config string, fails bool, command func(context.Context, *tfexec.ReattachOption, *bytes.Buffer) error) terraformResult {
 	tf.t.Helper()
-	if err := os.WriteFile(filepath.Join(tf.exec.WorkingDir(), "main.tf"), []byte(providerConfig+config), 0o600); err != nil {
-		tf.t.Fatal(err)
-	}
+	tf.write(config)
 	var out bytes.Buffer
 	var err error
 	tf.serve(tf.server, func(ctx context.Context, at *tfexec.ReattachOption) { err = command(ctx, at, &out) })
 	if (err != nil) != fails {
 		tf.t.Fatalf("terraform: %v\n%s", err, out.String())
 	}
-	if tf.secret != "" && strings.Contains(out.String()+fmt.Sprint(err), tf.secret) {
-		tf.t.Errorf("Terraform says the secret:\n%s", out.String())
+	for _, secret := range tf.secrets {
+		if strings.Contains(out.String()+fmt.Sprint(err), secret) {
+			tf.t.Errorf("Terraform says the secret %s:\n%s", secret, out.String())
+		}
 	}
 	return newTerraformResult(tf.t, out.Bytes())
 }
@@ -148,6 +244,10 @@ func (tf terraformCLI) run(config string, fails bool, command func(context.Conte
 // serve runs the provider for a command. There is nothing to init.
 func (tf terraformCLI) serve(server func() tfprotov5.ProviderServer, command func(context.Context, *tfexec.ReattachOption)) {
 	tf.t.Helper()
+	if server == nil {
+		command(tf.t.Context(), tfexec.Reattach(nil))
+		return
+	}
 	const name = "registry.terraform.io/hashicorp/routeros"
 	ctx, cancel := context.WithCancel(tf.t.Context())
 	defer cancel()
@@ -174,18 +274,21 @@ func (tf terraformCLI) serve(server func() tfprotov5.ProviderServer, command fun
 }
 
 // terraformResult is what a command said. did has the actions by address: what a plan wants to do, and what an apply has
-// done. plan has the values of a plan that worked. It asks Terraform again, so most tests only look at did and said.
+// done. why has the reasons that Terraform gives for some of them, and drift what has changed on the router. plan has the
+// values of a plan that worked. It asks Terraform again, so most tests only look at did and said.
 type terraformResult struct {
-	t    *testing.T
-	said []tfjson.Diagnostic
-	did  map[string]tfjson.Actions
-	plan func() *tfjson.Plan
+	t          *testing.T
+	said       []tfjson.Diagnostic
+	did, drift map[string]tfjson.Actions
+	why        map[string]string
+	plan       func() *tfjson.Plan
+	refresh    bool
 }
 
 func newTerraformResult(t *testing.T, out []byte) terraformResult {
 	t.Helper()
-	r := terraformResult{t: t, did: map[string]tfjson.Actions{}}
-	planned, applied, apply := map[string]tfjson.Actions{}, map[string]tfjson.Actions{}, false
+	r := terraformResult{t: t, drift: map[string]tfjson.Actions{}, why: map[string]string{}}
+	plans, applied, apply := map[string]tfjson.Actions{}, map[string]tfjson.Actions{}, false
 	for line := range bytes.Lines(out) {
 		message, err := tfjson.UnmarshalLogMessage(line)
 		if err != nil {
@@ -205,6 +308,7 @@ func newTerraformResult(t *testing.T, out []byte) terraformResult {
 			Change struct {
 				Resource struct{ Addr string }
 				Action   tfjson.Action
+				Reason   string
 			}
 			Hook struct {
 				Resource struct{ Addr string }
@@ -215,9 +319,15 @@ func newTerraformResult(t *testing.T, out []byte) terraformResult {
 		if err := json.Unmarshal(line, &m); err != nil {
 			t.Fatalf("%v in %s", err, line)
 		}
+		if m.Change.Action == tfjson.ActionRead || m.Hook.Action == tfjson.ActionRead {
+			continue // A data source, which changes nothing.
+		}
 		switch m.Type {
 		case "planned_change":
-			planned[m.Change.Resource.Addr] = append(planned[m.Change.Resource.Addr], m.Change.Action)
+			plans[m.Change.Resource.Addr] = append(plans[m.Change.Resource.Addr], m.Change.Action)
+			r.why[m.Change.Resource.Addr] = m.Change.Reason
+		case "resource_drift":
+			r.drift[m.Change.Resource.Addr] = append(r.drift[m.Change.Resource.Addr], m.Change.Action)
 		case "apply_start":
 			apply = true
 		case "apply_complete":
@@ -226,7 +336,7 @@ func newTerraformResult(t *testing.T, out []byte) terraformResult {
 			apply = apply || m.Changes.Operation != "plan"
 		}
 	}
-	if r.did = planned; apply {
+	if r.did = plans; apply {
 		r.did = applied
 	}
 	return r
@@ -242,9 +352,18 @@ func (r terraformResult) does(want ...string) terraformResult {
 		}
 	}
 	slices.Sort(got)
-	slices.Sort(want)
+	want = slices.Sorted(slices.Values(want))
 	if !slices.Equal(got, want) {
 		r.t.Errorf("Terraform does %q, want %q", got, want)
+	}
+	return r
+}
+
+// because compares the reason that Terraform gives for an action of a plan, such as "tainted".
+func (r terraformResult) because(address, want string) terraformResult {
+	r.t.Helper()
+	if got := r.why[address]; got != want {
+		r.t.Errorf("the reason for %s is %q, want %q", address, got, want)
 	}
 	return r
 }
@@ -254,11 +373,45 @@ type attributeChange struct{ before, after any }
 
 const unknownValue = "(unknown)"
 
+// planned has the changes by the name of the attribute.
+type planned map[string]attributeChange
+
 // changes compares all attributes that a plan changes in one resource. nil is no value.
-func (r terraformResult) changes(address string, want map[string]attributeChange) terraformResult {
+func (r terraformResult) changes(address string, want planned) terraformResult {
 	r.t.Helper()
-	got := map[string]attributeChange{}
-	for _, c := range r.plan().ResourceChanges {
+	if got := r.changed(address); !maps.EqualFunc(got, want, sameChange) {
+		r.t.Errorf("the plan changes %v of %s, want %v", got, address, want)
+	}
+	return r
+}
+
+// includes compares only these attributes, where a plan changes others that do not matter. An empty attributeChange is for
+// one that stays as it is.
+func (r terraformResult) includes(address string, want planned) terraformResult {
+	r.t.Helper()
+	got := r.changed(address)
+	for name, change := range want {
+		if !sameChange(got[name], change) {
+			r.t.Errorf("the plan changes %s of %s from %v to %v, want %v to %v", name, address, got[name].before, got[name].after, change.before, change.after)
+		}
+	}
+	return r
+}
+
+func sameChange(a, b attributeChange) bool {
+	return asJSON(a.before) == asJSON(b.before) && asJSON(a.after) == asJSON(b.after)
+}
+
+func (r terraformResult) changed(address string) planned {
+	r.t.Helper()
+	if r.plan == nil {
+		r.t.Fatal("only a plan that worked has values")
+	}
+	got, all := planned{}, r.plan().ResourceChanges
+	if r.refresh {
+		all = r.plan().ResourceDrift
+	}
+	for _, c := range all {
 		if c.Address != address {
 			continue
 		}
@@ -282,13 +435,7 @@ func (r terraformResult) changes(address string, want map[string]attributeChange
 			}
 		}
 	}
-	same := func(a, b attributeChange) bool {
-		return asJSON(a.before) == asJSON(b.before) && asJSON(a.after) == asJSON(b.after)
-	}
-	if !maps.EqualFunc(got, want, same) {
-		r.t.Errorf("the plan changes %v of %s, want %v", got, address, want)
-	}
-	return r
+	return got
 }
 
 func asJSON(v any) string {
@@ -303,7 +450,7 @@ func asJSON(v any) string {
 func (r terraformResult) quiet() terraformResult {
 	r.t.Helper()
 	if len(r.said) > 0 {
-		r.t.Errorf("Terraform says %+v, want nothing", r.said)
+		r.t.Errorf("Terraform says %q, want nothing", r.summaries())
 	}
 	return r
 }
@@ -323,15 +470,22 @@ func (r terraformResult) refuses(address string, texts ...string) terraformResul
 func (r terraformResult) says(severity tfjson.DiagnosticSeverity, address string, texts []string) terraformResult {
 	r.t.Helper()
 	if len(r.said) != 1 || r.said[0].Severity != severity || r.said[0].Address != address {
-		r.t.Errorf("Terraform says %+v, want one %s about %s", r.said, severity, address)
+		r.t.Errorf("Terraform says %q, want one %s about %s", r.summaries(), severity, address)
 		return r
 	}
 	for _, text := range texts {
-		if !strings.Contains(r.said[0].Summary, text) && !strings.Contains(r.said[0].Detail, text) {
+		if !saidText(r.said[0], text) {
 			r.t.Errorf("the %s has no %q: %s\n%s", severity, text, r.said[0].Summary, r.said[0].Detail)
 		}
 	}
 	return r
+}
+
+func (r terraformResult) summaries() (all []string) {
+	for _, said := range r.said {
+		all = append(all, fmt.Sprintf("%s about %s: %s", said.Severity, said.Address, said.Summary))
+	}
+	return all
 }
 
 // omits has none of the texts in any warning or error.
@@ -339,12 +493,48 @@ func (r terraformResult) omits(texts ...string) terraformResult {
 	r.t.Helper()
 	for _, said := range r.said {
 		for _, text := range texts {
-			if strings.Contains(said.Summary+"\n"+said.Detail, text) {
+			if saidText(said, text) {
 				r.t.Errorf("the %s has %q: %s\n%s", said.Severity, text, said.Summary, said.Detail)
 			}
 		}
 	}
 	return r
+}
+
+// about leaves only the warnings and errors about one resource, where several are right.
+func (r terraformResult) about(address string) terraformResult {
+	r.said = slices.DeleteFunc(slices.Clone(r.said), func(d tfjson.Diagnostic) bool { return d.Address != address })
+	return r
+}
+
+// split has a result for each of n warnings and errors, in their order, where one is not enough.
+func (r terraformResult) split(n int) (all []terraformResult) {
+	r.t.Helper()
+	if len(r.said) != n {
+		r.t.Fatalf("Terraform says %q, want %d of them", r.summaries(), n)
+	}
+	for i := range r.said {
+		one := r
+		one.said = r.said[i : i+1]
+		all = append(all, one)
+	}
+	return all
+}
+
+// warnings and errors leave only those, where a command says both.
+func (r terraformResult) warnings() terraformResult { return r.only(tfjson.DiagnosticSeverityWarning) }
+func (r terraformResult) errors() terraformResult   { return r.only(tfjson.DiagnosticSeverityError) }
+
+func (r terraformResult) only(severity tfjson.DiagnosticSeverity) terraformResult {
+	r.said = slices.DeleteFunc(slices.Clone(r.said), func(d tfjson.Diagnostic) bool { return d.Severity != severity })
+	return r
+}
+
+// saidText looks for a text of the provider. Its line breaks count as spaces.
+func saidText(said tfjson.Diagnostic, text string) bool {
+	return slices.ContainsFunc([]string{said.Summary, said.Detail}, func(all string) bool {
+		return strings.Contains(strings.Join(strings.Fields(all), " "), text)
+	})
 }
 
 // shownSecret is the path of the first value with the secret that is not marked as sensitive.

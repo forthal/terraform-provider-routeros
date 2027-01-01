@@ -176,10 +176,9 @@ func TestReverseProxyAddressUnknown(t *testing.T) {
 		return
 	}
 	testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleIpReverseProxy})
-	tf := testTerraform{t, t.TempDir()}
-	apply := func(address string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, fmt.Sprintf(`
+	tf := newTerraformCLI(t)
+	config := func(address string) string {
+		return fmt.Sprintf(`
 resource "terraform_data" "server" {
   input = %q
 }
@@ -189,10 +188,11 @@ resource "routeros_ip_reverse_proxy" "test" {
   ip_address = terraform_data.server.output
   port       = 8080
 }
-`, address), "apply -auto-approve"), append(want, "!inconsistent")...)
+`, address)
 	}
-	apply("2001:db8::1", "2 added")
-	apply("192.0.2.1", "1 added, 1 changed, 1 destroyed")
-	apply("192.0.2.2", "0 added, 2 changed, 0 destroyed")
-	apply("2001:db8::2", "0 added, 2 changed, 0 destroyed")
+	const server, test = "terraform_data.server", "routeros_ip_reverse_proxy.test"
+	tf.apply(config("2001:db8::1")).does("create "+server, "create "+test)
+	tf.apply(config("192.0.2.1")).does("update "+server, "delete "+test, "create "+test)
+	tf.apply(config("192.0.2.2")).does("update "+server, "update "+test)
+	tf.apply(config("2001:db8::2")).does("update "+server, "update "+test)
 }

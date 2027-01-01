@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-exec/tfexec"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -100,7 +101,7 @@ const testAppText = "name: t055\\ndescr: %s\\nservices:\\n  web:\\n    image: 19
 
 // testApp runs Terraform with one app on a fake router.
 type testApp struct {
-	testTerraform
+	terraformCLI
 	f *fakeRouter
 }
 
@@ -108,10 +109,7 @@ func (a testApp) config(descr, more string) string {
 	return fmt.Sprintf("resource \"routeros_app\" \"test\" {\n  yaml = \""+testAppText+"\"\n%s}\n", descr, more)
 }
 
-func (a testApp) want(config, command string, want ...string) {
-	a.t.Helper()
-	a.contains(a.run(NewProviderServer, config, command), append(want, "!by-hand")...)
-}
+const appOfTest = "routeros_app.test"
 
 // set changes the app on the router by hand.
 func (a testApp) set(field, value string) {
@@ -145,10 +143,19 @@ func (a testApp) id() string {
 }
 
 func newTestApp(t *testing.T) testApp {
-	return testApp{testTerraform{t, t.TempDir()}, testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleApp})}
+	return testApp{newTerraformCLI(t).hiding("by-hand"), testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleApp})}
 }
 
 const appReplaced, appDestroyed = "Replacing this routeros_app deletes its data", "Destroying this routeros_app deletes its data"
+
+// byTerraform has one error, and it is not of the provider. What Terraform refuses is for the test to show: the same plan
+// without that line works.
+func (r terraformResult) byTerraform() {
+	r.t.Helper()
+	if r.errors().omits(appReplaced, appDestroyed); len(r.errors().said) != 1 {
+		r.t.Errorf("Terraform says %q, want one error", r.summaries())
+	}
+}
 
 // A new YAML text replaces the app, and the plan says what that and a destroy delete.
 func TestAppReplaced(t *testing.T) {
@@ -158,36 +165,36 @@ func TestAppReplaced(t *testing.T) {
 	a := newTestApp(t)
 	environment := "  environment = [\"web:ONE=%d\"]\n"
 	one := fmt.Sprintf(environment, 1)
-	a.want(a.config("One", one), "apply -auto-approve", "1 added", "!Warning")
+	a.apply(a.config("One", one)).does("create " + appOfTest).quiet()
 	a.set("name", "t055")
 	first := a.id()
-	a.want(a.config("One", one), "plan", "No changes", "!Warning")
-	a.want(a.config("One", fmt.Sprintf(environment, 2)), "apply -auto-approve", "1 changed", "!Warning")
+	a.plan(a.config("One", one)).does().quiet()
+	a.apply(a.config("One", fmt.Sprintf(environment, 2))).does("update " + appOfTest).quiet()
 	a.has(first, "One", "web:ONE=2")
-	a.want(a.config("Two", one+"  lifecycle {\n    prevent_destroy = true\n  }\n"), "!plan", "Instance cannot be destroyed")
-	a.want(a.config("Two", one), "plan", "must be replaced", "# forces replacement", appReplaced, "the directory apps/t055 on", "prevent_destroy", "!"+appDestroyed)
-	a.want(a.config("Two", one), "apply -auto-approve", "1 added, 0 changed, 1 destroyed", appReplaced)
+	a.planFails(a.config("Two", one+"  lifecycle {\n    prevent_destroy = true\n  }\n")).byTerraform()
+	a.plan(a.config("Two", one)).does("replace "+appOfTest).because(appOfTest, "cannot_update").warns(appOfTest, appReplaced, "the directory apps/t055 on", "prevent_destroy").omits(appDestroyed)
+	a.apply(a.config("Two", one)).does("delete "+appOfTest, "create "+appOfTest).warns(appOfTest, appReplaced)
 	a.has("", "Two", "web:ONE=1")
 	if a.id() == first {
 		t.Error("the app was changed in place")
 	}
 	second := a.id()
-	a.want(strings.Replace(a.config("Three", one), "image:", "picture:", 1), "!apply -auto-approve", "yaml has no image for one of its services", "!1 added")
+	a.applyFails(strings.Replace(a.config("Three", one), "image:", "picture:", 1)).refuses(appOfTest, "yaml has no image for one of its services").does()
 	a.has(second, "Two", "web:ONE=1")
 	a.set("name", "t055")
 	// Only Terraform wants these, so the provider cannot warn. prevent_destroy refuses them, too.
 	guarded := a.config("Two", one+"  lifecycle {\n    prevent_destroy = true\n  }\n")
-	a.want(a.config("Two", one), "plan -replace=routeros_app.test", "will be replaced, as requested", "!"+appReplaced, "!"+appDestroyed)
-	a.want(guarded, "!plan -replace=routeros_app.test", "Instance cannot be destroyed")
-	a.want(a.config("Two", one), "taint routeros_app.test")
-	a.want(a.config("Two", one), "plan", "is tainted, so must be replaced", "!"+appReplaced, "!"+appDestroyed)
-	a.want(guarded, "!plan", "Instance cannot be destroyed")
-	a.want(guarded, "untaint routeros_app.test")
-	// Nor does it help when the block is gone or has another name.
-	a.want(strings.Replace(guarded, "\"test\"", "\"other\"", 1), "plan", "1 to add, 0 to change, 1 to destroy", appDestroyed)
-	a.want(a.config("Two", one), "plan -destroy", "1 to destroy", appDestroyed, "the directory apps/t055 on", "!"+appReplaced)
-	a.want("", "plan", "1 to destroy", appDestroyed)
-	a.want(a.config("Two", one), "destroy -auto-approve -refresh=false", "1 destroyed", appDestroyed)
+	a.plan(a.config("Two", one), tfexec.Replace(appOfTest)).does("replace "+appOfTest).because(appOfTest, "requested").omits(appReplaced, appDestroyed)
+	a.planFails(guarded, tfexec.Replace(appOfTest)).byTerraform()
+	a.taint(appOfTest)
+	a.plan(a.config("Two", one)).does("replace "+appOfTest).because(appOfTest, "tainted").omits(appReplaced, appDestroyed)
+	a.planFails(guarded).byTerraform()
+	a.untaint(appOfTest)
+	// Nor does prevent_destroy help when the block is gone or has another name, and then the warning has no address.
+	a.plan(strings.Replace(guarded, "\"test\"", "\"other\"", 1)).does("create routeros_app.other", "delete "+appOfTest).warns("", appDestroyed)
+	a.plan(a.config("Two", one), tfexec.Destroy(true)).does("delete "+appOfTest).warns(appOfTest, appDestroyed, "the directory apps/t055 on").omits(appReplaced)
+	a.plan("").does("delete "+appOfTest).warns("", appDestroyed)
+	a.destroy(a.config("Two", one), tfexec.Refresh(false)).does("delete "+appOfTest).warns(appOfTest, appDestroyed)
 }
 
 // The capability that the warning needs changes no plan of another resource.
@@ -197,10 +204,10 @@ func TestDestroyPlanOfOthers(t *testing.T) {
 	}
 	a := newTestApp(t)
 	const pool = "resource \"routeros_ip_pool\" \"test\" {\n  name = \"%s\"\n  ranges = [\"192.0.2.1-192.0.2.9\"]\n}\n"
-	a.want(fmt.Sprintf(pool, "one"), "apply -auto-approve", "1 added")
-	a.want(fmt.Sprintf(pool, "two"), "apply -auto-approve", "1 added, 0 changed, 1 destroyed", "!Warning")
-	a.want(fmt.Sprintf(pool, "two"), "plan -destroy", "1 to destroy", "!Warning")
-	a.want("", "apply -auto-approve", "1 destroyed", "!Warning")
+	a.apply(fmt.Sprintf(pool, "one")).does("create routeros_ip_pool.test")
+	a.apply(fmt.Sprintf(pool, "two")).does("delete routeros_ip_pool.test", "create routeros_ip_pool.test").quiet()
+	a.plan(fmt.Sprintf(pool, "two"), tfexec.Destroy(true)).does("delete routeros_ip_pool.test").quiet()
+	a.apply("").does("delete routeros_ip_pool.test").quiet()
 }
 
 // An environment that only the router has would go with the old app: the plan is refused.
@@ -211,30 +218,31 @@ func TestAppReplacedEnvironment(t *testing.T) {
 	a := newTestApp(t)
 	const refused = "the new one would not have the environment that this one has on the router"
 	unknown := "resource \"terraform_data\" \"new\" {\n  input = \"Two\"\n}\n" + a.config("${terraform_data.new.output}", "%s")
-	a.want(a.config("One", ""), "apply -auto-approve", "1 added")
+	a.apply(a.config("One", "")).does("create " + appOfTest)
 	first := a.id()
 	for _, hand := range []string{"web:ONE=by-hand", hiddenSecret} {
 		a.set("environment", hand)
-		a.want(a.config("One", ""), "plan", "No changes")
-		a.want(a.config("Two", ""), "!plan", refused, "deletes its data", "write it into environment")
-		a.want(a.config("Two", ""), "!apply -auto-approve", refused)
-		a.want(fmt.Sprintf(unknown, ""), "!plan", refused)
-		a.want(fmt.Sprintf(unknown, "  environment = [\"web:ONE=1\"]\n"), "plan", "must be replaced")
-		a.want(a.config("Two", "  environment = []\n"), "plan", "must be replaced")
+		a.plan(a.config("One", "")).does()
+		a.planFails(a.config("Two", "")).refuses(appOfTest, refused, "deletes its data", "write it into environment")
+		a.applyFails(a.config("Two", "")).refuses(appOfTest, refused)
+		a.planFails(fmt.Sprintf(unknown, "")).refuses(appOfTest, refused)
+		a.plan(fmt.Sprintf(unknown, "  environment = [\"web:ONE=1\"]\n")).does("create terraform_data.new", "replace "+appOfTest)
+		a.plan(a.config("Two", "  environment = []\n")).does("replace " + appOfTest)
 		a.has(first, "One", hand)
 	}
 	a.breaks("/app")
-	a.want(a.config("Two", ""), "!plan -refresh=false", "reading the apps of the router failed")
+	a.planFails(a.config("Two", ""), tfexec.Refresh(false)).refuses(appOfTest, "reading the apps of the router failed")
 	a.breaks("")
 	a.set("environment", "")
-	a.want(fmt.Sprintf(unknown, ""), "plan", "must be replaced")
+	a.plan(fmt.Sprintf(unknown, "")).does("create terraform_data.new", "replace "+appOfTest)
 	a.set("environment", "web:ONE=by-hand")
-	a.want(a.config("Two", "  environment = [\"web:ONE=1\"]\n"), "apply -auto-approve", "1 added, 0 changed, 1 destroyed")
+	a.apply(a.config("Two", "  environment = [\"web:ONE=1\"]\n")).does("delete "+appOfTest, "create "+appOfTest)
 	a.has("", "Two", "web:ONE=1")
-	a.want(a.config("Three", ""), "apply -auto-approve", "1 added, 0 changed, 1 destroyed", "- environment") // It was in the configuration.
+	a.plan(a.config("Three", "")).includes(appOfTest, planned{"environment": {[]string{"web:ONE=1"}, nil}}) // It was in the configuration.
+	a.apply(a.config("Three", "")).does("delete "+appOfTest, "create "+appOfTest)
 	a.has("", "Three", "")
-	a.want(a.config("Four", "  environment = []\n"), "apply -auto-approve", "1 added, 0 changed, 1 destroyed")
-	a.want(a.config("Four", "  environment = []\n"), "plan", "No changes")
+	a.apply(a.config("Four", "  environment = []\n")).does("delete "+appOfTest, "create "+appOfTest)
+	a.plan(a.config("Four", "  environment = []\n")).does()
 }
 
 // Another app has the new name: the plan is refused, as the old app would be gone when RouterOS says so.
@@ -246,7 +254,7 @@ func TestAppReplacedNameTaken(t *testing.T) {
 	named := func(name string) string {
 		return strings.Replace(a.config("Two", ""), "name: t055", "name: "+name, 1)
 	}
-	a.want(a.config("One", ""), "apply -auto-approve", "1 added")
+	a.apply(a.config("One", "")).does("create " + appOfTest)
 	a.set("name", "t055-2") // The other app had the name t055 before, and this is what RouterOS made of it.
 	first := a.id()
 	other := func(name, custom string) {
@@ -255,20 +263,20 @@ func TestAppReplacedNameTaken(t *testing.T) {
 		a.f.menus["/app"] = append(a.f.menus["/app"][:1:1], MikrotikItem{".id": "*99", "name": name, "custom": custom, "disabled": "true"})
 	}
 	other("t055", "true")
-	a.want(a.config("One", ""), "plan", "No changes")
-	for _, command := range []string{"!plan", "!apply -auto-approve"} {
-		a.want(a.config("Two", ""), command, "the router has another app with the name \"t055\"", "only with two applies", "destroy -refresh=false", "!Destroying")
+	a.plan(a.config("One", "")).does()
+	for _, r := range []terraformResult{a.planFails(a.config("Two", "")), a.applyFails(a.config("Two", ""))} {
+		r.refuses(appOfTest, "the router has another app with the name \"t055\"", "only with two applies", "destroy -refresh=false").omits("Destroying")
 	}
-	a.want(named("free"), "plan", "must be replaced")
-	a.want(named("t055-2"), "plan", "must be replaced") // Its own name.
-	a.want(named("\\\"t055\\\""), "!plan", "the router has another app")
+	a.plan(named("free")).does("replace " + appOfTest)
+	a.plan(named("t055-2")).does("replace " + appOfTest) // Its own name.
+	a.planFails(named("\\\"t055\\\"")).refuses(appOfTest, "the router has another app")
 	other("code-server", "false")
-	a.want(named("code-server"), "!plan", "the name \"code-server\" in yaml is the one of an app from a catalog, which nobody can remove", "!import")
-	a.want(a.config("Two", ""), "plan", "must be replaced")
+	a.planFails(named("code-server")).refuses(appOfTest, "the name \"code-server\" in yaml is the one of an app from a catalog, which nobody can remove").omits("import")
+	a.plan(a.config("Two", "")).does("replace " + appOfTest)
 	if a.id() != first {
 		t.Error("the app was replaced")
 	}
-	a.want(a.config("Two", ""), "apply -auto-approve", "1 added, 0 changed, 1 destroyed")
+	a.apply(a.config("Two", "")).does("delete "+appOfTest, "create "+appOfTest)
 }
 
 // An app that was imported with a login that does not see the YAML text: the plan cannot tell whether it is the one in the
@@ -283,17 +291,17 @@ func TestAppHiddenText(t *testing.T) {
 	a.f.mu.Lock()
 	a.f.menus["/app"] = []MikrotikItem{{".id": "*1", "name": "t055", "yaml": hiddenSecret, "environment": hiddenSecret, "custom": "true", "disabled": "true"}}
 	a.f.mu.Unlock()
-	a.want(a.config("One", ""), "import routeros_app.test *1", "Import successful")
+	a.imports(a.config("One", ""), appOfTest, "*1")
 	for _, environment := range []string{"", "  environment = []\n", "  environment = [\"web:ONE=1\"]\n"} {
 		for _, descr := range []string{"One", "Two"} {
-			a.want(a.config(descr, environment), "!plan", hidden, "ignore_changes = [yaml]", "policy sensitive", "!into environment")
+			a.planFails(a.config(descr, environment)).refuses(appOfTest, hidden, "ignore_changes = [yaml]", "policy sensitive").omits("into environment")
 		}
 	}
 	unknown := "resource \"terraform_data\" \"new\" {\n  input = \"Two\"\n}\n" + a.config("${terraform_data.new.output}", "")
-	a.want(unknown, "!plan", hidden)
+	a.planFails(unknown).refuses(appOfTest, hidden)
 	kept := "  lifecycle {\n    ignore_changes = [yaml]\n  }\n"
-	a.want(a.config("Two", kept), "plan", "No changes")
-	a.want(a.config("Two", "  auto_update = true\n"+kept), "apply -auto-approve", "0 added, 1 changed, 0 destroyed")
+	a.plan(a.config("Two", kept)).does()
+	a.apply(a.config("Two", "  auto_update = true\n"+kept)).does("update " + appOfTest)
 	a.f.mu.Lock()
 	if app := a.f.menus["/app"][0]; app[".id"] != "*1" || app["yaml"] != hiddenSecret || app["environment"] != hiddenSecret || app["auto-update"] != "yes" {
 		t.Errorf("the router has %v", app)
@@ -301,8 +309,8 @@ func TestAppHiddenText(t *testing.T) {
 	a.f.mu.Unlock()
 	a.set("environment", "") // A login that sees both.
 	a.set("yaml", seen)
-	a.want(a.config("One", "  auto_update = true\n"), "plan", "No changes")
-	a.want(a.config("Two", "  auto_update = true\n"), "plan", "must be replaced", appReplaced)
+	a.plan(a.config("One", "  auto_update = true\n")).does()
+	a.plan(a.config("Two", "  auto_update = true\n")).does("replace "+appOfTest).warns(appOfTest, appReplaced)
 }
 
 // No update writes the YAML text: a login that does not see it cannot tell that somebody has changed it on the router, and
@@ -312,11 +320,11 @@ func TestAppUpdateWithoutText(t *testing.T) {
 		return
 	}
 	a := newTestApp(t)
-	a.want(a.config("One", ""), "apply -auto-approve", "1 added")
+	a.apply(a.config("One", "")).does("create " + appOfTest)
 	first := a.id()
 	a.set("yaml", hiddenSecret)
-	a.want(a.config("One", "  auto_update = true\n  environment = [\"web:ONE=1\"]\n"), "apply -auto-approve", "0 added, 1 changed, 0 destroyed")
-	a.want(a.config("Two", "  environment = [\"web:ONE=1\"]\n"), "plan", "must be replaced", appReplaced) // The state has the text, and it is another one.
+	a.apply(a.config("One", "  auto_update = true\n  environment = [\"web:ONE=1\"]\n")).does("update " + appOfTest)
+	a.plan(a.config("Two", "  environment = [\"web:ONE=1\"]\n")).does("replace "+appOfTest).warns(appOfTest, appReplaced) // The state has the text, and it is another one.
 	a.f.mu.Lock()
 	defer a.f.mu.Unlock()
 	if app := a.f.menus["/app"][0]; app[".id"] != first || app["yaml"] != hiddenSecret || app["environment"] != "web:ONE=1" || app["auto-update"] != "yes" {
@@ -330,11 +338,10 @@ func TestAppCreatedBeforeDestroy(t *testing.T) {
 		return
 	}
 	a := newTestApp(t)
-	a.want(a.config("One", ""), "apply -auto-approve", "1 added")
+	a.apply(a.config("One", "")).does("create " + appOfTest)
 	a.set("name", "t055")
 	first := a.id()
-	a.want(a.config("Two", "  lifecycle {\n    create_before_destroy = true\n  }\n"), "!apply -auto-approve",
-		"the router has another app with the name \"t055\"", "nothing was added", "create_before_destroy does not work")
+	a.applyFails(a.config("Two", "  lifecycle {\n    create_before_destroy = true\n  }\n")).errors().refuses(appOfTest, "the router has another app with the name \"t055\"", "nothing was added", "create_before_destroy does not work")
 	a.has(first, "One", "")
 }
 
@@ -344,9 +351,9 @@ func TestAppCreateRefused(t *testing.T) {
 		return
 	}
 	a := newTestApp(t)
-	a.want("resource \"routeros_app\" \"test\" {}\n", "!plan", "The argument \"yaml\" is required")
+	a.planFails("resource \"routeros_app\" \"test\" {}\n").byTerraform() // The schema: yaml is missing.
 	a.breaks("/app")
-	a.want(a.config("One", ""), "!apply -auto-approve", "nothing was added, as reading the names of the apps failed")
+	a.applyFails(a.config("One", "")).refuses(appOfTest, "nothing was added, as reading the names of the apps failed")
 	if len(a.f.menus["/app"]) != 0 {
 		t.Errorf("the router has %v", a.f.menus["/app"])
 	}

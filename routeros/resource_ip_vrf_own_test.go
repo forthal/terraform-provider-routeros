@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-exec/tfexec"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
@@ -144,7 +145,7 @@ func TestVrfAfterRefusedWrite(t *testing.T) {
 		return
 	}
 	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleIpVrf})
-	tf := testTerraform{t, t.TempDir()}
+	tf, test := newTerraformCLI(t), "routeros_ip_vrf.test"
 	vrf := func(label, name string, off bool) string {
 		interfaces := `["a"]`
 		if off {
@@ -152,26 +153,22 @@ func TestVrfAfterRefusedWrite(t *testing.T) {
 		}
 		return fmt.Sprintf("resource \"routeros_ip_vrf\" %q {\n  name = %q\n  disabled = %v\n  interfaces = %s\n}\n", label, name, off, interfaces)
 	}
-	run := func(config, command string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, config, command), want...)
-	}
-	run(vrf("test", vrfBefore, false), "apply -auto-approve", "1 added")
+	tf.apply(vrf("test", vrfBefore, false)).does("create " + test)
 	f.mu.Lock()
 	f.refuses["name="+vrfAfter] = "failure: refused"
 	f.mu.Unlock()
-	run(vrf("test", vrfAfter, true), "!apply -auto-approve", "the VRF was turned off, and then", "failure: refused")
+	tf.applyFails(vrf("test", vrfAfter, true)).refuses(test, "the VRF was turned off, and then", "failure: refused")
 	// The SDK puts the planned interfaces into the state, and the read takes them out.
-	for command, interfaces := range map[string]string{"plan -refresh=false": "!~ interfaces", "plan": "~ interfaces"} {
-		run(vrf("test", vrfAfter, true), command, "1 to change", "~ name", "!~ disabled", interfaces)
-	}
+	name, interfaces := attributeChange{vrfBefore, vrfAfter}, attributeChange{[]string{"a"}, []string{"a", "b"}}
+	tf.plan(vrf("test", vrfAfter, true), tfexec.Refresh(false)).does("update "+test).changes(test, planned{"name": name})
+	tf.plan(vrf("test", vrfAfter, true)).does("update "+test).changes(test, planned{"name": name, "interfaces": interfaces})
 	f.mu.Lock()
 	delete(f.refuses, "name="+vrfAfter)
 	f.mu.Unlock()
-	run(vrf("test", vrfAfter, true), "apply -auto-approve", "1 changed")
-	run(vrf("test", vrfAfter, true)+vrf("other", vrfBefore, false), "apply -auto-approve", "1 added")
+	tf.apply(vrf("test", vrfAfter, true)).does("update " + test)
+	tf.apply(vrf("test", vrfAfter, true) + vrf("other", vrfBefore, false)).does("create routeros_ip_vrf.other")
 	f.mu.Lock()
 	f.heldVrfs = map[string]bool{"held": true}
 	f.mu.Unlock()
-	run(vrf("test", vrfAfter, true)+vrf("other", "held", true), "apply -auto-approve", "1 changed")
+	tf.apply(vrf("test", vrfAfter, true) + vrf("other", "held", true)).does("update routeros_ip_vrf.other")
 }

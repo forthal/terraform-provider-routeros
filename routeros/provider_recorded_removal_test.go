@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-exec/tfexec"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
@@ -42,7 +42,7 @@ func TestRemovedLog(t *testing.T) {
 				return fmt.Sprintf("resource %q \"test\" {\n  %s\n  %s\n}\n", name, rulesWithHiddenLog[name], strings.Join(args, "\n  "))
 			}
 			const on, off, note, other = "log = true", "log = false", `comment = "a"`, `comment = "b"`
-			tf := testTerraform{t, t.TempDir()}
+			tf, test := newTerraformCLI(t), name+".test"
 			onRouter := func(want string) {
 				t.Helper()
 				f.mu.Lock()
@@ -56,92 +56,95 @@ func TestRemovedLog(t *testing.T) {
 				defer f.mu.Unlock()
 				f.menus[path][0]["log"] = v
 			}
-			const removal, none = "log = true -> false", "No changes"
-			plan := func(config string, want ...string) {
+			goesOff, otherNote, sameNote := planned{"log": {true, false}}, planned{"comment": {"a", "b"}}, planned{"comment": {"b", "a"}}
+			create, update := "create "+test, "update "+test
+			plan := func(config string, want planned) {
 				t.Helper()
-				tf.contains(tf.run(NewProviderServer, config, "plan"), append(want, "!Warning")...)
-			}
-			apply := func(config string, want ...string) {
-				t.Helper()
-				tf.contains(tf.run(NewProviderServer, config, "apply -auto-approve"), want...)
+				if r := tf.plan(config).quiet(); want == nil {
+					r.does()
+				} else {
+					r.does(update).changes(test, want)
+				}
 			}
 
 			// Removed, and then turned on by hand.
-			apply(rule(on, note), "1 added")
+			tf.apply(rule(on, note)).does(create)
 			onRouter("yes")
-			plan(rule(on, note), none)
-			plan(rule(note), removal, "1 to change")
-			apply(rule(note), "1 changed")
+			plan(rule(on, note), nil)
+			plan(rule(note), goesOff)
+			tf.apply(rule(note)).does(update)
 			onRouter("no")
-			plan(rule(note), none)
+			plan(rule(note), nil)
 			byHand("yes")
-			plan(rule(note), none)
-			apply(rule(other), "1 changed", "!log")
+			plan(rule(note), nil)
+			tf.updates(rule(other), test, otherNote)
 			onRouter("yes")
 
 			// Removed, together with another change.
-			apply(rule(off, other), "1 changed")
+			tf.apply(rule(off, other)).does(update)
 			onRouter("no")
-			apply(rule(on, other), "1 changed")
-			apply(rule(note), removal, "1 changed")
+			tf.apply(rule(on, other)).does(update)
+			tf.updates(rule(note), test, planned{"comment": {"b", "a"}, "log": {true, false}})
 			onRouter("no")
 
 			// Turned off by hand before.
-			apply(rule(on, note), "1 changed")
+			tf.apply(rule(on, note)).does(update)
 			byHand("no")
-			plan(rule(note), none)
-			apply(rule(other), "1 changed", "!log")
+			plan(rule(note), nil)
+			tf.updates(rule(other), test, otherNote)
 			byHand("yes")
-			plan(rule(other), none)
+			plan(rule(other), nil)
 
 			// ignore_changes is for what others set, also after it is gone.
 			const ignore = "lifecycle { ignore_changes = [log] }"
-			apply(rule(note, ignore), "1 changed", "!log")
-			plan(rule(note), none)
+			tf.updates(rule(note, ignore), test, sameNote)
+			plan(rule(note), nil)
 
 			// The router refuses the change: the next plan has it again.
-			apply(rule(off, note), "1 changed")
-			apply(rule(on, note), "1 changed")
+			tf.apply(rule(off, note)).does(update)
+			tf.apply(rule(on, note)).does(update)
 			f.mu.Lock()
 			f.refuses["log=no"] = "not now"
 			f.mu.Unlock()
-			tf.contains(tf.run(NewProviderServer, rule(note), "!apply -auto-approve"), "not now")
+			tf.applyFails(rule(note)).refuses(test, "not now")
 			onRouter("yes")
 			f.mu.Lock()
 			delete(f.refuses, "log=no")
 			f.mu.Unlock()
-			plan(rule(note), removal)
-			apply(rule(note), "1 changed")
+			plan(rule(note), goesOff)
+			tf.apply(rule(note)).does(update)
 			onRouter("no")
 
 			// Only a true that is on the router is a record. After a false, or after somebody
 			// turned it off, what is turned on by hand stays on.
-			apply(rule(off, note), none)
+			tf.apply(rule(off, note)).does()
 			byHand("yes")
-			plan(rule(note), none)
+			plan(rule(note), nil)
 			byHand("no")
-			apply(rule(on, note), "1 changed")
+			tf.apply(rule(on, note)).does(update)
 			byHand("no")
-			apply(rule(note), none) // It writes the state of the refresh.
+			tf.apply(rule(note)).does() // It writes the state of the refresh.
 			byHand("yes")
-			plan(rule(note), none)
+			plan(rule(note), nil)
 
 			// A rule whose log the router has never reported: the state has null.
-			tf.run(NewProviderServer, rule(note), "destroy -auto-approve")
+			tf.destroy(rule(note))
 			f.mu.Lock()
 			f.hides = map[string]string{"log": "no"}
 			f.mu.Unlock()
-			apply(rule(other), "1 added")
-			tf.contains(tf.run(NewProviderServer, rule(other), "show"), "comment", "!log")
-			plan(rule(other), none)
+			tf.apply(rule(other)).does(create)
+			if has := tf.resource(test).AttributeValues; has["comment"] != "b" || has["log"] != nil {
+				t.Errorf("the state has %v", has)
+			}
+			plan(rule(other), nil)
 			byHand("yes")
-			plan(rule(other), none)
+			plan(rule(other), nil)
 			byHand("no")
-			apply(rule(on, other), "+ log = true", "1 changed")
-			plan(rule(other), removal)
-			apply(rule(other), "1 changed")
+			tf.updates(rule(on, other), test, planned{"log": {nil, true}})
+			plan(rule(other), goesOff)
+			tf.apply(rule(other)).does(update)
 			onRouter("no")
-			plan(rule(other), none)
+			plan(rule(other), nil)
 			f.mu.Lock()
 			f.hides = nil
 			f.mu.Unlock()
@@ -154,62 +157,63 @@ func TestRemovedLog(t *testing.T) {
 				f.refuses = map[string]string{what: "not now"}
 			}
 			refuse("comment=a")
-			tf.contains(tf.run(NewProviderServer, rule(note, ignore), "!apply -auto-approve"), "not now")
+			tf.applyFails(rule(note, ignore)).refuses(test, "not now")
 			refuse("")
-			plan(rule(other), "!log")
-			apply(rule(other), "!log = true ->")
+			plan(rule(other), nil)
+			tf.apply(rule(other)).does()
 			onRouter("yes")
 
 			// Nor one that did not turn it on.
 			byHand("no")
 			refuse("log=yes")
-			tf.contains(tf.run(NewProviderServer, rule(on, other), "!apply -auto-approve"), "not now")
+			tf.applyFails(rule(on, other)).refuses(test, "not now")
 			refuse("")
-			apply(rule(other), "!log = true ->")
+			plan(rule(other), nil)
+			tf.apply(rule(other)).does()
 			byHand("yes")
-			plan(rule(other), none)
+			plan(rule(other), nil)
 
 			// But one that failed for another reason keeps the record.
-			apply(rule(off, note), "1 changed")
-			apply(rule(on, note), "1 changed")
+			tf.apply(rule(off, note)).does(update)
+			tf.apply(rule(on, note)).does(update)
 			refuse("comment=b")
-			tf.contains(tf.run(NewProviderServer, rule(on, other), "!apply -auto-approve"), "not now")
+			tf.applyFails(rule(on, other)).refuses(test, "not now")
 			refuse("")
-			plan(rule(note), removal)
-			apply(rule(note), "1 changed")
+			plan(rule(note), goesOff)
+			tf.apply(rule(note)).does(update)
 			onRouter("no")
 
 			// So does one that should have turned it off, and the line goes after that.
-			apply(rule(on, note), "1 changed")
+			tf.apply(rule(on, note)).does(update)
 			refuse("log=no")
-			tf.contains(tf.run(NewProviderServer, rule(off, note), "!apply -auto-approve"), "not now")
+			tf.applyFails(rule(off, note)).refuses(test, "not now")
 			refuse("")
 			onRouter("yes")
-			plan(rule(note), removal)
-			apply(rule(note), "1 changed")
+			plan(rule(note), goesOff)
+			tf.apply(rule(note)).does(update)
 			onRouter("no")
 
 			// But a log that was turned on by hand gets no record from it.
 			byHand("yes")
 			refuse("log=no")
-			tf.contains(tf.run(NewProviderServer, rule(off, note), "!apply -auto-approve"), "not now")
+			tf.applyFails(rule(off, note)).refuses(test, "not now")
 			refuse("")
-			plan(rule(note), none)
+			plan(rule(note), nil)
 			byHand("no")
 
 			// A state of a release before this: nothing until a change was applied.
-			apply(rule(note), none)
-			tf.run(NewProviderServer, rule(note), "destroy -auto-approve")
-			tf.run(released, rule(on, note), "apply -auto-approve")
-			plan(rule(note), none)
-			apply(rule(on, other), "1 changed")
-			plan(rule(other), removal)
+			tf.apply(rule(note)).does()
+			tf.destroy(rule(note))
+			tf.with(released).apply(rule(on, note))
+			plan(rule(note), nil)
+			tf.apply(rule(on, other)).does(update)
+			plan(rule(other), goesOff)
 
 			// Nor is an import a record.
 			id := f.menus[path][0][".id"]
-			tf.run(NewProviderServer, rule(other), "state rm "+name+".test")
-			tf.run(NewProviderServer, rule(other), "import "+name+".test "+id)
-			plan(rule(other), "!log")
+			tf.stateRm(test)
+			tf.imports(rule(other), test, id)
+			plan(rule(other), nil)
 			onRouter("yes")
 		})
 	}
@@ -222,19 +226,16 @@ func TestConfiguredHidden(t *testing.T) {
 		return
 	}
 	f := testFakeRouter(t, &lifecycleRun{})
-	const path, none = "/interface/bridge", "No changes"
+	const path, test = "/interface/bridge", "routeros_interface_bridge.test"
 	bridge := func(args ...string) string {
 		return "resource \"routeros_interface_bridge\" \"test\" {\n  name = \"lan\"\n  " + strings.Join(args, "\n  ") + "\n}\n"
 	}
-	tf := testTerraform{t, t.TempDir()}
-	run := func(config, command string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, config, command), want...)
-	}
+	tf := newTerraformCLI(t)
+	const create, update = "create " + test, "update " + test
 	// private changes the private data in the state, and returns what hiddenKey has.
 	private := func(change func(map[string]any)) string {
 		t.Helper()
-		file := filepath.Join(tf.dir, "terraform.tfstate")
+		file := tf.stateFile()
 		b, err := os.ReadFile(file)
 		var state map[string]any
 		if err != nil || json.Unmarshal(b, &state) != nil {
@@ -277,39 +278,39 @@ func TestConfiguredHidden(t *testing.T) {
 		f.refuses = refused
 	}
 
-	run(bridge("mtu = 1400", "mvrp = true", "disabled = false", "comment = \"a\""), "apply -auto-approve", "1 added")
+	tf.apply(bridge("mtu = 1400", "mvrp = true", "disabled = false", "comment = \"a\"")).does(create)
 	const all = `{"disabled":false,"mtu":null,"mvrp":true}`
 	recorded(all)
 
 	// A removed line of what nobody has measured shows nothing, and what is left is recorded with the next change.
-	run(bridge("comment = \"a\""), "plan", none, "!Warning")
-	run(bridge("comment = \"a\""), "apply -auto-approve", none)
+	tf.plan(bridge("comment = \"a\"")).does().quiet()
+	tf.apply(bridge("comment = \"a\"")).does()
 	recorded(all)
 	router(func(item MikrotikItem) {
 		if item["mtu"] != "1400" || item["mvrp"] != "yes" {
 			t.Errorf("a removed line changed the router: %v", item)
 		}
 	})
-	run(bridge("mtu = 1400", "comment = \"b\""), "apply -auto-approve", "1 changed", "!Warning", "!mvrp = true ->")
+	tf.updates(bridge("mtu = 1400", "comment = \"b\""), test, planned{"comment": {"a", "b"}}).quiet()
 	recorded(`{"mtu":null}`)
 
 	// What only ignore_changes puts into the plan was not configured.
-	run(bridge("mvrp = true", "comment = \"c\"", "lifecycle { ignore_changes = [mtu] }"), "apply -auto-approve", "1 changed")
+	tf.apply(bridge("mvrp = true", "comment = \"c\"", "lifecycle { ignore_changes = [mtu] }")).does(update)
 	recorded(`{"mvrp":true}`)
 
 	// Nor was a value written that the configuration has next to ignore_changes. A record from before stays, and
 	// what the router has in another form is recorded.
 	const ignoreMtu = "lifecycle { ignore_changes = [mtu] }"
-	run(bridge("mtu = 9000", "mvrp = true", "comment = \"c2\"", ignoreMtu), "apply -auto-approve", "1 changed")
+	tf.apply(bridge("mtu = 9000", "mvrp = true", "comment = \"c2\"", ignoreMtu)).does(update)
 	recorded(`{"mvrp":true}`)
-	run(bridge("mtu = 1400", "mvrp = true", "comment = \"c3\"", ignoreMtu), "apply -auto-approve", "1 changed")
+	tf.apply(bridge("mtu = 1400", "mvrp = true", "comment = \"c3\"", ignoreMtu)).does(update)
 	recorded(`{"mtu":null,"mvrp":true}`)
-	run(bridge("mtu = 9000", "mvrp = true", "comment = \"c4\"", ignoreMtu), "apply -auto-approve", "1 changed")
+	tf.apply(bridge("mtu = 9000", "mvrp = true", "comment = \"c4\"", ignoreMtu)).does(update)
 	recorded(`{"mtu":null,"mvrp":true}`)
-	run(bridge("ageing_time = \"5m\"", "comment = \"c5\""), "apply -auto-approve", "1 changed")
+	tf.apply(bridge("ageing_time = \"5m\"", "comment = \"c5\"")).does(update)
 	router(func(item MikrotikItem) { item["ageing-time"] = "00:05:00" })
 	private(func(m map[string]any) { delete(m, hiddenKey) })
-	run(bridge("ageing_time = \"300s\"", "comment = \"c6\""), "apply -auto-approve", "1 changed", "!ageing_time")
+	tf.updates(bridge("ageing_time = \"300s\"", "comment = \"c6\""), test, planned{"comment": {"c5", "c6"}})
 	recorded(`{"ageing_time":null}`)
 	private(func(m map[string]any) {
 		if m[normalisedKey] != nil {
@@ -318,26 +319,26 @@ func TestConfiguredHidden(t *testing.T) {
 	})
 
 	// Switched by hand: the bool is not of the configuration any more. A number that somebody has changed still is.
-	run(bridge("mtu = 1500", "mvrp = true", "comment = \"c\""), "apply -auto-approve", "1 changed")
+	tf.apply(bridge("mtu = 1500", "mvrp = true", "comment = \"c\"")).does(update)
 	router(func(item MikrotikItem) { item["mtu"], item["mvrp"] = "1300", "no" })
-	run(bridge("comment = \"c\""), "apply -refresh-only -auto-approve")
+	tf.refresh(bridge("comment = \"c\""))
 	recorded(`{"mtu":null}`)
 
 	// What the router refuses is not recorded, and what was there before stays.
-	run(bridge("mvrp = true", "comment = \"d\""), "apply -auto-approve", "1 changed")
+	tf.apply(bridge("mvrp = true", "comment = \"d\"")).does(update)
 	refuse(map[string]string{"mtu=1200": "not now"})
-	run(bridge("mtu = 1200", "comment = \"e\""), "!apply -auto-approve", "not now")
+	tf.applyFails(bridge("mtu = 1200", "comment = \"e\"")).refuses(test, "not now")
 	refuse(nil)
 	recorded(`{"mvrp":true}`)
 
 	// What this release does not hide leaves the record with a refresh.
 	private(func(m map[string]any) { m[hiddenKey].(map[string]any)["no_such_attribute"] = nil })
-	run(bridge("mvrp = true", "comment = \"d\""), "apply -refresh-only -auto-approve")
+	tf.refresh(bridge("mvrp = true", "comment = \"d\""))
 	recorded(`{"mvrp":true}`)
 
 	// A log of 2.21 to 2.23 is taken over. Nothing is recorded for a state of a release before that, or of an import.
 	private(func(m map[string]any) { delete(m, hiddenKey); m[switchesKey] = []string{"mvrp"} })
-	run(bridge("comment = \"d\""), "apply -refresh-only -auto-approve")
+	tf.refresh(bridge("comment = \"d\""))
 	if got := private(func(m map[string]any) {
 		if m[switchesKey] != nil {
 			t.Errorf("the old key is still there: %v", m)
@@ -346,12 +347,12 @@ func TestConfiguredHidden(t *testing.T) {
 	}); got != "null" {
 		t.Errorf("not deleted: %s", got)
 	}
-	run(bridge("mvrp = true", "comment = \"d\""), "plan")
+	tf.plan(bridge("mvrp = true", "comment = \"d\""))
 	recorded("null")
 	id := ""
 	router(func(item MikrotikItem) { id = item[".id"] })
-	run(bridge("mvrp = true"), "state rm routeros_interface_bridge.test")
-	run(bridge("mvrp = true"), "import routeros_interface_bridge.test "+id)
+	tf.stateRm(test)
+	tf.imports(bridge("mvrp = true"), test, id)
 	recorded("null")
 }
 
@@ -446,19 +447,23 @@ func TestCarriedRecordServer(t *testing.T) {
 	config := func(args string) string {
 		return fmt.Sprintf("resource %q \"test\" {\n  name = \"lan\"\n  %s\n}\n", bridge, args)
 	}
-	for _, command := range []string{"plan", "plan -refresh=false"} {
-		tf := testTerraform{t, t.TempDir()}
-		tf.contains(tf.run(NewProviderServer, config("arp = \"disabled\""), "apply -auto-approve"), "1 added")
-		tf.contains(tf.run(shows, config("arp = \"disabled\""), command), "No changes")
+	const test = bridge + ".test"
+	for _, refresh := range []bool{true, false} {
+		tf := newTerraformCLI(t)
+		tf.apply(config("arp = \"disabled\"")).does("create " + test)
+		later := tf.with(shows)
+		later.plan(config("arp = \"disabled\""), tfexec.Refresh(refresh)).does()
 		// Nobody has measured how to clear it. For a state without a record, that is no error, and the line would just go.
-		tf.contains(tf.run(shows, config(""), "!"+command), "arp cannot be removed from the configuration")
+		later.planFails(config(""), tfexec.Refresh(refresh)).refuses(test, "arp cannot be removed from the configuration")
 		// The state goes on to be a record: what somebody else sets does not come into it.
 		f.mu.Lock()
 		f.menus["/interface/bridge"][0]["comment"] = "by hand"
 		f.mu.Unlock()
-		tf.run(shows, config("arp = \"disabled\""), "apply -refresh-only -auto-approve")
-		tf.contains(tf.run(shows, config("arp = \"disabled\""), "show"), "arp", "!by hand")
-		tf.run(shows, config("arp = \"disabled\""), "destroy -auto-approve")
+		later.refresh(config("arp = \"disabled\""))
+		if has := later.resource(test).AttributeValues; has["arp"] != "disabled" || has["comment"] == "by hand" {
+			t.Errorf("the state has %v", has)
+		}
+		later.destroy(config("arp = \"disabled\""))
 	}
 }
 
@@ -542,38 +547,42 @@ func TestRemovedLogSafeMode(t *testing.T) {
 	rule := func(args string) string {
 		return fmt.Sprintf("resource \"routeros_ip_firewall_filter\" \"test\" {\n  %s\n  %s\n}\n", rulesWithHiddenLog["routeros_ip_firewall_filter"], args)
 	}
-	const removal, none = "log = true -> false", "No changes"
-	tf := testTerraform{t, t.TempDir()}
-	tf.contains(tf.run(NewProviderServer, rule("log = false"), "apply -auto-approve"), "1 added")
-	set(true, "")
-	tf.contains(tf.run(NewProviderServer, rule("log = true"), "!apply -auto-approve"), "not now")
+	tf := newTerraformCLI(t)
+	const test = "routeros_ip_firewall_filter.test"
+	goesOff := func(config string) {
+		t.Helper()
+		tf.plan(config).does("update "+test).changes(test, planned{"log": {true, false}})
+	}
+	tf.apply(rule("log = false")).does("create " + test)
+	set(true, "") // This router also warns about a field of its own.
+	tf.applyFails(rule("log = true")).errors().refuses(test, "not now")
 	set(false, "yes")
-	tf.contains(tf.run(NewProviderServer, rule(""), "plan"), none)
+	tf.plan(rule("")).does()
 
 	// One that it did not turn off is still a record.
 	set(false, "no")
-	tf.contains(tf.run(NewProviderServer, rule("log = true"), "apply -auto-approve"), "1 changed")
-	tf.contains(tf.run(NewProviderServer, rule(""), "plan"), removal)
+	tf.apply(rule("log = true")).does("update " + test)
+	goesOff(rule(""))
 	set(true, "")
-	tf.contains(tf.run(NewProviderServer, rule(""), "!apply -auto-approve"), "not now")
+	tf.applyFails(rule("")).errors().refuses(test, "not now")
 	set(false, "")
-	tf.contains(tf.run(NewProviderServer, rule(""), "plan"), removal)
-	tf.contains(tf.run(NewProviderServer, rule(""), "apply -auto-approve"), "1 changed")
-	tf.contains(tf.run(NewProviderServer, rule(""), "plan"), none)
+	goesOff(rule(""))
+	tf.apply(rule("")).does("update " + test)
+	tf.plan(rule("")).does()
 
 	// A false that it did not write is no record of a log that somebody turned on.
 	set(false, "yes")
 	set(true, "")
-	tf.contains(tf.run(NewProviderServer, rule("log = false"), "!apply -auto-approve"), "not now")
+	tf.applyFails(rule("log = false")).errors().refuses(test, "not now")
 	set(false, "")
-	tf.contains(tf.run(NewProviderServer, rule(""), "plan"), none)
+	tf.plan(rule("")).does()
 
 	// It leaves the record of a true from before as it is.
-	tf.contains(tf.run(NewProviderServer, rule("log = true\n  comment = \"a\""), "apply -auto-approve"), "1 changed")
+	tf.apply(rule("log = true\n  comment = \"a\"")).does("update " + test)
 	set(true, "")
-	tf.contains(tf.run(NewProviderServer, rule("log = false\n  comment = \"a\""), "!apply -auto-approve"), "not now")
+	tf.applyFails(rule("log = false\n  comment = \"a\"")).errors().refuses(test, "not now")
 	set(false, "")
-	tf.contains(tf.run(NewProviderServer, rule("comment = \"a\""), "plan"), removal)
+	goesOff(rule("comment = \"a\""))
 }
 
 // The same on a router: it takes the no, and reports it or nothing.

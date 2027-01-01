@@ -109,6 +109,10 @@ In the last line the tracking was still off after both rules were written, so
 they began to work together. That fits a router that loads its rules at most
 once a second.
 
+A hAP ax3 with 7.25.3 does the same: 15 of 15 had no answer for 0 to 0.8 s, and
+0 of 9 for 1 to 1.4 s. The change of the provider was undone there in 4 of 4
+tries.
+
 The provider waits for its job then, as if everything was dropped. Its own
 change with only the second rule, on a router without a rule before and with
 `safe_mode_timeout = 30`, was undone in 20 of 20 tries, without a job or Safe

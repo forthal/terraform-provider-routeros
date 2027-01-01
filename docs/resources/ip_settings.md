@@ -1,5 +1,5 @@
 # routeros_ip_settings (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `allow_fast_path`, `arp_timeout`, `icmp_rate_limit`, `icmp_rate_mask`, `ip_forward`, `ipv4_fragment_time`, `ipv4_multipath_hash_policy`, `rp_filter`, `secure_redirects`, `send_redirects`, `tcp_syncookies`, `tcp_timestamps`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -26,7 +26,9 @@ resource "routeros_ip_settings" "settings" {
 - `ipv4_multipath_hash_policy` (String) IPv4 Hash policy used for ECMP routing in `/ip/settings` menu
   * l3 -- layer-3 hashing of src IP, dst IP
   * l3-inner -- layer-3 hashing or inner layer-3 hashing if available
-  * l4 -- layer-4 hashing of src IP, dst IP, IP protocol, src port, dst port. Removing the line sets it back to `l3`.
+  * l4 -- layer-4 hashing of src IP, dst IP, IP protocol, src port, dst port
+
+  Removing the line sets it back to `l3`.
 - `max_neighbor_entries` (Number) Sets Linux gc_thresh3. A maximum number of allowed neighbors in the ARP table. Since `RouterOS version 7.1`, the default value depends on the installed amount of RAM. It is possible to set a higher value than the default, but it increases the risk of out-of-memory condition.
 The default values for certain RAM sizes:
   *  2048 for 64 MB,

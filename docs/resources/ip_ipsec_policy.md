@@ -31,8 +31,10 @@ resource "routeros_ip_ipsec_policy" "policy" {
 - `level` (String) Specifies what to do if some of the SAs for this policy cannot be found:
   * use - skip this transform, do not drop the packet, and do not acquire SA from IKE daemon;
   * require - drop the packet and acquire SA;
-  * unique - drop the packet and acquire a unique SA that is only used with this particular policy. It is used in setups where multiple clients can sit behind one public IP address (clients behind NAT). Removing the line changes nothing on the router.
-- `peer` (String) Name of the peer on which the policy applies.
+  * unique - drop the packet and acquire a unique SA that is only used with this particular policy. It is used in setups where multiple clients can sit behind one public IP address (clients behind NAT).
+
+  Removing the line changes nothing on the router.
+- `peer` (String) Name of the peer on which the policy applies. Removing the line gives an error in the plan.
 - `proposal` (String) Name of the proposal template that will be sent by IKE daemon to establish SAs for this policy. Removing the line changes nothing on the router.
 - `protocol` (String) IP packet protocol to match. Removing the line changes nothing on the router.
 - `src_address` (String) Source address to be matched in packets. Applicable when tunnel mode (`tunnel=yes`) or template (`template=yes`) is used. Removing the line changes nothing on the router.
@@ -44,6 +46,8 @@ resource "routeros_ip_ipsec_policy" "policy" {
   * protocol - protocol to match, if set to all, then any protocol is accepted;
   * proposal - SA parameters used for this template;
   * level - useful when unique is required in setups with multiple clients behind NAT.
+
+  Removing the line gives an error in the plan.
 - `tunnel` (Boolean) Specifies whether to use tunnel mode. Removing the line changes nothing on the router.
 
 ### Read-Only

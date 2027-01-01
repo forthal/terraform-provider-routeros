@@ -36,6 +36,8 @@ resource "routeros_routing_filter_select_rule" "own" {
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
 
+  Removing the line deletes the object and creates it again without the attribute.
+
 ### Read-Only
 
 - `id` (String) The ID of this resource.

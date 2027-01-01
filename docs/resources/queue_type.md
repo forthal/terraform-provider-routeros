@@ -29,7 +29,9 @@ resource "routeros_queue_type" "test" {
 - `cake_bandwidth` (Number) Sets the shaper bandwidth. Removing the line changes nothing on the router.
 - `cake_diffserv` (String) CAKE can divide traffic into `tins` based on the Diffserv field:
   * `diffserv4` Provides a general-purpose Diffserv implementation with four tins: Bulk (CS1), 6.25% threshold, generally low priority. Best Effort (general), 100% threshold. Video (AF4x, AF3x, CS3, AF2x, CS2, TOS4, TOS1), 50% threshold. Voice (CS7, CS6, EF, VA, CS5, CS4), 25% threshold.
-  * `diffserv3` (default) Provides a simple, general-purpose Diffserv implementation with three tins: Bulk (CS1), 6.25% threshold, generally low priority. Best Effort (general), 100% threshold. Voice (CS7, CS6, EF, VA, TOS4), 25% threshold, reduced Codel interval. Removing the line changes nothing on the router.
+  * `diffserv3` (default) Provides a simple, general-purpose Diffserv implementation with three tins: Bulk (CS1), 6.25% threshold, generally low priority. Best Effort (general), 100% threshold. Voice (CS7, CS6, EF, VA, TOS4), 25% threshold, reduced Codel interval.
+
+  Removing the line changes nothing on the router.
 - `cake_flowmode` (String) * `flowblind` - Disables flow isolation; all traffic passes through a single queue for each tin.
   * `srchost` - Flows are defined only by source address.
   * `dsthost` Flows are defined only by destination address.
@@ -39,7 +41,9 @@ resource "routeros_queue_type" "test" {
   * `dual-dsthost` Flows are defined by the 5-tuple, and fairness is applied first over destination addresses, then over individual flows. Good for use on ingress traffic to a LAN from the internet, where it'll prevent any LAN host from monopolizing the downlink, regardless of the number of flows they use.
   * `triple-isolate` - Flows are defined by the 5-tuple, and fairness is applied over source *and* destination addresses intelligently (ie. not merely by host-pairs), and also over individual flows.
   * `nat` Instructs Cake to perform a NAT lookup before applying flow- isolation rules, to determine the true addresses and port numbers of the packet, to improve fairness between hosts `inside` the NAT. This has no practical effect in `flowblind` or `flows` modes, or if NAT is performed on a different host.
-  * `nonat` (default) The cake will not perform a NAT lookup. Flow isolation will be performed using the addresses and port numbers directly visible to the interface Cake is attached to. Removing the line changes nothing on the router.
+  * `nonat` (default) The cake will not perform a NAT lookup. Flow isolation will be performed using the addresses and port numbers directly visible to the interface Cake is attached to.
+
+  Removing the line changes nothing on the router.
 - `cake_memlimit` (Number) Limit the memory consumed by Cake to LIMIT bytes. By default, the limit is calculated based on the bandwidth and RTT settings.
 - `cake_mpu` (Number) Rounds each packet (including overhead) up to a minimum length BYTES. `cake_overhead_scheme` may set it, and wins over it. Removing the line changes nothing on the router.
 - `cake_nat` (Boolean) Instructs Cake to perform a NAT lookup before applying a flow-isolation rule.
@@ -52,7 +56,9 @@ resource "routeros_queue_type" "test" {
   * `internet` (default) This is suitable for most Internet traffic. Equivalent to `RTT 100ms`.
   * `oceanic` - For Internet traffic with generally above-average latency, such as that suffered by Australasian residents. Equivalent to `RTT 300ms`.
   * `satellite` - For traffic via geostationary satellites. Equivalent to `RTT 1000ms`.
-  * `interplanetary` - So named because Jupiter is about 1 light-hour from Earth. Use this to (almost) completely disable AQM actions. Equivalent to `RTT 3600s`. Removing the line changes nothing on the router.
+  * `interplanetary` - So named because Jupiter is about 1 light-hour from Earth. Use this to (almost) completely disable AQM actions. Equivalent to `RTT 3600s`.
+
+  Removing the line changes nothing on the router.
 - `cake_wash` (Boolean) Apply the wash option to clear all extra DiffServ (but not ECN bits), after priority queuing has taken place.
 - `codel_ce_threshold` (String) Marks packets above a configured threshold with ECN. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`. Removing the line changes nothing on the router.
 - `codel_ecn` (Boolean) An option is used to mark packets instead of dropping them.

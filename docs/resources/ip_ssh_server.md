@@ -22,7 +22,9 @@ resource "routeros_ip_ssh_server" "test" {
   * no - SSH forwarding is disabled;
   * local - Allow SSH clients to originate connections from the server(router), this setting controls also dynamic forwarding;
   * remote - Allow SSH clients to listen on the server(router) and forward incoming connections;
-  * both - Allow both local and remote forwarding methods. Removing the line changes nothing on the router.
+  * both - Allow both local and remote forwarding methods.
+
+  Removing the line changes nothing on the router.
 - `host_key_size` (Number) RSA key size when host key is being regenerated. Removing the line changes nothing on the router.
 - `host_key_type` (String) Select host key type. Removing the line changes nothing on the router.
 - `known_hosts_trusted_subnets` (Set of String) RouterOS `known-hosts-trusted-subnets` setting. RouterOS 7.25+. Removing the line changes nothing on the router.

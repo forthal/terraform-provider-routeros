@@ -38,7 +38,7 @@ resource "routeros_certificate_scep_server_ra" "ra" {
 - `challenge_password` (String, Sensitive) The password for one certificate, which the other server gives out.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `fingerprint_algorithm` (String) The kind of the fingerprints, `sha256`, `sha1` or `md5`. Removing the line sets it back to `sha256`.
-- `on_smart_card` (Boolean) Keep the private key on a smart card.
+- `on_smart_card` (Boolean) Keep the private key on a smart card. Removing the line deletes the object and creates it again without the attribute.
 - `ra_path` (String) The path in the address that the devices ask, such as `/scep/ra`.
 - `ra_transaction_lifetime` (String) How long a request of a device can take, `5m` or more. Removing the line sets it back to `1h`.
 

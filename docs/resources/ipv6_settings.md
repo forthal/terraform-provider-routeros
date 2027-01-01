@@ -1,5 +1,5 @@
 # routeros_ipv6_settings (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `accept_redirects`, `accept_router_advertisements`, `accept_router_advertisements_on`, `allow_fast_path`, `disable_link_local_address`, `forward`, `multipath_hash_policy`, `stale_neighbor_detect_interval`, `stale_neighbor_timeout`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -25,12 +25,16 @@ resource "routeros_ipv6_settings" "settings" {
   * 2048 for 128 MB,
   * 4096 for 256 MB,
   * 8192 for 512 MB,
-  * 16384 for 1024 MB or higher. Removing the line changes nothing on the router.
+  * 16384 for 1024 MB or higher.
+
+  Removing the line changes nothing on the router.
 - `min_neighbor_entries` (Number) Minimal number of IPv6/Neighbor entries, for which device must allocate memory. Removing the line changes nothing on the router.
 - `multipath_hash_policy` (String) IPv6 Hash policy used for ECMP routing in `/ipv6/settings` menu
   * l3 -- layer-3 hashing of src IP, dst IP, flow label, IP protocol
   * l3-inner -- layer-3 hashing or inner layer-3 hashing if available
-  * l4 -- layer-4 hashing of src IP, dst IP, IP protocol, src port, dst port. Removing the line sets it back to `l3`.
+  * l4 -- layer-4 hashing of src IP, dst IP, IP protocol, src port, dst port.
+
+  Removing the line sets it back to `l3`.
 - `soft_max_neighbor_entries` (Number) Expected maximum number of IPv6/Neighbor entries which system should handle. Removing the line changes nothing on the router.
 - `stale_neighbor_detect_interval` (String) How often the router looks for stale IPv6/Neighbor entries, and asks whether the neighbor is still there. Removing the line sets it back to `30`.
 - `stale_neighbor_timeout` (String) Timeout after which stale IPv6/Neighbor entries should be purged. Removing the line sets it back to `60`.

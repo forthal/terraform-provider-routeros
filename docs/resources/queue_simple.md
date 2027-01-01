@@ -40,8 +40,8 @@ resource "routeros_queue_simple" "test" {
 - `total_burst_time` (String) Period of time over which the average data rate of the total queue is calculated. Removing the line changes nothing on the router.
 - `total_limit_at` (Number)
 - `total_max_limit` (Number)
-- `total_priority` (Number)
-- `total_queue` (String)
+- `total_priority` (Number) Removing the line sets it back to `8`.
+- `total_queue` (String) Removing the line sets it back to `default-small`.
 
 ### Read-Only
 

@@ -18,7 +18,7 @@ resource "routeros_system_led" "sfp1" {
 - `color` (String) Color of the LED, on devices with multi-color LEDs. Removing the line changes nothing on the router.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `interface` (List of String) Interfaces the LED shows, in order. A list since SchemaVersion 1: RouterOS takes several and keeps their order and duplicates; a state of the single value is upgraded. Removing the line changes nothing on the router.
-- `leds` (List of String) An option to set the LED name.
+- `leds` (List of String) An option to set the LED name. Removing the line gives an error in the plan.
 - `modem_signal_threshold` (Number) An option to set the signal strength threshold for the modem LED. Removing the line changes nothing on the router.
 - `type` (String) An option to set the LED type. Removing the line changes nothing on the router.
 

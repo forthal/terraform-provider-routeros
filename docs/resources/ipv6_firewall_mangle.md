@@ -55,16 +55,18 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `log` (Boolean) Add a message to the system log.
 - `log_prefix` (String) Adds specified text at the beginning of every log message. Applicable if action=log or log=yes configured.
 - `new_connection_mark` (String) Sets a new connection-mark value.
-- `new_dscp` (Number) Sets a new DSCP value for a packet.
-- `new_hop_limit` (String) Sets a new hop limit for the packet, e.g. `set:64`, `increment:1`, `decrement:1`.
+- `new_dscp` (Number) Sets a new DSCP value for a packet. Removing the line gives an error in the plan while `action` is `change-dscp`.
+- `new_hop_limit` (String) Sets a new hop limit for the packet, e.g. `set:64`, `increment:1`, `decrement:1`. Removing the line gives an error in the plan while `action` is `change-hop-limit`.
 - `new_mss` (String) Sets a new MSS for a packet.  
 	> clamp-to-pmtu feature sets (DF) bit in the IP header to dynamically discover the PMTU of a path.  
 	> Host sends all datagrams on that path with the DF bit set until receives ICMP.  
 	> Destination Unreachable messages with a code meaning "fragmentation needed and DF set".    
 	> Upon receipt of such a message, the source host reduces its assumed PMTU for the path.
+
+  Removing the line gives an error in the plan while `action` is `change-mss`.
 - `new_packet_mark` (String) Sets a new packet-mark value.
-- `new_priority` (String) Sets a new priority for a packet. This can be the VLAN, WMM, DSCP or MPLS EXP priority. This property can also be used to set an internal priority.
-- `new_routing_mark` (String) Sets a new routing-mark value.
+- `new_priority` (String) Sets a new priority for a packet. This can be the VLAN, WMM, DSCP or MPLS EXP priority. This property can also be used to set an internal priority. Removing the line gives an error in the plan while `action` is `set-priority`.
+- `new_routing_mark` (String) Sets a new routing-mark value. Removing the line gives an error in the plan while `action` is `mark-routing`.
 - `nth` (String) Matches every nth packet: nth=2,1 rule will match every first packet of 2, hence, 50% of all the traffic that is matched by the rule
 - `out_bridge_port` (String) Actual interface the packet is leaving the router if the outgoing interface is a bridge. Works only if use-ip-firewall is enabled in bridge settings.
 - `out_bridge_port_list` (String) Set of interfaces defined in interface list. Works the same as out-bridge-port.
@@ -77,6 +79,8 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `port` (Set of String) Matches if any (source or destination) port matches the specified list of ports or port ranges. Applicable only if protocol is TCP or UDP. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `priority` (String) Matches the packet's priority after a new priority has been set. Priority may be derived from VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.
 - `protocol` (String) Matches particular IP protocol specified by protocol name or number.

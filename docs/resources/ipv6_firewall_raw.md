@@ -65,6 +65,8 @@ resource "routeros_ipv6_firewall_raw" "dns" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `port` (Set of String) Ports and ranges, of the source or of the destination, for TCP and UDP. With `!` in front of every value, all others.
 - `priority` (String) The priority that the packet has now, 0 to 63. With `!` in front, all others.
 - `protocol` (String) IP protocol, by its name or number. With `!` in front, all others.

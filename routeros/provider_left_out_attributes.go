@@ -10,6 +10,7 @@ import (
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-cty/cty/convert"
+	ctyjson "github.com/hashicorp/go-cty/cty/json"
 	"github.com/hashicorp/go-cty/cty/msgpack"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -117,8 +118,6 @@ func keptWhenLeftOut(s map[string]*schema.Schema, name string) bool {
 func NewProviderServer() tfprotov5.ProviderServer { return providerServer(Provider()) }
 
 func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
-	describeRemovals(p.ResourcesMap)
-	describeEncryptions(p.ResourcesMap)
 	s := &leftOutServer{GRPCProviderServer: schema.NewGRPCProviderServer(p), provider: p, resources: map[string]leftOutResource{}}
 	for name, r := range p.ResourcesMap {
 		if _, ok := r.Schema[MetaResourcePath]; !ok {
@@ -126,7 +125,7 @@ func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
 		}
 		names, hidden := shownWhenLeftOut(r.Schema), hiddenWhenLeftOut(r.Schema)
 		if len(names) > 0 || len(hidden) > 0 || hasDefault(r.Schema) {
-			s.resources[name] = leftOutResource{r.CoreConfigSchema().ImpliedType(), names, hidden, resetsOf(r.Schema), r.Schema}
+			s.resources[name] = leftOutResource{r.CoreConfigSchema().ImpliedType(), names, hidden, resetsIn(r.Schema, hidden), r.Schema}
 		}
 	}
 	return s
@@ -172,6 +171,11 @@ const (
 	// from those of ignore_changes, where Terraform has the value of the state in the
 	// configuration of a plan, and what somebody wrote in that of an apply.
 	normalisedKey = "normalised"
+	// unreadKey is from an apply that failed: what it wanted to write into an attribute of hiddenWhenLeftOut,
+	// where hiddenKey cannot tell yet whether the configuration had it. Maybe the router took it, and only the
+	// answer is missing. The next refresh sees that (settled). A bool needs none, as hiddenKey has its value,
+	// and a secret gets none.
+	unreadKey = "unread"
 )
 
 func privateData(private []byte) (map[string]any, error) {
@@ -354,6 +358,62 @@ func (r leftOutResource) hiddenConfigured(config, planned, now cty.Value, privat
 	return hidden
 }
 
+// unread returns what an apply that failed writes to unreadKey: for a line that is new, and for one that was removed.
+func (r leftOutResource) unread(config, planned cty.Value, private []byte) map[string]json.RawMessage {
+	before, unread := recordedHidden(private), map[string]json.RawMessage{}
+	normalised, _ := namesIn(private, normalisedKey)
+	for _, name := range r.hidden {
+		line, value := config.GetAttr(name), planned.GetAttr(name)
+		_, was := before[name]
+		if r.schema[name].Sensitive || value.Type() == cty.Bool || !value.IsWhollyKnown() || was != line.IsNull() {
+			continue
+		}
+		if !was && !line.RawEquals(value) && !slices.Contains(normalised, name) {
+			continue // ignore_changes
+		}
+		if b, err := ctyjson.Marshal(value, value.Type()); err == nil {
+			unread[name] = b
+		}
+	}
+	return unread
+}
+
+func withUnread(private []byte, unread map[string]json.RawMessage) ([]byte, error) {
+	m, err := privateData(private)
+	if err != nil {
+		return private, err
+	}
+	delete(m, unreadKey)
+	if len(unread) > 0 {
+		m[unreadKey] = unread
+	}
+	return json.Marshal(m)
+}
+
+// settled changes what hiddenKey has after an apply that failed, now that the router has answered: a new line that it has
+// taken was there, and a removed one whose value it has given up is gone.
+func (r leftOutResource) settled(private []byte, hidden map[string]*bool, now cty.Value) {
+	var m map[string]json.RawMessage
+	var unread map[string]json.RawMessage
+	if json.Unmarshal(private, &m) != nil || json.Unmarshal(m[unreadKey], &unread) != nil {
+		return
+	}
+	for name, b := range unread {
+		if !slices.Contains(r.hidden, name) {
+			continue
+		}
+		wanted, err := ctyjson.Unmarshal(b, r.stateType.AttributeType(name))
+		if has := now.GetAttr(name); err != nil || has.IsNull() != wanted.IsNull() || !r.same(name, has, wanted) {
+			continue
+		}
+		if _, was := hidden[name]; was {
+			delete(hidden, name)
+		} else {
+			hidden[name] = nil
+		}
+	}
+}
+
 func isOn(state cty.Value, name string) bool {
 	return !state.IsNull() && state.GetAttr(name).RawEquals(cty.True)
 }
@@ -405,12 +465,17 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 	if resp.Private, err = r.carried(resp.Private, before); err != nil {
 		return resp, err
 	}
-	if hidden := recordedHidden(resp.Private); len(hidden) > 0 {
+	m, _ := privateData(resp.Private)
+	if hidden := recordedHidden(resp.Private); !now.IsNull() && (len(hidden) > 0 || m[unreadKey] != nil) {
+		r.settled(resp.Private, hidden, now)
 		// Switched by hand: one that is switched back by hand later is not of the configuration.
 		maps.DeleteFunc(hidden, func(name string, on *bool) bool {
 			return !slices.Contains(r.hidden, name) || on != nil && *on != isOn(now, name)
 		})
 		if resp.Private, err = withHidden(resp.Private, hidden); err != nil {
+			return resp, err
+		}
+		if resp.Private, err = withUnread(resp.Private, nil); err != nil {
 			return resp, err
 		}
 	}
@@ -755,6 +820,10 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 		return resp, err
 	}
 	resp.Private, err = withHidden(resp.Private, r.hiddenConfigured(config, planned, now, req.PlannedPrivate, failed))
+	if err != nil || !failed {
+		return resp, err
+	}
+	resp.Private, err = withUnread(resp.Private, r.unread(config, planned, req.PlannedPrivate))
 	return resp, err
 }
 

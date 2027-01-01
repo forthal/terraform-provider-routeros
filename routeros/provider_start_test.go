@@ -5,6 +5,7 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -24,7 +25,11 @@ func TestProviderStartReadsEachSchemaOnce(t *testing.T) {
 			}
 			p.ResourcesMap[name] = &larger
 		}
-		return testing.AllocsPerRun(1, func() { providerServer(p) })
+		return testing.AllocsPerRun(1, func() {
+			if _, err := providerServer(p).GetProviderSchema(t.Context(), &tfprotov5.GetProviderSchemaRequest{}); err != nil { // With the descriptions.
+				t.Error(err)
+			}
+		})
 	}
 	none, some, many := allocations(0), allocations(25), allocations(125)
 	first, next := (some-none)/float64(25*resources), (many-some)/float64(100*resources)
@@ -38,5 +43,14 @@ func TestProviderStartReadsEachSchemaOnce(t *testing.T) {
 func BenchmarkProviderStart(b *testing.B) {
 	for b.Loop() {
 		providerServer(Provider())
+	}
+}
+
+func BenchmarkProviderSchema(b *testing.B) {
+	s := NewProviderServer()
+	for b.Loop() {
+		if _, err := s.GetProviderSchema(b.Context(), &tfprotov5.GetProviderSchemaRequest{}); err != nil {
+			b.Fatal(err)
+		}
 	}
 }

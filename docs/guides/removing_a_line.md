@@ -20,12 +20,21 @@ the resource stays? The plan tells:
 | An error | Nothing: RouterOS cannot clear the attribute. The error says what to do |
 | `No changes` | Nothing: the router keeps the value. Set the attribute to what you want instead of removing it |
 
-The description of an attribute says which value comes back, or "Removing the line
-changes nothing on the router." If it says neither, the attribute goes back to
-`false`, to no value, or to the default that the page has. The second sentence is still true for many attributes,
-`disabled` among them: nobody has measured yet what brings back the state of a new item, or
-the resource has not moved to the new rule. The releases to come move more of
-them, and their release notes say which.
+The description of an attribute says what happens without its line:
+
+| The description says | Then |
+|---|---|
+| "Removing the line sets it back to …" | This value comes back, of a new item or of the provider |
+| "Removing the line gives an error in the plan", for some only "while" another attribute has a certain value | Nothing changes on the router |
+| "Removing the line deletes the object and creates it again without the attribute." | The plan replaces the resource |
+| "Removing the line turns … off, and the plan warns." | See [Services](#services) and [Tunnels](#tunnels) |
+| "Removing the line changes nothing on the router." | The plan says `No changes` |
+| Nothing about it | The attribute goes back to what means none: no value, `false` or `0` |
+
+The attributes in a nested block have no such sentence. Many attributes still have the one
+about `No changes`, `disabled` among them: nobody has measured yet what brings back the
+state of a new item, or the resource has not moved to the new rule. The releases to come
+move more of them, and their release notes say which.
 
 What you never had in the configuration stays on the router as it is, with the
 exceptions in
@@ -45,7 +54,20 @@ since the last apply stays, too. So does the value of an attribute in
 ~> **Did you remove such a line with release 2.24?** That release wrote down that the
 line was there, and still said `No changes` when it was gone. So the first plan
 after the update sets the attribute back, although you changed nothing since. Read
-that plan before you apply it. Where the value has to stay, put the line back.
+that plan before you apply it. Where the value has to stay, put the line back. But if an
+apply of 2.24 has changed the resource after the line was gone, the plan shows nothing and
+the value stays: write the value that you want.
+
+If an apply ends with an error, maybe the router has taken the change, and only its answer
+is missing. The next refresh sees that, except for a secret: write that line again, or the
+value that you want, before you remove it.
+
+RouterOS can refuse the value of a new item, too, and then the apply ends with its error:
+`mtu` of `routeros_interface_macvlan` goes back to 1500, which is too much for an
+interface with a smaller MTU. Write a value that fits.
+
+After a router has gone back to an older release of RouterOS, the plan does not set back
+what this release does not have.
 
 ## Services
 
@@ -116,6 +138,10 @@ covers it. The plan warns:
 Warning: The GRE tunnel branch of router.example loses its encryption: ipsec_secret was removed from this routeros_interface_gre
 ```
 
+The same goes for `ipsec_secret = ""`, as from a variable that is empty. The plan shows both
+in the same way, and the warning then says `ipsec_secret is empty in this …`. For a value
+that is known only in the apply, the warning comes during the apply.
+
 This is so for `routeros_interface_6to4`, `routeros_interface_eoip`,
 `routeros_interface_eoipv6`, `routeros_interface_gre`, `routeros_interface_gre6` and
 `routeros_interface_ipip`. Safe Mode does not undo it. To keep the tunnel encrypted, put
@@ -125,12 +151,16 @@ RouterOS encrypts `routeros_interface_eoip`, `routeros_interface_gre` and
 `routeros_interface_ipip` only with `allow_fast_path = false`. If you remove that line and
 keep `ipsec_secret`, the plan is an error and nothing changes.
 
+If you removed `allow_fast_path = false` with release 2.24, the first plan after the update
+is that error, although you changed nothing since. Put the line back.
+
 Two more lines turn encryption on, and the plan warns in the same way when they go:
 
 - `use_ipsec = true` of `routeros_interface_l2tp_client`. The apply turns IPsec off. If the
   server takes that, the tunnel goes on with only the encryption of its PPP profile, or
   with none.
-- `password` of `routeros_file_sync`. RouterOS encrypts a sync only with a password.
+- `password` of `routeros_file_sync`, also when it is `""`. RouterOS encrypts a sync only
+  with a password.
 
 ## What Safe Mode covers
 

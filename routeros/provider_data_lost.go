@@ -117,10 +117,18 @@ func (s *leftOutServer) GetMetadata(ctx context.Context, req *tfprotov5.GetMetad
 	return resp, err
 }
 
+// GetProviderSchema has in the descriptions what a removed line does (describeRemovals). Here, and not in
+// the schemas: a plan or an apply does not need them, and each command starts the provider anew.
 func (s *leftOutServer) GetProviderSchema(ctx context.Context, req *tfprotov5.GetProviderSchemaRequest) (*tfprotov5.GetProviderSchemaResponse, error) {
 	resp, err := s.GRPCProviderServer.GetProviderSchema(ctx, req)
-	if err == nil {
-		resp.ServerCapabilities = planDestroy(resp.ServerCapabilities)
+	if err != nil {
+		return resp, err
 	}
-	return resp, err
+	resp.ServerCapabilities = planDestroy(resp.ServerCapabilities)
+	for name, r := range s.resources {
+		if described := resp.ResourceSchemas[name]; described != nil && described.Block != nil {
+			r.describeRemovals(described.Block)
+		}
+	}
+	return resp, nil
 }

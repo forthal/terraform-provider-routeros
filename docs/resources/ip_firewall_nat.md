@@ -63,6 +63,8 @@ resource "routeros_ip_firewall_nat" "rule" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `port` (Set of String) Matches if any (source or destination) port matches the specified list of ports or port ranges. Applicable only if protocol is TCP or UDP. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `priority` (String) Matches the packet's priority after a new priority has been set. Priority may be derived from VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.
 - `protocol` (String) Matches particular IP protocol specified by protocol name or number.
@@ -70,7 +72,7 @@ resource "routeros_ip_firewall_nat" "rule" {
 - `random` (String) Matches packets randomly with a given probability.
 - `randomise_ports` (Boolean) Randomize to which public port connections will be mapped. Removing the line changes nothing on the router.
 - `routing_mark` (String) Matches packets marked by mangle facility with particular routing mark.
-- `same_not_by_dst` (Boolean) Specifies whether to take into account or not destination IP address when selecting a new source IP address. Applicable if action=same
+- `same_not_by_dst` (Boolean) Specifies whether to take into account or not destination IP address when selecting a new source IP address. Applicable if action=same. Removing the line gives an error in the plan while `action` is `same`.
 - `socks5_port` (Number) Listening port of the SOCKS5 proxy server. Removing the line changes nothing on the router.
 - `socks5_server` (String) IP address of the SOCKS5 proxy server. (only IPv4 addresses are supported). Removing the line changes nothing on the router.
 - `socksify_service` (String) The full name of a `routeros_ip_socksify`. RouterOS also takes the start of a name, and a whole number as the internal number of a service. It shows the full name for both, so every plan has a change then. Removing the line changes nothing on the router.

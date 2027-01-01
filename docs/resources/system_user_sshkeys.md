@@ -20,7 +20,7 @@ resource "routeros_system_user_sshkeys" "test" {
 
 ### Optional
 
-- `comment` (String) Changing it replaces the key.
+- `comment` (String) Changing it replaces the key. Removing the line deletes the object and creates it again without the attribute.
 - `info` (String) Free-text label of the key. RouterOS 7.25 and later take it; earlier releases only report it. A key with a comment gets the comment as its info, so with such a key info can only repeat the comment. RouterOS cannot change a key, so changing it replaces the key. Removing the line changes nothing on the router.
 
 ### Read-Only

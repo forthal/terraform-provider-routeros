@@ -43,11 +43,11 @@ resource "routeros_ipv6_dhcp_client" "client" {
 - `default_route_tables` (Set of String) List of routing tables to which default route must be added. Table name can be proceeded with ":x" where x would be the distance for the route to be installed with. Removing the line changes nothing on the router.
 - `dhcp_options` (Set of String) Options that are sent to the DHCP server. Removing the line changes nothing on the router.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
-- `pool_name` (String) Name of the IPv6 pool in which received IPv6 prefix will be added
+- `pool_name` (String) Name of the IPv6 pool in which received IPv6 prefix will be added. Removing the line gives an error in the plan while `request` is `prefix`.
 - `pool_prefix_length` (Number) Prefix length parameter that will be set for IPv6 pool in which received IPv6 prefix is added. Prefix length must be greater than the length of the received prefix, otherwise, prefix-length will be set to received prefix length + 8 bits.
 - `prefix_address_lists` (Set of String) Names of the firewall address lists to which received prefix will be added. Removing the line changes nothing on the router.
 - `prefix_hint` (String) Include a preferred prefix length. Removing the line changes nothing on the router.
-- `rapid_commit` (Boolean) Enable DHCP rapid commit (fast address assignment)
+- `rapid_commit` (Boolean) Enable DHCP rapid commit (fast address assignment). Removing the line sets it back to `true`.
 - `script` (String) Run this script on the DHCP-client status change. Available variables:
   * pd-valid - if the prefix is acquired by the client;
   * pd-prefix - the prefix acquired by the client if any;
@@ -55,7 +55,7 @@ resource "routeros_ipv6_dhcp_client" "client" {
   * na-address - the address acquired by the client if any.
   * options - array of received options (only ROSv7)
 - `use_interface_duid` (Boolean) Specifies the MAC address of the specified interface as the DHCPv6 client DUID.
-- `use_peer_dns` (Boolean) Whether to accept the DNS settings advertised by the IPv6 DHCP Server.
+- `use_peer_dns` (Boolean) Whether to accept the DNS settings advertised by the IPv6 DHCP Server. Removing the line sets it back to `true`.
 - `validate_server_duid` (Boolean) Whether to validate the DUID of the IPv6 DHCP Server. Removing the line changes nothing on the router.
 
 ### Read-Only

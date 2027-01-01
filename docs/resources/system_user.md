@@ -27,7 +27,7 @@ resource "routeros_system_user" "test" {
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `inactivity_policy` (String) Inactivity policy. Removing the line changes nothing on the router.
 - `inactivity_timeout` (String) Inactivity timeout for non-GUI sessions. Removing the line changes nothing on the router.
-- `password` (String, Sensitive) User  password. If not specified, it is left blank (hit [Enter] when logging  in). It conforms to standard Unix characteristics of passwords and may  contain letters, digits, '*' and '_' symbols.
+- `password` (String, Sensitive) User  password. If not specified, it is left blank (hit [Enter] when logging  in). It conforms to standard Unix characteristics of passwords and may  contain letters, digits, '*' and '_' symbols. Removing the line gives an error in the plan.
 
 ### Read-Only
 

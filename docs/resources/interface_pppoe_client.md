@@ -27,16 +27,16 @@ resource "routeros_interface_pppoe_client" "test" {
 - `add_default_route` (Boolean) Enable/Disable whether to add default route automatically.
 - `allow` (Set of String) Allowed authentication methods, by default all methods are allowed. Removing the line changes nothing on the router.
 - `comment` (String)
-- `default_route_distance` (Number) sets distance value applied to auto created default route, if add-default-route is also selected.
+- `default_route_distance` (Number) sets distance value applied to auto created default route, if add-default-route is also selected. Removing the line sets it back to `1`.
 - `dial_on_demand` (Boolean) connects to AC only when outbound traffic is generated. If selected, then route with gateway address from 10.112.112.0/24 network will be added while connection is not established.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `host_uniq` (String) The Host-Uniq tag as hexadecimal digits, two for each byte (`0A1B`). Removing the line changes nothing on the router.
-- `keepalive_timeout` (String) Sets keepalive timeout in seconds. `disabled` turns off the keepalive (LCP echo) packets and with them the MTU negotiation. A number from `0` to `2147483647` or `disabled`, which RouterOS writes for `0`.
-- `max_mru` (String) Maximum Receive Unit.
-- `max_mtu` (String) Maximum Transmission Unit.
+- `keepalive_timeout` (String) Sets keepalive timeout in seconds. `disabled` turns off the keepalive (LCP echo) packets and with them the MTU negotiation. A number from `0` to `2147483647` or `disabled`, which RouterOS writes for `0`. Removing the line sets it back to `10`.
+- `max_mru` (String) Maximum Receive Unit. Removing the line sets it back to `auto`.
+- `max_mtu` (String) Maximum Transmission Unit. Removing the line sets it back to `auto`.
 - `mrru` (String) Maximum packet size (512..65535 or disabled) that can be received on the link. If a packet is bigger than tunnel MTU, it will be split into multiple packets, allowing full size IP or Ethernet packets to be sent over the tunnel.
 - `password` (String, Sensitive) Password used to authenticate.
-- `profile` (String) Specifies which PPP profile configuration will be used when establishing the tunnel.
+- `profile` (String) Specifies which PPP profile configuration will be used when establishing the tunnel. Removing the line sets it back to `default`.
 - `service_name` (String) Specifies the service name set on the access concentrator, can be left blank to connect to any PPPoE server.
 - `use_peer_dns` (Boolean) Enable/disable getting DNS settings from the peer.
 - `user` (String) Username used for authentication.

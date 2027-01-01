@@ -15,7 +15,7 @@ resource "routeros_wifi_access_list" "radius" {
 
 ### Optional
 
-- `action` (String) An action to take when a client matches.
+- `action` (String) An action to take when a client matches. Removing the line sets it back to `accept`.
 - `allow_signal_out_of_range` (String) An option that permits the client's signal to be out of the range always or for some time interval.
 - `client_isolation` (Boolean) An option that specifies whether to deny forwarding data between clients connected to the same interface.
 - `comment` (String)
@@ -29,6 +29,8 @@ resource "routeros_wifi_access_list" "radius" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `radius_accounting` (Boolean) An option that specifies if RADIUS traffic accounting should be used in case of RADIUS authentication of the client.
 - `signal_range` (String) The range in which the client signal must fall.
 - `ssid_regexp` (String) The regular expression to compare the actual SSID the client connects to.

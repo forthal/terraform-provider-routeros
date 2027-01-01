@@ -1,5 +1,5 @@
 # routeros_ip_firewall_connection_tracking (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `enabled`, `generic_timeout`, `icmp_timeout`, `loose_tcp_tracking`, `tcp_close_timeout`, `tcp_close_wait_timeout`, `tcp_established_timeout`, `tcp_fin_wait_timeout`, `tcp_last_ack_timeout`, `tcp_max_retrans_timeout`, `tcp_syn_received_timeout`, `tcp_syn_sent_timeout`, `tcp_time_wait_timeout`, `tcp_unacked_timeout`, `udp_stream_timeout`, `udp_timeout`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform

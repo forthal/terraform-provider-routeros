@@ -140,7 +140,7 @@ EOT
 
 ### Optional
 
-- `copy_from` (String)
+- `copy_from` (String) Removing the line deletes the object and creates it again without the attribute.
 - `country` (String) Country Name (2 letter code). Removing the line changes nothing on the router.
 - `days_valid` (Number) Certificate lifetime. Removing the line changes nothing on the router.
 - `import` (Block Set, Max: 1) (see [below for nested schema](#nestedblock--import))

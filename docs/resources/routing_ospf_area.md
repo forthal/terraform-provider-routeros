@@ -30,8 +30,8 @@ resource "routeros_routing_ospf_area" "test_routing_ospf_area" {
 - `default_cost` (Number) Default cost of injected LSAs into the area.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `no_summaries` (Boolean) If set then the area will not flood summary LSAs in the stub area. <em>The correct value of this attribute may not be displayed in Winbox. Please check the parameters in the console!</em>
-- `nssa_translate` (String) The parameter indicates which ABR will be used as a translator from type7 to type5 LSA.
-- `type` (String) The area type.
+- `nssa_translate` (String) The parameter indicates which ABR will be used as a translator from type7 to type5 LSA. Removing the line gives an error in the plan.
+- `type` (String) The area type. Removing the line sets it back to `default`.
 
 ### Read-Only
 

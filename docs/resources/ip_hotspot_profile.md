@@ -33,7 +33,9 @@ resource "routeros_ip_hotspot_profile" "test" {
  * http-pap - login/password is required for user to authenticate in HotSpot. Username and password are sent over network in plain text.
  * https - login/password is required for user to authenticate in HotSpot. Client login/password exchange between client and server is encrypted with SSL tunnel.
  * mac - client is authenticated without asking login form. Client MAC-address is added to `/ip hotspot user` database, client is authenticated as soon as connected to the HotSpot
- * trial - client is allowed to use internet without HotSpot login for the specified amount of time. Removing the line changes nothing on the router.
+ * trial - client is allowed to use internet without HotSpot login for the specified amount of time.
+
+  Removing the line changes nothing on the router.
 - `mac_auth_mode` (String) Allows to control User-Name and User-Password RADIUS attributes when using MAC authentication. Removing the line changes nothing on the router.
 - `mac_auth_password` (String, Sensitive) Used together with MAC authentication, field used to specify password for the users to be authenticated by their MAC addresses. The following option is required, when specific RADIUS server rejects authentication for the clients with blank password.
 - `nas_port_type` (String) `NAS-Port-Type` value to be sent to RADIUS server, `NAS-Port-Type` values are described in the RADIUS RFC 2865. This optional value attribute indicates the type of the physical port of the HotSpot server. Removing the line changes nothing on the router.

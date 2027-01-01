@@ -36,7 +36,7 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 - `queue_type` (String) Queue type of the dynamic simple queue that `rate_limit` creates. Set `""` to unset it; leaving the attribute out does not change it on the router. Removing the line changes nothing on the router.
 - `rate_limit` (String) Adds a dynamic simple queue to limit IP's bandwidth to a specified rate. Requires the lease to be static.
 - `routes` (Set of String) Routes the server adds while the lease is bound, as `dst-address gateway [distance]`, for example `10.0.0.0/24 192.168.88.1 1`. Set `[]` to clear them; leaving the attribute out does not change them on the router. Removing the line changes nothing on the router.
-- `server` (String) Server name which serves this client.
+- `server` (String) Server name which serves this client. Removing the line sets it back to `all`.
 - `use_src_mac` (Boolean) When this option is set server uses source MAC address instead of received CHADDR to assign address.
 
 ### Read-Only

@@ -49,7 +49,7 @@ resource "routeros_interface_bridge_nat" "wifi" {
 - `log_prefix` (String) Text in front of each line in the log, up to 31 characters.
 - `mac_protocol` (String) What the frame carries, such as `ip`, `ipv6`, `arp` or `vlan`, or the number. With `!` in front, all others.
 - `new_packet_mark` (String) The packet mark to set, for `action = "mark-packet"`.
-- `new_priority` (String) The priority to set, for `action = "set-priority"`: a number, or `from-ingress` for the one that the frame came with.
+- `new_priority` (String) The priority to set, for `action = "set-priority"`: a number, or `from-ingress` for the one that the frame came with. Removing the line gives an error in the plan while `action` is `set-priority`.
 - `out_bridge` (String) The bridge that the frame leaves through. With `!` in front, all others.
 - `out_bridge_list` (String) An interface list with the bridge that the frame leaves through. With `!` in front, all others.
 - `out_interface` (String) The bridge port that the frame leaves through. With `!` in front, all others.
@@ -60,6 +60,8 @@ resource "routeros_interface_bridge_nat" "wifi" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `src_address` (String) Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`. Needs `mac_protocol = "ip"`. With `!` in front, all others.
 - `src_address6` (String) Source IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
 - `src_mac_address` (String) Source MAC address, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. With `!` in front, all others.
@@ -77,9 +79,9 @@ resource "routeros_interface_bridge_nat" "wifi" {
 - `stp_sender_priority` (String) Priority of the sender of a BPDU, a number or a range. With `!` in front, all others.
 - `stp_type` (String) Kind of a BPDU, `config` or `tcn`, or the number. With `!` in front, all others.
 - `tls_host` (String) The host name in the TLS handshake (SNI), also with `*`. A handshake in several packets does not match. With `!` in front, all others.
-- `to_arp_reply_mac_address` (String) The MAC address to answer with, for `action = "arp-reply"`.
-- `to_dst_mac_address` (String) The new destination MAC address, for `action = "dst-nat"`.
-- `to_src_mac_address` (String) The new source MAC address, for `action = "src-nat"`.
+- `to_arp_reply_mac_address` (String) The MAC address to answer with, for `action = "arp-reply"`. Removing the line gives an error in the plan while `action` is `arp-reply`.
+- `to_dst_mac_address` (String) The new destination MAC address, for `action = "dst-nat"`. Removing the line gives an error in the plan while `action` is `dst-nat`.
+- `to_src_mac_address` (String) The new source MAC address, for `action = "src-nat"`. Removing the line gives an error in the plan while `action` is `src-nat`.
 - `vlan_encap` (String) What is in the VLAN frame, as in `mac_protocol`. Needs `mac_protocol` `vlan` or `service-vlan`. With `!` in front, all others.
 - `vlan_id` (String) The VLAN, 0 to 4095. Needs `mac_protocol` `vlan` or `service-vlan`. With `!` in front, all others.
 - `vlan_priority` (String) The priority in the VLAN tag, 0 to 7. Needs `mac_protocol` `vlan` or `service-vlan`. With `!` in front, all others.

@@ -34,9 +34,9 @@ resource "routeros_capsman_provisioning" "test_provisioning" {
 - `hw_supported_modes` (Set of String) Match radios by supported wireless modes.
 - `identity_regexp` (String) Regular expression to match radios by router identity.
 - `ip_address_ranges` (Set of String) Match CAPs with IPs within configured address range.
-- `name_format` (String) Specify the syntax of the CAP interface name creation.
+- `name_format` (String) Specify the syntax of the CAP interface name creation. Removing the line sets it back to `cap`.
 - `name_prefix` (String) Name prefix which can be used in the name-format for creating the CAP interface names.
-- `radio_mac` (String) MAC address of radio to be matched, empty MAC (00:00:00:00:00:00) means match all MAC addresses.
+- `radio_mac` (String) MAC address of radio to be matched, empty MAC (00:00:00:00:00:00) means match all MAC addresses. Removing the line sets it back to `00:00:00:00:00:00`.
 - `slave_configurations` (Set of String) If action specifies to create interfaces, then a new slave interface for each configuration profile in this list is created.
 
 ### Read-Only

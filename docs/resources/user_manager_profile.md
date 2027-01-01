@@ -21,10 +21,10 @@ resource "routeros_user_manager_profile" "test" {
 
 - `comment` (String)
 - `name_for_users` (String) The name that will be shown to users in the web interface. Removing the line changes nothing on the router.
-- `override_shared_users` (String) An option whether to allow multiple sessions with the same user name.
+- `override_shared_users` (String) An option whether to allow multiple sessions with the same user name. Removing the line sets it back to `off`.
 - `price` (Number) The price of the profile.
-- `starts_when` (String) The time when the profile becomes active (`assigned` - immediately when the profile entry is created, `first-auth` - upon first authentication request).
-- `validity` (String) The total amount of time a user can use this profile.
+- `starts_when` (String) The time when the profile becomes active (`assigned` - immediately when the profile entry is created, `first-auth` - upon first authentication request). Removing the line sets it back to `assigned`.
+- `validity` (String) The total amount of time a user can use this profile. Removing the line sets it back to `unlimited`.
 
 ### Read-Only
 

@@ -28,6 +28,8 @@ resource "routeros_routing_pimsm_igmp_interface_template" "lan" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `query_interval` (String) The time between two questions to all hosts. RouterOS has `2m5s` without it: write `2m5s` to go back. Removing the line changes nothing on the router.
 - `query_response_interval` (String) How long hosts have to answer such a question. RouterOS has `10s` without it: write `10s` to go back. Removing the line changes nothing on the router.
 - `robustness` (Number) How many packets have to get lost before the router forgets a host. Removing the line sets it back to `2`.

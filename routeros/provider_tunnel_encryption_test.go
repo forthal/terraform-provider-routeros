@@ -21,7 +21,7 @@ func tunnelArguments(path string) string {
 }
 
 // A plan that takes the secret of a tunnel away because its line was removed warns, and one that does not take it away
-// does not. A secret that somebody writes as "" is a line, and one that was never configured stays.
+// does not. One that is "" goes, too, and the warning says it in other words. A secret that was never configured stays.
 func TestTunnelEncryptionOff(t *testing.T) {
 	if !testInFakeProcess(t) {
 		return
@@ -64,7 +64,17 @@ func TestTunnelEncryptionOff(t *testing.T) {
 			warning := []string{encryptions[path].what + " branch of ", "loses its encryption: ipsec_secret was removed from this " + name, "without encryption", "put the line back"}
 			run(config(), plan, append(warning, "1 to change")...)
 			run(config("ipsec_secret = null"), plan, append(warning, "1 to change")...)
-			run(config(`ipsec_secret = ""`), plan, "!Warning")
+			empty := []string{encryptions[path].what + " branch of ", "loses its encryption: ipsec_secret is empty in this " + name, "without encryption", "give it a value", "!was removed"}
+			run(config(`ipsec_secret = ""`), plan, append(empty, "1 to change")...)
+			run(config(`ipsec_secret = ""`), apply, append(empty, "1 changed")...)
+			run(config(`ipsec_secret = ""`), plan, "No changes", "!Warning")
+			run(config(secret), apply, "1 changed", "!Warning")
+			later := "ipsec_secret = terraform_data.later.output\n}\nresource \"terraform_data\" \"later\" {\n  input = %q\n}\nlocals {"
+			unknown := strings.Replace(config("SECRET"), "SECRET", "", 1)
+			unknown = strings.TrimSuffix(unknown, "}\n") + "  " + fmt.Sprintf(later, "") + "}\n"
+			run(unknown, plan, "known after apply", "!Warning")
+			run(unknown, apply, append(empty, "1 changed")...) // Terraform plans again when it knows the value.
+			run(config(secret), apply, "!Warning")
 			run(config(), apply, append(warning, "1 changed")...)
 			f.mu.Lock()
 			if got := f.menus[path][0]["ipsec-secret"]; got != "" {
@@ -111,6 +121,17 @@ func TestFastPathNextToIpsec(t *testing.T) {
 			f.menus[path][0]["allow-fast-path"] = "no"
 			f.mu.Unlock()
 			run(config(secret), plan, "1 to change", "!"+refused) // Off by hand, and never in the configuration since: it stays.
+
+			// A secret that only the router has goes with "", as there is no line to remove. And one that is known only in
+			// the apply is no error before.
+			f.mu.Lock()
+			f.menus[path][0]["ipsec-secret"] = "by-hand"
+			f.mu.Unlock()
+			run(config(on), "!"+plan, refused, "write ipsec_secret = \"\"", "!remove ipsec_secret", "!by-hand")
+			run(config(on, `ipsec_secret = ""`), apply, "1 changed")
+			later := config(on, "ipsec_secret = terraform_data.later.output") + "resource \"terraform_data\" \"later\" {\n  input = \"known-later\"\n}\n"
+			run(later, plan, "known after apply", "!"+refused)
+			run(later, "!"+apply, refused)
 		})
 	}
 }
@@ -152,7 +173,11 @@ func TestOtherEncryptionOff(t *testing.T) {
 			run(config(tt.on), apply, "1 added", "!Warning")
 			run(config(tt.on), plan, "No changes", "!Warning")
 			run(config(""), plan, warning...)
-			run(config(tt.off), plan, "1 to change", "!Warning")
+			if tt.field == "password" {
+				run(config(tt.off), plan, "1 to change", "loses its encryption: password is empty in this routeros_file_sync", "give it a value")
+			} else {
+				run(config(tt.off), plan, "1 to change", "use_ipsec = true -> false", "!Warning") // In clear text.
+			}
 			run(config("comment = \"x\"\n  "+tt.on), plan, "1 to change", "!Warning")
 			run(config(""), apply, append(warning, "1 changed")...)
 			none := map[string]string{"password": "", "use-ipsec": "no"}[tt.field]
@@ -175,7 +200,7 @@ func TestEncryptions(t *testing.T) {
 		"/interface/l2tp-client":        {KeyIpsecSecret: key},
 		"/interface/l2tp-server/server": {KeyIpsecSecret: key, "use_ipsec": ""},
 	}
-	found := map[string]bool{}
+	found, server := map[string]bool{}, NewProviderServer().(*leftOutServer)
 	for name, r := range Provider().ResourcesMap {
 		path, _ := r.Schema[MetaResourcePath].Default.(string)
 		if e, ok := encryptions[path]; ok {
@@ -193,7 +218,7 @@ func TestEncryptions(t *testing.T) {
 			if (encryptions[path].by == by) == other {
 				t.Errorf("%s: %s is in encryptions or on this list, and not in both or none", name, by)
 			}
-			if other && why == "" && takenAway(r.Schema, by) {
+			if other && why == "" && server.resources[name].takenAway(by) {
 				t.Errorf("%s: a removed %s takes the encryption away now, so it needs a warning", name, by)
 			}
 		}

@@ -24,7 +24,7 @@ resource "routeros_ip_traffic_flow_target" "test" {
 - `src_address` (String) IP address used as source when sending Traffic-Flow statistics. Removing the line changes nothing on the router.
 - `v9_template_refresh` (Number) Number of packets after which the template is sent to the receiving host (only for NetFlow version 9 and IPFIX). Removing the line changes nothing on the router.
 - `v9_template_timeout` (String) After how long to send the template, if it has not been sent. (only for NetFlow version 9 and IPFIX). Removing the line changes nothing on the router.
-- `version` (String) Which version format of NetFlow to use.
+- `version` (String) Which version format of NetFlow to use. Removing the line sets it back to `9`.
 
 ### Read-Only
 

@@ -40,13 +40,13 @@ resource "routeros_disk" "backup" {
 - `compress` (Boolean) Compress what is written. Only a disk with btrfs can do it, and RouterOS says so for the others in `.about`.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `file_offset` (Number) Where the disk starts in the file, in bytes, for `file`.
-- `file_path` (String) The file, for `file`, which needs it. RouterOS makes one that is not there. Another file later leaves the old one on the router, as a destroy does.
+- `file_path` (String) The file, for `file`, which needs it. RouterOS makes one that is not there. Another file later leaves the old one on the router, as a destroy does. Removing the line gives an error in the plan.
 - `file_size` (String) The size of the file in bytes, for `file`. Without it RouterOS takes the size of a file that is there, and a new file is empty. **A smaller number cuts off the end of the file**, also of one that another `file_path` names. Removing the line changes nothing on the router.
 - `iscsi_address` (String) IPv4 address of the machine with the disk, for `iscsi`. Removing the line sets it back to `127.0.0.1`.
 - `iscsi_export` (Boolean) Let other machines use this disk over iSCSI. Only a `ramdisk`, `file`, `iscsi` or `nvme-tcp` can do it, and not together with `nvme_tcp_export`. **It asks nobody for a password**: let only those machines in with the firewall.
 - `iscsi_iqn` (String) Name of the disk there (IQN), for `iscsi`.
 - `iscsi_port` (Number) TCP port there, for `iscsi`. Removing the line sets it back to `3260`.
-- `iscsi_server_iqn` (String) Name of this disk (IQN) for `iscsi_export`. Without it RouterOS makes one of `slot`. Only together with `iscsi_export` can it be removed. RouterOS keeps the name then, and uses it again when `iscsi_export` comes back without one.
+- `iscsi_server_iqn` (String) Name of this disk (IQN) for `iscsi_export`. Without it RouterOS makes one of `slot`. Only together with `iscsi_export` can it be removed. RouterOS keeps the name then, and uses it again when `iscsi_export` comes back without one. Removing the line gives an error in the plan while `iscsi_export` is `true`.
 - `iscsi_server_port` (Number) TCP port for `iscsi_export`. Removing the line sets it back to `3260`.
 - `media_interface` (String) Name of the interface for `media_sharing`, or `none`.
 - `media_sharing` (Boolean) Show the videos, the music and the pictures on the disk to the players at `media_interface`. RouterOS adds an item to `/ip/media` for it.
@@ -63,7 +63,7 @@ resource "routeros_disk" "backup" {
 - `nvme_tcp_password` (String, Sensitive) Password there, for `nvme-tcp`.
 - `nvme_tcp_port` (Number) TCP port there, for `nvme-tcp`. Removing the line sets it back to `4420`.
 - `nvme_tcp_server_allow_host_name` (String) The only name that can use the disk of `nvme_tcp_export`. A machine can call itself anything, so it needs `nvme_tcp_server_password`, too.
-- `nvme_tcp_server_nqn` (String) Name of this disk (NQN) for `nvme_tcp_export`. Without it RouterOS makes one of `slot`. Only together with `nvme_tcp_export` can it be removed. RouterOS keeps the name then, and uses it again when `nvme_tcp_export` comes back without one.
+- `nvme_tcp_server_nqn` (String) Name of this disk (NQN) for `nvme_tcp_export`. Without it RouterOS makes one of `slot`. Only together with `nvme_tcp_export` can it be removed. RouterOS keeps the name then, and uses it again when `nvme_tcp_export` comes back without one. Removing the line gives an error in the plan while `nvme_tcp_export` is `true`.
 - `nvme_tcp_server_password` (String, Sensitive) Password for `nvme_tcp_export`. RouterOS takes one only with `nvme_tcp_server_allow_host_name`. Disks with the same name there need the same password.
 - `nvme_tcp_server_port` (Number) TCP port for `nvme_tcp_export`. Removing the line sets it back to `4420`.
 - `ramdisk_size` (Number) The size in bytes, for `ramdisk`, a multiple of 16384. Removing the line sets it back to `10485760`.

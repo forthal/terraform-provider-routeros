@@ -27,27 +27,27 @@ resource "routeros_ip_dhcp_server" "server" {
 - `add_dns_entries_suffix` (String) Domain suffix of the DNS entries added for leases (1..64 characters). Removing the line changes nothing on the router.
 - `address_lists` (Set of String) Address list to which address will be added if lease is bound. Removing the line changes nothing on the router.
 - `address_pool` (String) IP pool, from which to take IP addresses for the clients. If set to static-only, then only the clients that have a static lease (added in lease submenu) will be allowed. Removing the line changes nothing on the router.
-- `allow_dual_stack_queue` (Boolean) Creates a single simple queue entry for both IPv4 and IPv6 addresses, uses the MAC address and DUID for identification. Requires IPv6 DHCP Server to have this option enabled as well to work properly.
+- `allow_dual_stack_queue` (Boolean) Creates a single simple queue entry for both IPv4 and IPv6 addresses, uses the MAC address and DUID for identification. Requires IPv6 DHCP Server to have this option enabled as well to work properly. Removing the line sets it back to `true`.
 - `always_broadcast` (Boolean) Always send replies as broadcasts even if destination IP is known.
 - `authoritative` (String) Option changes the way how a server responds to DHCP requests. Removing the line changes nothing on the router.
 - `bootp_lease_time` (String) Accepts two predefined options or time value: * forever - lease never expires * lease-time - use time from lease-time parameter. Removing the line changes nothing on the router.
 - `bootp_support` (String) Support for BOOTP clients. Removing the line changes nothing on the router.
 - `client_mac_limit` (String) Specifies whether to limit specific number of clients per single MAC address. A number or `unlimited`. Removing the line changes nothing on the router.
 - `comment` (String)
-- `conflict_detection` (Boolean) Allows to disable/enable conflict detection. If option is enabled, then whenever server tries to assign a lease it will send ICMP and ARP messages to detect whether such address in the network already exist. If any of above get reply address is considered already used. Conflict detection must be disabled when any kind of DHCP client limitation per port or per mac is used.
+- `conflict_detection` (Boolean) Allows to disable/enable conflict detection. If option is enabled, then whenever server tries to assign a lease it will send ICMP and ARP messages to detect whether such address in the network already exist. If any of above get reply address is considered already used. Conflict detection must be disabled when any kind of DHCP client limitation per port or per mac is used. Removing the line sets it back to `true`.
 - `delay_threshold` (String) If secs field in DHCP packet is smaller than delay-threshold, then this packet is ignored. If set to none - there is no threshold (all DHCP packets are processed).
 - `dhcp_option_set` (String) Use custom set of DHCP options defined in option sets menu.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dynamic_lease_identifiers` (Set of String) What identifies the client of a dynamic lease (`client-mac`, `client-id`). Removing the line changes nothing on the router.
-- `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with rate-limit parameter set.
+- `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with rate-limit parameter set. Removing the line sets it back to `first`.
 - `ipv6_only_preferred` (Boolean) Whether to send the IPv6-Only Preferred option (option 108, RFC 8925) to clients that request it; such a client then gets no IPv4 address. RouterOS 7.25+. Removing the line changes nothing on the router.
 - `lease_script` (String) A script that will be executed after a lease is assigned or de-assigned.
 - `lease_time` (String) The time that a client may use the assigned address. The client will try to renew this address after half of this time and will request a new address after the time limit expires. Removing the line changes nothing on the router.
 - `parent_queue` (String)
 - `relay` (String) The IP address of the relay this DHCP server.
-- `src_address` (String) The address which the DHCP client must send requests to in order to renew an IP address lease.
+- `src_address` (String) The address which the DHCP client must send requests to in order to renew an IP address lease. Removing the line gives an error in the plan.
 - `support_broadband_tr101` (Boolean) Support broadband TR101
-- `use_framed_as_classless` (Boolean) Forward RADIUS Framed-Route as a DHCP Classless-Static-Route to DHCP-client.
+- `use_framed_as_classless` (Boolean) Forward RADIUS Framed-Route as a DHCP Classless-Static-Route to DHCP-client. Removing the line sets it back to `true`.
 - `use_radius` (String) Whether to use RADIUS server. Removing the line changes nothing on the router.
 - `use_reconfigure` (Boolean) Allow the server to send Reconfigure (forcerenew) messages to clients, prompting them to renew configuration without waiting for their lease to expire.
 

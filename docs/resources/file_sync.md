@@ -32,7 +32,7 @@ resource "routeros_file_sync" "backup" {
 
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.
-- `password` (String, Sensitive) The password of the user. With one, RouterOS sends everything through an IPsec connection that it makes by itself; without one, nothing is encrypted.
+- `password` (String, Sensitive) The password of the user. With one, RouterOS sends everything through an IPsec connection that it makes by itself; without one, nothing is encrypted. Removing the line turns the encryption off, and the plan warns.
 - `user` (String) The user on the other router. Removing the line sets it back to `admin`.
 
 ### Read-Only

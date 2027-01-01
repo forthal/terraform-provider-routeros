@@ -13,7 +13,7 @@ the resource stays? The plan tells:
 | `- comment = "lan" -> null` | It clears the attribute: the router has what a new item has |
 | `~ vlan_filtering = true -> false`<br>`~ arp = "disabled" -> "enabled"` | It sets the attribute to what a new item has |
 | `~ enabled = true -> false` | It turns the service off, and the plan warns. See [Services](#services) |
-| `- ipsec_secret = (sensitive value) -> null` of a tunnel | It turns the encryption off, and the plan warns. See [Tunnels](#tunnels) |
+| `- ipsec_secret = (sensitive value) -> null` of a tunnel<br>`- use_ipsec = true -> null` of an L2TP client<br>`- password = (sensitive value) -> null` of a file sync | It turns the encryption off, and the plan warns. See [Tunnels](#tunnels) |
 | `~ log = true -> false` | It turns the logging of a firewall rule off |
 | `~ distance = 5 -> 1` | It sets the attribute to the default of the provider |
 | `# forces replacement` | It deletes the object, and creates it again without the attribute |
@@ -124,6 +124,13 @@ the line back. For a tainted tunnel the same happens, but without the warning.
 RouterOS encrypts `routeros_interface_eoip`, `routeros_interface_gre` and
 `routeros_interface_ipip` only with `allow_fast_path = false`. If you remove that line and
 keep `ipsec_secret`, the plan is an error and nothing changes.
+
+Two more lines turn encryption on, and the plan warns in the same way when they go:
+
+- `use_ipsec = true` of `routeros_interface_l2tp_client`. The apply turns IPsec off. If the
+  server takes that, the tunnel goes on with only the encryption of its PPP profile, or
+  with none.
+- `password` of `routeros_file_sync`. RouterOS encrypts a sync only with a password.
 
 ## What Safe Mode covers
 

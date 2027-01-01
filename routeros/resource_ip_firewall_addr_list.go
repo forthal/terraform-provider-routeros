@@ -77,8 +77,9 @@ the address will be stored into the address list permanently. An empty text is t
 	> While the provider replaces the entry, also because this line was removed, the address is not in the
 	> list for a moment, and the rules that use the list do not match it.
 
-	> Where the value is known only during the apply and turns out to be none, the apply fails with "Provider
-	> produced inconsistent final plan". It deletes nothing, and the next apply replaces the entry.
+	> If the entry has a timeout, and the new value is known only during the apply and turns out to be none,
+	> the apply fails with "Provider produced inconsistent final plan". It deletes nothing, and the next
+	> apply replaces the entry.
 `,
 			ValidateFunc:     ValidationTimeOr(),
 			DiffSuppressFunc: TimeLeftEqual,

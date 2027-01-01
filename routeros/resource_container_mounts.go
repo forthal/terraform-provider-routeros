@@ -22,9 +22,10 @@ func ResourceContainerMounts() *schema.Resource {
 		},
 		// Old: computed (tools/schema_changes/habits.go).
 		"mode": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "Access of the container to the mount: `rw` (read-write) or `ro` (read-only).",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Access of the container to the mount: `rw` (read-write), `ro` (read-only), `rw,noexec` or " +
+				"`ro,noexec`.",
 			ValidateFunc: validation.StringInSlice([]string{"ro", "ro,noexec", "rw", "rw,noexec"}, false),
 			Computed:     true,
 		},

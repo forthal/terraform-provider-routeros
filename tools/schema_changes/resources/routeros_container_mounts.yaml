@@ -34,7 +34,7 @@ attributes:
   dst:
     description: Specifies destination path of the mount, which points to defined location in container
   mode:
-    description: 'Access of the container to the mount: `rw` (read-write) or `ro` (read-only).'
+    description: 'Access of the container to the mount: `rw` (read-write), `ro` (read-only), `rw,noexec` or `ro,noexec`.'
     words: closed
     habits: [computed]
   name:

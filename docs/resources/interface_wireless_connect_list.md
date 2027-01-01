@@ -49,11 +49,15 @@ To disable multicast and broadcast frames set `multicast-helper=full`. Removing 
   * double-nated - double NATed private IPv4 address available;
   * port-restricted-single-nated -port-restricted IPv4 address and single NATed IPv4 address available;
   * port-restricted-double-nated - port-restricted IPv4 address and double NATed IPv4 address available;
-  * unknown - availability of the address type is not known. Removing the line changes nothing on the router.
+  * unknown - availability of the address type is not known.
+
+  Removing the line changes nothing on the router.
 - `iw_ipv6_availability` (String) Information about what IPv6 address and access are available.
   * not-available - Address type not available;
   * available - address type available;
-  * unknown - availability of the address type is not known. Removing the line changes nothing on the router.
+  * unknown - availability of the address type is not known.
+
+  Removing the line changes nothing on the router.
 - `iw_network_type` (String) Information about network access type.
   * emergency-only - a network dedicated and limited to accessing emergency services;
   * personal-device - a network of personal devices. An example of this type of network is a camera that is attached to a printer, thereby forming a network for the purpose of printing pictures;
@@ -69,7 +73,9 @@ A client sends a probe request frame with network-type set to value it is intere
 - `iw_roaming_ois` (Set of String) Organization identifier (OI) usually are 24-bit is unique identifiers like organizationally unique identifier (OUI) or company identifier (CID). In some cases, OI is longer for example OUI-36.A subscription service provider (SSP) can be specified by its OI. roaming-ois property can contain zero or more SSPs OIs whose networks are accessible via this AP. Length of OI should be specified before OI itself. For example, to set E4-8D-8C and 6C-3B-6B: `roaming-ois=03E48D8C036C3B6B`. Removing the line changes nothing on the router.
 - `iw_uesa` (String) Unauthenticated emergency service accessible (UESA).
   * no - indicates that no unauthenticated emergency services are reachable through this Access Point;
-  * yes - indicates that higher layer unauthenticated emergency services are reachable through this Access Point. Removing the line changes nothing on the router.
+  * yes - indicates that higher layer unauthenticated emergency services are reachable through this Access Point.
+
+  Removing the line changes nothing on the router.
 - `iw_venue` (String) Specify the venue in which the Access Point is located. Choose the value from available ones. Some examples:
    ```
   venue=business-bank

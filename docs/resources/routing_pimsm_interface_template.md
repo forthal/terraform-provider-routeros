@@ -33,6 +33,8 @@ resource "routeros_routing_pimsm_interface_template" "lan" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `priority` (Number) The router with the highest one speaks for the network. Removing the line sets it back to `1`.
 - `propagation_delay` (String) How long a message takes on the network. Removing the line sets it back to `500ms`.
 - `source_addresses` (Set of String) Addresses of the router on the interfaces that PIM uses.

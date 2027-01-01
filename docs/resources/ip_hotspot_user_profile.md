@@ -26,7 +26,7 @@ resource "routeros_ip_hotspot_user_profile" "test" {
 
 ### Optional
 
-- `add_mac_cookie` (Boolean) Allows to add mac cookie for users.
+- `add_mac_cookie` (Boolean) Allows to add mac cookie for users. Removing the line sets it back to `true`.
 - `address_list` (Set of String) Address lists to which the IP address of the user is added. Useful to mark traffic per user groups for queue tree configurations.
 - `address_pool` (String) IP pool name from which the user will get IP. When user has improper network settings configuration on the computer, HotSpot server makes translation and assigns correct IP address from the pool instead of incorrect one.
 - `advertise` (Boolean) Enable forced advertisement popups. After certain interval specific web-page is being displayed for HotSpot users. Advertisement page might be blocked by browsers popup blockers.

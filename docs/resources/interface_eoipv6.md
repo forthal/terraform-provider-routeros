@@ -1,5 +1,7 @@
 # routeros_interface_eoipv6 (Resource)
-An Ethernet tunnel over IPv6 to another router. The tunnel itself does not encrypt: without `ipsec_secret` everybody on the way can read and change the traffic. A removal of `keepalive` or `arp_timeout` from the configuration changes nothing on the router: write the value that you want.
+An Ethernet tunnel over IPv6 to another router. The tunnel itself does not encrypt: without `ipsec_secret` everybody on the way can read and change the traffic.
+
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `arp_timeout`, `keepalive`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -29,14 +31,14 @@ resource "routeros_interface_eoipv6" "branch" {
 
 - `arp` (String) How the interface answers ARP requests: `enabled`, `disabled`, `reply-only` (only with the static entries of the ARP table), `proxy-arp` (for the addresses behind other interfaces), or `local-proxy-arp` (for those behind this one). Removing the line sets it back to `enabled`.
 - `arp_accept` (Boolean) Learn a neighbor from an ARP message that nobody asked for. RouterOS 7.25+.
-- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line changes nothing on the router.
+- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line sets it back to `auto`.
 - `clamp_tcp_mss` (Boolean) Lower the segment size of new TCP connections to what fits into the tunnel. Removing the line sets it back to `true`.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dont_fragment` (String) The bit of the outer packets that forbids fragments: `no` leaves it off, `inherit` takes it from the packet inside.
 - `dscp` (String) DSCP value of the outer packets, 0 to 63, or `inherit` for that of the packet inside. Removing the line sets it back to `inherit`.
 - `ipsec_secret` (String, Sensitive) A shared secret that turns on IPsec for the tunnel: the router then makes a peer and a policy for the remote address by itself. The other end needs the same one. Removing the line turns the encryption of the tunnel off, and the plan warns.
-- `keepalive` (String) Tunnel keepalive parameter sets the time interval in which the tunnel running flag will remain even if the remote end of tunnel goes down. If configured time,retries fail, interface running flag is removed. Parameters are written in following format: `KeepaliveInterval,KeepaliveRetries` where `KeepaliveInterval` is time interval and `KeepaliveRetries` - number of retry attempts. `KeepaliveInterval` is integer 0..4294967295. Removing the line changes nothing on the router.
+- `keepalive` (String) Tunnel keepalive parameter sets the time interval in which the tunnel running flag will remain even if the remote end of tunnel goes down. If configured time,retries fail, interface running flag is removed. Parameters are written in following format: `KeepaliveInterval,KeepaliveRetries` where `KeepaliveInterval` is time interval and `KeepaliveRetries` - number of retry attempts. `KeepaliveInterval` is integer 0..4294967295. Removing the line sets it back to `10s,10`.
 - `local_address` (String) The address of this router that the tunnel comes from. Without it the route decides.
 - `loop_protect` (String) Look for a loop on the interface and switch it off when there is one: `on`, `off` or `default`. Removing the line sets it back to `default`.
 - `loop_protect_disable_time` (String) How long the interface stays off after a loop; 0 for ever. Removing the line sets it back to `5m`.

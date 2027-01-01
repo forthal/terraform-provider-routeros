@@ -1,6 +1,8 @@
 # routeros_tool_graphing (Resource)
 Settings for all graphs of the router. What has a graph, and who may see it, is in `routeros_tool_graphing_interface`, `routeros_tool_graphing_queue` and `routeros_tool_graphing_resource`. `terraform destroy` leaves the values on the router.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `page_refresh`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_tool_graphing" "graphing" {
@@ -14,7 +16,7 @@ resource "routeros_tool_graphing" "graphing" {
 
 ### Optional
 
-- `page_refresh` (String) After how many seconds a page with graphs loads again, or `never`. Removing the line changes nothing on the router.
+- `page_refresh` (String) After how many seconds a page with graphs loads again, or `never`. Removing the line sets it back to `300`.
 - `store_every` (String) How often to write the data of the graphs to the disk. A crash loses what is newer. Removing the line sets it back to `5min`.
 
 ### Read-Only

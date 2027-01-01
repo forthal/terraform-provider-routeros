@@ -27,13 +27,13 @@ resource "routeros_interface_l2tp_client" "test" {
 - `allow` (Set of String) Allowed authentication methods. Removing the line changes nothing on the router.
 - `allow_fast_path` (Boolean) Whether to allow FastPath processing. Must be disabled if IPsec tunneling is used. Removing the line changes nothing on the router.
 - `comment` (String)
-- `default_route_distance` (Number) Since v6.2, sets distance value applied to auto created default route, if add-default-route is also selected.
+- `default_route_distance` (Number) Since v6.2, sets distance value applied to auto created default route, if add-default-route is also selected. Removing the line sets it back to `1`.
 - `dial_on_demand` (Boolean) Connects only when outbound traffic is generated. If selected, then route with gateway address from `10.112.112.0/24` network will be added while connection is not established.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `ipsec_secret` (String, Sensitive) Preshared key used when use-ipsec is enabled.
 - `keepalive_timeout` (String) Since v6.0rc13, tunnel keepalive timeout in seconds. A number or `disabled`, which RouterOS writes for `0`. Removing the line changes nothing on the router.
 - `l2tp_proto_version` (String) Specify protocol version. Removing the line changes nothing on the router.
-- `l2tpv3_circuit_id` (String) Set the virtual circuit identifier to bind the one end of the L2TPv3 control channel.
+- `l2tpv3_circuit_id` (String) Set the virtual circuit identifier to bind the one end of the L2TPv3 control channel. Removing the line gives an error in the plan while `l2tp_proto_version` is `l2tpv3-ip` or `l2tpv3-udp`.
 - `l2tpv3_cookie_length` (String) Configures an L2TPv3 pseudowire static session cookie. Removing the line changes nothing on the router.
 - `l2tpv3_digest_hash` (String) Specifies which hash function to be used. Removing the line changes nothing on the router.
 - `max_mru` (Number) Maximum Receive Unit. Max packet size that L2TP interface will be able to receive without packet fragmentation. Removing the line changes nothing on the router.

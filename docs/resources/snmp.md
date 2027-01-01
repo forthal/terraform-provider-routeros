@@ -27,7 +27,9 @@ resource "routeros_snmp" "test" {
 - `trap_community` (String, Sensitive) Which communities configured in community menu to use when sending out the trap. This name must be present in the community list. Removing the line changes nothing on the router.
 - `trap_generators` (Set of String) What action will generate traps:
   * interfaces - interface changes;
-  * start-trap - snmp server starting on the router. Removing the line changes nothing on the router.
+  * start-trap - snmp server starting on the router.
+
+  Removing the line changes nothing on the router.
 - `trap_interfaces` (Set of String) Interfaces that traps are going to be sent out, or `all`.
 - `trap_target` (Set of String) IP (IPv4 or IPv6) addresses of SNMP data collectors that have to receive the trap.
 - `trap_version` (Number) Version of SNMP protocol to use for trap. Removing the line changes nothing on the router.

@@ -1,5 +1,5 @@
 # routeros_interface_bridge (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `ageing_time`, `arp`, `arp_timeout`, `dhcpv6_snooping`, `fast_forward`, `forward_delay`, `igmp_snooping`, `max_learned_entries`, `max_message_age`, `mlag_heartbeat`, `mlag_peer_port`, `mlag_priority`, `port_cost_mode`, `priority`, `protocol_mode`, `ra_guard`, `transmit_hold_count`, `vlan_filtering`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -35,7 +35,9 @@ resource "routeros_interface_bridge" "mlag_bridge" {
   * enabled - the interface will use ARP
   * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
   * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
-  * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist. Removing the line sets it back to `enabled`.
+  * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
+
+  Removing the line sets it back to `enabled`.
 - `arp_inspection` (Boolean) Drops ARP packets whose sender does not match a DHCP snooping lease or a static entry. Takes effect only when `dhcp_snooping` is enabled. RouterOS 7.25+. Removing the line changes nothing on the router.
 - `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line sets it back to `auto`.
 - `auto_mac` (Boolean) Automatically select one MAC address of bridge ports as a bridge MAC address, bridge MAC will be chosen from the first added bridge port. After a device reboot, the bridge MAC can change depending on the port-number. Removing the line changes nothing on the router.

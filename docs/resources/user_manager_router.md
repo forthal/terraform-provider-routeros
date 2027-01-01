@@ -20,7 +20,7 @@ resource "routeros_user_manager_router" "test" {
 
 ### Optional
 
-- `coa_port` (Number) Port number of CoA (Change of Authorization) communication.
+- `coa_port` (Number) Port number of CoA (Change of Authorization) communication. Removing the line sets it back to `3799`.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `protocol` (String) How the RADIUS client connects: `udp`, or `radsec` (RADIUS over TLS). To go back to the default, write `udp`. Removing the line changes nothing on the router.

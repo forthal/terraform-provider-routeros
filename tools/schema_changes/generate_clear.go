@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
 )
 
 // What an update sends to clear an attribute of a generated resource. The dumps
@@ -304,31 +306,73 @@ func (f *facts) newItemValue(menu, arg string) (value string, ok bool) {
 	return value, ok
 }
 
+// notMeasuredOn is a release that has the argument and no line about what clears it, not even that the probe could not tell.
+func (f *facts) notMeasuredOn(menu, arg string) string {
+	for _, v := range slices.Sorted(maps.Keys(f.cleared)) {
+		if _, measured := f.cleared[v][menu+" "+arg]; measured {
+			continue
+		}
+		for dump := range f.syntax { // Maybe of another release candidate.
+			if minorOf(dump) == minorOf(v) && !strings.Contains(dump, "-") && slices.Contains(f.argsOf(dump, menu), arg) {
+				return v
+			}
+		}
+	}
+	return ""
+}
+
 // ownSteps are the attributes that ADR-0003, decision 8, treats apart: a removed line of these turns something on or off.
 // A text with one of the names is none: enabled of the connection tracking goes back to auto as any other.
 var ownSteps = []string{"disabled", "enabled", "log"}
 
-// resets sets the rule of the attributes of an existing resource whose removal no plan shows by itself, where the probe
+// resets sets the rule of the attributes of a resource whose removal no plan shows by itself, where the probe
 // has measured what a new item has. keep in the own part leaves one as it is.
 func (f *facts) resets(own *ownPart, attributes []genAttribute) error {
-	if !own.Existing {
-		return nil
-	}
 	for i := range attributes {
 		a := &attributes[i]
+		v, ok := f.newItemValue(own.Menu, a.arg)
+		missing := ""
+		if routeros.Protects(own.Menu, a.name) || routeros.ProtectsOff(own.Menu, a.name) {
+			missing = f.notMeasuredOn(own.Menu, a.arg)
+		}
+		if !ok && missing == "" {
+			continue
+		}
+		_, helper, shared := strings.Cut(a.helper, ": ")
+		of := map[string]string{}
+		if shared { // PropMtuRw() is Computed inside.
+			src, err := f.source()
+			if err != nil {
+				return err
+			}
+			if of = src.fieldsIn(helper); len(of) == 0 {
+				return fmt.Errorf("%s: %s: nobody can read what %s is", own.Resource, a.name, helper)
+			}
+		}
 		value := func(name string) string {
 			if j := slices.IndexFunc(a.fields, func(f field) bool { return f.name == name }); j >= 0 {
 				return a.fields[j].value
 			}
-			return ""
+			return of[name]
+		}
+		unclear := ""
+		is := func(name string) bool {
+			v := value(name)
+			if v != "" && v != "true" && v != "false" {
+				unclear = name
+			}
+			return v == "true"
 		}
 		if !a.settable() || a.required() || slices.Contains(ownSteps, a.name) && value("Type") != "schema.TypeString" || slices.Contains(own.Removal["keep"], a.name) ||
-			value("Default")+value("ForceNew") != "" {
+			value("Default") != "" || is("ForceNew") {
 			continue
 		}
+		if unclear != "" {
+			return fmt.Errorf("%s: %s: nobody can read whether %s is %s", own.Resource, a.name, helper, unclear)
+		}
 		compare := value("DiffSuppressFunc")
-		if _, helper, ok := strings.Cut(a.helper, ": "); ok {
-			compare = helper
+		if shared {
+			compare = helper // It can be anywhere in there.
 		}
 		hides := false
 		if compare != "" {
@@ -337,9 +381,11 @@ func (f *facts) resets(own *ownPart, attributes []genAttribute) error {
 				return fmt.Errorf("%s: %s: %w", own.Resource, a.name, err)
 			}
 		}
-		v, ok := f.newItemValue(own.Menu, a.arg)
-		computed := value("Computed") == "true"
-		if !ok || !hides && !computed || computed && v == "-" { // The SDK removes no Computed one.
+		if missing != "" && (hides || is("Computed")) {
+			return fmt.Errorf("%s: gap: %s protects, and nobody has measured on RouterOS %s what a new item has (make schema-probe NAME=probe MENU=%s); "+
+				"or keep in removal", own.Resource, a.name, missing, own.Menu)
+		}
+		if computed := is("Computed"); !ok || !hides && !computed || computed && v == "-" { // The SDK removes no Computed one.
 			continue
 		}
 		if v == "-" {

@@ -157,7 +157,7 @@ resource "routeros_ip_dhcp_server_option" "b" {
 		}},
 	{resource: "routeros_tool_netwatch", path: "/tool/netwatch",
 		base: "name = \"t046\"\ntype = \"http-get\"\nhost = \"127.0.0.1\"\ndisabled = true", attrs: []listAttribute{
-			{name: "http_codes", arg: "http-codes", values: []string{"404", "200-299"}},
+			{name: "http_codes", arg: "http-codes", values: []string{"404", "200-299"}, unset: true},
 		}},
 	{resource: "routeros_tool_sniffer", path: "/tool/sniffer", settings: true, other: "streaming_enabled = false",
 		base: "streaming_enabled = true\nfilter_interface = [\"ether3\"]", restore: []string{"streaming-enabled", "filter-interface"}, attrs: []listAttribute{
@@ -252,6 +252,24 @@ resource "routeros_ip_dhcp_server_option" "b" {
 	{resource: "routeros_queue_simple", path: "/queue/simple", base: "name = \"t046\"\ntarget = [\"192.0.2.0/24\"]\ndisabled = true", attrs: []listAttribute{
 		{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, gone: true},
 	}},
+}
+
+// clearedWhenLeftOut tells whether the test wants the router to have no value after the line is gone.
+func (a listAttribute) clearedWhenLeftOut(s map[string]*schema.Schema) bool {
+	return a.unset || s[a.name].DiffSuppressFunc == nil && !s[a.name].Computed && !a.required
+}
+
+// What the test wants on a router is what the provider does, without a router: the table of what a removed line sets back
+// grows, and a run on a router takes long.
+func TestListAttributesLeftOut(t *testing.T) {
+	resources := NewProviderServer().(*leftOutServer).resources
+	for _, r := range listAttributes {
+		for _, a := range r.attrs {
+			if r := resources[r.resource]; !a.required && a.clearedWhenLeftOut(r.schema) != r.takenAway(a.name) {
+				t.Errorf("%s of %s: a removed line clears it: %t, and the test on a router wants %t (unset)", a.name, r.path(), r.takenAway(a.name), !r.takenAway(a.name))
+			}
+		}
+	}
 }
 
 // Every attribute, over the API and REST: the values, the other way round,
@@ -390,7 +408,7 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, other
 				}},
 				Config: configWith(otherBase, func(a listAttribute) ([]string, bool) { return reversed(a), a.required }),
 				Check: check(func(a listAttribute) []string {
-					if s := resourceSchema[a.name]; a.unset || s.DiffSuppressFunc == nil && !s.Computed && !a.required {
+					if a.clearedWhenLeftOut(resourceSchema) {
 						return cleared(a)
 					}
 					return reversed(a)

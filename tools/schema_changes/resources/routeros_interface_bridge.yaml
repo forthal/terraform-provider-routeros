@@ -13,9 +13,7 @@ removal:
   old: [admin_mac, arp_inspection, dhcp_snooping_option82_policy, ip_source_guard, mlag_lacp_fallback, multicast_router, querier_uses_bridge_address]
 harmless:
   ageing_time: It says for how long the bridge keeps an address that it has learned.
-  fast_forward: It is a faster way for a bridge with two ports, and changes nothing about who may use it.
   forward_delay: It is about how the bridges find a way without a loop, and not about who may use it.
-  igmp_snooping: It saves traffic. Everybody on the bridge may join a group with it, too.
   max_learned_entries: With auto the bridge has a limit, too, by the memory of the router.
   max_message_age: It is about how the bridges find a way without a loop, and not about who may use it.
   mlag_heartbeat: It is about the two bridges of an MLAG.

@@ -2,11 +2,13 @@ package routeros
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-cty/cty/convert"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
@@ -24,12 +26,16 @@ const notReported = "-"
 // resetsOf returns what a plan sets the hidden attributes of the schema to when their line
 // was removed: what a new item has. disabled and the enabled of an item are not there.
 func resetsOf(s map[string]*schema.Schema) map[string]cty.Value {
+	return resetsIn(s, hiddenWhenLeftOut(s))
+}
+
+func resetsIn(s map[string]*schema.Schema, hidden []string) map[string]cty.Value {
 	resets := map[string]cty.Value{}
 	for _, name := range switches(s) {
 		resets[name] = cty.False
 	}
 	path, _ := s[MetaResourcePath].Default.(string)
-	fields, hidden := attributeFields(s), hiddenWhenLeftOut(s)
+	fields := attributeFields(s)
 	for value, of := range generatedNewValues[path] {
 		for _, name := range hidden {
 			if attr := s[name]; slices.Contains(of, fields[name]) && attr.Default == nil && !attr.ForceNew {
@@ -85,6 +91,9 @@ func (r leftOutResource) reset(private []byte, prior, config cty.Value) map[stri
 		if before.Type() == cty.String && isHidden(before.AsString()) {
 			continue // The asterisks of a secret.
 		}
+		if min, newer := minVersionAttributes[r.path()][name]; newer && routerLacks(min) {
+			continue // The value is from before a downgrade: the router has no such field, and refuses the whole update for it.
+		}
 		reset[name] = value
 	}
 	return reset
@@ -132,38 +141,148 @@ const (
 	removalBringsBack = "Removing the line sets it back to `%s`."
 	// removalChangesNothing is in that of an attribute that a removal leaves on the router.
 	removalChangesNothing = "Removing the line changes nothing on the router."
+	// removalRefused is in that of one that the plan does not let go: the router cannot clear it.
+	removalRefused = "Removing the line gives an error in the plan"
+	// removalReplaces is in that of one that only a new item can be without.
+	removalReplaces = "Removing the line deletes the object and creates it again without the attribute."
 )
 
-// describeRemovals adds to the description of each hidden attribute what a removed line does.
-// Not in Provider: the generator compares the resources there with those by hand, for which
-// the tables have other values.
-func describeRemovals(resources map[string]*schema.Resource) {
-	for _, r := range resources {
-		if _, ok := r.Schema[MetaResourcePath]; !ok {
+// describeRemovals adds to the description of each attribute what a removed line does. One
+// without a sentence goes back to what means none: no value, false, 0.
+func (r leftOutResource) describeRemovals(block *tfprotov5.SchemaBlock) {
+	sentence, back := r.removalSentences(), []string{}
+	for _, attr := range block.Attributes {
+		if known, ok := r.schema[attr.Name]; !ok || !known.Optional || reMetadataFields.MatchString(attr.Name) {
 			continue
 		}
-		resets := resetsOf(r.Schema)
-		for _, name := range hiddenWhenLeftOut(r.Schema) {
-			attr := r.Schema[name]
-			sentence := removalChangesNothing
-			if value, ok := resets[name]; ok {
-				sentence = ""
-				if text := shownValue(value); text != "" {
-					sentence = fmt.Sprintf(removalBringsBack, text)
-				}
-			}
-			if sentence == "" || strings.Contains(attr.Description, "Removing the line") {
-				continue
-			}
-			described := *attr // Resources share some of them.
-			described.Description = strings.TrimSpace(described.Description + " " + sentence)
-			if last := strings.TrimSpace(attr.Description); last != "" && !strings.HasSuffix(last, ".") {
-				described.Description = last + ". " + sentence
-			}
-			r.Schema[name] = &described
+		if says := sentence(attr.Name); says != "" && !strings.Contains(attr.Description, "Removing the line") {
+			attr.Description = withSentence(attr.Description, says)
+		}
+		if _, ok := r.resets[attr.Name]; ok && !slices.Contains(offWhenRemoved, attr.Name) && (attr.Name != KeyEnabled || serviceOf(r.schema) == "") {
+			back = append(back, attr.Name)
 		}
 	}
+	if len(back) > 0 {
+		slices.Sort(back)
+		block.Description = strings.TrimSpace(block.Description + "\n\n" + fmt.Sprintf(removalNeedsRecord, "`"+strings.Join(back, "`, `")+"`"))
+	}
 }
+
+// removalNeedsRecord is on the page of a resource with attributes of resetsOf.
+const removalNeedsRecord = "-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the " +
+	"resource with this line in it: %s. Otherwise it shows no change, and the value stays: write the value that you want. " +
+	"See [Removing a line](../guides/removing_a_line.md)."
+
+// removalSentences returns what says what a removed line does, or "" where that is no value, a false or a 0.
+func (r leftOutResource) removalSentences() func(name string) string {
+	fields, clears := attributeFields(r.schema), clearingsOf(r.schema)
+	return func(name string) string { return r.removalSentence(name, fields, clears) }
+}
+
+func (r leftOutResource) removalSentence(name string, fields map[string]string, clears func(string, cty.Value) clearing) string {
+	back := func(v cty.Value, and string) string {
+		if text := shownValue(v); text != "" {
+			return fmt.Sprintf(removalBringsBack, text) + and
+		}
+		return ""
+	}
+	attr, path, field := r.schema[name], r.path(), fields[name]
+	if e := encryptions[path]; e.by == name && r.takenAway(name) {
+		return "Removing the line " + e.page + ", and the plan warns."
+	}
+	if value, ok := r.resets[name]; ok {
+		if name == KeyAllowFastPath && slices.Contains(fastPathOrIpsec, path) {
+			return back(value, " With `ipsec_secret` in the resource, that is an error in the plan: write `allow_fast_path = false`.")
+		}
+		return back(value, "")
+	}
+	switch {
+	case slices.Contains(r.hidden, name), !slices.Contains(r.names, name) && keptWhenLeftOut(r.schema, name): // Also of what is only in the provider.
+		return removalChangesNothing
+	case attr.ForceNew:
+		return removalReplaces
+	case attr.Default != nil:
+		v, err := convert.Convert(cty.StringVal(fmt.Sprint(attr.Default)), r.stateType.AttributeType(name))
+		if err != nil {
+			return ""
+		}
+		return back(v, "")
+	case !slices.Contains(r.names, name) && !slices.Contains(alwaysManaged[path], name):
+		return "" // A block, or Computed.
+	}
+	if n, ok := neededWith[path][field]; ok {
+		return removalRefused + " " + n.text(fields) + "."
+	}
+	if d, ok := defaultBy[path][field]; ok {
+		return d.text
+	}
+	c := clears(name, cty.NullVal(cty.DynamicPseudoType))
+	if n := unsetIsNotNew[path][field]; n.before != "" {
+		c = clearing{value: n.value} // The page is for every release.
+	}
+	switch {
+	case slices.Contains(unsettableFields[path], field) && unsettableSince[path][field] != "":
+		return "" // TestDescriptionsOfRemovals
+	case c.refused != "":
+		return removalRefused + "."
+	case c.value != "":
+		value, as := c.value, *attr
+		if yes := map[string]string{"yes": "true", "no": "false"}[value]; yes != "" && as.Type == schema.TypeBool {
+			value = yes
+		}
+		if as.Type == schema.TypeSet {
+			as.Type = schema.TypeList // In the order of RouterOS.
+		}
+		if v, err := newValueOf(&as, value); err == nil {
+			return back(v, "")
+		}
+	}
+	return ""
+}
+
+// takenAway tells whether the removal of a line takes the value off the router, and does not leave it there.
+func (r leftOutResource) takenAway(name string) bool {
+	_, reset := r.resets[name]
+	return reset || !slices.Contains(r.hidden, name)
+}
+
+// text says for the documentation when RouterOS does not clear the field.
+func (n need) text(fields map[string]string) string {
+	attribute := n.field
+	for name, field := range fields {
+		if field == n.field {
+			attribute = name
+		}
+	}
+	var is []string
+	for _, v := range n.values {
+		if v == "" {
+			is = append(is, "not set")
+		} else {
+			is = append(is, "`"+v+"`")
+		}
+	}
+	return "while `" + attribute + "` is " + strings.Join(is, " or ")
+}
+
+// reListItem is a line of a list, or of a quote.
+var reListItem = regexp.MustCompile(`^[ \t]*(?:[*>-]|\d+[.)])[ \t]`)
+
+// withSentence adds a sentence to a description, and after a list or a quote not to the last item of it.
+func withSentence(description, sentence string) string {
+	description = strings.TrimSpace(description)
+	switch last := strings.TrimRight(description, "*`\")"); {
+	case description == "":
+		return sentence
+	case reListItem.MatchString(description[strings.LastIndex(description, "\n")+1:]):
+		return description + "\n\n  " + sentence
+	case !strings.HasSuffix(last, ".") && !strings.HasSuffix(last, "!"):
+		description += "."
+	}
+	return description + " " + sentence
+}
+
+var reDigits = regexp.MustCompile(`^[0-9]+$`)
 
 // shownValue is a value for the documentation, or "" for one that means none.
 func shownValue(v cty.Value) string {
@@ -174,7 +293,7 @@ func shownValue(v cty.Value) string {
 		var items []string
 		for _, item := range v.AsValueSlice() {
 			text := shownValue(item)
-			if item.Type() == cty.String {
+			if item.Type() == cty.String && !reDigits.MatchString(text) {
 				text = fmt.Sprintf("%q", item.AsString())
 			}
 			items = append(items, text)

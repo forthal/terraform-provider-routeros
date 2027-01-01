@@ -32,6 +32,8 @@ resource "routeros_ip_socks_access" "rest" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `src_address` (String) Address of the client, an IPv4 address, network or range, or an IPv6 network. With `!` in front, all others.
 - `src_port` (String) TCP port the client connects from, or a range. With `!` in front, all others.
 

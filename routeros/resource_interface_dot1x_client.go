@@ -33,8 +33,7 @@ func ResourceInterfaceDot1xClient() *schema.Resource {
 			Optional: true,
 			Description: "Whether to validate the certificate of the authentication server: `yes`, `no` or " +
 				"`yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a " +
-				"new client. Leaving the attribute out, or removing it, keeps the value on the router: set " +
-				"`yes` to turn the validation back on. RouterOS 7.26+.",
+				"new client. RouterOS 7.26+.",
 			ValidateFunc: validation.StringInSlice([]string{"no", "yes", "yes-without-crl"}, false),
 			Computed:     true,
 		},

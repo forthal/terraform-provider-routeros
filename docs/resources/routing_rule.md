@@ -20,7 +20,9 @@ resource "routeros_routing_rule" "test" {
   * drop - silently drop the packet.
   * lookup - perform a lookup in routing tables.
   * lookup-only-in-table - perform lookup only in the specified routing table (see table parameter).
-  * unreachable - generate ICMP unreachable message and send it back to the source. Removing the line changes nothing on the router.
+  * unreachable - generate ICMP unreachable message and send it back to the source.
+
+  Removing the line changes nothing on the router.
 - `chain` (String) Routing decision chain of the rule: `user` (default), or one of the built-in chains `local`, `main`, `mangle`, `vrf-lookup`, `vrf-unreach`. Removing the line changes nothing on the router.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.

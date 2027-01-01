@@ -275,6 +275,11 @@ var clearedMenus = append([]clearedMenu{
 		lacp-user-key=5 mode=802.3ad | 0
 		min-links=1 mode=802.3ad | 0
 		mlag-id=5 mode=802.3ad | 0`},
+	// The probe has no answer for these (tools/schema_changes/cleared), so the own part of the bridge has them by hand.
+	{path: "/interface/bridge", item: MikrotikItem{"name": "t070"}, fields: `
+		multicast-querier=yes igmp-snooping=yes | no
+		region-name=t070 protocol-mode=mstp vlan-filtering=yes | empty
+		region-revision=5 protocol-mode=mstp vlan-filtering=yes | 0`},
 	{path: "/interface/bridge/vlan", item: MikrotikItem{"bridge": "bridge", "vlan-ids": "70"}, fields: `
 		tagged=bridge | empty
 		untagged=bridge | empty`},

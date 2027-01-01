@@ -2,11 +2,15 @@ package routeros
 
 import (
 	"fmt"
+	"maps"
+	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -114,12 +118,131 @@ resource "routeros_interface_bridge_port" "test" {
 	run(left, plan, "!arp", "!vlan_filtering")
 }
 
+// A router that went back to an older release does not know the newer attributes any more, and refuses the whole update for
+// one of them. The value in the state is from before.
+func TestRemovedLineAfterDowngrade(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{})
+	config := func(lines string) string {
+		return fmt.Sprintf("resource \"routeros_interface_bridge_port\" \"test\" {\n  bridge    = \"lan\"\n  interface = \"ether2\"\n  %s\n}\n", lines)
+	}
+	tf := testTerraform{t, t.TempDir()}
+	run := func(config, command string, want ...string) {
+		t.Helper()
+		tf.contains(tf.run(NewProviderServer, config, command), want...)
+	}
+	const plan, apply = "plan", "apply -auto-approve"
+	newer := "trusted_arp = true"
+	run(config(newer+"\n  pvid = 20"), apply, "1 added")
+	run(config(""), plan, "trusted_arp = true -> false", "pvid = 20 -> 1")
+	f.mu.Lock()
+	f.version = "7.24.8"
+	delete(f.menus["/interface/bridge/port"][0], "trusted-arp")
+	f.refuses["trusted-arp=no"] = "unknown parameter trusted-arp"
+	f.mu.Unlock()
+	run(config(""), plan, "!trusted_arp", "pvid = 20 -> 1")
+	run(config(""), apply, "1 changed")
+	run(config(""), plan, "No changes")
+}
+
+// An apply that wrote and got no answer does not know what the router has. The next refresh does.
+func TestRemovedLineAfterNoAnswer(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{})
+	const menu, plan, apply = "/interface/bridge/port", "plan", "apply -auto-approve"
+	config := func(lines string) string {
+		return fmt.Sprintf("resource \"routeros_interface_bridge_port\" \"test\" {\n  bridge    = \"lan\"\n  interface = \"ether2\"\n  %s\n}\n", lines)
+	}
+	tf := testTerraform{t, t.TempDir()}
+	run := func(config, command string, want ...string) {
+		t.Helper()
+		tf.contains(tf.run(NewProviderServer, config, command), want...)
+	}
+	// write changes what the router does with the next writes.
+	write := func(takes, answers bool) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		f.refuses = map[string]string{}
+		for _, value := range []string{"pvid=20", "pvid=1"} {
+			if !answers {
+				f.refuses[value] = "no answer"
+			}
+		}
+		f.broken = func(method, path string, sent MikrotikItem) bool {
+			if takes && !answers && method == http.MethodPatch {
+				f.menus[menu][0].set(sent)
+			}
+			return false
+		}
+	}
+	byHand := func(pvid string) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		f.menus[menu][0]["pvid"] = pvid
+	}
+	run(config(""), apply, "1 added")
+	byHand("1")
+
+	write(true, false)
+	run(config("pvid = 20"), "!"+apply, "no answer")
+	run(config("pvid = 20"), plan, "No changes")
+	write(true, true)
+	run(config(""), plan, "pvid = 20 -> 1") // The line was there, and the router had taken it.
+
+	write(true, false)
+	run(config(""), "!"+apply, "no answer")
+	write(true, true)
+	run(config(""), "apply -auto-approve -refresh-only")
+	byHand("30")
+	run(config(""), plan, "No changes") // The line was gone, and somebody has set this since.
+
+	byHand("1")
+	write(false, false)
+	run(config("pvid = 20"), "!"+apply, "no answer")
+	write(true, true)
+	run(config(""), "apply -auto-approve -refresh-only")
+	byHand("20")
+	run(config(""), plan, "No changes") // The router had not taken it.
+}
+
+// What the plan does not set back although the line was removed.
+func TestResetLeaves(t *testing.T) {
+	texts, bools := &schema.Schema{Type: schema.TypeString, Optional: true}, &schema.Schema{Type: schema.TypeBool, Optional: true}
+	r := leftOutResource{schema: map[string]*schema.Schema{MetaResourcePath: PropResourcePath("/a"), "text": texts, "switch": bools},
+		stateType: cty.Object(map[string]cty.Type{"text": cty.String, "switch": cty.Bool}),
+		resets:    map[string]cty.Value{"text": cty.StringVal("default"), "switch": cty.False}}
+	config := cty.ObjectVal(map[string]cty.Value{"text": cty.NullVal(cty.String), "switch": cty.NullVal(cty.Bool)})
+	private := []byte(`{"configured_hidden":{"text":null,"switch":true}}`)
+	for name, tt := range map[string]struct {
+		private []byte
+		text    cty.Value
+		on      cty.Value
+		want    []string
+	}{
+		"both":                           {private, cty.StringVal("a"), cty.True, []string{"switch", "text"}},
+		"no record":                      {nil, cty.StringVal("a"), cty.True, nil},
+		"the asterisks of a secret":      {private, cty.StringVal("*****"), cty.True, []string{"switch"}},
+		"switched since":                 {[]byte(`{"configured_hidden":{"text":null,"switch":false}}`), cty.StringVal("a"), cty.True, []string{"text"}},
+		"a switch without its value":     {[]byte(`{"configured_hidden":{"switch":null}}`), cty.StringVal("a"), cty.True, nil},
+		"what a new item has, and no on": {private, cty.StringVal("default"), cty.NullVal(cty.Bool), nil},
+	} {
+		prior := cty.ObjectVal(map[string]cty.Value{"text": tt.text, "switch": tt.on})
+		if got := slices.Sorted(maps.Keys(r.reset(tt.private, prior, config))); !slices.Equal(got, tt.want) {
+			t.Errorf("%s: %v, want %v", name, got, tt.want)
+		}
+	}
+}
+
 // A line that has another name now is not removed.
 func TestResetOfRenamed(t *testing.T) {
 	texts := func(conflict string) *schema.Schema {
 		return &schema.Schema{Type: schema.TypeString, Optional: true, Computed: true, ConflictsWith: []string{conflict, "output.0.other"}}
 	}
-	r := leftOutResource{schema: map[string]*schema.Schema{"old": texts("new"), "new": texts("old")},
+	r := leftOutResource{schema: map[string]*schema.Schema{MetaResourcePath: PropResourcePath("/a"), "old": texts("new"), "new": texts("old")},
 		stateType: cty.Object(map[string]cty.Type{"old": cty.String, "new": cty.String}),
 		resets:    map[string]cty.Value{"old": cty.StringVal("default"), "new": cty.StringVal("default")}}
 	object := func(before, now cty.Value) cty.Value {
@@ -210,28 +333,114 @@ func TestNewValueOf(t *testing.T) {
 	}
 }
 
-// Each attribute whose removal a plan hides says what a removed line does.
+// described returns what the pages of the resources say, as Terraform gets it.
+func described(t *testing.T) map[string]*tfprotov5.SchemaBlock {
+	t.Helper()
+	resp, err := NewProviderServer().GetProviderSchema(t.Context(), &tfprotov5.GetProviderSchemaRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocks := map[string]*tfprotov5.SchemaBlock{}
+	for name, s := range resp.ResourceSchemas {
+		blocks[name] = s.Block
+	}
+	return blocks
+}
+
+// The page of each attribute says what a removed line does, except where it means none.
 func TestDescribeRemovals(t *testing.T) {
-	p := Provider()
-	describeRemovals(p.ResourcesMap)
-	describeRemovals(p.ResourcesMap) // Twice is as once.
-	s := p.ResourcesMap["routeros_interface_bridge"].Schema
-	for name, want := range map[string]string{
-		"priority":       "Removing the line sets it back to `0x8000`.",
-		"fast_forward":   "Removing the line sets it back to `true`.",
-		"mtu":            removalChangesNothing,
-		KeyDisabled:      removalChangesNothing,
-		"vlan_filtering": "",
+	blocks := described(t)
+	descriptions := func(resource string) map[string]string {
+		of := map[string]string{}
+		for _, a := range blocks[resource].Attributes {
+			of[a.Name] = a.Description
+		}
+		return of
+	}
+	back := func(value string) string { return fmt.Sprintf(removalBringsBack, value) }
+	for resource, attributes := range map[string]map[string]string{
+		"routeros_interface_bridge": {"priority": back("0x8000"), "fast_forward": back("true"), "disabled": removalChangesNothing, "vlan_filtering": "",
+			"comment": "", "name": ""},
+		"routeros_interface_l2tp_server": {"keepalive_timeout": removalChangesNothing}, // A default that a removed line does not bring back.
+		"routeros_interface_gre": {"ipsec_secret": "Removing the line turns the encryption of the tunnel off, and the plan warns.",
+			"allow_fast_path": back("true") + " With `ipsec_secret` in the resource, that is an error in the plan: write `allow_fast_path = false`."},
+		"routeros_interface_l2tp_client": {"use_ipsec": "Removing the line turns IPsec off, and the plan warns.", "default_route_distance": back("1")},
+		"routeros_file_sync":             {"password": "Removing the line turns the encryption off, and the plan warns.", "user": back("admin")},
+		"routeros_ip_route":              {"distance": back("1"), "blackhole": "", "comment": ""},
+		"routeros_ip_dhcp_server":        {"conflict_detection": back("true"), "insert_queue_before": back("first"), "add_arp": ""},
+		"routeros_ip_hotspot_ip_binding": {"type": back("regular")},
+		"routeros_system_user":           {"password": removalRefused + "."},
+		"routeros_interface_lte":         {"band": removalRefused + ".", "pin": removalRefused + "."},
+		"routeros_ip_dns_record": {"cname": removalRefused + " while `type` is `CNAME`.", "regexp": removalRefused + " while `name` is not set.",
+			"address": removalRefused + " while `type` is not set or `A` or `AAAA`."},
+		"routeros_ip_ipsec_identity":     {"secret": removalRefused + " while `auth_method` is not set or `pre-shared-key`."},
+		"routeros_ipv6_address":          {"advertise": "Removing the line sets it back to `true` for a prefix length of 64, and to `false` for another."},
+		"routeros_container":             {"file": removalReplaces},
+		"routeros_ip_firewall_filter":    {"place_before": removalReplaces, "src_address": ""},
+		"routeros_interface_wireguard":   {"name": ""},
+		"routeros_interface_gre6":        {"keepalive": back("10s,10"), "ipsec_secret": "Removing the line turns the encryption of the tunnel off, and the plan warns."},
+		"routeros_system_logging_action": {"remember": back("true")},
 	} {
-		if d := s[name].Description; !strings.HasSuffix(d, want) || strings.Count(d, "Removing the line") > 1 ||
-			want == "" && strings.Contains(d, "Removing the line") {
-			t.Errorf("%s: %q, want at the end %q", name, d, want)
+		of := descriptions(resource)
+		for name, want := range attributes {
+			d, ok := of[name]
+			if !ok || !strings.HasSuffix(d, want) || strings.Count(d, "Removing the line") > 1 || want == "" && strings.Contains(d, "Removing the line") {
+				t.Errorf("%s: %s: %q, want at the end %q", resource, name, d, want)
+			}
 		}
 	}
-	if a := p.ResourcesMap["routeros_interface_l2tp_server"].Schema["keepalive_timeout"]; a.Default == nil || !strings.HasSuffix(a.Description, removalChangesNothing) {
-		t.Errorf("a default that a removed line does not bring back: %q", a.Description)
+	// Which lines need the record of an apply, and where to read more.
+	for resource, want := range map[string]string{"routeros_interface_vlan": "`arp`, `arp_accept`, `arp_timeout`, ", "routeros_system_logging": "`action`", "routeros_ip_upnp": "",
+		"routeros_ip_firewall_filter": "", "routeros_ip_route": ""} {
+		d, note := blocks[resource].Description, strings.Split(removalNeedsRecord, "%s")
+		if has := strings.Contains(d, note[0]+want) && strings.Contains(d, note[1]); has != (want != "") || strings.Contains(d, "`enabled`, ") {
+			t.Errorf("%s: %q", resource, d)
+		}
 	}
-	if d := PropDisabledRw.Description; strings.Contains(d, "Removing") {
-		t.Errorf("the attribute that the resources share is changed: %q", d)
+	// The schemas are as they were: resources share attributes.
+	if d := Provider().ResourcesMap["routeros_interface_gre"].Schema[KeyIpsecSecret].Description + PropDisabledRw.Description; strings.Contains(d, "Removing") {
+		t.Errorf("%q", d)
+	}
+}
+
+// What a description says by hand, or from a generated file, is what the provider does.
+func TestDescriptionsOfRemovals(t *testing.T) {
+	stays := regexp.MustCompile(`(?i)(leaving (the attribute|it|the line) out|left out|removing it|without the line)[^.;]*(does not change|is kept|keeps|stays|nothing is written)`)
+	for resource, r := range NewProviderServer().(*leftOutServer).resources {
+		sentence := r.removalSentences()
+		for name, attr := range r.schema {
+			if !attr.Optional || reMetadataFields.MatchString(name) || attr.Type == schema.TypeList && attr.MaxItems == 1 {
+				continue
+			}
+			says := sentence(name)
+			if said := strings.Contains(attr.Description, "Removing the line"); said && (says == "" || !strings.Contains(attr.Description, strings.TrimSuffix(says, "."))) {
+				t.Errorf("%s: %s: the description says %q, and the provider does %q", resource, name, attr.Description, says)
+			}
+			if old := stays.FindString(attr.Description); old != "" && says != removalChangesNothing {
+				t.Errorf("%s: %s: the description says %q, and the provider does %q", resource, name, old, says)
+			}
+			path, field := r.path(), attributeFields(r.schema)[name]
+			if slices.Contains(r.names, name) && slices.Contains(unsettableFields[path], field) && unsettableSince[path][field] != "" {
+				t.Errorf("%s: %s: an older release cannot unset it: removalSentence has to say what happens there", resource, name)
+			}
+		}
+	}
+}
+
+func TestWithSentence(t *testing.T) {
+	for d, want := range map[string]string{
+		"":                       "S.",
+		"A text":                 "A text. S.",
+		"A text. ":               "A text. S.",
+		"**Only for CRS3xx.**":   "**Only for CRS3xx.** S.",
+		"A list:\n  * a\n  * b":  "A list:\n  * a\n  * b\n\n  S.",
+		"A list:\n- a\n- b.":     "A list:\n- a\n- b.\n\n  S.",
+		"A list:\n  * a\nMore.":  "A list:\n  * a\nMore. S.",
+		"A text.\n  > Note.  \n": "A text.\n  > Note.\n\n  S.",
+		"1.5 by default":         "1.5 by default. S.",
+	} {
+		if got := withSentence(d, "S."); got != want {
+			t.Errorf("%q: %q, want %q", d, got, want)
+		}
 	}
 }

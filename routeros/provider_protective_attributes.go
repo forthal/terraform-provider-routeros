@@ -29,9 +29,9 @@ var protectiveAttributes = map[string][]string{
 	"/container":        {"user"},
 	"/container/mounts": {"mode"}, // Without ro the container writes to the files of the router.
 	"/interface/6to4":   {"ipsec_secret"},
-	"/interface/bridge": {"arp", "dhcp_snooping", "dhcpv6_snooping", "ra_guard", "vlan_filtering"},
+	"/interface/bridge": {"arp", "dhcp_snooping", "dhcpv6_snooping", "igmp_snooping", "ra_guard", "vlan_filtering"},
 	"/interface/bridge/port": {
-		"bpdu_guard", "frame_types", "mvrp_registrar_state", "pvid", "restricted_role", "restricted_tcn", "tag_stacking",
+		"bpdu_guard", "frame_types", "learn", "mvrp_registrar_state", "pvid", "restricted_role", "restricted_tcn", "tag_stacking",
 	},
 	"/disk": {
 		"mount_read_only", "nvme_tcp_server_allow_host_name", "nvme_tcp_server_password", "smb_encryption",
@@ -187,15 +187,17 @@ var protectiveAttributes = map[string][]string{
 // that it takes labels from. An app can open connections to the outside, or
 // gets a rule of the reverse proxy, and the web server offers again what somebody turned off.
 // A tunnel with the fast path goes past the firewall and IPsec, a VXLAN learns where to send
-// to from every packet, and a port of a bridge gets the traffic for others.
+// to from every packet, and a port of a bridge gets the traffic for others. What a switch chip
+// or the fast way through a bridge passes on does not go through the filter of the bridge.
 var protectiveFalses = map[string][]string{
 	"/app":                     {"network_outgoing_access", "use_https"},
 	"/caps-man/access-list":    {"client_to_client_forwarding"},
-	"/interface/bridge/port":   {"broadcast_flood", "unknown_multicast_flood", "unknown_unicast_flood"},
+	"/interface/bridge":        {"fast_forward"},
+	"/interface/bridge/port":   {"broadcast_flood", "hw", "unknown_multicast_flood", "unknown_unicast_flood"},
 	"/interface/eoip":          {"allow_fast_path"},
 	"/interface/gre":           {"allow_fast_path"},
 	"/interface/ipip":          {"allow_fast_path"},
-	"/interface/vxlan":         {"allow_fast_path", "learning"},
+	"/interface/vxlan":         {"allow_fast_path", "hw", "learning"},
 	"/ip/dns/forwarders":       {"verify_doh_cert"},
 	"/ip/hotspot/user/profile": {"add_mac_cookie"},
 	"/ip/service/webserver": {
@@ -279,8 +281,8 @@ var noMatchers = map[string][]string{
 var neverProtects = map[string][]string{
 	"It says for how long or how often, and lets nobody in.":         {"arp_timeout", "keepalive", "loop_protect_disable_time", "loop_protect_send_interval"},
 	"It looks for a loop, and no more: without it, all others stay.": {"loop_protect"},
-	"It is about the size of the packets, and not whose they are.":   {"clamp_tcp_mss", "dont_fragment"},
-	"The switch chip or the CPU does the same work.":                 {"hw"},
+	"It is about the size of the packets, and not whose they are.":   {"clamp_tcp_mss", "dont_fragment", "mtu"},
+	"A new item has it off, and nothing says that off lets in more.": {"arp_accept"},
 }
 
 // UndecidedResets says what a person has to decide before a removed line sets an attribute back to what a new item has
@@ -302,6 +304,11 @@ func UndecidedResets(menu string, resets []string, harmless func(attribute strin
 
 // Protects tells the generator the same of an attribute.
 func Protects(menu, attribute string) bool { return protects(menu, attribute) }
+
+// ProtectsOff tells it the same of an attribute whose false protects.
+func ProtectsOff(menu, attribute string) bool {
+	return slices.Contains(protectiveFalses[menu], attribute)
+}
 
 // protects tells whether an attribute that is cleared, or set to a default, protected
 // the router or its clients.

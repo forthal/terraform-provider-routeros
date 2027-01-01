@@ -54,6 +54,10 @@ func (tf terraformCLI) with(server func() tfprotov5.ProviderServer) terraformCLI
 // hiding fails the test when what Terraform says has the secret, or a plan has it in an attribute that is not sensitive.
 // The JSON of a plan has every secret as it is, and marks it: Terraform shows those as (sensitive value).
 func (tf terraformCLI) hiding(secret string) terraformCLI {
+	tf.t.Helper()
+	if asJSON(secret) != `"`+secret+`"` {
+		tf.t.Fatalf("the JSON writes %q in another way, so nothing would find it there", secret)
+	}
 	tf.secret = secret
 	return tf
 }
@@ -146,15 +150,25 @@ func (tf terraformCLI) serve(server func() tfprotov5.ProviderServer, command fun
 	tf.t.Helper()
 	const name = "registry.terraform.io/hashicorp/routeros"
 	ctx, cancel := context.WithCancel(tf.t.Context())
-	started, closed := make(chan *plugin.ReattachConfig), make(chan struct{})
+	defer cancel()
+	started, closed, ended := make(chan *plugin.ReattachConfig), make(chan struct{}), make(chan error, 1)
 	go func() {
-		if err := tf5server.Serve(name, server, tf5server.WithDebug(ctx, started, closed),
-			tf5server.WithGoPluginLogger(hclog.NewNullLogger()), tf5server.WithLoggingSink(tf.t)); err != nil {
+		ended <- tf5server.Serve(name, server, tf5server.WithDebug(ctx, started, closed),
+			tf5server.WithGoPluginLogger(hclog.NewNullLogger()), tf5server.WithLoggingSink(tf.t))
+	}()
+	var at *plugin.ReattachConfig
+	select {
+	case at = <-started:
+	case err := <-ended:
+		tf.t.Fatalf("the server of the provider has ended before it started: %v", err)
+	}
+	defer func() {
+		cancel()
+		<-closed
+		if err := <-ended; err != nil {
 			tf.t.Error(err)
 		}
 	}()
-	at := <-started
-	defer func() { cancel(); <-closed }()
 	command(ctx, tfexec.Reattach(tfexec.ReattachInfo{name: {Protocol: string(at.Protocol), ProtocolVersion: at.ProtocolVersion, Pid: at.Pid, Test: true,
 		Addr: tfexec.ReattachConfigAddr{Network: at.Addr.Network(), String: at.Addr.String()}}}))
 }

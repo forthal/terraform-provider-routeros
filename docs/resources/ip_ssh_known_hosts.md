@@ -24,7 +24,7 @@ resource "routeros_ip_ssh_known_hosts" "server" {
 
 ### Optional
 
-- `comment` (String) Comment of the item.
+- `comment` (String) Comment of the item. Removing the line deletes the object and creates it again without the attribute.
 
 ### Read-Only
 

@@ -1287,7 +1287,7 @@ func (f *facts) absent(own *ownPart, name string) (*genAttribute, error) {
 	}
 	out := &genAttribute{name: name, arg: cmp.Or(own.Rename[name], strings.ReplaceAll(name, "_", "-")), since: strings.TrimSuffix(a.Since, "none")}
 	for way, names := range own.Removal {
-		if slices.Contains(names, name) && !slices.Contains([]string{"old", "keep", "unknown"}, way) {
+		if slices.Contains(names, name) && !slices.Contains([]string{"depends", "hidden", "keep", "old", "unknown"}, way) { // They send nothing.
 			out.clear = clearRule{way: strings.TrimPrefix(way, removalOther)}
 			if way == "never" {
 				out.clear = clearRule{never: true}

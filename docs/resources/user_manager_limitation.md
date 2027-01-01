@@ -34,7 +34,7 @@ resource "routeros_user_manager_limitation" "test" {
 - `rate_limit_rx` (Number)
 - `rate_limit_tx` (Number)
 - `reset_counters_interval` (String) The interval from `reset_counters_start_time` when all associated user statistics are cleared.
-- `reset_counters_start_time` (String) Static date and time value from which `reset_counters_interval` is calculated.
+- `reset_counters_start_time` (String) Static date and time value from which `reset_counters_interval` is calculated. Removing the line sets it back to `1970-01-01 00:00:00`.
 - `transfer_limit` (Number) The total amount of aggregated (download+upload) traffic in bytes.
 - `upload_limit` (Number) The total amount of traffic a user can upload in bytes.
 - `uptime_limit` (String) The total amount of uptime a user can stay active. Removing the line changes nothing on the router.

@@ -45,7 +45,8 @@ The exceptions:
 resource "routeros_interface_bridge" "lan" {
   name          = "lan"
   comment       = "LAN"  # removed: the plan shows "LAN" -> null, and the apply clears it
-  igmp_snooping = true   # removed: no change, IGMP snooping stays on; to turn it off, set false
+  igmp_snooping = true   # removed: the plan shows true -> false, and the apply turns it off
+  mtu           = "1400" # removed: no change, the bridge keeps 1400; to change it, write the new value
 }
 ```
 

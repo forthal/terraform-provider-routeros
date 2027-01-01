@@ -23,7 +23,9 @@ resource "routeros_system_ntp_client" "test" {
   * ipv4@vrf
   * ipv6
   * ipv6@vrf
-  * ipv6-linklocal%interface. Removing the line changes nothing on the router.
+  * ipv6-linklocal%interface
+
+  Removing the line changes nothing on the router.
 - `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
 
 ### Read-Only

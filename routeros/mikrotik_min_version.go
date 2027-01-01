@@ -100,6 +100,11 @@ func skipNewerAttribute(d *schema.ResourceData, name, min string) bool {
 	if !d.HasChange(name) {
 		return true
 	}
+	return routerLacks(min)
+}
+
+// routerLacks tells whether the router is older than min, where the provider has asked it.
+func routerLacks(min string) bool {
 	atLeast, err := routerOSVersionAtLeast(min)
 	return err == nil && !atLeast && !routerOSVersionSet // an unknown version: RouterOS decides
 }

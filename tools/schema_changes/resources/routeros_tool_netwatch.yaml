@@ -133,7 +133,7 @@ test:
       - 192.0.2.1
       - 192.0.2.2
     http_codes:
-      - ["200"]
+      - ["200-299", "404"]
       - ["301"]
     http_host:
       - netwatch.example
@@ -185,7 +185,7 @@ test:
       - icmp
     up_script:
       - ':log info lifecycle'
-      - ':log info lifecycle-changed'
+      - ':log info "lifecycle changed"'
   fixed:
     disabled: Enabled, the router sends probes.
   apart:
@@ -252,7 +252,7 @@ attributes:
   accept_icmp_time_exceeded:
     description: If the ICMP `time exceeded` message should be considered a valid response.
   certificate:
-    description: Certificate from the local store to verify the host with (`https-get` probes). Set `""` to unset it; leaving the attribute out does not change it on the router.
+    description: Certificate from the local store to verify the host with (`https-get` probes).
   check_certificate:
     description: Whether to validate the host's trust chain against the local certificate store (`https-get` probes).
   dns_server:
@@ -269,9 +269,9 @@ attributes:
     description: HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).
     order: nothing
   http_host:
-    description: RouterOS `http-host` setting of `http-get` and `https-get` probes. Leaving the attribute out does not change it on the router.
+    description: RouterOS `http-host` setting of `http-get` and `https-get` probes.
   http_path:
-    description: RouterOS `http-path` setting of `http-get` and `https-get` probes, up to 2048 characters. Leaving the attribute out does not change it on the router.
+    description: RouterOS `http-path` setting of `http-get` and `https-get` probes, up to 2048 characters.
     own:
       - {kind: old, set: ValidateFunc, to: 'ValidationSecretLen(0, 2048)', why: "The check that the resource has always had."}
   ignore_initial_down:
@@ -300,7 +300,7 @@ attributes:
     description: Record type that will be used for DNS probe.
     words: closed
   sni:
-    description: RouterOS `sni` setting (TLS server name) of `https-get` probes. Leaving the attribute out does not change it on the router.
+    description: RouterOS `sni` setting (TLS server name) of `https-get` probes.
   src_address:
     description: Source IP address which the Netwatch will try to use in order to reach the host. If address is not present, then the host will be considered as `down`.
   start_delay:

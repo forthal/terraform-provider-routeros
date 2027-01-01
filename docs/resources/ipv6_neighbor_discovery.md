@@ -31,8 +31,8 @@ resource "routeros_ipv6_neighbor_discovery" "test" {
 
 ### Optional
 
-- `advertise_dns` (String) Option to redistribute DNS server information using RADVD. You will need a running client-side software with Router Advertisement DNS support to take advantage of the advertised DNS information. `true`, `false` or `self`.
-- `advertise_mac_address` (Boolean) When set, the link-layer address of the outgoing interface is included in the RA.
+- `advertise_dns` (String) Option to redistribute DNS server information using RADVD. You will need a running client-side software with Router Advertisement DNS support to take advantage of the advertised DNS information. `true`, `false` or `self`. Removing the line sets it back to `true`.
+- `advertise_mac_address` (Boolean) When set, the link-layer address of the outgoing interface is included in the RA. Removing the line sets it back to `true`.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dns` (List of String) IPv6 addresses of the DNS servers provided to the hosts, in order of use.
@@ -41,10 +41,10 @@ resource "routeros_ipv6_neighbor_discovery" "test" {
 - `mtu` (String) The MTU option of the router advertisements. A number or `unspecified`, which is `0`: the option is not sent then. Removing the line changes nothing on the router.
 - `other_configuration` (Boolean) The flag indicates whether hosts should use stateful autoconfiguration to obtain additional information (excluding addresses).
 - `pref64` (List of String) Specify IPv6 prefix or list of prefixes within /32, /40. /48, /56, /64, or /96 subnet that will be provided to hosts as NAT64 prefixes. Removing the line changes nothing on the router.
-- `ra_delay` (String) The minimum time allowed between sending multicast router advertisements from the interface.
-- `ra_interval` (String) The min-max interval allowed between sending unsolicited multicast router advertisements from the interface.
-- `ra_lifetime` (String) Specify the router preference that is communicated to IPv6 hosts through router advertisements.The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination
-- `ra_preference` (String) Specify the router preference that is communicated to IPv6 hosts through router advertisements.The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination
+- `ra_delay` (String) The minimum time allowed between sending multicast router advertisements from the interface. Removing the line sets it back to `3s`.
+- `ra_interval` (String) The min-max interval allowed between sending unsolicited multicast router advertisements from the interface. Removing the line sets it back to `3m20s-10m`.
+- `ra_lifetime` (String) Specify the router preference that is communicated to IPv6 hosts through router advertisements.The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination. Removing the line sets it back to `30m`.
+- `ra_preference` (String) Specify the router preference that is communicated to IPv6 hosts through router advertisements.The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination. Removing the line sets it back to `medium`.
 - `reachable_time` (String) Specify the router preference that is communicated to IPv6 hosts through router advertisements.The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination. Write `0s` for the value that RouterOS calls unspecified. Removing the line changes nothing on the router.
 - `retransmit_interval` (String) The time between retransmitted Neighbor Solicitation messages.Used by address resolution and the Neighbor Unreachability Detection algorithm (see Sections 7.2 and 7.3 of RFC 2461). Write `0s` for the value that RouterOS calls unspecified. Removing the line changes nothing on the router.
 

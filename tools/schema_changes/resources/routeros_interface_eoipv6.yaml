@@ -3,8 +3,7 @@ menu: /interface/eoipv6
 docs: https://manual.mikrotik.com/docs/cli-reference/interface/eoipv6/
 description: >-
   An Ethernet tunnel over IPv6 to another router. The tunnel itself does not encrypt: without `ipsec_secret` everybody on
-  the way can read and change the traffic. A removal of `keepalive` or `arp_timeout` from the configuration changes nothing
-  on the router: write the value that you want.
+  the way can read and change the traffic.
 replaced: {}
 secrets: {}
 example: |

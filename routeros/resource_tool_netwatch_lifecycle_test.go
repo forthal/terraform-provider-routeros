@@ -17,7 +17,7 @@ var lifecycleToolNetwatch = lifecycle{
 		"early_failure_detection":   {false, true},
 		"early_success_detection":   {false, true},
 		"host":                      {"192.0.2.1", "192.0.2.2"},
-		"http_codes":                {[]string{"200"}, []string{"301"}},
+		"http_codes":                {[]string{"200-299", "404"}, []string{"301"}},
 		"http_host":                 {"netwatch.example", "other.example"},
 		"http_path":                 {"/status", "/health"},
 		"ignore_initial_down":       {false, true},
@@ -34,7 +34,7 @@ var lifecycleToolNetwatch = lifecycle{
 		"thr_resolve_time":          {"1m", "200ms"},
 		"timeout":                   {"1s", "2s"},
 		"type":                      {"http-get", "icmp"},
-		"up_script":                 {":log info lifecycle", ":log info lifecycle-changed"},
+		"up_script":                 {":log info lifecycle", ":log info \"lifecycle changed\""},
 	},
 }
 

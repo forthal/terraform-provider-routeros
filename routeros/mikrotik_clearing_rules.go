@@ -320,12 +320,14 @@ var neededWith = map[string]map[string]need{
 // defaultBy has the fields whose default depends on the value of another field, and
 // what clears them with that value.
 var defaultBy = map[string]map[string]defaultOf{
-	"/ipv6/address": {"advertise": {"address", advertiseDefault}},
+	"/ipv6/address": {"advertise": {"address", advertiseDefault,
+		"Removing the line sets it back to `true` for a prefix length of 64, and to `false` for another."}},
 }
 
 type defaultOf struct {
 	field string
 	clear func(attribute, value string) clearing
+	text  string // For the documentation.
 }
 
 // advertiseDefault is yes for a prefix length of 64, also for a link-local address
@@ -437,27 +439,37 @@ type clearing struct {
 // clearingOf returns how to clear an attribute of the schema. planned is the
 // value the resource will have.
 func clearingOf(s map[string]*schema.Schema, name string, planned cty.Value) clearing {
-	fields := attributeFields(s)
+	return clearingsOf(s)(name, planned)
+}
+
+// clearingsOf is clearingOf for many attributes of a schema: it reads the names of all fields once.
+func clearingsOf(s map[string]*schema.Schema) func(name string, planned cty.Value) clearing {
+	path, fields, inProvider := s[MetaResourcePath].Default.(string), attributeFields(s), onlyInProviderOf(s)
+	var unsets map[string]struct{}
 	if meta, ok := s[MetaSetUnsetFields]; ok {
-		_, unset := loadSkipFields(meta.Default.(string))[name]
-		if _, ok := unsetIsNotNew[s[MetaResourcePath].Default.(string)][fields[name]]; unset && !ok {
-			return clearing{key: "!" + fields[name]}
-		}
+		unsets = loadSkipFields(meta.Default.(string))
 	}
-	if onlyInProvider(s, name) {
-		return clearing{}
-	}
-	if name == KeyComment {
-		return clearing{key: name}
-	}
-	return clearingOfField(s[MetaResourcePath].Default.(string), fields[name], func(field string) (string, []string) {
-		for other, f := range fields {
-			if f == field {
-				return other, plannedValues(planned, other)
+	return func(name string, planned cty.Value) clearing {
+		if _, unset := unsets[name]; unset {
+			if _, ok := unsetIsNotNew[path][fields[name]]; !ok {
+				return clearing{key: "!" + fields[name]}
 			}
 		}
-		return field, nil
-	})
+		if inProvider(name) {
+			return clearing{}
+		}
+		if name == KeyComment {
+			return clearing{key: name}
+		}
+		return clearingOfField(path, fields[name], func(field string) (string, []string) {
+			for other, f := range fields {
+				if f == field {
+					return other, plannedValues(planned, other)
+				}
+			}
+			return field, nil
+		})
+	}
 }
 
 // RemovalOf says for the tools what happens to an attribute that is removed from
@@ -507,13 +519,23 @@ func RemovalOf(s map[string]*schema.Schema, name string) string {
 // onlyInProvider tells whether the router does not keep an attribute: the provider
 // has it for itself, it is an argument of a command, or RouterOS has it no longer.
 func onlyInProvider(s map[string]*schema.Schema, name string) bool {
+	return onlyInProviderOf(s)(name)
+}
+
+// onlyInProviderOf is onlyInProvider for many attributes of a schema: it reads the names
+// of all fields once, and not again for each attribute.
+func onlyInProviderOf(s map[string]*schema.Schema) func(name string) bool {
+	skipped := map[string]struct{}{}
 	if meta, ok := s[MetaSkipFields]; ok {
-		if _, ok := loadSkipFields(meta.Default.(string))[name]; ok {
+		skipped = loadSkipFields(meta.Default.(string))
+	}
+	fields, removed := attributeFields(s), removedFields[s[MetaResourcePath].Default.(string)]
+	return func(name string) bool {
+		if _, ok := skipped[name]; ok {
 			return true
 		}
+		return slices.Contains(noSettings, fields[name]) || slices.Contains(removed, fields[name])
 	}
-	field := attributeFields(s)[name]
-	return slices.Contains(noSettings, field) || slices.Contains(removedFields[s[MetaResourcePath].Default.(string)], field)
 }
 
 // clearingOfField is the same by the names of RouterOS. planned returns the name

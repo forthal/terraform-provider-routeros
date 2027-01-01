@@ -39,8 +39,8 @@ resource "routeros_capsman_security" "test_security" {
 - `group_encryption` (String) Access Point advertises one of these ciphers, multiple values can be selected. Access Point uses it to encrypt all broadcast and multicast frames. Client attempts connection only to Access Points that use one of the specified group ciphers.
 - `group_key_update` (String) Controls how often Access Point updates the group key. This key is used to encrypt all broadcast and multicast frames. property only has effect for Access Points. (30s..1h). Removing the line changes nothing on the router.
 - `passphrase` (String, Sensitive) WPA or WPA2 pre-shared key.
-- `tls_certificate` (String) Access Point always needs a certificate when security.tls-mode is set to value other than no-certificates.
-- `tls_mode` (String) This property has effect only when security.eap-methods contains eap-tls.
+- `tls_certificate` (String) Access Point always needs a certificate when security.tls-mode is set to value other than no-certificates. Removing the line gives an error in the plan.
+- `tls_mode` (String) This property has effect only when security.eap-methods contains eap-tls. Removing the line gives an error in the plan.
 
 ### Read-Only
 

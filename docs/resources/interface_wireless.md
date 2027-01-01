@@ -47,7 +47,7 @@ resource "routeros_interface_wireless" "test" {
 - `amsdu_limit` (Number) Max AMSDU that device is allowed to prepare when negotiated. AMSDU aggregation may significantly increase throughput especially for small frames, but may increase latency in case of packet loss due to retransmission of aggregated frame. Sending and receiving AMSDUs will also increase CPU usage. Removing the line changes nothing on the router.
 - `amsdu_threshold` (Number) Max frame size to allow including in AMSDU. Removing the line changes nothing on the router.
 - `antenna_gain` (Number) Antenna gain in dBi, used to calculate maximum transmit power according to country regulations. Removing the line changes nothing on the router.
-- `antenna_mode` (String) Select antenna to use for transmitting and for receiving: `ant-a` - use only 'a'; antenna `ant-b` - use only 'b'; antenna `txa-rxb` - use antenna 'a' for transmitting, antenna 'b' for receiving; `rxa-txb` - use antenna 'b' for transmitting, antenna 'a' for receiving.
+- `antenna_mode` (String) Select antenna to use for transmitting and for receiving: `ant-a` - use only 'a'; antenna `ant-b` - use only 'b'; antenna `txa-rxb` - use antenna 'a' for transmitting, antenna 'b' for receiving; `rxa-txb` - use antenna 'b' for transmitting, antenna 'a' for receiving. Removing the line gives an error in the plan.
 - `area` (String) Identifies group of wireless networks. This value is announced by AP, and can be matched in  connect-list  by area-prefix. This is a proprietary extension.
 - `arp` (String) ARP Mode. Removing the line changes nothing on the router.
 - `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in `/ip settings`, default is 30s. Removing the line changes nothing on the router.
@@ -55,7 +55,7 @@ resource "routeros_interface_wireless" "test" {
 - `basic_rates_ag` (Set of String) Similar to the basic-rates-b property, but used for 5ghz, 5ghz-10mhz, 5ghz-5mhz, 5ghz-turbo, 2.4ghz-b/g, 2.4ghz-onlyg, 2ghz-10mhz, 2ghz-5mhz and 2.4ghz-g-turbo bands. Removing the line changes nothing on the router.
 - `basic_rates_b` (Set of String) List of basic rates, used for `2.4ghz-b`, `2.4ghz-b/g` and `2.4ghz-onlyg` bands.Client will connect to AP only if it supports all basic rates announced by the AP. AP will establish WDS link only if it supports all basic rates of the other AP.This property has effect only in AP modes, and when value of rate-set is configured. Removing the line changes nothing on the router.
 - `bridge_mode` (String) Allows to use station-bridge mode. Removing the line changes nothing on the router.
-- `burst_time` (String) Time in microseconds which will be used to send data without stopping. Note that no other wireless cards in that network will be able to transmit data during burst-time microseconds. This setting is available only for AR5000, AR5001X, and AR5001X+ chipset based cards.
+- `burst_time` (String) Time in microseconds which will be used to send data without stopping. Note that no other wireless cards in that network will be able to transmit data during burst-time microseconds. This setting is available only for AR5000, AR5001X, and AR5001X+ chipset based cards. Removing the line gives an error in the plan.
 - `channel_width` (String) Use of extension channels (e.g. `C`e, `eC` etc) allows additional 20MHz extension channels and if it should be located below or above the control (main) channel. Extension channel allows 802.11n devices to use up to 40MHz (802.11ac up to 160MHz) of spectrum in total thus increasing max throughput. Channel widths with `XX` and `XXXX` extensions automatically scan for a less crowded control channel frequency based on the number of concurrent devices running in every frequency and chooses the `C` - Control channel frequency automatically. RouterOS refuses a width that the `band` does not have, also when `band` is not in the configuration. Removing the line changes nothing on the router.
 - `comment` (String)
 - `compression` (Boolean) Setting this property to yes will allow the use of the hardware compression. Wireless interface must have support for hardware compression. Connections with devices that do not use compression will still work.
@@ -93,12 +93,14 @@ List of available channels for each band can be seen in `/interface wireless` in
 - `keepalive_frames` (String) Applies only if wireless interface is in `mode = ap-bridge`. If a client has not communicated for around 20 seconds, AP sends a `keepalive-frame`. Note, disabling the feature can lead to `ghost` clients in registration-table. Removing the line changes nothing on the router.
 - `l2mtu` (Number) Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards). Removing the line changes nothing on the router.
 - `mac_address` (String) MAC address. Removing the line changes nothing on the router.
-- `master_interface` (String) Name of wireless interface that has virtual-ap capability. Virtual AP interface will only work if master interface is in ap-bridge, bridge, station or wds-slave mode. This property is only for virtual AP interfaces.
+- `master_interface` (String) Name of wireless interface that has virtual-ap capability. Virtual AP interface will only work if master interface is in ap-bridge, bridge, station or wds-slave mode. This property is only for virtual AP interfaces. Removing the line gives an error in the plan.
 - `max_station_count` (Number) Maximum number of associated clients. WDS links also count toward this limit. Removing the line changes nothing on the router.
 - `mode` (String) Selection between different station and access point (AP) modes.
   * Station modes: `station` - Basic station mode. Find and connect to acceptable AP. `station-wds` - Same as station, but create WDS link with AP, using proprietary extension. AP configuration has to allow WDS links with this device. Note that this mode does not use entries in wds. `station-pseudobridge` - Same as station, but additionally perform MAC address translation of all traffic. Allows interface to be bridged. `station-pseudobridge-clone` - Same as station-pseudobridge, but use station-bridge-clone-mac address to connect to AP. `station-bridge` - Provides support for transparent protocol-independent L2 bridging on the station device. RouterOS AP accepts clients in station-bridge mode when enabled using bridge-mode parameter. In this mode, the AP maintains a forwarding table with information on which MAC addresses are reachable over which station device. Only works with RouterOS APs. With station-bridge mode, it is not possible to connect to CAPsMAN controlled CAP.
   * AP modes: `ap-bridge` - Basic access point mode. `bridge` - Same as ap-bridge, but limited to one associated client. `wds-slave` - Same as ap-bridge, but scan for AP with the same ssid and establishes WDS link. If this link is lost or cannot be established, then continue scanning. If dfs-mode is radar-detect, then APs with enabled hide-ssid will not be found during scanning.
-  * Special modes: `alignment-only` - Put the interface in a continuous transmit mode that is used for aiming the remote antenna. `nstreme-dual-slave` - allow this interface to be used in nstreme-dual setup. MAC address translation in pseudobridge modes works by inspecting packets and building a table of corresponding IP and MAC addresses. All packets are sent to AP with the MAC address used by pseudobridge, and MAC addresses of received packets are restored from the address translation table. There is a single entry in the address translation table for all non-IP packets, hence more than one host in the bridged network cannot reliably use non-IP protocols. Note: Currently IPv6 doesn't work over Pseudobridge. Removing the line changes nothing on the router.
+  * Special modes: `alignment-only` - Put the interface in a continuous transmit mode that is used for aiming the remote antenna. `nstreme-dual-slave` - allow this interface to be used in nstreme-dual setup. MAC address translation in pseudobridge modes works by inspecting packets and building a table of corresponding IP and MAC addresses. All packets are sent to AP with the MAC address used by pseudobridge, and MAC addresses of received packets are restored from the address translation table. There is a single entry in the address translation table for all non-IP packets, hence more than one host in the bridged network cannot reliably use non-IP protocols. Note: Currently IPv6 doesn't work over Pseudobridge.
+
+  Removing the line changes nothing on the router.
 - `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. Removing the line changes nothing on the router.
 - `multicast_buffering` (String) For a client that has power saving, buffer multicast packets until next beacon time. A client should wake up to receive a beacon, by receiving beacon it sees that there are multicast packets pending, and it should wait for multicast packets to be sent. Removing the line changes nothing on the router.
 - `multicast_helper` (String) When set to full, multicast packets will be sent with a unicast destination MAC address, resolving  multicast problem on the wireless link. This option should be enabled only on the access point, clients should be configured in station-bridge mode. Available starting from v5.15.disabled - disables the helper and sends multicast packets with multicast destination MAC addressesdhcp - dhcp packet mac addresses are changed to unicast mac addresses prior to sending them outfull - all multicast packet mac address are changed to unicast mac addresses prior to sending them outdefault - default choice that currently is set to dhcp. Value can be changed in future releases. Removing the line changes nothing on the router.
@@ -113,8 +115,8 @@ List of available channels for each band can be seen in `/interface wireless` in
 - `nv2_security` (String) Specifies Nv2 security mode. Removing the line changes nothing on the router.
 - `nv2_sync_secret` (String, Sensitive) Specifies secret key for use in the Nv2 synchronization. Secret should match on Master and Slave devices in order to establish the synced state. Removing the line changes nothing on the router.
 - `on_fail_retry_time` (String) After third sending failure on the lowest data rate, wait for specified time interval before retrying. Removing the line changes nothing on the router.
-- `periodic_calibration` (String) Setting default enables periodic calibration if  info  default-periodic-calibration property is enabled. Value of that property depends on the type of wireless card. This property is only effective for cards based on Atheros chipset.
-- `periodic_calibration_interval` (Number) This property is only effective for cards based on Atheros chipset.
+- `periodic_calibration` (String) Setting default enables periodic calibration if  info  default-periodic-calibration property is enabled. Value of that property depends on the type of wireless card. This property is only effective for cards based on Atheros chipset. Removing the line gives an error in the plan.
+- `periodic_calibration_interval` (Number) This property is only effective for cards based on Atheros chipset. Removing the line gives an error in the plan.
 - `preamble_mode` (String) Short preamble mode is an option of 802.11b standard that reduces per-frame overhead.On AP:
   * long - Do not use short preamble.
   * short - Announce short preamble capability. Do not accept connections from clients that do not have this capability.
@@ -122,8 +124,10 @@ List of available channels for each band can be seen in `/interface wireless` in
 On station:
   *long - do not use short preamble.
   * short - do not connect to AP if it does not support short preamble.
-  * both - Use short preamble if AP supports it. Removing the line changes nothing on the router.
-- `prism_cardtype` (String) Specify type of the installed Prism wireless card.
+  * both - Use short preamble if AP supports it.
+
+  Removing the line changes nothing on the router.
+- `prism_cardtype` (String) Specify type of the installed Prism wireless card. Removing the line gives an error in the plan.
 - `proprietary_extensions` (String) RouterOS includes proprietary information in an information element of management frames. This parameter controls how this information is included. `pre-2.9.25` - This is older method. It can interoperate with newer versions of RouterOS. This method is incompatible with some clients, for example, Centrino based ones. `post-2.9.25` - This uses standardized way of including vendor specific information, that is compatible with newer wireless clients. Removing the line changes nothing on the router.
 - `rate_selection` (String) Starting from v5.9 default value is advanced since legacy mode was inefficient. Removing the line changes nothing on the router.
 - `rate_set` (String) Two options are available: `default` - default basic and supported rate sets are used. Values from basic-rates and supported-rates parameters have no effect. `configured` - use values from basic-rates, supported-rates, basic-mcs, mcs. Removing the line changes nothing on the router.
@@ -139,19 +143,23 @@ On station:
 - `supported_rates_b` (Set of String) List of supported rates, used for `2ghz-b, `2ghz-b/g` and `2ghz-b/g/n` bands. Two devices will communicate only using rates that are supported by both devices. This property has effect only when value of rate-set is configured. Removing the line changes nothing on the router.
 - `tdma_period_size` (String) Specifies TDMA period in milliseconds. It could help on the longer distance links, it could slightly increase bandwidth, while latency is increased too. A number from 1 to 10 or `auto`. Removing the line changes nothing on the router.
 - `tx_chains` (Set of Number) Which antennas to use for transmitting. In current MikroTik routers, both RX and TX chain must be enabled, for the chain to be enabled. Removing the line changes nothing on the router.
-- `tx_power` (Number) For 802.11ac wireless interface it's total power but for 802.11a/b/g/n it's power per chain.
+- `tx_power` (Number) For 802.11ac wireless interface it's total power but for 802.11a/b/g/n it's power per chain. Removing the line gives an error in the plan.
 - `tx_power_mode` (String) Sets up tx-power mode for wireless card `default` - use values stored in the card `all-rates-fixed` - use same transmit power for all data rates. Can damage the card if transmit power is set above rated value of the card for used rate. `manual-table` - define transmit power for each rate separately. Can damage the card if transmit power is set above rated value of the card for used rate. `card-rates` - use transmit power calculated for each rate based on value of tx-power parameter. Legacy mode only compatible with currently discontinued products. Removing the line changes nothing on the router.
 - `update_stats_interval` (String) How often to request update of signals strength and ccq values from clients. Access to registration-table  also triggers update of these values.This is proprietary extension. Removing the line changes nothing on the router.
 - `vht_basic_mcs` (String) Modulation and Coding Schemes that every connecting client must support. Refer to 802.11ac for MCS specification. You can set MCS interval for each of Spatial Stream
   * none - will not use selected;
   * mcs0-7 - client must support MCS-0 to MCS-7;
   * mcs0-8 - client must support MCS-0 to MCS-8;
-  * mcs0-9 - client must support MCS-0 to MCS-9. Removing the line changes nothing on the router.
+  * mcs0-9 - client must support MCS-0 to MCS-9.
+
+  Removing the line changes nothing on the router.
 - `vht_supported_mcs` (String) Modulation and Coding Schemes that this device advertises as supported. Refer to 802.11ac for MCS specification. You can set MCS interval for each of Spatial Stream
   * none - will not use selected; 
   * mcs0-7 - devices will advertise as supported MCS-0 to MCS-7;
   * mcs0-8 - devices will advertise as supported MCS-0 to MCS-8;
-  * mcs0-9 - devices will advertise as supported MCS-0 to MCS-9. Removing the line changes nothing on the router.
+  * mcs0-9 - devices will advertise as supported MCS-0 to MCS-9.
+
+  Removing the line changes nothing on the router.
 - `vlan_id` (Number) VLAN ID to use if doing VLAN tagging. Removing the line changes nothing on the router.
 - `vlan_mode` (String) VLAN tagging mode specifies if traffic coming from client should get tagged (and untagged when going to client). Removing the line changes nothing on the router.
 - `wds_cost_range` (String) Bridge port cost of WDS links are automatically adjusted, depending on measured link throughput. Port cost is recalculated and adjusted every 5 seconds if it has changed by more than 10%, or if more than 20 seconds have passed since the last adjustment.Setting this property to 0 disables automatic cost adjustment.Automatic adjustment does not work for WDS links that are manually configured as a bridge port. Removing the line changes nothing on the router.
@@ -162,14 +170,18 @@ On station:
   * disabled does not allow WDS links.
   * static only allows WDS links that are manually configured in WDS.
   * dynamic also allows WDS links with devices that are not configured in WDS, by creating required entries dynamically. Such dynamic WDS entries are removed automatically after the connection with the other AP is lost.
-  * -mesh modes use different (better) method for establishing link between AP, that is not compatible with APs in non-mesh mode. This method avoids one-sided WDS links that are created only by one of the two APs. Such links cannot pass any data.When AP or station is establishing WDS connection with another AP, it uses connect-list to check whether this connection is allowed. If station in station-wds mode is establishing connection with AP, AP uses access-list to check whether this connection is allowed.If mode is station-wds, then this property has no effect. Removing the line changes nothing on the router.
+  * -mesh modes use different (better) method for establishing link between AP, that is not compatible with APs in non-mesh mode. This method avoids one-sided WDS links that are created only by one of the two APs. Such links cannot pass any data.When AP or station is establishing WDS connection with another AP, it uses connect-list to check whether this connection is allowed. If station in station-wds mode is establishing connection with AP, AP uses access-list to check whether this connection is allowed.If mode is station-wds, then this property has no effect.
+
+  Removing the line changes nothing on the router.
 - `wireless_protocol` (String) Specifies protocol used on wireless interface;
   * unspecified - protocol mode used on previous RouterOS versions (v3.x, v4.x). Nstreme is enabled by old enable-nstreme setting, Nv2 configuration is not possible.
   * any : on AP - regular 802.11 Access Point or Nstreme Access Point; on station - selects Access Point without specific sequence, it could be changed by connect-list rules.
   * nstreme - enables Nstreme protocol (the same as old enable-nstreme setting).
   * nv2 - enables Nv2 protocol.
   * nv2 nstreme : on AP - uses first wireless-protocol setting, always Nv2; on station - searches for Nv2 Access Point, then for Nstreme Access Point.
-  * nv2 nstreme 802.11 - on AP - uses first wireless-protocol setting, always Nv2; on station - searches for Nv2 Access Point, then for Nstreme Access Point, then for regular 802.11 Access Point.Warning! Nv2 doesn't have support for Virtual AP. Removing the line changes nothing on the router.
+  * nv2 nstreme 802.11 - on AP - uses first wireless-protocol setting, always Nv2; on station - searches for Nv2 Access Point, then for Nstreme Access Point, then for regular 802.11 Access Point.Warning! Nv2 doesn't have support for Virtual AP.
+
+  Removing the line changes nothing on the router.
 - `wmm_support` (String) Specifies whether to enable  WMM.  Only applies to bands `B` and `G`. Other bands will have it enabled regardless of this setting. Removing the line changes nothing on the router.
 - `wps_mode` (String) WPS Server allows to connect wireless clients that support WPS to AP protected with the Pre-Shared Key without specifying that key in the clients configuration. Removing the line changes nothing on the router.
 

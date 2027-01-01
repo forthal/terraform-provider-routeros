@@ -32,7 +32,7 @@ resource "routeros_ipv6_dhcp_server" "test" {
 - `add_dns_entries_suffix` (String) Domain suffix of the DNS entries added for bindings (1..64 characters). RouterOS 7.25+. Removing the line changes nothing on the router.
 - `address_lists` (Set of String) Firewall address lists to which the allocated addresses and prefixes will be added if the lease is bound.
 - `address_pool` (String) IPv6 pool, from which to take IPv6 address for the clients. The prefix length of the pool must be 128.
-- `allow_dual_stack_queue` (Boolean) Creates a single simple queue entry for both IPv4 and IPv6 addresses, and uses the MAC address and DUID for identification. Requires IPv6 DHCP Server to have this option enabled as well to work properly.
+- `allow_dual_stack_queue` (Boolean) Creates a single simple queue entry for both IPv4 and IPv6 addresses, and uses the MAC address and DUID for identification. Requires IPv6 DHCP Server to have this option enabled as well to work properly. Removing the line sets it back to `true`.
 - `binding_script` (String) A script that will be executed after binding is assigned or de-assigned. Internal `global` variables that can be used in the script:
     - bindingBound - set to `1` if bound, otherwise set to `0`
     - bindingServerName - dhcp server name

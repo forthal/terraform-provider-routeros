@@ -282,12 +282,22 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
       only if sending it, or an unset, brought it back. The state goes on to have the
       value of the router. A `Computed` attribute that a new item does not report stays,
       as the SDK cannot remove one.
+
+      *Amended 2027-01-01, after a review:* the sentence is there for every attribute outside
+      of blocks, also where the plan showed the removal before: the default of the provider,
+      what clears it, an error or a replacement. Without one, the attribute goes back to
+      what means none. The provider writes it only into the answer about its schema
+      (`describeRemovals`), as a plan or an apply does not need it. The value is not sent to a
+      release that does not have the attribute, as after a downgrade. And an apply that got
+      no answer writes down what it wanted to write (`unreadKey`): the next refresh sees
+      whether the router took it, and corrects the record. A secret is not written down.
    4. *`disabled`*, everywhere, last and in a release of its own: an item without the
       line is on, so that a removed `disabled = true` turns on a rule or an account.
 
    The plan is there to be read, so only three kinds get a warning, too: a service that
    goes off, an item that goes on, and a connection that goes on without encryption
-   (`encryptions`), because its line was removed. The third came later: such a tunnel
+   (`encryptions`), because its line was removed or has an empty text now. The third came on
+   2027-01-01, and the empty text after a review on the same day: such a tunnel
    works as before, so nobody notices that its traffic can be read, and Terraform hides
    the value of a secret in the plan. It is for the attributes that turn encryption on
    alone: `ipsec_secret` of most tunnels, `use_ipsec` of an L2TP client and
@@ -297,8 +307,10 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    others. So the summary has the host of the router, for one module with several of them.
    What stays merged is two routers behind one host name and the usual ports, and a
    `hosturl` that is not known in the plan; the lines of the plan show each resource. An
-   `enabled` that is known only in the apply warns there. The pages of these resources
-   recommend `safe_mode` (ADR-0006), and say what it does not cover.
+   `enabled` or a secret that is known only in the apply warns there. The pages of the services
+   recommend `safe_mode` (ADR-0006), and say what it does not cover. Those of the tunnels,
+   the L2TP client and the file sync do not: a connection without encryption goes on, so
+   Safe Mode undoes nothing.
 
    What RouterOS would refuse after a removed line is an error in the plan, as in the
    other cases: `allow_fast_path` goes back to `true`, which RouterOS does not take next
@@ -307,7 +319,9 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    Each attribute that a removed line sets back needs a decision: it protects
    (`protectiveAttributes`, `protectiveFalses`), or it does not, and why (`neverProtects`,
    or `harmless` in the own part). The generator stops without one, and a test looks at
-   every resource.
+   every resource. It also stops when the probe has no line about one that protects on a release
+   that has it, not even that it could not tell. Before, such a line stayed hidden, and
+   nobody noticed.
 
    The price is that of `log`: only an apply that changes the resource records anything.
    Who updates the provider and removes a line of a resource that nobody changed since,

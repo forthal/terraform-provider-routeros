@@ -28,7 +28,9 @@ resource "routeros_interface_ethernet" "test" {
   * enabled - the interface will use ARP
   * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
   * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
-  * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist. Removing the line changes nothing on the router.
+  * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
+
+  Removing the line changes nothing on the router.
 - `arp_accept` (Boolean) RouterOS `arp-accept` setting of the interface. RouterOS 7.25+. Removing the line changes nothing on the router.
 - `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line changes nothing on the router.
 - `auto_negotiation` (Boolean) When enabled, the interface "advertises" its maximum capabilities to achieve the best connection possible.
@@ -44,13 +46,13 @@ resource "routeros_interface_ethernet" "test" {
 - `disable_running_check` (Boolean) Disable running check. If this value is set to 'no', the router automatically detects whether the NIC is connected with a device in the network or not.
 			Default value is 'yes' because older NICs do not support it. (only applicable to x86). Removing the line changes nothing on the router.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
-- `fec_mode` (String) Changes Forward Error Correction (FEC) mode for SFP28, QSFP+ and QSFP28 interfaces. Same mode should be used on both link ends, otherwise FEC mismatch could result in non-working link or even false link-ups.  Removing the line changes nothing on the router.
+- `fec_mode` (String) Changes Forward Error Correction (FEC) mode for SFP28, QSFP+ and QSFP28 interfaces. Same mode should be used on both link ends, otherwise FEC mismatch could result in non-working link or even false link-ups. Removing the line changes nothing on the router.
 - `l2mtu` (Number) Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards). Removing the line changes nothing on the router.
 - `loop_protect` (String) Removing the line changes nothing on the router.
 - `loop_protect_disable_time` (String) Removing the line changes nothing on the router.
 - `loop_protect_send_interval` (String) Removing the line changes nothing on the router.
 - `mac_address` (String) Media Access Control number of an interface. Removing the line changes nothing on the router.
-- `mdix_enable` (Boolean) Whether the MDI/X auto cross over cable correction feature is enabled for the port (Hardware specific, e.g. ether1 on RB500 can be set to yes/no. Fixed to 'yes' on other hardware.). Removing the line changes nothing on the router.
+- `mdix_enable` (Boolean) Whether the MDI/X auto cross over cable correction feature is enabled for the port (Hardware specific, e.g. ether1 on RB500 can be set to yes/no. Fixed to 'yes' on other hardware.) Removing the line changes nothing on the router.
 - `mtu` (Number) Layer3 Maximum transmission unit. Removing the line changes nothing on the router.
 - `poe_lldp_enabled` (Boolean) An option that enables LLDP for managing devices. Removing the line changes nothing on the router.
 - `poe_out` (String) PoE settings: (https://wiki.mikrotik.com/wiki/Manual:PoE-Out). Removing the line changes nothing on the router.

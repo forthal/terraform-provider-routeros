@@ -3,12 +3,10 @@ package routeros
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // encryption is what one attribute of a menu encrypts. Without it, everything goes on as before, but can be read: a plan that
@@ -46,15 +44,20 @@ var encryptions = map[string]encryption{
 		page:   "turns the encryption off"},
 }
 
-// encryptionOffWarning is for a plan that takes the encryption away because its line was removed. As in serviceOffWarning,
-// the summary has the name and the router.
+// encryptionOffWarning is for a plan that takes the encryption away because its line was removed, or has an empty text, which
+// the plan shows in the same way. A use_ipsec = false is there in clear text. As in serviceOffWarning, the summary has the
+// name and the router. For a value that is not known in the plan, the warning comes in the apply, which plans again.
 func (r leftOutResource) encryptionOffWarning(typeName, router string, prior, config, planned cty.Value, record bool) []*tfprotov5.Diagnostic {
 	e, ok := encryptions[r.path()]
-	if !ok || prior.IsNull() || !config.GetAttr(e.by).IsNull() || !hasValue(prior, e.by) || hasValue(planned, e.by) {
+	if !ok || prior.IsNull() || !hasValue(prior, e.by) || hasValue(planned, e.by) {
 		return nil
 	}
-	before := prior.GetAttr(e.by)
-	if before.Type() == cty.String && isHidden(before.AsString()) || !record && slices.Contains(r.names, e.by) {
+	before, line := prior.GetAttr(e.by), config.GetAttr(e.by)
+	empty := !line.IsNull()
+	if empty && line.Type() == cty.Bool {
+		return nil
+	}
+	if !empty && (before.Type() == cty.String && isHidden(before.AsString()) || !record && slices.Contains(r.names, e.by)) {
 		return nil // The asterisks of an older release stay, and the warning of the first apply names the attribute.
 	}
 	which := "The " + e.what
@@ -64,11 +67,14 @@ func (r leftOutResource) encryptionOffWarning(typeName, router string, prior, co
 	if router != "" {
 		which += " of " + router
 	}
+	summary, detail := "was removed from", "The line %s is not in the configuration any more, so %s. To keep it encrypted, put the line back into the resource."
+	if empty {
+		summary, detail = "is empty in", "%s has no text in the configuration, so %s. To keep it encrypted, give it a value. It can come from a variable that is empty."
+	}
 	return []*tfprotov5.Diagnostic{{
 		Severity: tfprotov5.DiagnosticSeverityWarning,
-		Summary:  fmt.Sprintf("%s loses %s: %s was removed from this %s", which, e.loses, e.by, typeName),
-		Detail: fmt.Sprintf("The line %s is not in the configuration any more, so %s. To keep it encrypted, put the line back into the resource.",
-			e.by, e.detail),
+		Summary:  fmt.Sprintf("%s loses %s: %s %s this %s", which, e.loses, e.by, summary, typeName),
+		Detail:   fmt.Sprintf(detail, e.by, e.detail),
 	}}
 }
 
@@ -105,11 +111,14 @@ func (r leftOutResource) fastPathError(prior, config, planned cty.Value) []*tfpr
 	if on := missing && prior.IsNull() || fast.IsKnown() && !fast.IsNull() && fast.True(); !on { // A new tunnel has it on.
 		return nil
 	}
-	detail := "RouterOS encrypts a tunnel only without the fast path. "
+	detail, or := "RouterOS encrypts a tunnel only without the fast path. ", "remove ipsec_secret"
+	if config.GetAttr(KeyIpsecSecret).IsNull() { // Only the router has one, and a line that was never there cannot go.
+		detail, or = detail+"This tunnel has a secret on the router. ", "write ipsec_secret = \"\""
+	}
 	if missing {
-		detail += "Without a line, allow_fast_path is true. Put this line into the resource:\n  allow_fast_path = false\n\nOr remove ipsec_secret: the tunnel is then not encrypted."
+		detail += "Without a line, allow_fast_path is true. Put this line into the resource:\n  allow_fast_path = false\n\nOr " + or + ": the tunnel is then not encrypted."
 	} else {
-		detail += "Set allow_fast_path = false, or remove ipsec_secret: the tunnel is then not encrypted."
+		detail += "Set allow_fast_path = false, or " + or + ": the tunnel is then not encrypted."
 	}
 	return []*tfprotov5.Diagnostic{{
 		Severity:  tfprotov5.DiagnosticSeverityError,
@@ -117,23 +126,4 @@ func (r leftOutResource) fastPathError(prior, config, planned cty.Value) []*tfpr
 		Detail:    detail,
 		Attribute: tftypes.NewAttributePath().WithAttributeName(KeyAllowFastPath),
 	}}
-}
-
-// describeEncryptions adds to the documentation of those attributes what a removed line does.
-func describeEncryptions(resources map[string]*schema.Resource) {
-	for _, r := range resources {
-		path, _ := r.Schema[MetaResourcePath].Default.(string)
-		e, ok := encryptions[path]
-		if attr := r.Schema[e.by]; ok && attr != nil && takenAway(r.Schema, e.by) {
-			described := *attr // Resources share some of them.
-			described.Description = strings.TrimSpace(described.Description + " Removing the line " + e.page + ", and the plan warns.")
-			r.Schema[e.by] = &described
-		}
-	}
-}
-
-// takenAway tells whether the removal of a line takes the value off the router, and does not leave it there (describeRemovals).
-func takenAway(s map[string]*schema.Schema, name string) bool {
-	_, reset := resetsOf(s)[name]
-	return reset || !slices.Contains(hiddenWhenLeftOut(s), name)
 }

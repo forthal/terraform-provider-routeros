@@ -1,5 +1,5 @@
 # routeros_ip_neighbor_discovery_settings (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `add_dns_entries`, `add_dns_entries_suffix`, `cdp_version`, `discover_interface_list`, `discover_interval`, `dying_gasp`, `lldp_mac_phy_config`, `lldp_max_frame_size`, `lldp_med`, `lldp_med_net_policy_vlan`, `lldp_vlan_info`, `mode`, `protocol`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -22,7 +22,7 @@ resource "routeros_ip_neighbor_discovery_settings" "test" {
 - `discover_interface_list` (String) Interface list on which members the discovery protocol will run on. Removing the line sets it back to `static`.
 - `discover_interval` (String) An option to adjust the frequency at which neighbor discovery packets are transmitted. The setting is available since RouterOS version 7.16. Removing the line sets it back to `30s`.
 - `dying_gasp` (Boolean) RouterOS `dying-gasp` setting.
-- `lldp_dcbx` (Boolean) Whether to send Data Center Bridging Capabilities Exchange Protocol (DCBX) TLVs, which allows to communicate switch QoS settings and capabilities with other neighboring devices using LLDP. **Only applies to CRS3xx, CRS5xx, CCR2116 and CCR2216 devices.**. Removing the line changes nothing on the router.
+- `lldp_dcbx` (Boolean) Whether to send Data Center Bridging Capabilities Exchange Protocol (DCBX) TLVs, which allows to communicate switch QoS settings and capabilities with other neighboring devices using LLDP. **Only applies to CRS3xx, CRS5xx, CCR2116 and CCR2216 devices.** Removing the line changes nothing on the router.
 - `lldp_mac_phy_config` (Boolean) Whether to send MAC/PHY Configuration/Status TLV in LLDP, which indicates the interface capabilities, current setting of the duplex status, bit rate, and auto-negotiation. Only applies to the Ethernet interfaces. While TLV is optional in LLDP, it is mandatory when sending LLDP-MED, meaning this TLV will be included when necessary even though the property is configured as disabled.
 - `lldp_max_frame_size` (Boolean) Whether to send Maximum Frame Size TLV in LLDP, which indicates the maximum frame size capability of the interface in bytes (`l2mtu + 18`). Only applies to the Ethernet interfaces.
 - `lldp_med` (Boolean) RouterOS `lldp-med` setting. Removing the line sets it back to `true`.

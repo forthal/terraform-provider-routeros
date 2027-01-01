@@ -20,7 +20,7 @@ resource "routeros_ipv6_address" "ipv6_address" {
 ### Optional
 
 - `address` (String) IPv6 address. Using the eui_64 and from_pool options can transform the original address! [See docs](https://wiki.mikrotik.com/wiki/Manual:IPv6/Address#Properties). Removing the line changes nothing on the router.
-- `advertise` (Boolean) Whether to enable stateless address configuration. The prefix of that address is automatically advertised to hosts using ICMPv6 protocol. The option is set by default for addresses with prefix length 64.
+- `advertise` (Boolean) Whether to enable stateless address configuration. The prefix of that address is automatically advertised to hosts using ICMPv6 protocol. The option is set by default for addresses with prefix length 64. Removing the line sets it back to `true` for a prefix length of 64, and to `false` for another.
 - `auto_link_local` (Boolean) If newly created address is manual link-local address this setting allows to override dynamically created IPv6 link-local address. Removing the line changes nothing on the router.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.

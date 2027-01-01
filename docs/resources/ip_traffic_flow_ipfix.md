@@ -1,5 +1,5 @@
 # routeros_ip_traffic_flow_ipfix (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `bytes`, `dst_address`, `dst_address_mask`, `dst_mac_address`, `dst_port`, `first_forwarded`, `gateway`, `icmp_code`, `icmp_type`, `igmp_type`, `in_interface`, `ip_header_length`, `ip_total_length`, `ipv6_flow_label`, `is_multicast`, `last_forwarded`, `nat_dst_address`, `nat_dst_address6`, `nat_dst_port`, `nat_events`, `nat_src_address`, `nat_src_address6`, `nat_src_port`, `out_interface`, `packets`, `protocol`, `src_address`, `src_address_mask`, `src_mac_address`, `src_port`, `sys_init_time`, `tcp_ack_num`, `tcp_flags`, `tcp_seq_num`, `tcp_window_size`, `tos`, `ttl`, `udp_length`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform

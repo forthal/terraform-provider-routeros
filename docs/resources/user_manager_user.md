@@ -46,7 +46,7 @@ resource "routeros_user_manager_user" "test" {
 - `group` (String) Name of the group the user is associated with. Removing the line changes nothing on the router.
 - `otp_secret` (String, Sensitive) A token of a one-time code that will be attached to the password.
 - `password` (String, Sensitive) The password of the user for session authentication.
-- `shared_users` (String) The total amount of sessions the user can simultaneously establish. A number from `0` to `2147483647` or `unlimited`, which RouterOS writes for `0`.
+- `shared_users` (String) The total amount of sessions the user can simultaneously establish. A number from `0` to `2147483647` or `unlimited`, which RouterOS writes for `0`. Removing the line sets it back to `1`.
 
 ### Read-Only
 

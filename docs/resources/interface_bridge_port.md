@@ -1,5 +1,5 @@
 # routeros_interface_bridge_port (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `auto_isolate`, `bpdu_guard`, `broadcast_flood`, `edge`, `fast_leave`, `frame_types`, `hw`, `ingress_filtering`, `internal_path_cost`, `learn`, `multicast_router`, `mvrp_applicant_state`, `mvrp_registrar_state`, `path_cost`, `point_to_point`, `priority`, `pvid`, `restricted_role`, `restricted_tcn`, `tag_stacking`, `trusted`, `trusted_arp`, `trusted_dhcpv6`, `trusted_ipsg`, `trusted_ra`, `unknown_multicast_flood`, `unknown_unicast_flood`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform

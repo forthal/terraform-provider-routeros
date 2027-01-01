@@ -21,7 +21,7 @@ resource "routeros_ip_dhcp_client" "client" {
 - `allow_reconfigure` (Boolean) Whether to accept Reconfigure messages from the DHCP server, which make the client renew its configuration before the lease expires. Removing the line changes nothing on the router.
 - `check_gateway` (String) Method on how to check gateway reachability. Removing the line changes nothing on the router.
 - `comment` (String)
-- `default_route_distance` (Number) Distance of default route. Applicable if add-default-route is set to yes.
+- `default_route_distance` (Number) Distance of default route. Applicable if add-default-route is set to yes. Removing the line sets it back to `1`.
 - `default_route_tables` (Set of String) Default route tables. Removing the line changes nothing on the router.
 - `dhcp_options` (Set of String) Options that are sent to the DHCP server. RouterOS sends `hostname` and `clientid` by default; leaving the attribute out does not change them on the router. Removing the line changes nothing on the router.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
@@ -31,9 +31,11 @@ resource "routeros_ip_dhcp_client" "client" {
 - `use_broadcast` (String) Whether to set broadcast bit in DHCPDISCOVER and DHCPREQUEST messages.
     -  `always` - broadcast bit is set always
     -  `both` - broadcast bit is set only first 15 seconds
-    -  `never` - broadcast bit is not set. Removing the line changes nothing on the router.
-- `use_peer_dns` (Boolean) Whether to accept the DNS settings advertised by DHCP Server (will override the settings put in the /ip dns submenu).
-- `use_peer_ntp` (Boolean) Whether to accept the NTP settings advertised by DHCP Server (will override the settings put in the /system ntp client submenu).
+    -  `never` - broadcast bit is not set
+
+  Removing the line changes nothing on the router.
+- `use_peer_dns` (Boolean) Whether to accept the DNS settings advertised by DHCP Server (will override the settings put in the /ip dns submenu). Removing the line sets it back to `true`.
+- `use_peer_ntp` (Boolean) Whether to accept the NTP settings advertised by DHCP Server (will override the settings put in the /system ntp client submenu). Removing the line sets it back to `true`.
 - `vlan_priority` (Number) If the DHCP client is running on a VLAN interface (`/interface/vlan`), you can specify the Priority Code Point (PCP) value. PCP is a 3-bit field in the VLAN header used to mark the priority of packets within a VLAN, allowing traffic to be prioritized accordingly. This setting applies only to VLAN interfaces and affects the priority of outgoing DHCP client packets. Removing the line changes nothing on the router.
 
 ### Read-Only

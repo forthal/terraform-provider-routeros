@@ -35,12 +35,16 @@ resource "routeros_capsman_rates" "test_rates" {
   * none - will not use selected
   * MCS 0-7 - client must support MCS-0 to MCS-7
   * MCS 0-8 - client must support MCS-0 to MCS-8
-  * MCS 0-9 - client must support MCS-0 to MCS-9. Removing the line changes nothing on the router.
+  * MCS 0-9 - client must support MCS-0 to MCS-9
+
+  Removing the line changes nothing on the router.
 - `vht_supported_mcs` (List of String) Modulation and Coding Schemes that this device advertises as supported. Refer to 802.11ac for MCS specification. You can set MCS interval for each of Spatial Stream
   * none - will not use selected
   * MCS 0-7 - devices will advertise as supported MCS-0 to MCS-7
   * MCS 0-8 - devices will advertise as supported MCS-0 to MCS-8
-  * MCS 0-9 - devices will advertise as supported MCS-0 to MCS-9. Removing the line changes nothing on the router.
+  * MCS 0-9 - devices will advertise as supported MCS-0 to MCS-9
+
+  Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -20,7 +20,7 @@ resource "routeros_system_user_group" "terraform" {
 
 - `comment` (String)
 - `policy` (Set of String) A set of allowed policies. Removing the line changes nothing on the router.
-- `skin` (String) The name of the skin that will be used for WebFig.
+- `skin` (String) The name of the skin that will be used for WebFig. Removing the line sets it back to `default`.
 
 ### Read-Only
 

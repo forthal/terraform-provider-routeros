@@ -236,6 +236,11 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
       stays as it is. So does the MAC ping server, which turned out to be on in a new
       router, too (7.24.8, 7.25.3 and 7.26rc4). `routeros_ovpn_server` is one of the
       services: its menu is a list, and a new entry is off on the same releases.
+      If an apply of 2.24 has changed the resource after the line was gone, the record has
+      no `enabled` any more: the plan shows nothing, the service stays on, and only
+      `enabled = false` turns it off. A plan that replaces the resource warns, and one for
+      a tainted resource does not, as the provider gets no state for it; in both the
+      service stays on, except the web proxy and the SOCKS server.
       `routeros_interface_wireless_cap` stays until somebody has measured it: RouterOS
       turns that CAP on only with a wireless interface, which the routers of the tests
       do not have.

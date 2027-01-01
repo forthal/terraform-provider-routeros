@@ -57,7 +57,9 @@ To turn a service off in any case, write `enabled = false`.
 line was there, and still said `No changes` when it was gone. So the first plan
 after the update turns the service off, and warns, although you changed nothing
 since. Read that plan before you apply it. Where the service has to stay on, put
-`enabled = true` back.
+`enabled = true` back. But if an apply of 2.24 has changed the resource after the
+line was gone, the plan shows nothing and the service stays on: write
+`enabled = false` to turn it off.
 
 These stay on when the line goes, and the plan shows no change:
 
@@ -74,7 +76,8 @@ These stay on when the line goes, and the plan shows no change:
   `~ enabled` lines of the plan always have every resource.
 - **If the plan replaces the resource at the same time**, as with `-replace`, the
   service stays on in spite of the warning, except `routeros_ip_proxy` and
-  `routeros_ip_socks`. Write `enabled = false` then.
+  `routeros_ip_socks`. Write `enabled = false` then. For a tainted resource the
+  same happens, but without the warning.
 
 To keep a service on that the plan turns off, put the line back:
 

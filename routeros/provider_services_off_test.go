@@ -135,6 +135,91 @@ func TestServiceOffRemovedBeforeUpdate(t *testing.T) {
 	tf.contains(tf.run(NewProviderServer, with, "plan"), "No changes", "!Warning")
 }
 
+// An apply of release 2.24 that changed the resource after the line was gone has written down that there is none. The
+// plans of a later release show nothing, and the service stays on until enabled = false turns it off.
+func TestServiceOffChangedBeforeUpdate(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{path: "/snmp", settings: true})
+	config := func(lines string) string { return "resource \"routeros_snmp\" \"test\" {\n  " + lines + "\n}\n" }
+	tf := testTerraform{t, t.TempDir()}
+	now := services
+	services = nil
+	defer func() { services = now }()
+	tf.contains(tf.run(NewProviderServer, config("enabled = true"), "apply -auto-approve"), "1 added")
+	tf.contains(tf.run(NewProviderServer, config(`contact = "office"`), "apply -auto-approve"), "1 changed", "!enabled", "!Warning")
+	services = now
+	tf.contains(tf.run(NewProviderServer, config(`contact = "office"`), "plan"), "No changes", "!Warning")
+	tf.contains(tf.run(NewProviderServer, config("contact = \"office\"\n  enabled = false"), "apply -auto-approve"), "enabled = true -> false", "1 changed")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if BoolFromMikrotikJSON(f.menus["/snmp"][0]["enabled"]) {
+		t.Error("SNMP is on")
+	}
+}
+
+// A plan that also replaces the resource turns only the services off that the guide names: to create a resource does not
+// send an enabled that the configuration does not have. With -replace the plan warns anyway. For a tainted resource it
+// does not, as the provider does not get to see what was there before.
+func TestServicesReplaced(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	guide, err := os.ReadFile("../templates/guides/removing_a_line.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, exceptions, _ := strings.Cut(string(guide), "service stays on in spite of the warning, except")
+	exceptions, _, ok := strings.Cut(exceptions, ".")
+	if !ok {
+		t.Fatal("the guide does not say which services go off")
+	}
+	goesOff := 0
+	for name, r := range servicesOf(t) {
+		off := strings.Contains(exceptions, "`"+name+"`")
+		if off {
+			goesOff++
+		}
+		t.Run(name, func(t *testing.T) {
+			path := r.Schema[MetaResourcePath].Default.(string)
+			list := path == "/interface/ovpn-server/server"
+			f := testFakeRouter(t, &lifecycleRun{path: path, settings: !list})
+			tf := testTerraform{t, t.TempDir()}
+			run := func(line, command string, want ...string) {
+				t.Helper()
+				config := fmt.Sprintf("resource %q \"test\" {\n  %s\n  %s\n}\n", name, line, serviceArguments[name][0])
+				tf.contains(tf.run(NewProviderServer, config, command), want...)
+			}
+			wantOn := func(want bool) {
+				t.Helper()
+				f.mu.Lock()
+				defer f.mu.Unlock()
+				on := BoolFromMikrotikJSON(f.menus[path][0]["enabled"])
+				if list {
+					on = !BoolFromMikrotikJSON(f.menus[path][0]["disabled"])
+				}
+				if on != want {
+					t.Errorf("the service is on: %v, want %v", on, want)
+				}
+			}
+			const on, replaced = "enabled = true", "1 added, 0 changed, 1 destroyed"
+			run(on, "apply -auto-approve")
+			wantOn(true)
+			run("", "apply -auto-approve -replace="+name+".test", "goes off", replaced)
+			wantOn(!off)
+			run(on, "apply -auto-approve")
+			wantOn(true)
+			run(on, "taint "+name+".test")
+			run("", "apply -auto-approve", "!goes off", replaced)
+			wantOn(!off)
+		})
+	}
+	if goesOff != strings.Count(exceptions, "`")/2 || goesOff == 0 {
+		t.Errorf("the guide has other names than services: %q", exceptions)
+	}
+}
+
 // Every enabled that is none of services is on this list for a reason: a new resource has to be in one of them.
 func TestServicesKept(t *testing.T) {
 	kept := map[string]string{

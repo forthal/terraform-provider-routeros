@@ -46,35 +46,30 @@ func TestTunnelEncryptionOff(t *testing.T) {
 			config := func(lines ...string) string {
 				return fmt.Sprintf("resource %q \"test\" {\n  %s\n}\n", name, strings.Join(append(lines, tunnelArguments(path), fast), "\n  "))
 			}
-			tf := testTerraform{t, t.TempDir()}
-			run := func(config, command string, want ...string) string {
-				t.Helper()
-				out := tf.run(NewProviderServer, config, command)
-				tf.contains(out, append(want, "!lifecycle-Test")...)
-				return out
-			}
-			const secret, plan, apply = `ipsec_secret = "lifecycle-Test-1"`, "plan", "apply -auto-approve"
-			run(config(secret), apply, "1 added", "!Warning")
-			run(config(secret), plan, "No changes", "!Warning")
-			run(config(`ipsec_secret = "lifecycle-Test-2"`), plan, "1 to change", "!Warning")
+			tf, test := newTerraformCLI(t).hiding("lifecycle-Test"), name+".test"
+			const secret = `ipsec_secret = "lifecycle-Test-1"`
+			tf.apply(config(secret)).does("create " + test).quiet()
+			tf.plan(config(secret)).does().quiet()
+			tf.plan(config(`ipsec_secret = "lifecycle-Test-2"`)).does("update "+test).quiet().
+				changes(test, map[string]attributeChange{"ipsec_secret": {"lifecycle-Test-1", "lifecycle-Test-2"}})
 			if hidden && !sets {
-				run(config(), plan, "No changes", "!Warning") // Nobody has measured it: it stays.
+				tf.plan(config()).does().quiet() // Nobody has measured it: it stays.
 				return
 			}
 			warning := []string{encryptedTunnels[path] + " branch of ", "loses its encryption: ipsec_secret was removed from this " + name, "without encryption", "put the line back"}
-			run(config(), plan, append(warning, "1 to change")...)
-			run(config("ipsec_secret = null"), plan, append(warning, "1 to change")...)
-			run(config(`ipsec_secret = ""`), plan, "!Warning")
-			run(config(), apply, append(warning, "1 changed")...)
+			for _, line := range []string{"", "ipsec_secret = null"} {
+				tf.plan(config(line)).does("update "+test).warns(test, warning...)
+			}
+			tf.plan(config(`ipsec_secret = ""`)).quiet()
+			tf.apply(config()).does("update "+test).warns(test, warning...)
 			f.mu.Lock()
 			if got := f.menus[path][0]["ipsec-secret"]; got != "" {
 				t.Errorf("the router has the secret %q", got)
 			}
 			f.menus[path][0]["ipsec-secret"] = "by-hand"
 			f.mu.Unlock()
-			out := run(config(), plan)
-			if hidden { // Of a shown one, the plan has what somebody has set by hand.
-				tf.contains(out, "No changes", "!Warning")
+			if by := tf.plan(config()); hidden { // Of a shown one, the plan has what somebody has set by hand.
+				by.does().quiet()
 			}
 		})
 	}
@@ -86,7 +81,7 @@ func TestFastPathNextToIpsec(t *testing.T) {
 		return
 	}
 	const secret, off, on = `ipsec_secret = "lifecycle-Test-1"`, "allow_fast_path = false", "allow_fast_path = true"
-	const plan, apply, refused = "plan", "apply -auto-approve", "allow_fast_path cannot be true together with ipsec_secret"
+	const refused = "allow_fast_path cannot be true together with ipsec_secret"
 	for _, path := range fastPathOrIpsec {
 		t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {
 			f := testFakeRouter(t, &lifecycleRun{path: path})
@@ -94,23 +89,20 @@ func TestFastPathNextToIpsec(t *testing.T) {
 			config := func(lines ...string) string {
 				return fmt.Sprintf("resource %q \"test\" {\n  %s\n}\n", name, strings.Join(append(lines, tunnelArguments(path)), "\n  "))
 			}
-			tf := testTerraform{t, t.TempDir()}
-			run := func(config, command string, want ...string) {
-				t.Helper()
-				tf.contains(tf.run(NewProviderServer, config, command), append(want, "!lifecycle-Test")...)
-			}
-			run(config(secret), "!"+plan, refused, "allow_fast_path = false") // A new tunnel has it on.
-			run(config(secret, on), "!"+plan, refused, "!Without a line")
-			run(config(secret, off), apply, "1 added")
-			run(config(secret), "!"+plan, refused, "Without a line")
-			run(config(secret, on), "!"+plan, refused)
-			run(config(on), plan, "1 to change", "!"+refused)
-			run(config(), apply, "allow_fast_path = false -> true", "loses its encryption", "1 changed") // Both lines go.
-			run(config(secret), "!"+plan, refused)
+			tf, test := newTerraformCLI(t).hiding("lifecycle-Test"), name+".test"
+			tf.planFails(config(secret)).refuses(test, refused, "allow_fast_path = false") // A new tunnel has it on.
+			tf.planFails(config(secret, on)).refuses(test, refused).omits("Without a line")
+			tf.apply(config(secret, off)).does("create " + test)
+			tf.planFails(config(secret)).refuses(test, refused, "Without a line")
+			tf.planFails(config(secret, on)).refuses(test, refused)
+			tf.plan(config(on)).does("update " + test)
+			tf.plan(config()).changes(test, map[string]attributeChange{"allow_fast_path": {false, true}, "ipsec_secret": {"lifecycle-Test-1", nil}})
+			tf.apply(config()).does("update "+test).warns(test, "loses its encryption") // Both lines go.
+			tf.planFails(config(secret)).refuses(test, refused)
 			f.mu.Lock()
 			f.menus[path][0]["allow-fast-path"] = "no"
 			f.mu.Unlock()
-			run(config(secret), plan, "1 to change", "!"+refused) // Off by hand, and never in the configuration since: it stays.
+			tf.plan(config(secret)).does("update " + test) // Off by hand, and never in the configuration since: it stays.
 		})
 	}
 }

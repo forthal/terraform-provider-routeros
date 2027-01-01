@@ -30,6 +30,19 @@ var fromTraffic = map[string][]string{
 	"/user-manager/user/group": {"inner-auths", "outer-auths"}, // TestAccUserManagerUserGroupTest_innerOuterAuths
 }
 
+// The own parts of the generator have words for what sends nothing, and a way of these tables is a value that is sent.
+func TestClearingWaysAreValues(t *testing.T) {
+	for _, table := range []map[string]map[string][]string{clearingWays, assumedWays} {
+		for path, ways := range table {
+			for _, word := range []string{"depends", "hidden", "keep", "never", "old", "unknown"} {
+				if fields := ways[word]; fields != nil {
+					t.Errorf("%s: %q would be sent to clear %v", path, word, fields)
+				}
+			}
+		}
+	}
+}
+
 // clearingWays, neededWith and neverCleared say the same as what the routers did.
 func TestClearingRules(t *testing.T) {
 	defer func(v string) { RouterOSVersion = v }(RouterOSVersion)
@@ -103,7 +116,9 @@ func TestClearingRules(t *testing.T) {
 		}
 	})
 	each(assumedWays, func(path, field string) {
-		if slices.Contains(measured[path], field) {
+		// What an own part of the generator says by hand stays here: clearingWays has only what the probe found.
+		byHand := slices.Contains(generatedAssumedWays[path][seen[path+" "+field]], field)
+		if slices.Contains(measured[path], field) && !byHand {
 			t.Errorf("%s %s: it was measured, so it belongs in clearingWays", path, field)
 		}
 	})

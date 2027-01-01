@@ -207,7 +207,7 @@ attributes:
     description: Limits the maximum number of MAC addresses that VXLAN can store in the forwarding database (FDB).
     habits: [unchecked]
   mtu:
-    use: PropMtuRw()
+    use: PropMtuRw(mtuOfJumbo)
   name:
     description: Name of the interface.
   port:

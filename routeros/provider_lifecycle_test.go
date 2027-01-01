@@ -237,8 +237,28 @@ func testLifecycle(t *testing.T, l lifecycle, own ...lifecycleOwn) {
 		t.Run(name, func(t *testing.T) {
 			testAccPreCheck(t)
 			testSetTransportEnv(t, name)
+			r.withNewNumbers()
 			r.run(t)
 		})
+	}
+}
+
+// numbersOfOneRun are attributes whose number no other run may have had, by the menu, and numbersTaken the runs so far.
+//
+// RouterOS rarely keeps something of a VXLAN that was changed and then removed. It refuses its VNI from then on, for the
+// same IP version and port, with "Failed to create iface vxlan337", where 337 is the number of the item. That does not
+// pass: it was so for 35 minutes. Another VNI works. 7.24.8, 7.25.3 and 7.26rc4 did so after a change of
+// vteps-ip-version, in 4 of about 6000 rounds, and in none of 8400 rounds that only added and removed.
+var (
+	numbersOfOneRun = map[string]string{"/interface/vxlan": "vni"}
+	numbersTaken    int
+)
+
+func (r *lifecycleRun) withNewNumbers() {
+	if name, ok := numbersOfOneRun[r.path]; ok {
+		numbersTaken++
+		v := r.values[name]
+		r.values[name] = pair{v[0].(int) + 10*numbersTaken, v[1].(int) + 10*numbersTaken}
 	}
 }
 
@@ -1716,4 +1736,18 @@ func testSet(path string, item MikrotikItem) error {
 		path += "/set"
 	}
 	return c.SendRequest(crudPost, &URL{Path: path}, item, nil)
+}
+
+func TestLifecycleWithNewNumbers(t *testing.T) {
+	r := &lifecycleRun{lifecycle: lifecycle{path: "/interface/vxlan", values: map[string]pair{"vni": {4711, 4712}}}}
+	seen := map[any]bool{}
+	for range 6 {
+		r.withNewNumbers()
+		for _, v := range r.values["vni"] {
+			if seen[v] {
+				t.Errorf("%v came twice", v)
+			}
+			seen[v] = true
+		}
+	}
 }

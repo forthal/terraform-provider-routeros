@@ -125,7 +125,7 @@ attributes:
     own:
       - {kind: old, set: ValidateFunc, to: 'validation.StringInSlice([]string{"private", "bridge"}, true)', why: The resource has always taken the words in any case.}
   mtu:
-    use: PropMtuRw()
+    use: PropMtuRw(mtuOfParent)
   name:
     description: |-
       Changing the name of this resource will force it to be recreated.

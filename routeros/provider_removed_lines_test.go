@@ -1,9 +1,11 @@
 package routeros
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -137,6 +139,45 @@ func TestRemovedLineAfterDowngrade(t *testing.T) {
 	tf.plan(config("")).changes(test, planned{"pvid": {20, 1}})
 	tf.apply(config("")).does("update " + test)
 	tf.plan(config("")).does()
+	// Back on the newer release, the router has the value again, and the line is still gone.
+	f.mu.Lock()
+	f.version = "7.25.3"
+	f.menus["/interface/bridge/port"][0]["trusted-arp"] = "yes"
+	delete(f.refuses, "trusted-arp=no")
+	f.mu.Unlock()
+	tf.plan(config("")).changes(test, planned{"trusted_arp": {true, false}})
+	tf.apply(config("")).does("update " + test)
+	tf.plan(config("")).does()
+}
+
+// A removed line with an empty text takes nothing away, so there is no change to plan.
+func TestRemovedLineWithEmptyText(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	testFakeRouter(t, &lifecycleRun{})
+	tf := newTerraformCLI(t)
+	const gre, netwatch = "routeros_interface_gre.test", "routeros_tool_netwatch.test"
+	config := func(gre, netwatch string) string {
+		return fmt.Sprintf(`
+resource "routeros_interface_gre" "test" {
+  name            = "branch"
+  remote_address  = "192.0.2.1"
+  allow_fast_path = false
+  %s
+}
+resource "routeros_tool_netwatch" "test" {
+  host = "192.0.2.1"
+  type = "https-get"
+  %s
+}
+`, gre, netwatch)
+	}
+	tf.apply(config(`ipsec_secret = ""`, `certificate = ""`)).does("create "+gre, "create "+netwatch)
+	tf.plan(config("", "")).does()
+	tf.apply(config(`ipsec_secret = "a-secret"`, `certificate = "a"`)).does("update "+gre, "update "+netwatch)
+	tf.plan(config("", "")).does("update "+gre, "update "+netwatch).
+		changes(gre, planned{"ipsec_secret": {"a-secret", nil}}).changes(netwatch, planned{"certificate": {"a", nil}})
 }
 
 // An apply that wrote and got no answer does not know what the router has. The next refresh does.
@@ -195,6 +236,48 @@ func TestRemovedLineAfterNoAnswer(t *testing.T) {
 	tf.refresh(config(""))
 	byHand("20")
 	tf.plan(config("")).does() // The router had not taken it.
+
+	byHand("30")
+	ignored := "pvid = 20\n  lifecycle { ignore_changes = [pvid] }\n  "
+	tf.plan(config(ignored)).does()
+	f.mu.Lock()
+	f.refuses = map[string]string{"comment=a": "no answer"}
+	f.mu.Unlock()
+	tf.applyFails(config(ignored+"comment = \"a\"")).refuses(test, "no answer")
+	write(true, true)
+	tf.refresh(config(""))
+	tf.plan(config("")).changes(test, planned{"comment": {"", nil}}) // The provider never wrote the line with pvid.
+}
+
+// What an apply without an answer writes down is in clear text in the state, and no secret is in there.
+func TestNoSecretAfterNoAnswer(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{})
+	tf, test := newTerraformCLI(t).hiding("a-secret"), "routeros_interface_gre.test"
+	config := func(lines string) string {
+		return "resource \"routeros_interface_gre\" \"test\" {\n  name = \"branch\"\n  remote_address = \"192.0.2.1\"\n  allow_fast_path = false\n  " + lines + "\n}\n"
+	}
+	tf.apply(config("")).does("create " + test)
+	f.mu.Lock()
+	f.refuses = map[string]string{"ipsec-secret=a-secret": "no answer"}
+	f.mu.Unlock()
+	tf.applyFails(config("ipsec_secret = \"a-secret\"\n  dont_fragment = \"inherit\"")).refuses(test, "no answer")
+	b, err := os.ReadFile(tf.stateFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state struct {
+		Resources []struct{ Instances []struct{ Private []byte } }
+	}
+	if err := json.Unmarshal(b, &state); err != nil {
+		t.Fatal(err)
+	}
+	private := string(state.Resources[0].Instances[0].Private)
+	if !strings.Contains(private, unreadKey) || !strings.Contains(private, "dont_fragment") || strings.Contains(private, "a-secret") {
+		t.Errorf("want dont_fragment in %s, and no secret: %s", unreadKey, private)
+	}
 }
 
 // What the plan does not set back although the line was removed.
@@ -221,6 +304,30 @@ func TestResetLeaves(t *testing.T) {
 		prior := cty.ObjectVal(map[string]cty.Value{"text": tt.text, "switch": tt.on})
 		if got := slices.Sorted(maps.Keys(r.reset(tt.private, prior, config))); !slices.Equal(got, tt.want) {
 			t.Errorf("%s: %v, want %v", name, got, tt.want)
+		}
+	}
+}
+
+// What goes back to no value is not planned where there is none: Terraform would show a change without saying which.
+func TestResetOfNone(t *testing.T) {
+	list := &schema.Schema{Type: schema.TypeList, Optional: true, Elem: &schema.Schema{Type: schema.TypeString}}
+	types := map[string]cty.Type{"text": cty.String, "list": cty.List(cty.String), "number": cty.Number}
+	r := leftOutResource{schema: map[string]*schema.Schema{MetaResourcePath: PropResourcePath("/a"), "list": list,
+		"text": {Type: schema.TypeString, Optional: true}, "number": {Type: schema.TypeInt, Optional: true}}, stateType: cty.Object(types), resets: map[string]cty.Value{}}
+	for name, typ := range types {
+		r.resets[name] = cty.NullVal(typ)
+	}
+	config, private := cty.ObjectVal(maps.Clone(r.resets)), []byte(`{"configured_hidden":{"text":null,"list":null,"number":null}}`)
+	for _, tt := range []struct {
+		text, list, number cty.Value
+		want               []string
+	}{
+		{cty.StringVal(""), cty.ListValEmpty(cty.String), cty.Zero, []string{"number"}},
+		{cty.StringVal("a"), cty.ListVal([]cty.Value{cty.StringVal("a")}), cty.NumberIntVal(1), []string{"list", "number", "text"}},
+	} {
+		prior := cty.ObjectVal(map[string]cty.Value{"text": tt.text, "list": tt.list, "number": tt.number})
+		if got := slices.Sorted(maps.Keys(r.reset(private, prior, config))); !slices.Equal(got, tt.want) {
+			t.Errorf("%#v: %v, want %v", prior, got, tt.want)
 		}
 	}
 }
@@ -394,6 +501,7 @@ func TestDescribeRemovals(t *testing.T) {
 // What a description says by hand, or from a generated file, is what the provider does.
 func TestDescriptionsOfRemovals(t *testing.T) {
 	stays := regexp.MustCompile(`(?i)(leaving (the attribute|it|the line) out|left out|removing it|without the line)[^.;]*(does not change|is kept|keeps|stays|nothing is written)`)
+	goes := regexp.MustCompile(`(?i)(leaving (the attribute|it|the line) out|left out|removing it|without (the line|both|those))[^.;]*((is|are) cleared|stays (if|when|while))`)
 	for resource, r := range NewProviderServer().(*leftOutServer).resources {
 		sentence := r.removalSentences()
 		for name, attr := range r.schema {
@@ -405,6 +513,9 @@ func TestDescriptionsOfRemovals(t *testing.T) {
 				t.Errorf("%s: %s: the description says %q, and the provider does %q", resource, name, attr.Description, says)
 			}
 			if old := stays.FindString(attr.Description); old != "" && says != removalChangesNothing {
+				t.Errorf("%s: %s: the description says %q, and the provider does %q", resource, name, old, says)
+			}
+			if old := goes.FindString(attr.Description); old != "" && says == removalChangesNothing && !strings.Contains(attr.Description, "changes nothing on the router while") {
 				t.Errorf("%s: %s: the description says %q, and the provider does %q", resource, name, old, says)
 			}
 			path, field := r.path(), attributeFields(r.schema)[name]
@@ -430,5 +541,56 @@ func TestWithSentence(t *testing.T) {
 		if got := withSentence(d, "S."); got != want {
 			t.Errorf("%q: %q, want %q", d, got, want)
 		}
+	}
+}
+
+// The guide names the lines that protect and that a plan now sets back, of every resource and with their older names.
+func TestGuideNamesWhatProtects(t *testing.T) {
+	b, err := os.ReadFile("../templates/guides/removing_a_line.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, table, _ := strings.Cut(string(b), "## Lines that protect\n")
+	table, _, _ = strings.Cut(table, "\n## ")
+	code := regexp.MustCompile("`([^`]+)`")
+	guide := map[string][]string{}
+	for line := range strings.Lines(table) {
+		cells := strings.Split(line, "|")
+		if len(cells) != 4 || !strings.Contains(cells[1], "`") {
+			continue
+		}
+		lines := []string{}
+		for _, m := range code.FindAllStringSubmatch(cells[2], -1) {
+			lines = append(lines, m[1])
+		}
+		for _, m := range code.FindAllStringSubmatch(cells[1], -1) {
+			if guide[m[1]] != nil {
+				t.Errorf("%s is there twice", m[1])
+			}
+			guide[m[1]] = slices.Sorted(slices.Values(lines))
+		}
+	}
+	for name, r := range Provider().ResourcesMap {
+		if r.Schema[MetaResourcePath] == nil {
+			continue
+		}
+		path, lines := r.Schema[MetaResourcePath].Default.(string), []string{}
+		for attribute := range resetsOf(r.Schema) {
+			switch {
+			case slices.Contains(switches(r.Schema), attribute): // They have a table of their own.
+			case ProtectsOff(path, attribute):
+				lines = append(lines, attribute+" = false")
+			case Protects(path, attribute):
+				lines = append(lines, attribute)
+			}
+		}
+		slices.Sort(lines)
+		if !slices.Equal(guide[name], lines) {
+			t.Errorf("%s: the guide has %q, want %q", name, guide[name], lines)
+		}
+		delete(guide, name)
+	}
+	if len(guide) > 0 {
+		t.Errorf("no such resources: %v", guide)
 	}
 }

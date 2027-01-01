@@ -38,7 +38,7 @@ resource "routeros_container" "busybox" {
 - `domain_name` (String) Container NIS domain name
 - `entrypoint` (List of String) The executable to run when starting the container, and its arguments, for example `["/bin/sh", "-c"]`.
 - `env` (Set of String, Sensitive) Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma. Removing the line changes nothing on the router.
-- `envlist` (List of String) Lists of environment variables (configured under `/container/envs`) the container uses, in order. Removing the line gives an error in the plan.
+- `envlist` (List of String) Lists of environment variables (configured under `/container/envs`) the container uses, in order.
 - `file` (String) container *tar.gz tarball if the container is imported from a file. A change replaces the container: RouterOS removes the old one, and with it its `root_dir` and whatever the container wrote there, then adds the new one from the new file (a `root_dir` that stays the same is taken again). Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement. Removing the line deletes the object and creates it again without the attribute.
 - `healthcheck_cmd` (String) Command that checks the health of the container. Removing the line changes nothing on the router.
 - `healthcheck_interval` (String) Interval between health checks. Removing the line changes nothing on the router.
@@ -55,7 +55,7 @@ resource "routeros_container" "busybox" {
 - `memory_high` (String) RAM usage limit in bytes for a specific container (string value). Removing the line changes nothing on the router.
 - `memory_max` (String) Hard memory limit of the container, in bytes, or `unlimited`. Removing the line changes nothing on the router.
 - `mount` (Set of String) Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later). RouterOS reads each back with its mode: a mount given without one keeps the mode the router has for it (`rw` for a new one) and plans no change, while a mount given with a mode shows any other mode as a change. Removing the line changes nothing on the router.
-- `mounts` (List of String) Mount lists (the `name` of `routeros_container_mounts`) the container uses, in order: a mount hides the earlier ones at or below its destination. Removing the line gives an error in the plan.
+- `mounts` (List of String) Mount lists (the `name` of `routeros_container_mounts`) the container uses, in order: a mount hides the earlier ones at or below its destination.
 - `name` (String) Name of the container. RouterOS picks one when it is not set. Removing the line changes nothing on the router.
 - `privileged` (Boolean) Run the container with extended privileges. Removing the line changes nothing on the router.
 - `remote_image` (String) The container image name to be installed if an external registry is used (configured under /container/config set registry-url=...) Removing the line changes nothing on the router.

@@ -557,8 +557,15 @@ var (
 	}
 )
 
-// PropMtuRw MTU value can be integer or 'auto'.
-func PropMtuRw() *schema.Schema {
+const (
+	// mtuOfJumbo is for the interfaces that go back to an MTU of 1500 when the line is removed.
+	mtuOfJumbo = "A larger one, as for jumbo frames, goes back to 1500, too, when its line is removed."
+	// mtuOfParent is for those whose parent can refuse that.
+	mtuOfParent = "RouterOS refuses 1500 on an interface with a smaller MTU. So write a value that fits there, and do not remove the line: the apply would end with an error."
+)
+
+// PropMtuRw MTU value can be integer or 'auto'. notes are more sentences for the description.
+func PropMtuRw(notes ...string) *schema.Schema {
 	return &schema.Schema{
 		Type:     schema.TypeString,
 		Computed: true,
@@ -590,8 +597,8 @@ func PropMtuRw() *schema.Schema {
 
 			return nil
 		},
-		Description: "Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in " +
-			"the MikroTik documentation",
+		Description: strings.Join(append([]string{"Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in " +
+			"the MikroTik documentation."}, notes...), " "),
 	}
 }
 

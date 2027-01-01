@@ -91,12 +91,21 @@ func (r leftOutResource) reset(private []byte, prior, config cty.Value) map[stri
 		if before.Type() == cty.String && isHidden(before.AsString()) {
 			continue // The asterisks of a secret.
 		}
-		if min, newer := minVersionAttributes[r.path()][name]; newer && routerLacks(min) {
+		if value.IsNull() && !before.Type().IsPrimitiveType() && isZeroCty(before) || value.IsNull() && before.RawEquals(cty.StringVal("")) {
+			continue // Already none, and the plan would show a change without saying which.
+		}
+		if r.lacks(name) {
 			continue // The value is from before a downgrade: the router has no such field, and refuses the whole update for it.
 		}
 		reset[name] = value
 	}
 	return reset
+}
+
+// lacks tells whether the release of the router is older than the attribute.
+func (r leftOutResource) lacks(name string) bool {
+	min, newer := minVersionAttributes[r.path()][name]
+	return newer && routerLacks(min)
 }
 
 // same tells whether two values are the same for the router: 5m and 00:05:00.
@@ -145,6 +154,8 @@ const (
 	removalRefused = "Removing the line gives an error in the plan"
 	// removalReplaces is in that of one that only a new item can be without.
 	removalReplaces = "Removing the line deletes the object and creates it again without the attribute."
+	// removalReplacesWith is in that of one that the provider then has a default for.
+	removalReplacesWith = "Removing the line deletes the object and creates it again with `%s`."
 )
 
 // describeRemovals adds to the description of each attribute what a removed line does. One
@@ -199,7 +210,9 @@ func (r leftOutResource) removalSentence(name string, fields map[string]string, 
 	switch {
 	case slices.Contains(r.hidden, name), !slices.Contains(r.names, name) && keptWhenLeftOut(r.schema, name): // Also of what is only in the provider.
 		return removalChangesNothing
-	case attr.ForceNew:
+	case attr.ForceNew && attr.Default != nil:
+		return fmt.Sprintf(removalReplacesWith, fmt.Sprint(attr.Default))
+	case attr.ForceNew, slices.Contains(replacedWithout[path], field):
 		return removalReplaces
 	case attr.Default != nil:
 		v, err := convert.Convert(cty.StringVal(fmt.Sprint(attr.Default)), r.stateType.AttributeType(name))

@@ -38,7 +38,7 @@ func ResourceWireguardKeys() *schema.Resource {
 				Optional:    true,
 				ForceNew:    true,
 				Default:     1,
-				Description: "The number of key sets.",
+				Description: "The number of key sets. Removing the line deletes the object and creates it again with `1`.",
 			},
 			"keys": {
 				Type:      schema.TypeList,

@@ -61,7 +61,7 @@ func ResourceInterfaceMacVlan() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"private", "bridge"}, true),
 			Default:      "bridge",
 		},
-		"mtu":      PropMtuRw(),
+		"mtu":      PropMtuRw(mtuOfParent),
 		KeyName:    PropNameForceNewRw,
 		KeyRunning: PropRunningRo,
 	}

@@ -19,7 +19,6 @@ var lifecycleIpNeighborDiscoverySettings = lifecycle{
 		"lldp_max_frame_size":      {false, true},
 		"lldp_med":                 {true, false},
 		"lldp_med_net_policy_vlan": {"1", "2"},
-		"lldp_poe_power":           {false, true},
 		"lldp_vlan_info":           {false, true},
 		"mode":                     {"tx-and-rx", "rx-only"},
 		"protocol":                 {[]string{"cdp"}, []string{"lldp"}},
@@ -38,6 +37,7 @@ resource "routeros_interface_list" "b" {
 `},
 		untested: why{
 			"No router that was measured has it.": {"lldp_dcbx"},
+			"Only a router with PoE has it.":      {"lldp_poe_power"},
 		},
 	})
 }

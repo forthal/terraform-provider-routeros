@@ -409,6 +409,8 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 				sameAsWritten(base, want) && strings.HasPrefix(results["default"], "CLEARS"):
 			case !tried && menu.item == nil && !sameAsWritten(base, want) && sameAsWritten(base, value):
 				t.Logf("%s of this router is not the default", field)
+			case !tried && sameAsWritten(value, want): // careful of its own part has no other value.
+				t.Skipf("a test may write only %s to %s, and that is what clears it", value, field)
 			case !tried:
 				t.Errorf("%s was not tried on %s: %s", want, field, notTried)
 			default:

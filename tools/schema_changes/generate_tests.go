@@ -329,10 +329,31 @@ func (f *facts) testPlan(g *generated) (map[string]testPair, []apartTest, error)
 		case !same && pair.fixed != "":
 			fail("test: %s is fixed and has two values", name)
 		}
+		if o.Needs.Hardware == "" && f.onlyOnHardware(o.Menu, a.arg) {
+			fail("gap: test.untested: %s: only a real router has it, and the tests run on virtual ones", name)
+		}
 		plan[name] = pair
 	}
 	alone, err := f.aloneValues(g, plan)
 	return plan, alone, errors.Join(append(errs, err, g.sameFamily("test", plan))...)
+}
+
+// onlyOnHardware tells whether a real router has the argument and no virtual one, in a
+// menu that the virtual ones have, too.
+func (f *facts) onlyOnHardware(menu, arg string) bool {
+	menuThere, real := false, false
+	for release, args := range f.args {
+		has := slices.Contains(args[menu], arg)
+		switch _, name, _ := strings.Cut(release, "-"); {
+		case hardwareBoards[name] != "":
+			real = real || has
+		case has:
+			return false
+		default:
+			menuThere = menuThere || len(args[menu]) > 0
+		}
+	}
+	return menuThere && real
 }
 
 // hasValues tells whether one of the tests sets the attribute.

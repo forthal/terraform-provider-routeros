@@ -64,9 +64,6 @@ test:
     lldp_med_net_policy_vlan:
       - "1"
       - "2"
-    lldp_poe_power:
-      - false
-      - true
     lldp_vlan_info:
       - false
       - true
@@ -78,6 +75,7 @@ test:
       - [lldp]
   untested:
     lldp_dcbx: No router that was measured has it.
+    lldp_poe_power: Only a router with PoE has it.
 attributes:
   add_dns_entries:
     description: RouterOS `add-dns-entries` setting.

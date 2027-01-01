@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/hashicorp/go-cty/cty"
 )
 
 // The arguments that a tunnel of each menu with an ipsec_secret needs.
@@ -87,6 +89,44 @@ func TestTunnelEncryptionOff(t *testing.T) {
 				tf.contains(out, "No changes", "!Warning")
 			}
 		})
+	}
+}
+
+// The warning by what the plan knows. The plan hides the removal of an attribute that is not in names.
+func TestEncryptionOffWarning(t *testing.T) {
+	r := providerServer(Provider()).(*leftOutServer).resources["routeros_interface_gre"]
+	object := func(secret cty.Value) cty.Value {
+		v := nullAttributes(r.stateType)
+		v[KeyName], v[KeyIpsecSecret] = cty.StringVal("branch"), secret
+		return cty.ObjectVal(v)
+	}
+	null, empty, text, hidden := cty.NullVal(cty.String), cty.StringVal(""), cty.StringVal("a-secret"), cty.StringVal("*****")
+	shown := []string{KeyIpsecSecret}
+	for name, tt := range map[string]struct {
+		before, line, planned cty.Value
+		names                 []string
+		record                bool
+		want                  string
+	}{
+		"removed":                         {text, null, null, shown, true, "was removed from"},
+		"removed, and the plan hides it":  {text, null, null, nil, false, "was removed from"},
+		"the first apply names it itself": {text, null, null, shown, false, ""},
+		"asterisks":                       {hidden, null, null, shown, true, ""},
+		"empty":                           {text, empty, empty, shown, true, "is empty in"},
+		"empty in the first apply":        {text, empty, empty, shown, false, "is empty in"},
+		"empty after asterisks":           {hidden, empty, empty, shown, true, "is empty in"},
+		"stays":                           {text, null, text, nil, true, ""},
+		"not known yet":                   {text, cty.UnknownVal(cty.String), cty.UnknownVal(cty.String), shown, true, ""},
+		"none before":                     {null, empty, empty, shown, true, ""},
+	} {
+		r.names = tt.names
+		got := ""
+		for _, d := range r.encryptionOffWarning("routeros_interface_gre", "", object(tt.before), object(tt.line), object(tt.planned), tt.record) {
+			got += d.Summary
+		}
+		if tt.want == "" && got != "" || !strings.Contains(got, tt.want) {
+			t.Errorf("%s: %q, want %q", name, got, tt.want)
+		}
 	}
 }
 

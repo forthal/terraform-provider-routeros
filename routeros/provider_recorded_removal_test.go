@@ -357,7 +357,7 @@ func TestConfiguredHidden(t *testing.T) {
 
 // What an apply records, after an error too.
 func TestHiddenConfigured(t *testing.T) {
-	r := leftOutResource{hidden: []string{"mtu", "on"}}
+	r := leftOutResource{schema: map[string]*schema.Schema{MetaResourcePath: PropResourcePath("/a")}, hidden: []string{"mtu", "on"}}
 	object := func(mtu, on cty.Value) cty.Value {
 		return cty.ObjectVal(map[string]cty.Value{"mtu": mtu, "on": on})
 	}

@@ -363,6 +363,9 @@ func (r leftOutResource) hiddenConfigured(config, planned, now cty.Value, privat
 		}
 		switch v := config.GetAttr(name); {
 		case v.IsNull():
+			if was && r.lacks(name) {
+				hidden[name] = old // For when the router is back on the newer release (reset).
+			}
 		case v.Type() != cty.Bool:
 			ignored := !v.RawEquals(planned.GetAttr(name)) && !slices.Contains(normalised, name)
 			if !failed && (was || !ignored) { // Else maybe the router has refused it, and has what nobody configured.

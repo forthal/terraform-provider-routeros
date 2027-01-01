@@ -1,9 +1,12 @@
 package routeros
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -145,6 +148,47 @@ func TestRemovedLineAfterDowngrade(t *testing.T) {
 	run(config(""), plan, "!trusted_arp", "pvid = 20 -> 1")
 	run(config(""), apply, "1 changed")
 	run(config(""), plan, "No changes")
+	// Back on the newer release, the router has the value again, and the line is still gone.
+	f.mu.Lock()
+	f.version = "7.25.3"
+	f.menus["/interface/bridge/port"][0]["trusted-arp"] = "yes"
+	delete(f.refuses, "trusted-arp=no")
+	f.mu.Unlock()
+	run(config(""), plan, "trusted_arp = true -> false", "!pvid")
+	run(config(""), apply, "1 changed")
+	run(config(""), plan, "No changes")
+}
+
+// A removed line with an empty text takes nothing away, so there is no change to plan.
+func TestRemovedLineWithEmptyText(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	testFakeRouter(t, &lifecycleRun{})
+	tf := testTerraform{t, t.TempDir()}
+	config := func(gre, netwatch string) string {
+		return fmt.Sprintf(`
+resource "routeros_interface_gre" "test" {
+  name            = "branch"
+  remote_address  = "192.0.2.1"
+  allow_fast_path = false
+  %s
+}
+resource "routeros_tool_netwatch" "test" {
+  host = "192.0.2.1"
+  type = "https-get"
+  %s
+}
+`, gre, netwatch)
+	}
+	for _, lines := range [][2]string{{`ipsec_secret = ""`, `certificate = ""`}, {`ipsec_secret = "a-secret"`, `certificate = "a"`}} {
+		tf.run(NewProviderServer, config(lines[0], lines[1]), "apply -auto-approve")
+		want := []string{"No changes"}
+		if !strings.Contains(lines[0], `""`) {
+			want = []string{"- ipsec_secret", "- certificate", "2 to change"}
+		}
+		tf.contains(tf.run(NewProviderServer, config("", ""), "plan"), want...)
+	}
 }
 
 // An apply that wrote and got no answer does not know what the router has. The next refresh does.
@@ -207,6 +251,48 @@ func TestRemovedLineAfterNoAnswer(t *testing.T) {
 	run(config(""), "apply -auto-approve -refresh-only")
 	byHand("20")
 	run(config(""), plan, "No changes") // The router had not taken it.
+
+	byHand("30")
+	ignored := "pvid = 20\n  lifecycle { ignore_changes = [pvid] }\n  "
+	run(config(ignored), plan, "No changes")
+	f.mu.Lock()
+	f.refuses = map[string]string{"comment=a": "no answer"}
+	f.mu.Unlock()
+	run(config(ignored+"comment = \"a\""), "!"+apply, "no answer")
+	write(true, true)
+	run(config(""), "apply -auto-approve -refresh-only")
+	run(config(""), plan, "!pvid") // The provider never wrote the line.
+}
+
+// What an apply without an answer writes down is in clear text in the state, and no secret is in there.
+func TestNoSecretAfterNoAnswer(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{})
+	tf := testTerraform{t, t.TempDir()}
+	config := func(lines string) string {
+		return "resource \"routeros_interface_gre\" \"test\" {\n  name = \"branch\"\n  remote_address = \"192.0.2.1\"\n  allow_fast_path = false\n  " + lines + "\n}\n"
+	}
+	tf.run(NewProviderServer, config(""), "apply -auto-approve")
+	f.mu.Lock()
+	f.refuses = map[string]string{"ipsec-secret=a-secret": "no answer"}
+	f.mu.Unlock()
+	tf.contains(tf.run(NewProviderServer, config("ipsec_secret = \"a-secret\"\n  dont_fragment = \"inherit\""), "!apply -auto-approve"), "no answer")
+	b, err := os.ReadFile(filepath.Join(tf.dir, "terraform.tfstate"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state struct {
+		Resources []struct{ Instances []struct{ Private []byte } }
+	}
+	if err := json.Unmarshal(b, &state); err != nil {
+		t.Fatal(err)
+	}
+	private := string(state.Resources[0].Instances[0].Private)
+	if !strings.Contains(private, unreadKey) || !strings.Contains(private, "dont_fragment") || strings.Contains(private, "a-secret") {
+		t.Errorf("want dont_fragment in %s, and no secret: %s", unreadKey, private)
+	}
 }
 
 // What the plan does not set back although the line was removed.
@@ -233,6 +319,30 @@ func TestResetLeaves(t *testing.T) {
 		prior := cty.ObjectVal(map[string]cty.Value{"text": tt.text, "switch": tt.on})
 		if got := slices.Sorted(maps.Keys(r.reset(tt.private, prior, config))); !slices.Equal(got, tt.want) {
 			t.Errorf("%s: %v, want %v", name, got, tt.want)
+		}
+	}
+}
+
+// What goes back to no value is not planned where there is none: Terraform would show a change without saying which.
+func TestResetOfNone(t *testing.T) {
+	list := &schema.Schema{Type: schema.TypeList, Optional: true, Elem: &schema.Schema{Type: schema.TypeString}}
+	types := map[string]cty.Type{"text": cty.String, "list": cty.List(cty.String), "number": cty.Number}
+	r := leftOutResource{schema: map[string]*schema.Schema{MetaResourcePath: PropResourcePath("/a"), "list": list,
+		"text": {Type: schema.TypeString, Optional: true}, "number": {Type: schema.TypeInt, Optional: true}}, stateType: cty.Object(types), resets: map[string]cty.Value{}}
+	for name, typ := range types {
+		r.resets[name] = cty.NullVal(typ)
+	}
+	config, private := cty.ObjectVal(maps.Clone(r.resets)), []byte(`{"configured_hidden":{"text":null,"list":null,"number":null}}`)
+	for _, tt := range []struct {
+		text, list, number cty.Value
+		want               []string
+	}{
+		{cty.StringVal(""), cty.ListValEmpty(cty.String), cty.Zero, []string{"number"}},
+		{cty.StringVal("a"), cty.ListVal([]cty.Value{cty.StringVal("a")}), cty.NumberIntVal(1), []string{"list", "number", "text"}},
+	} {
+		prior := cty.ObjectVal(map[string]cty.Value{"text": tt.text, "list": tt.list, "number": tt.number})
+		if got := slices.Sorted(maps.Keys(r.reset(private, prior, config))); !slices.Equal(got, tt.want) {
+			t.Errorf("%#v: %v, want %v", prior, got, tt.want)
 		}
 	}
 }

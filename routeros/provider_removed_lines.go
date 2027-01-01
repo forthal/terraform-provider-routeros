@@ -91,12 +91,21 @@ func (r leftOutResource) reset(private []byte, prior, config cty.Value) map[stri
 		if before.Type() == cty.String && isHidden(before.AsString()) {
 			continue // The asterisks of a secret.
 		}
-		if min, newer := minVersionAttributes[r.path()][name]; newer && routerLacks(min) {
+		if value.IsNull() && !before.Type().IsPrimitiveType() && isZeroCty(before) || value.IsNull() && before.RawEquals(cty.StringVal("")) {
+			continue // Already none, and the plan would show a change without saying which.
+		}
+		if r.lacks(name) {
 			continue // The value is from before a downgrade: the router has no such field, and refuses the whole update for it.
 		}
 		reset[name] = value
 	}
 	return reset
+}
+
+// lacks tells whether the release of the router is older than the attribute.
+func (r leftOutResource) lacks(name string) bool {
+	min, newer := minVersionAttributes[r.path()][name]
+	return newer && routerLacks(min)
 }
 
 // same tells whether two values are the same for the router: 5m and 00:05:00.

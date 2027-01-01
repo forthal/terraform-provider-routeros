@@ -274,7 +274,7 @@ resource "routeros_wifi" "mld" {
 						ExpectError:      noRadio,
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr(address, "master_interface", radio),
-							resource.TestCheckResourceAttr(address, "mld_name", ""),
+							resource.TestCheckNoResourceAttr(address, "mld_name"),
 						),
 					},
 				},

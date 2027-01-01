@@ -578,6 +578,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"auto":     {"mode"},
 		"firmware": {"firmware-path"},
 	},
+	"/interface/pptp-client": {
+		"1": {"default-route-distance"},
+	},
 	"/interface/vpls": {
 		"enabled": {"arp"},
 		"no":      {"disable-running-check"},

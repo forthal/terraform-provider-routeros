@@ -34,6 +34,9 @@ attributes:
     description: Run the server. A line that is removed from the configuration turns it off.
   keepalive_timeout:
     words: open
+    own:
+      - {kind: own, set: ValidateFunc, to: keepaliveTimeouts.Validate, why: "RouterOS cuts a larger number to the largest one."}
+      - {kind: own, set: DiffSuppressFunc, to: keepaliveTimeouts.Equal, why: "RouterOS shows 0 as disabled."}
     description: After how many seconds without a packet the server asks whether the client is there, or `disabled`.
   max_mru:
     description: The largest packet that the server takes from a tunnel.

@@ -398,6 +398,11 @@ func TestFirstApplyWarning(t *testing.T) {
 			"Not in the configuration. These protect the router or its clients, and are cleared: fri, mon, sat, sun, thu, tue, wed. Also cleared on the router: tur_mon",
 			"These protect the router or its clients: fri, mon, sat, sun, thu, tue, wed. Without the values they have now, the router can let through, accept or block other things, or leave data without protection. " +
 				"Write them into the configuration before the apply, unless you want that.\n\n" + cleared},
+		{firstApply{path: "/routing/settings", cleared: []string{"single_process", "dynamic_in_chain", "connected_in_chain"}},
+			"Not in the configuration. These protect the router or its clients, and are cleared: connected_in_chain, dynamic_in_chain. Also cleared on the router: single_process",
+			protect("connected_in_chain, dynamic_in_chain") + cleared},
+		{firstApply{path: "/interface/pptp-client", cleared: []string{"mrru", "allow"}},
+			"Not in the configuration. These protect the router or its clients, and are cleared: allow. Also cleared on the router: mrru", protect("allow") + cleared},
 		{firstApply{path: "/interface/bonding", defaults: []string{"mtu", "arp"}}, "Not in the configuration, and set to a default of the provider: arp, mtu", reset("arp, mtu")},
 		{firstApply{path: "/snmp/community", defaults: []string{"security", "read_access"}},
 			"Not in the configuration. These protect the router or its clients, and are set to a default of the provider: read_access, security",

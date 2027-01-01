@@ -30,11 +30,15 @@ func ResourceInterfacePptpServer() *schema.Resource {
 				"`terraform destroy` of both. Removing the line sets it back to `default-encryption`.",
 		},
 		KeyEnabled: PropEnabledRemovable("Run the server. A line that is removed from the configuration turns it off."),
+		// ValidateFunc (own): RouterOS cuts a larger number to the largest one.
+		// DiffSuppressFunc (own): RouterOS shows 0 as disabled.
 		"keepalive_timeout": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "After how many seconds without a packet the server asks whether the client is there, or " +
 				"`disabled`. Removing the line sets it back to `30`.",
+			ValidateFunc:     keepaliveTimeouts.Validate,
+			DiffSuppressFunc: keepaliveTimeouts.Equal,
 		},
 		"max_mru": {
 			Type:     schema.TypeInt,

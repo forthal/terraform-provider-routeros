@@ -36,9 +36,8 @@ func ResourceInterfacePptpClient() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "Distance of the route of `add_default_route`. RouterOS shows it only together with that. " +
-				"Removing the line changes nothing on the router.",
-			ValidateFunc:     validation.IntBetween(1, 255),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+				"Removing the line sets it back to `1`.",
+			ValidateFunc: validation.IntBetween(1, 255),
 		},
 		"dial_on_demand": {
 			Type:        schema.TypeBool,
@@ -46,11 +45,15 @@ func ResourceInterfacePptpClient() *schema.Resource {
 			Description: "Connect only when there is something to send.",
 		},
 		KeyDisabled: PropDisabledRw,
+		// ValidateFunc (own): RouterOS cuts a larger number to the largest one.
+		// DiffSuppressFunc (own): RouterOS shows 0 as disabled.
 		"keepalive_timeout": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "After how many seconds without an answer the tunnel is down, or `disabled`. Removing the line " +
 				"sets it back to `60`.",
+			ValidateFunc:     keepaliveTimeouts.Validate,
+			DiffSuppressFunc: keepaliveTimeouts.Equal,
 		},
 		"max_mru": {
 			Type:     schema.TypeInt,

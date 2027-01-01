@@ -21,10 +21,9 @@ func ResourceToolNetwatch() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"certificate": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Description: "Certificate from the local store to verify the host with (`https-get` probes). Set `\"\"` to " +
-				"unset it; leaving the attribute out does not change it on the router.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Certificate from the local store to verify the host with (`https-get` probes).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"check_certificate": {
@@ -75,10 +74,9 @@ func ResourceToolNetwatch() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"http_host": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Description: "RouterOS `http-host` setting of `http-get` and `https-get` probes. Leaving the attribute out " +
-				"does not change it on the router. RouterOS 7.26+.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "RouterOS `http-host` setting of `http-get` and `https-get` probes. RouterOS 7.26+.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		// ValidateFunc (old): The check that the resource has always had.
@@ -86,7 +84,7 @@ func ResourceToolNetwatch() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "RouterOS `http-path` setting of `http-get` and `https-get` probes, up to 2048 characters. " +
-				"Leaving the attribute out does not change it on the router. RouterOS 7.26+.",
+				"RouterOS 7.26+.",
 			ValidateFunc:     ValidationSecretLen(0, 2048),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -149,10 +147,9 @@ func ResourceToolNetwatch() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"sni": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Description: "RouterOS `sni` setting (TLS server name) of `https-get` probes. Leaving the attribute out does " +
-				"not change it on the router. RouterOS 7.26+.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "RouterOS `sni` setting (TLS server name) of `https-get` probes. RouterOS 7.26+.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"src_address": {

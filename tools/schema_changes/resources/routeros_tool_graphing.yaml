@@ -23,6 +23,8 @@ attributes:
   store_every:
     words: closed
     description: How often to write the data of the graphs to the disk. A crash loses what is newer.
+harmless:
+  page_refresh: It says how often a browser loads the page again.
 test:
   values:
     page_refresh: ["600", never]

@@ -13,7 +13,6 @@ harmless:
   fast_leave: It says how soon a group ends on the port.
   ingress_filtering: A new item has the value that lets in less.
   internal_path_cost: It is about how the bridges find a way without a loop, and not about who may use it.
-  learn: It says whether the bridge learns addresses. A port that learns none takes the same packets.
   multicast_router: Everybody on the port may join a group, too.
   mvrp_applicant_state: It says what the router announces, and not what it takes.
   path_cost: It is about how the bridges find a way without a loop, and not about who may use it.

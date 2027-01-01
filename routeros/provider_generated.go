@@ -660,9 +660,6 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/interface/pptp-client": {
 		"1": {"default-route-distance"},
 	},
-	"/interface/vlan": {
-		"hidden": {"l3-hw-offloading"},
-	},
 	"/interface/vpls": {
 		"enabled": {"arp"},
 		"no":      {"disable-running-check"},
@@ -688,9 +685,6 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ip/media/settings": {
 		"empty": {"thumbnails"},
-	},
-	"/ip/neighbor/discovery-settings": {
-		"hidden": {"lldp-dcbx"},
 	},
 	"/ip/proxy": {
 		"4":  {"cache-hit-dscp"},
@@ -851,8 +845,13 @@ var generatedNewValues = map[string]map[string][]string{
 		"auto":    {"arp-timeout"},
 		"default": {"loop-protect"},
 		"enabled": {"arp"},
+		"false":   {"arp-accept"},
 		"no":      {"dont-fragment"},
 		"true":    {"allow-fast-path", "clamp-tcp-mss"},
+	},
+	"/interface/eoipv6": {
+		"10s,10": {"keepalive"},
+		"auto":   {"arp-timeout"},
 	},
 	"/interface/gre": {
 		"-":       {"ipsec-secret"},
@@ -876,21 +875,28 @@ var generatedNewValues = map[string]map[string][]string{
 		"true":    {"allow-fast-path", "clamp-tcp-mss"},
 	},
 	"/interface/macvlan": {
+		"1500":    {"mtu"},
 		"5m":      {"loop-protect-disable-time"},
 		"5s":      {"loop-protect-send-interval"},
 		"auto":    {"arp-timeout"},
 		"default": {"loop-protect"},
 		"enabled": {"arp"},
+		"false":   {"arp-accept"},
 	},
 	"/interface/vlan": {
+		"1500":    {"mtu"},
 		"5m":      {"loop-protect-disable-time"},
 		"5s":      {"loop-protect-send-interval"},
 		"auto":    {"arp-timeout"},
 		"default": {"loop-protect"},
 		"enabled": {"arp"},
-		"false":   {"mvrp"},
+		"false":   {"arp-accept", "mvrp"},
+	},
+	"/interface/vpls": {
+		"auto": {"arp-timeout"},
 	},
 	"/interface/vxlan": {
+		"1500":    {"mtu"},
 		"4096":    {"max-fdb-size"},
 		"4789":    {"port"},
 		"5m":      {"loop-protect-disable-time"},
@@ -898,6 +904,7 @@ var generatedNewValues = map[string]map[string][]string{
 		"auto":    {"arp-timeout", "dont-fragment"},
 		"default": {"loop-protect"},
 		"enabled": {"arp"},
+		"false":   {"arp-accept"},
 		"none":    {"rem-csum"},
 		"true":    {"allow-fast-path", "hw", "learning"},
 	},
@@ -949,6 +956,9 @@ var generatedNewValues = map[string]map[string][]string{
 	},
 	"/system/logging": {
 		"memory": {"action"},
+	},
+	"/tool/graphing": {
+		"300": {"page-refresh"},
 	},
 	"/tool/netwatch": {
 		"-":      {"accept-icmp-time-exceeded", "certificate", "check-certificate", "dns-server", "http-codes", "http-host", "http-path", "ignore-initial-down", "ignore-initial-up", "interval", "packet-count", "packet-interval", "packet-size", "port", "record-type", "sni", "start-delay", "startup-delay", "thr-avg", "thr-fail-count", "thr-http-time", "thr-jitter", "thr-loss-count", "thr-loss-percent", "thr-max", "thr-resolve-time", "thr-stdev", "thr-tcp-conn-time", "timeout"},

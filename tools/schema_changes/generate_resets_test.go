@@ -1,7 +1,9 @@
 package main
 
 import (
+	"maps"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -76,11 +78,13 @@ func TestResets(t *testing.T) {
 	}
 	const menu = "/interface/bridge/port"
 	for name, tt := range map[string]struct {
-		a      genAttribute
-		keep   []string
-		isNew  bool
-		want   string
-		unsets bool
+		a       genAttribute
+		keep    []string
+		isNew   bool
+		want    string
+		unsets  bool
+		without string // a release without the measurement
+		stops   string
 	}{
 		"hidden":                   {a: attribute("pvid", "pvid", hidden), want: "1"},
 		"through a comparison":     {a: attribute("priority", "priority", field{"DiffSuppressFunc", "HexEqual"}), want: "0x80"},
@@ -93,15 +97,33 @@ func TestResets(t *testing.T) {
 		"replaced":                 {a: attribute("pvid", "pvid", hidden, field{"ForceNew", "true"})},
 		"required":                 {a: attribute("pvid", "pvid", hidden, field{"Required", "true"})},
 		"not measured":             {a: attribute("horizon", "horizon", hidden)},
-		"a new resource":           {a: attribute("pvid", "pvid", hidden), isNew: true},
+		"a new resource":           {a: attribute("pvid", "pvid", hidden), isNew: true, want: "1"},
 		"a step of its own":        {a: attribute("log", "pvid", hidden)},
 		"a text called enabled":    {a: attribute("enabled", "pvid", hidden, field{"Type", "schema.TypeString"}), want: "1"},
 		"an attribute of a helper": {a: genAttribute{name: "arp_timeout", arg: "pvid", kind: "String", helper: "KeyArpTimeout: PropArpTimeoutRw"}, want: "1"},
+		"a Computed helper":        {a: genAttribute{name: "mtu", arg: "pvid", kind: "String", helper: "KeyMtu: PropMtuRw()"}, want: "1"},
+		"a Computed variable":      {a: genAttribute{name: "arp_accept", arg: "trusted-ra", kind: "Bool", helper: "KeyArpAccept: PropArpAcceptRw"}, want: "false"},
+		"a helper that shows it":   {a: genAttribute{name: "comment", arg: "pvid", kind: "String", helper: "KeyComment: PropCommentRw"}},
+		"a helper that replaces":   {a: genAttribute{name: "place_before", arg: "pvid", kind: "String", helper: "KeyPlaceBefore: PropPlaceBefore"}},
+		"an unknown helper":        {a: genAttribute{name: "mtu", arg: "pvid", kind: "String", helper: "KeyMtu: PropNobodyHas"}, stops: "nobody can read what PropNobodyHas is"},
+		"protects, one is missing": {a: attribute("pvid", "pvid", hidden), without: "7.25.3", stops: "pvid protects, and nobody has measured on RouterOS 7.25.3"},
+		"off protects, missing":    {a: attribute("hw", "hw", hidden), without: "7.26rc4", stops: "hw protects, and nobody has measured on RouterOS 7.26rc4"},
+		"protects, and is kept":    {a: attribute("pvid", "pvid", hidden), without: "7.25.3", keep: []string{"pvid"}},
+		"protects, and is shown":   {a: attribute("pvid", "pvid"), without: "7.25.3"},
+		"protects nothing":         {a: attribute("edge", "edge", hidden), without: "7.25.3", want: "auto"},
 	} {
 		own := &ownPart{Resource: "routeros_it", Menu: menu, Existing: !tt.isNew, Removal: map[string][]string{"keep": tt.keep}}
-		attributes := []genAttribute{tt.a}
-		if err := f.resets(own, attributes); err != nil {
-			t.Fatal(name, err)
+		attributes, facts := []genAttribute{tt.a}, *f
+		if tt.without != "" {
+			facts.cleared = maps.Clone(f.cleared)
+			facts.cleared[tt.without] = maps.Clone(f.cleared[tt.without])
+			delete(facts.cleared[tt.without], menu+" "+tt.a.arg)
+		}
+		if err := facts.resets(own, attributes); err != nil || tt.stops != "" {
+			if tt.stops == "" || err == nil || !strings.Contains(err.Error(), tt.stops) {
+				t.Errorf("%s: %v, want %q", name, err, tt.stops)
+			}
+			continue
 		}
 		got := attributes[0].clear
 		switch {

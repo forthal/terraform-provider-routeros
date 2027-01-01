@@ -90,7 +90,7 @@ attributes:
     description: Name of a certificate. Required when the `eap-tls` method is used.
     default: none
   check_certificate:
-    description: 'Whether to validate the certificate of the authentication server: `yes`, `no` or `yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a new client. Leaving the attribute out, or removing it, keeps the value on the router: set `yes` to turn the validation back on.'
+    description: 'Whether to validate the certificate of the authentication server: `yes`, `no` or `yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a new client.'
     words: closed
     habits: [computed]
   eap_methods:

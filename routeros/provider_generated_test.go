@@ -1905,9 +1905,7 @@ var generatedHarmless = map[string]map[string]string{
 	},
 	"/interface/bridge": {
 		"ageing_time":         "It says for how long the bridge keeps an address that it has learned.",
-		"fast_forward":        "It is a faster way for a bridge with two ports, and changes nothing about who may use it.",
 		"forward_delay":       "It is about how the bridges find a way without a loop, and not about who may use it.",
-		"igmp_snooping":       "It saves traffic. Everybody on the bridge may join a group with it, too.",
 		"max_learned_entries": "With auto the bridge has a limit, too, by the memory of the router.",
 		"max_message_age":     "It is about how the bridges find a way without a loop, and not about who may use it.",
 		"mlag_heartbeat":      "It is about the two bridges of an MLAG.",
@@ -1924,7 +1922,6 @@ var generatedHarmless = map[string]map[string]string{
 		"fast_leave":           "It says how soon a group ends on the port.",
 		"ingress_filtering":    "A new item has the value that lets in less.",
 		"internal_path_cost":   "It is about how the bridges find a way without a loop, and not about who may use it.",
-		"learn":                "It says whether the bridge learns addresses. A port that learns none takes the same packets.",
 		"multicast_router":     "Everybody on the port may join a group, too.",
 		"mvrp_applicant_state": "It says what the router announces, and not what it takes.",
 		"path_cost":            "It is about how the bridges find a way without a loop, and not about who may use it.",
@@ -2115,6 +2112,9 @@ var generatedHarmless = map[string]map[string]string{
 		"check_certificate": "A removed line sets it to yes, the strictest of its values.",
 		"mode":              "It says how the router fetches a list of versions, and opens nothing.",
 		"vrf":               "It says which way the router takes to the server, and opens nothing.",
+	},
+	"/tool/graphing": {
+		"page_refresh": "It says how often a browser loads the page again.",
 	},
 	"/tool/netwatch": {
 		"accept_icmp_time_exceeded": "It is about how the router tests a host, and lets nothing in or through.",

@@ -105,6 +105,48 @@ func (s *sources) sharedFields(whole string) (map[string]string, bool) {
 	return fields, true
 }
 
+// fieldsIn are the fields of the first schema that an expression leads to, as they are written there: also in a function of
+// several lines, where sharedFields cannot tell what comes out.
+func (s *sources) fieldsIn(expression string) map[string]string {
+	e, err := parser.ParseExpr(expression)
+	if err != nil {
+		return nil
+	}
+	fields, seen := map[string]string{}, map[string]bool{}
+	var follow func(ast.Node) bool
+	follow = func(n ast.Node) bool {
+		if len(fields) > 0 {
+			return false
+		}
+		switch x := n.(type) {
+		case *ast.CompositeLit:
+			if x.Type == nil || s.source(x.Type, nil) != "schema.Schema" {
+				return true
+			}
+			for _, e := range x.Elts {
+				if kv, ok := e.(*ast.KeyValueExpr); ok {
+					fields[s.source(kv.Key, nil)] = s.source(kv.Value, nil)
+				}
+			}
+			return false
+		case *ast.Ident:
+			if seen[x.Name] {
+				return true
+			}
+			seen[x.Name] = true
+			if f := s.functions[x.Name]; f != nil && f.Body != nil {
+				ast.Inspect(f.Body, follow)
+			}
+			if v := s.variables[x.Name]; v != nil {
+				ast.Inspect(v, follow)
+			}
+		}
+		return true
+	}
+	ast.Inspect(e, follow)
+	return fields
+}
+
 // given are the arguments of a call that an expression in the function uses.
 func (s *sources) given(function, call string, e ast.Expr) string {
 	parsed, err := parser.ParseExpr(call)

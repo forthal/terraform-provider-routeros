@@ -89,11 +89,12 @@ decision 2 is in the table above.
 
 The first line needs a router that tracks connections before the rule comes
 (2027-01-01, 7.25.3 and 7.26rc4, CHR). With `enabled=auto` RouterOS does that
-only while there is a firewall rule, and ends it about 5 s after the last one is
-gone. A connection that was open before the tracking began is a new one. If the
-tracking begins together with a rule that drops new connections, the rule cuts
-off the session that added it. `unroll` does not arrive then: RouterOS still
-holds Safe Mode, and the answer came after the rule was taken away.
+only while there is a firewall rule, and ends it 4.3 to 5.3 s after the last one
+is gone (198 times). A connection that was open before the tracking began is a
+new one. If the tracking begins together with a rule that drops new connections,
+the rule cuts off the session that added it. `unroll` does not arrive then:
+RouterOS still holds Safe Mode, and the answer came after the rule was taken
+away.
 
 Two rules, one that drops nothing and then one that drops new connections to the
 API, written over the session (in some of the series with a third one, which only
@@ -107,7 +108,9 @@ counts):
 
 In the last line the tracking was still off after both rules were written, so
 they began to work together. That fits a router that loads its rules at most
-once a second.
+once a second. An earlier series, with 0, 250 or 750 ms between the two rules, is
+not in the table: 198 of 204 had no answer. The one try with an answer in each of
+its six runs was the first, when the tracking had been off for longer.
 
 A hAP ax3 with 7.25.3 does the same: 15 of 15 had no answer for 0 to 0.8 s, and
 0 of 9 for 1 to 1.4 s. The change of the provider was undone there in 4 of 4

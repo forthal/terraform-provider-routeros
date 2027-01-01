@@ -75,7 +75,7 @@ The full guide, with breaking changes and deprecations, is [Switching from terra
    }
    ```
 
-   `~> 2.0` takes every 2.x release. Type changes do not wait for a 3.0: a 2.x minor release can ask for a change in your configuration (an attribute that becomes a list where RouterOS takes one, for example), and its release notes say what to change, under "BREAKING CHANGES" (see [Upgrading and troubleshooting](#upgrading-and-troubleshooting)). Prereleases from the `devel` branch (`2.x.y-devel.N`) install only when pinned exactly.
+   `~> 2.0` takes every 2.x release, and no 3.0. From 3.0 on, only a new major version asks for a change in your configuration. In the 2.x line minor releases did too (an attribute that became a list where RouterOS takes one, for example): their release notes say what to change, under "BREAKING CHANGES" (see [Upgrading and troubleshooting](#upgrading-and-troubleshooting)). Prereleases from the `devel` branch (`2.x.y-devel.N`) install only when pinned exactly.
 
 2. Back up the state, which upstream cannot read once the fork has written it. Then move it to the fork and install the fork:
 
@@ -93,11 +93,12 @@ Expect deprecation warnings for parameters that RouterOS replaced while a suppor
 
 ## Upgrading and troubleshooting
 
-The 2.x line has no major release to wait for: a minor release can remove an
-attribute, rename one or change its type. Each such release lists what to
+A release that removes an attribute, renames one, changes its type or changes
+what an unchanged configuration does is a new major version, from 3.0 on. In
+the 2.x line such changes came in minor releases. Each of these releases lists what to
 change under "BREAKING CHANGES" in its [release notes](https://github.com/forthal/terraform-provider-routeros/releases)
 and in [CHANGELOG.md](CHANGELOG.md): read them before you raise the version
-you pin, or after `terraform init -upgrade` picked up a new one.
+you pin.
 
 **An attribute was removed, and your configuration still sets it.** `terraform
 plan` fails:

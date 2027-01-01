@@ -4,6 +4,7 @@
 **Date:** 2026-12-20
 **Deciders:** forthal
 **Amended:** 2026-12-24 — task branches for large tasks (decision 3).
+**Amended:** 2027-01-01 — a breaking change makes a major release (decision 2).
 
 Records how 2.0.0 was released (pull request #3, merged through #2, and the
 release pull request #7) and the branch flow adopted afterwards (#8, #9).
@@ -37,6 +38,8 @@ Registry. Upstream's release setup did not fit:
    conventional commits and writes `CHANGELOG.md`; `main` makes releases,
    `devel` makes prereleases (`x.y.z-devel.N`). A commit with the scope
    `no-release` does not make a release.
+   *Amended 2027-01-01:* a breaking commit makes a major release. In the 2.x
+   line `.releaserc` kept it a minor one (ADR-0003, decisions 5 to 7).
 3. **Branches.** Pull requests go to `main`. Every merge starts a release
    run; merges with releasable commits (`feat`, `fix`, `perf` or breaking)
    publish a release once approved.

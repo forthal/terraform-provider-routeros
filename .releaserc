@@ -16,7 +16,7 @@
                 },
                 "releaseRules": [
                   { "scope": "no-release", "release": false },
-                  { "breaking": true, "release": "minor" }
+                  { "breaking": true, "release": "major" }
                 ]
             }
         ],

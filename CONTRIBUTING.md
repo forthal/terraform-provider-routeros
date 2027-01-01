@@ -113,10 +113,11 @@ the next version and the release notes come from them:
 |---|---|
 | `fix(ip_pool): ...` | patch |
 | `feat(ip_pool): ...` | minor |
+| any of them with a `BREAKING CHANGE:` footer | major |
 | `docs: ...`, `test: ...`, `ci: ...`, `chore: ...` | none |
 
-A change that users have to change their configuration for also needs a
-`BREAKING CHANGE:` footer that says what to change
+A change that users have to change their configuration for needs that footer,
+and it says what to change
 ([Commits and branches](AGENTS.md#commits-and-branches)).
 
 ## AI assistants

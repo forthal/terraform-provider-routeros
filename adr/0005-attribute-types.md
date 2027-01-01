@@ -276,7 +276,8 @@ adds), which a CHR thrown away afterwards can live with.
   `(a)`/`(b)` lines are work still to do, which the check keeps visible.
 - Group (c) fixes ship one by one in minor releases with a state upgrader;
   each says in its pull request and release notes what users change in
-  their configuration.
+  their configuration. *Amended 2027-01-01:* they make a major release, so
+  they are collected and released together.
 
 ## Action items
 

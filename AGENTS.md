@@ -24,12 +24,14 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   `fix` a patch, `feat` a minor release, and `!` after the type or a
   `BREAKING CHANGE:` footer a major one (`.releaserc`; ADR-0003, amended
   2027-01-01), with the footer under "BREAKING CHANGES" in the release notes.
-  One such commit on `main` makes the next release a major one, so collect
-  breaking changes and release them together. `chore(release)` is reserved
+  One such commit on `main` makes the next release a major one, so breaking
+  changes are collected and released together: the maintainer approves no
+  release before the last of them is on `main`. `chore(release)` is reserved
   for the release commit.
 - A change existing configurations need a change for (a String that becomes
-  a list, an attribute that becomes required) has that footer, and the
-  footer says what users have to change in their configuration. Examples in
+  a list, an attribute that becomes required), or that makes an unchanged
+  configuration do something else, has that footer, and the footer says what
+  users have to change in their configuration. Examples in
   it are fenced code (```` ```terraform ````): text that is only indented is
   not shown as code in the release notes.
 - Branches: `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,

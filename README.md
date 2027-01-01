@@ -95,10 +95,11 @@ Expect deprecation warnings for parameters that RouterOS replaced while a suppor
 
 A release that removes an attribute, renames one, changes its type or changes
 what an unchanged configuration does is a new major version, from 3.0 on. In
-the 2.x line such changes came in minor releases. Each of these releases lists what to
-change under "BREAKING CHANGES" in its [release notes](https://github.com/forthal/terraform-provider-routeros/releases)
+the 2.x line such changes came in minor releases. Every release with such
+changes, 2.x or major, lists what to change under "BREAKING CHANGES" in its
+[release notes](https://github.com/forthal/terraform-provider-routeros/releases)
 and in [CHANGELOG.md](CHANGELOG.md): read them before you raise the version
-you pin.
+you pin, or after `terraform init -upgrade` picked up a newer 2.x release.
 
 **An attribute was removed, and your configuration still sets it.** `terraform
 plan` fails:
@@ -114,7 +115,7 @@ An argument named "old_attribute" is not expected here.
 
 Delete the line. The state needs nothing: when the provider reads it, it
 drops attributes its schema no longer has, and the value on the router stays
-as it is. An attribute is removed only after at least one earlier minor
+as it is. An attribute is removed only after at least one earlier
 release marked it deprecated, so you saw a warning for it first.
 
 **An attribute was renamed.** Until the old name is removed, it still works,

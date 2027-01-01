@@ -22,14 +22,14 @@ bump and a `StateUpgrader`).
 **Amended:** 2026-12-25 — decision 8: the state has only what the configuration
 has, and an attribute that is removed from the configuration is cleared on the
 router, or its removal is an error.
+**Amended:** 2026-12-31 — decision 8: the attributes whose removal a plan hides
+follow in steps, each in the release notes. The provider records first which of
+them the configuration had.
 **Amended:** 2027-01-01 — decisions 5, 6 and 7: the owner decided that
 breaking changes make a major release after all, 3.0.0 being the next one.
 This replaces the amendments of 2026-12-21 and 2026-12-22 where they name a
 minor release; what they say about deprecations, aliases, state upgraders and
 footers stays.
-**Amended:** 2026-12-31 — decision 8: the attributes whose removal a plan hides
-follow in steps, each in the release notes. The provider records first which of
-them the configuration had.
 
 Records the policy the fork has followed since 2.0.0 (commit `21dfa2a`,
 pull request #2).

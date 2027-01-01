@@ -34,7 +34,7 @@ var (
 func filterRuleOn(rule MikrotikItem) bool { return !BoolFromMikrotikJSON(rule["disabled"]) }
 
 func filterRuleAccepts(rule MikrotikItem) bool {
-	return reAccept.MatchString(reQuoted.ReplaceAllString(rule["rule"], ""))
+	return reAccept.MatchString(reJump.ReplaceAllString(reQuoted.ReplaceAllString(rule["rule"], ""), " ")) // Not a chain named accept.
 }
 
 // filterRuleJumps returns the chains that a rule jumps to.
@@ -168,7 +168,8 @@ func (f *filterChains) breaks(rules []MikrotikItem, chain, later string) (uses, 
 const (
 	filterChainLost = "A chain refuses every route that none of its rules accepts, and every route when RouterOS cannot use one of its rules, so the router could no longer be reached."
 	filterChainWay  = "For another name of a chain add the new rules next to the old ones, let routeros_routing_settings, or the rule that jumps there, " +
-		"name the new chain, and apply that. Then remove the old rules in a second apply"
+		"refer to the last of the new rules, and apply that. Then remove the old rules in a second apply. For another text in the last rule that accepts " +
+		"a route, as when a list gets a rule before it, first add a second rule at the end that accepts the rest, and apply that"
 )
 
 // filterRuleChange is what the plan of a rule and its apply have in common.

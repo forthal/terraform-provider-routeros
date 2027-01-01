@@ -30,9 +30,10 @@ extra:
   - {kind: own, set: DeleteContext, to: leaveFilterChains(resSchema), why: "The rules of the chains go with a destroy, and a chain without rules refuses every route."}
   - {kind: own, set: CustomizeDiff, to: policyRulesDiff, why: "RouterOS moves main to the end, and every plan would show that."}
 example: |
-  # A chain refuses what no rule accepts, so the last rule accepts the rest. For another name of the chain, add rules with
-  # the new name next to these, name the new chain in the settings, and apply that. Then remove these in a second apply.
-  # A chain that a rule jumps to goes the same way: name the new one in the jump.
+  # A chain refuses what no rule accepts, so the last rule accepts the rest. The settings refer to that one, and each rule
+  # to the one before it, so that Terraform writes all rules first. For another name of the chain, add rules with the new
+  # name next to these, let the settings refer to the last of them, and apply that. Then remove these in a second apply. A
+  # chain that a rule jumps to goes the same way: let the jump refer to the last rule of the new one.
   resource "routeros_routing_filter_rule" "dynamic_guest" {
     chain = "dynamic-in"
     rule  = "if (dst in 192.0.2.0/24) { reject }"
@@ -65,15 +66,17 @@ attributes:
     list: false
     description: >-
       Name of the chain in `routeros_routing_filter_rule` that decides about the connected routes, those of the addresses of
-      the router. **Without a rule that accepts the network that you come from you lose the router.** The resource refuses a
-      chain without a rule that is on, and one with a rule that is on and that RouterOS cannot use (`inactive`). Take the chain away here, and apply that, before you remove its rules.
+      the router. **Without a rule that accepts the network that you come from you lose the router.** Refer to
+      the last rule of the chain, the one that accepts the rest: Terraform can write the settings before a rule that they do
+      not refer to. The resource refuses a chain where no rule that is on accepts a route, and one with a rule that is on and
+      that RouterOS cannot use (`inactive`). Take the chain away here, and apply that, before you remove its rules.
     reads:
       "?": &chain A test of its own wrote the name of a chain, and RouterOS showed it as written (7.25.3).
   dynamic_in_chain:
     list: false
     description: >-
       Name of the chain in `routeros_routing_filter_rule` that decides about the dynamic routes, such as the default route
-      of a DHCP client. The same warnings hold.
+      of a DHCP client. The same holds as for `connected_in_chain`.
     reads:
       "?": *chain
   policy_rules:

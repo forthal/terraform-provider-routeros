@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -86,7 +87,7 @@ func TestCheckDisk(t *testing.T) {
 		has := func(list string) func(string) bool {
 			return func(a string) bool { return slices.Contains(strings.Fields(list), a) }
 		}
-		err := checkDisk(tt.kind, has(tt.set), func(a string) bool { return !has(tt.on)(a) })
+		err := checkDisk(tt.kind, has(tt.set), func(a string) bool { return !has(tt.set)(a) }, func(a string) bool { return !has(tt.on)(a) })
 		if tt.want == "" && err != nil || tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)) {
 			t.Errorf("%s with %q, on: %q: %v, want %q", tt.kind, tt.set, tt.on, err, tt.want)
 		}
@@ -116,8 +117,141 @@ func TestDiskArguments(t *testing.T) {
 	}
 }
 
-// testDiskSteps changes one disk from the first lines to the second ones.
-func testDiskSteps(t *testing.T, lines [2]string, checks [2]resource.TestCheckFunc) {
+// testDisk is a disk of Terraform and of an artificial router.
+type testDisk struct {
+	testTerraform
+	f *fakeRouter
+}
+
+func newTestDisk(t *testing.T) testDisk {
+	return testDisk{testTerraform{t, t.TempDir()}, testFakeRouter(t, &lifecycleRun{path: "/disk"})}
+}
+
+func (d testDisk) want(lines, command string, want ...string) {
+	d.t.Helper()
+	d.contains(d.run(NewProviderServer, "resource \"routeros_disk\" \"test\" {\n"+lines+"\n}\n", command), want...)
+}
+
+// router changes the disk as somebody else would, and returns what it has.
+func (d testDisk) router(change MikrotikItem) MikrotikItem {
+	d.f.mu.Lock()
+	defer d.f.mu.Unlock()
+	d.f.menus["/disk"][0].set(change)
+	return maps.Clone(d.f.menus["/disk"][0])
+}
+
+// hide is for the fields that RouterOS does not show.
+func (d testDisk) hide(fields ...string) {
+	d.f.mu.Lock()
+	defer d.f.mu.Unlock()
+	d.f.hides = map[string]string{}
+	for _, field := range fields {
+		d.f.hides[field] = "*"
+	}
+}
+
+// A share can go off although it has a name: only while it stays on does RouterOS have no way back to its own name.
+func TestDiskShareOff(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	const disk = "  type = \"ramdisk\"\n  ramdisk_size = 4194304\n"
+	for _, tt := range []struct{ share, attribute, field string }{
+		{"iscsi_export", "iscsi_server_iqn", "iscsi-server-iqn"},
+		{"nvme_tcp_export", "nvme_tcp_server_nqn", "nvme-tcp-server-nqn"},
+	} {
+		t.Run(tt.share, func(t *testing.T) {
+			d := newTestDisk(t)
+			on, off, name := "  "+tt.share+" = true\n", "  "+tt.share+" = false\n", "  "+tt.attribute+" = \"name-a\"\n"
+			d.want(disk+on+name, "apply -auto-approve", "1 added")
+			d.want(disk+on, "!plan", "cannot be removed", tt.attribute, "while "+tt.share+" is \"true\"", "Or change "+tt.share+", too")
+			d.want(disk+off+name, "!plan", tt.attribute+" needs "+tt.share+" = true")
+			for _, without := range []string{off, ""} {
+				d.want(disk+without, "apply -auto-approve", "1 changed")
+				if now := d.router(nil); now[tt.field] != "name-a" || BoolFromMikrotikJSON(now[SnakeToKebab(tt.share)]) {
+					t.Errorf("after %q the router has %v", without, now)
+				}
+				d.hide(tt.field)
+				d.want(disk+without, "plan", "No changes")
+				d.hide()
+				// RouterOS has the old name again, and that is no change.
+				d.want(disk+on, "apply -auto-approve", "1 changed")
+				d.want(disk+on, "plan", "No changes")
+				d.want(disk+on+name, "apply -auto-approve")
+			}
+		})
+	}
+	t.Run("from iSCSI to NVMe", func(t *testing.T) {
+		d := newTestDisk(t)
+		d.want(disk+"  iscsi_export = true\n  iscsi_server_iqn = \"name-a\"\n", "apply -auto-approve", "1 added")
+		other := disk + "  nvme_tcp_export = true\n  nvme_tcp_server_nqn = \"name-b\"\n"
+		d.want(other, "apply -auto-approve", "1 changed")
+		now := d.router(nil)
+		if BoolFromMikrotikJSON(now["iscsi-export"]) || !BoolFromMikrotikJSON(now["nvme-tcp-export"]) || now["iscsi-server-iqn"] != "name-a" || now["nvme-tcp-server-nqn"] != "name-b" {
+			t.Errorf("the router has %v", now)
+		}
+		d.hide("iscsi-server-iqn")
+		d.want(other, "plan", "No changes")
+	})
+}
+
+// The plan asks diskDiff. One of its attributes that only the apply knows can be null then, and is no mistake.
+func TestDiskDiff(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	d := newTestDisk(t)
+	d.want("  type = \"file\"", "!plan", "needs file_path")
+	d.want("  type = \"tmpfs\"\n  ramdisk_size = 4194304", "!plan", "ramdisk_size is only for a disk with type")
+	d.want("  type = \"ramdisk\"\n  iscsi_server_port = 3261", "!plan", "iscsi_server_port needs iscsi_export = true")
+	later := func(value string) string {
+		return "  type = \"tmpfs\"\n  nfs_share = terraform_data.later.output == \"x\" ? \"/a\" : null\n}\nresource \"terraform_data\" \"later\" {\n  input = \"" + value + "\""
+	}
+	d.want(later("x"), "plan", "2 to add")
+	d.want(later("x"), "!apply -auto-approve", "nfs_share is only for a disk with type")
+	d.want(later("y"), "apply -auto-approve", "1 added")
+}
+
+// Another file without file_size keeps its own size, and the plan says what takes data away.
+func TestDiskData(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	d := newTestDisk(t)
+	file := func(path, size string) string {
+		if size != "" {
+			size = "\n  file_size = \"" + size + "\""
+		}
+		return "  type = \"file\"\n  slot = \"data\"\n  file_path = \"" + path + "\"" + size
+	}
+	size := func(want string) {
+		t.Helper()
+		if now := d.router(nil)["file-size"]; now != want {
+			t.Errorf("file-size is %s, want %s", now, want)
+		}
+	}
+	const cut = "This change of a routeros_disk deletes data"
+	d.want(file("/a.img", "8388608"), "apply -auto-approve", "1 added", "!Warning")
+	d.want(file("/a.img", "4194304"), "plan", cut, "from 8388608 to 4194304", "the end of /a.img")
+	d.want(file("a.img", "4194304"), "plan", cut)
+	d.want(file("/a.img", "9437184"), "plan", "1 to change", "!Warning")
+	d.want(file("/a.img", ""), "plan", "No changes", "!Warning")
+	d.want(file("/b.img", ""), "apply -auto-approve", "1 changed", "!Warning")
+	size("auto")
+	d.router(MikrotikItem{"file-size": "8388608"})
+	d.want(file("/b.img", ""), "plan", "No changes", "!Warning")
+	d.want(file("/b.img", "4194304"), "plan", cut)
+	d.want(file("/c.img", "4194304"), "apply -auto-approve", "1 changed", "!"+cut)
+	size("4194304")
+	d.want(file("/c.img", "4194304"), "plan -destroy", "1 to destroy", "!Warning")
+	const lost = "this routeros_disk deletes its data"
+	d.want("  type = \"tmpfs\"\n  slot = \"data\"", "apply -auto-approve", "1 added, 0 changed, 1 destroyed", "!Warning")
+	d.want("  type = \"ramdisk\"\n  slot = \"data\"\n  ramdisk_size = 4194304", "apply -auto-approve", "Replacing "+lost, "The disk data is in the memory")
+	d.want("  type = \"ramdisk\"\n  slot = \"data\"\n  ramdisk_size = 4194304", "plan -destroy", "Destroying "+lost)
+}
+
+// testDiskSteps changes one disk from the first lines to the next ones.
+func testDiskSteps(t *testing.T, lines []string, checks []resource.TestCheckFunc) {
 	t.Helper()
 	var steps []resource.TestStep
 	for i := range lines {
@@ -160,8 +294,56 @@ func TestAccDiskFilePath(t *testing.T) {
 	check := func(path string) resource.TestCheckFunc {
 		return testCheckRouterItemAttr("routeros_disk.test", "/disk", "file-path", path)
 	}
-	testDiskSteps(t, [2]string{line("lifecycle-1.img"), line("/lifecycle-2.img")},
-		[2]resource.TestCheckFunc{check("/lifecycle-1.img"), check("/lifecycle-2.img")})
+	testDiskSteps(t, []string{line("lifecycle-1.img"), line("/lifecycle-2.img")},
+		[]resource.TestCheckFunc{check("/lifecycle-1.img"), check("/lifecycle-2.img")})
+}
+
+// A disk that goes to a larger file without a file_size leaves that file whole. RouterOS alone cuts it to the size of the
+// file before.
+func TestAccDiskLargerFile(t *testing.T) {
+	line := func(path, size string) string {
+		return fmt.Sprintf("  type = \"file\"\n  file_path = %q\n%s", path, size)
+	}
+	check := func(path, size string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			testCheckRouterItemAttr("routeros_disk.test", "/disk", "file-path", path),
+			testCheckRouterItemAttr("routeros_disk.test", "/disk", "file-size", size),
+		)
+	}
+	testDiskSteps(t, []string{
+		line("/lifecycle-large.img", `  file_size = "8388608"`), line("/lifecycle-small.img", `  file_size = "4194304"`), line("/lifecycle-large.img", ""),
+	}, []resource.TestCheckFunc{
+		check("/lifecycle-large.img", "8388608"), check("/lifecycle-small.img", "4194304"), check("/lifecycle-large.img", "8388608"),
+	})
+}
+
+// A share goes off together with its name, and to the other kind. RouterOS keeps the name.
+func TestAccDiskShareOff(t *testing.T) {
+	line := func(more string) string { return "  type = \"ramdisk\"\n  ramdisk_size = 4194304\n" + more }
+	const iqn, nqn = "iqn.2000-02.com.mikrotik:t065", "nqn.2000-02.com.mikrotik:t065"
+	check := func(iscsi, iqn, nvme, nqn string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			testCheckRouterItemAttr("routeros_disk.test", "/disk", "iscsi-export", iscsi),
+			testCheckRouterItemAttr("routeros_disk.test", "/disk", "iscsi-server-iqn", iqn),
+			testCheckRouterItemAttr("routeros_disk.test", "/disk", "nvme-tcp-export", nvme),
+			testCheckRouterItemAttr("routeros_disk.test", "/disk", "nvme-tcp-server-nqn", nqn),
+		)
+	}
+	testDiskSteps(t, []string{
+		line("  iscsi_export = true\n  iscsi_server_iqn = \"" + iqn + "\""),
+		line("  iscsi_export = false"),
+		line("  iscsi_export = true"),
+		line("  nvme_tcp_export = true\n  nvme_tcp_server_nqn = \"" + nqn + "\""),
+		line(""),
+		line("  nvme_tcp_export = true"),
+	}, []resource.TestCheckFunc{
+		check("true", iqn, "false", ""),
+		check("false", "", "false", ""),
+		check("true", iqn, "false", ""),
+		check("false", "", "true", nqn),
+		check("false", "", "false", ""),
+		check("false", "", "true", nqn),
+	})
 }
 
 // RouterOS refuses two disks with one host name and different passwords, and 7.26 two with one NQN, so the common
@@ -183,6 +365,6 @@ func TestAccDiskNvmeTcpServer(t *testing.T) {
 		)
 	}
 	const nqn = "nqn.2000-02.com.mikrotik:"
-	testDiskSteps(t, [2]string{line("host-a", nqn+"a", "lifecycle-one"), line("host-b", nqn+"b", "lifecycle-two")},
-		[2]resource.TestCheckFunc{check("host-a", nqn+"a", "lifecycle-one"), check("host-b", nqn+"b", "lifecycle-two")})
+	testDiskSteps(t, []string{line("host-a", nqn+"a", "lifecycle-one"), line("host-b", nqn+"b", "lifecycle-two")},
+		[]resource.TestCheckFunc{check("host-a", nqn+"a", "lifecycle-one"), check("host-b", nqn+"b", "lifecycle-two")})
 }

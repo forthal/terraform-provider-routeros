@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -275,6 +276,10 @@ var assumedWays = withGenerated(map[string]map[string][]string{
 // field with what is in instead, or sends nothing: RouterOS does not report the
 // field any more, and refuses the whole update for an empty value.
 var neededWith = map[string]map[string]need{
+	"/disk": {
+		"iscsi-server-iqn":    {"iscsi-export", []string{"true"}, ""},
+		"nvme-tcp-server-nqn": {"nvme-tcp-export", []string{"true"}, ""},
+	},
 	"/interface/bridge/nat": {
 		"new-priority":             {"action", []string{"set-priority"}, ""},
 		"to-arp-reply-mac-address": {"action", []string{"arp-reply"}, ""},
@@ -627,6 +632,8 @@ func plannedValues(planned cty.Value, name string) []string {
 		return []string{""}
 	case v.Type() == cty.String:
 		return []string{v.AsString()}
+	case v.Type() == cty.Bool:
+		return []string{strconv.FormatBool(v.True())}
 	case !v.CanIterateElements():
 		return nil
 	}

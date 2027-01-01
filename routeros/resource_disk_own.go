@@ -42,20 +42,23 @@ func diskDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 	if kind.IsNull() || !kind.IsKnown() {
 		return nil
 	}
-	set := func(attribute string) bool { return !config.GetAttr(attribute).IsNull() }
+	// One that only the apply knows can be null then: Terraform asks again with its value.
+	set := func(attribute string) bool { v := config.GetAttr(attribute); return v.IsKnown() && !v.IsNull() }
+	missing := func(attribute string) bool { return config.GetAttr(attribute).IsNull() }
 	off := func(attribute string) bool {
 		v := config.GetAttr(attribute)
 		return v.IsNull() || v.IsKnown() && v.False()
 	}
 	// One that had a path and loses it gets the error for an attribute that cannot be removed.
-	if had, _ := d.GetChange("file_path"); kind.AsString() == "file" && !set("file_path") && had == "" {
+	if had, _ := d.GetChange("file_path"); kind.AsString() == "file" && missing("file_path") && had == "" {
 		return fmt.Errorf("a disk with type = \"file\" needs file_path")
 	}
-	return checkDisk(kind.AsString(), set, off)
+	return checkDisk(kind.AsString(), set, missing, off)
 }
 
-// checkDisk says what is wrong with the attributes that the configuration sets for this kind of disk.
-func checkDisk(kind string, set, off func(attribute string) bool) error {
+// checkDisk says what is wrong with the attributes that the configuration sets for this kind of disk. One whose value is not
+// known yet is neither set nor missing.
+func checkDisk(kind string, set, missing, off func(attribute string) bool) error {
 	for _, other := range virtualDisks {
 		if other == kind {
 			continue
@@ -73,10 +76,24 @@ func checkDisk(kind string, set, off func(attribute string) bool) error {
 			}
 		}
 	}
-	if set("nvme_tcp_server_password") && !set("nvme_tcp_server_allow_host_name") {
+	if set("nvme_tcp_server_password") && missing("nvme_tcp_server_allow_host_name") {
 		return fmt.Errorf("nvme_tcp_server_password needs nvme_tcp_server_allow_host_name")
 	}
 	return nil
+}
+
+// sizeOfOtherFile asks for the size of the file when the disk gets another one and the configuration has no size. Without
+// that RouterOS gives the file the size of the one before, and cuts off the end of a larger file.
+func sizeOfOtherFile(do func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		config := d.GetRawConfig()
+		if d.HasChange("file_path") && !config.IsNull() && config.GetAttr("file_size").IsNull() {
+			if err := d.Set("file_size", "auto"); err != nil {
+				return diag.FromErr(err)
+			}
+		}
+		return do(ctx, d, m)
+	}
 }
 
 // onlyVirtualDisk asks the router for the kind of the disk before it does something with it, and refuses a physical disk, a

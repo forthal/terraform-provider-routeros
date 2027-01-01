@@ -160,10 +160,11 @@ removal:
   value guest: [smb_user]
   value admin: [sshfs_user]
   value MikroTik: [nvme_tcp_host_name]
-  never: [file_path, iscsi_server_iqn, nvme_tcp_server_nqn]
+  never: [file_path]
+  depends: [iscsi_server_iqn, nvme_tcp_server_nqn]
 extra:
   - {kind: own, set: CustomizeDiff, to: diskDiff, why: "RouterOS takes an argument of another kind of disk, and never shows it. So it is with those for other machines while nothing is shared."}
-  - {kind: own, set: UpdateContext, to: "onlyVirtualDisk(resSchema, DefaultUpdate(resSchema))", why: "An import can bring in a physical disk."}
+  - {kind: own, set: UpdateContext, to: "onlyVirtualDisk(resSchema, sizeOfOtherFile(DefaultUpdate(resSchema)))", why: "An import can bring in a physical disk. And RouterOS gives another file the size of the one before."}
   - {kind: own, set: DeleteContext, to: "onlyVirtualDisk(resSchema, DefaultDelete(resSchema))", why: "The same."}
 attributes:
   compress:
@@ -186,8 +187,8 @@ attributes:
     own:
       - {kind: own, set: ValidateFunc, to: "ValidationWholeNumber(1, math.MaxInt64)", why: "RouterOS takes auto, too, and shows the number then."}
     description: >-
-      The size of the file in bytes, for `file`. Without it RouterOS takes the size of a file that is there. **A smaller
-      number cuts off the end of the file.**
+      The size of the file in bytes, for `file`. Without it RouterOS takes the size of a file that is there, and a new file
+      is empty. **A smaller number cuts off the end of the file**, also of one that another `file_path` names.
   fs:
     read_only: String
     description: >-
@@ -212,7 +213,8 @@ attributes:
       TCP port there, for `iscsi`.
   iscsi_server_iqn:
     description: >-
-      Name of this disk (IQN) for `iscsi_export`. Without it RouterOS makes one of `slot`.
+      Name of this disk (IQN) for `iscsi_export`. Without it RouterOS makes one of `slot`. Only together with `iscsi_export`
+      can it be removed. RouterOS keeps the name then, and uses it again when `iscsi_export` comes back without one.
   iscsi_server_port:
     description: >-
       TCP port for `iscsi_export`.
@@ -282,7 +284,9 @@ attributes:
       `nvme_tcp_server_password`, too.
   nvme_tcp_server_nqn:
     description: >-
-      Name of this disk (NQN) for `nvme_tcp_export`. Without it RouterOS makes one of `slot`.
+      Name of this disk (NQN) for `nvme_tcp_export`. Without it RouterOS makes one of `slot`. Only together with
+      `nvme_tcp_export` can it be removed. RouterOS keeps the name then, and uses it again when `nvme_tcp_export` comes back
+      without one.
   nvme_tcp_server_password:
     description: >-
       Password for `nvme_tcp_export`. RouterOS takes one only with `nvme_tcp_server_allow_host_name`. Disks with the same name there
@@ -329,7 +333,8 @@ attributes:
       Name of the share on the server, for `smb`.
   smb_sharing:
     description: >-
-      Let other machines use the files over SMB. The server is `/ip/smb`.
+      Let other machines use the files over SMB. The server is `/ip/smb`. **Without `smb_server_user` the user is `guest`, who
+      has no password: everybody who reaches the server gets in.**
   smb_user:
     description: >-
       The user there, for `smb`.

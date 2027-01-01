@@ -297,7 +297,7 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/file/sync": {
 		"admin": {"user"},
-		"empty": {"local-path", "password", "remote-path"},
+		"empty": {"password"},
 	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
@@ -681,9 +681,7 @@ var generatedAssumedWays = map[string]map[string][]string{
 
 var generatedNeverCleared = map[string]map[string]string{
 	"/disk": {
-		"file-path":           orReplace,
-		"iscsi-server-iqn":    orReplace,
-		"nvme-tcp-server-nqn": orReplace,
+		"file-path": orReplace,
 	},
 	"/interface/vpls": {
 		"mtu": orReplace,

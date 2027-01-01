@@ -32,6 +32,10 @@ setup:
 attributes:
   local_path:
     list: false
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS adds an item without it, and nobody knows what it copies then: one router cannot test it. It could write over every file."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+      - {kind: own, set: ValidateFunc, to: validation.StringIsNotEmpty, why: "An empty one is none."}
     description: The file or folder on this router.
   mode:
     words: closed
@@ -43,6 +47,10 @@ attributes:
   remote_address:
     description: Address of the other router.
   remote_path:
+    own:
+      - {kind: own, set: Required, to: "true", why: "As for local_path."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+      - {kind: own, set: ValidateFunc, to: validation.StringIsNotEmpty, why: "An empty one is none."}
     description: The file or folder on the other router.
   user:
     description: The user on the other router.

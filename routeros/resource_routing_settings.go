@@ -74,9 +74,9 @@ func ResourceRoutingSettings() *schema.Resource {
 	return &schema.Resource{
 		Description: "Settings for all routes of the router. **`connected_in_chain` and `dynamic_in_chain` can cut " +
 			"the router off**, as a chain refuses every route that none of its rules accepts. Do not rename " +
-			"such a chain, and do not turn off, remove or replace its last rule, while it is named here: " +
-			"see `chain` of `routeros_routing_filter_rule`. A destroy takes both away, and leaves the other " +
-			"values on the router.",
+			"such a chain, or one that its rules jump to, and do not turn off, remove or replace the last " +
+			"rule there, while it is named here: see `chain` of `routeros_routing_filter_rule`. A destroy " +
+			"takes both away, and leaves the other values on the router.",
 		// CreateContext (own): RouterOS takes a chain that is not there, and then refuses every route: the router cannot be reached any more.
 		CreateContext: withFilterChains(DefaultSystemCreate(resSchema)),
 		ReadContext:   DefaultSystemRead(resSchema),

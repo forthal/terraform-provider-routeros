@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -62,11 +61,14 @@ func TestAccRoutingFilterChainInUse(t *testing.T) {
 				return err
 			}
 			defer done()
-			if got, err := usesOfFilterChain(chain, c); err != nil || !slices.Equal(got, []string{"dynamic_in_chain"}) {
-				return fmt.Errorf("the chain %s is used by %q: %v", chain, got, err)
+			if f, err := readFilterChains(c); err != nil || !strings.Contains(f.uses(chain), "dynamic_in_chain") || filterChainFault(chain, f.rules, "") != "" {
+				return fmt.Errorf("the chain %s is not in use, or refuses every route: %+v %v", chain, f, err)
 			}
 			return nil
 		}
+	}
+	jumps := func(name, chain, to string) string { // The chain lifecycle-in only jumps to the other one.
+		return rule(name, chain, "") + testFilterRule("in", `"lifecycle-in"`, "jump ${routeros_routing_filter_rule."+to+".chain}", "") + settings("in")
 	}
 	const broken = "lifecycle-broken"
 	for _, name := range testNames {
@@ -81,7 +83,7 @@ func TestAccRoutingFilterChainInUse(t *testing.T) {
 				Steps: []resource.TestStep{
 					{Config: providerConfig + rule("a", "lifecycle-a", "") + settings("a"), Check: uses("lifecycle-a")},
 					{Config: providerConfig + rule("a", "lifecycle-b", "") + settings("a"), ExpectError: regexp.MustCompile(`this\s+rule\s+cannot\s+go\s+to\s+the\s+chain`)},
-					{Config: providerConfig + rule("a", "lifecycle-a", "  disabled = true\n") + settings("a"), ExpectError: regexp.MustCompile(`cannot\s+be\s+turned\s+off`)},
+					{Config: providerConfig + rule("a", "lifecycle-a", "  disabled = true\n") + settings("a"), ExpectError: regexp.MustCompile(`no\s+rule\s+that\s+is\s+on\s+accepts\s+a\s+route\s+there`)},
 					{Config: providerConfig + rule("a", "lifecycle-a", "") + rule("b", "lifecycle-b", "") + settings("b"), Check: uses("lifecycle-b")},
 					{Config: providerConfig + rule("b", "lifecycle-b", "") + settings("b"), Check: uses("lifecycle-b")},
 					{
@@ -90,6 +92,15 @@ func TestAccRoutingFilterChainInUse(t *testing.T) {
 						ExpectError: regexp.MustCompile(`cannot\s+use\s+a\s+rule\s+of\s+the\s+chain`),
 					},
 					{Config: providerConfig + rule("b", "lifecycle-b", "") + settings("b"), Check: uses("lifecycle-b")},
+					{Config: providerConfig + rule("b", "lifecycle-b", "") + jumps("s", "lifecycle-s", "s"), Check: uses("lifecycle-s")},
+					{Config: providerConfig + jumps("s", "lifecycle-s", "s"), Check: uses("lifecycle-s")},
+					{Config: providerConfig + jumps("s", "lifecycle-t", "s"), ExpectError: regexp.MustCompile(`its\s+rules\s+jump\s+to\s+the\s+chain`)},
+					{
+						Config:      providerConfig + jumps("s", "lifecycle-s", "s") + testFilterRule("c", `"lifecycle-s"`, "jump lifecycle-missing", ""),
+						ExpectError: regexp.MustCompile(`which\s+has\s+no\s+rule\s+that\s+is\s+on`),
+					},
+					{Config: providerConfig + rule("s", "lifecycle-s", "") + jumps("t", "lifecycle-t", "t"), Check: uses("lifecycle-t")},
+					{Config: providerConfig + jumps("t", "lifecycle-t", "t"), Check: uses("lifecycle-t")},
 				},
 			})
 		})

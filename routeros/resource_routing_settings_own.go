@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -19,6 +21,10 @@ func withFilterChains(write func(context.Context, *schema.ResourceData, interfac
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		var diags diag.Diagnostics
 		var rules *[]MikrotikItem
+		if slices.ContainsFunc(slices.Collect(maps.Keys(routingFilterChains)), func(a string) bool { return d.HasChange(a) }) {
+			writesFilterRule.Lock() // No rule goes between the question and the write.
+			defer writesFilterRule.Unlock()
+		}
 		for attribute := range routingFilterChains {
 			chain := d.Get(attribute).(string)
 			if chain == "" || !d.HasChange(attribute) {

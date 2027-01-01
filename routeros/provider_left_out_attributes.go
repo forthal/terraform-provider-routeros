@@ -45,12 +45,17 @@ var alwaysManaged = map[string][]string{
 // that a plan turns off when they were in the configuration and are removed from it.
 // The state has the value of the router for them, so what tells is hiddenKey: one
 // that only the router has on, stays on, and a state without the key shows nothing.
+// The enabled of a service is one, too (services).
 var offWhenRemoved = []string{"log"}
 
 // switches returns the attributes of the schema that are in offWhenRemoved. One
 // without AlwaysPresentNotUserProvided shows its removal already.
 func switches(s map[string]*schema.Schema) (names []string) {
-	for _, name := range offWhenRemoved {
+	all := offWhenRemoved
+	if serviceOf(s) != "" {
+		all = append(slices.Clone(all), KeyEnabled)
+	}
+	for _, name := range all {
 		if attr, ok := s[name]; ok && attr.Type == schema.TypeBool && attr.Optional && !attr.Computed && attr.Default == nil &&
 			keptWhenLeftOut(s, name) {
 			names = append(names, name)
@@ -110,7 +115,7 @@ func keptWhenLeftOut(s map[string]*schema.Schema, name string) bool {
 func NewProviderServer() tfprotov5.ProviderServer { return providerServer(Provider()) }
 
 func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
-	s := &leftOutServer{GRPCProviderServer: schema.NewGRPCProviderServer(p), resources: map[string]leftOutResource{}}
+	s := &leftOutServer{GRPCProviderServer: schema.NewGRPCProviderServer(p), provider: p, resources: map[string]leftOutResource{}}
 	for name, r := range p.ResourcesMap {
 		if _, ok := r.Schema[MetaResourcePath]; !ok {
 			continue
@@ -125,6 +130,7 @@ func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
 
 type leftOutServer struct {
 	*schema.GRPCProviderServer
+	provider  *schema.Provider
 	resources map[string]leftOutResource
 }
 
@@ -506,6 +512,7 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 		}
 		resp.Diagnostics = append(resp.Diagnostics, w.warning()...)
 	}
+	resp.Diagnostics = append(resp.Diagnostics, r.serviceOffWarning(req.TypeName, routerHost(s.provider.Meta()), prior, config, planned, record)...)
 	if len(resp.RequiresReplace) > 0 {
 		resp.Diagnostics = append(resp.Diagnostics, dataLostWarning(req.TypeName, prior, true)...)
 	}

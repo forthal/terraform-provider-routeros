@@ -687,6 +687,19 @@ func TestEmptyTimeoutIsNoTimeout(t *testing.T) {
 			run(fmt.Sprintf("comment = %q", comment), plan, "No changes")
 			run(empty, apply, "1 changed")
 		}
+
+		// No timeout in the state, and no record: a refresh by an older release, and an import.
+		testEditState(t, tf, func(attributes, private map[string]any) {
+			attributes["timeout"] = nil
+			delete(private, recordKey)
+		})
+		run(empty, plan, "No changes")
+		f.mu.Lock()
+		id := f.menus[menu][0][".id"]
+		f.mu.Unlock()
+		run(empty, "state rm "+resource+".test")
+		run(empty, "import "+resource+".test "+id, "Import successful!")
+		run(empty, plan, "No changes")
 	}
 }
 

@@ -507,13 +507,23 @@ func RemovalOf(s map[string]*schema.Schema, name string) string {
 // onlyInProvider tells whether the router does not keep an attribute: the provider
 // has it for itself, it is an argument of a command, or RouterOS has it no longer.
 func onlyInProvider(s map[string]*schema.Schema, name string) bool {
+	return onlyInProviderOf(s)(name)
+}
+
+// onlyInProviderOf is onlyInProvider for many attributes of a schema: it reads the names
+// of all fields once, and not again for each attribute.
+func onlyInProviderOf(s map[string]*schema.Schema) func(name string) bool {
+	skipped := map[string]struct{}{}
 	if meta, ok := s[MetaSkipFields]; ok {
-		if _, ok := loadSkipFields(meta.Default.(string))[name]; ok {
+		skipped = loadSkipFields(meta.Default.(string))
+	}
+	fields, removed := attributeFields(s), removedFields[s[MetaResourcePath].Default.(string)]
+	return func(name string) bool {
+		if _, ok := skipped[name]; ok {
 			return true
 		}
+		return slices.Contains(noSettings, fields[name]) || slices.Contains(removed, fields[name])
 	}
-	field := attributeFields(s)[name]
-	return slices.Contains(noSettings, field) || slices.Contains(removedFields[s[MetaResourcePath].Default.(string)], field)
 }
 
 // clearingOfField is the same by the names of RouterOS. planned returns the name

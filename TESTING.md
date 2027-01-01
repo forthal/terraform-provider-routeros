@@ -410,6 +410,35 @@ that the steps name. `testLifecycle` does the same on a router, too, with
 `testWithUsed`. One that takes more than a few seconds starts with
 `if !testInOwnProcess(t) { return }` and then runs next to others.
 
+`terraformCLI` (`routeros/provider_terraform_test.go`) runs Terraform itself
+against the fake router, for what terraform-plugin-testing does not show: the
+warnings, a plan by its values, an import, a second provider on the same state.
+**Tests read what Terraform says as data, and never look for a text of
+Terraform**, such as `1 changed` or `No changes`: that changes with its version.
+
+```go
+tf := newTerraformCLI(t).hiding("the-secret")
+tf.apply(config).does("create " + test).quiet()
+tf.plan(config).does() // No changes.
+tf.plan(other).does("update "+test).changes(test, planned{"comment": {"a", nil}})
+tf.plan(removed).warns(test, "goes off")
+tf.applyFails(wrong).refuses(test, "cannot be removed")
+```
+
+- `does` compares all actions of a plan or an apply, and `because` the reason
+  that Terraform gives for one, such as `tainted`.
+- `changes` compares all attributes that a plan changes in a resource, and
+  `includes` only the named ones. An apply does not say the values: `updates`
+  plans first.
+- `warns` and `refuses` want exactly one warning or one error, with our text in
+  its summary or its detail. `split`, `about`, `warnings` and `errors` are for a
+  command that says more, and `quiet` for one that says nothing.
+- `hiding` fails the test when Terraform says the secret, or when a plan has it
+  in an attribute that is not sensitive.
+- What only Terraform refuses, such as `prevent_destroy`, has one error without
+  a text of ours. The test also shows that the plan works without that line.
+- Where terraform-plugin-testing is enough (`plancheck`, `ExpectError`), use that.
+
 `TestLifecycleCoverage` fails for a resource without `testLifecycle`.
 `withoutLifecycle` has the exceptions: hardware that no test router has, and the
 resources with a test from before `testLifecycle`. That list only gets shorter,

@@ -570,7 +570,7 @@ func TestMoveItemsAnchor(t *testing.T) {
 			tf.planFails(config(tt[0], tt[1])).refuses(test, tt[2])
 		}
 		for _, each := range tf.planFails(config(`"*1", "*2"`, "place_after = \"*D\"\nplace_before = \"*D\"")).split(2) {
-			each.refuses(test, "conflicts with")
+			each.refuses(test, "conflicts with") // A text of the plugin SDK, which is part of the provider.
 		}
 		has("*F *1 *2 *D", 0)
 

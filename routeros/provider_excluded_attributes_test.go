@@ -116,7 +116,7 @@ resource "routeros_routing_filter_community_list" "test" {
 	}
 	const both, it, test = "terraform_data.it.output", "create terraform_data.it", "routeros_routing_filter_community_list.test"
 	tf.plan(config(both)).does(it, "create "+test)
-	for _, each := range tf.applyFails(config(both)).split(2) { // One for each of the two attributes.
+	for _, each := range tf.applyFails(config(both)).split(2) { // One for each of the two attributes, with the text of the plugin SDK, which is part of the provider.
 		each.refuses(test, "only one of `communities,regexp` can be specified")
 	}
 	f.mu.Lock()

@@ -67,34 +67,41 @@ RouterOS can refuse the value of a new item, too, and then the apply ends with i
 interface with a smaller MTU. Write a value that fits.
 
 After a router has gone back to an older release of RouterOS, the plan does not set back
-what this release does not have.
+what this release does not have. Once the router is on the newer release again, the next
+plan sets it back.
 
 ## Lines that protect
 
 These lines protect the router or its clients, and a new item does not have them. When
 one goes, the router can let more in, or through, than before. Look for them in the plan,
 above all in the first one after the update to release 3.0.0. A line with a value in the
-table protects only with that value.
+table protects only with that value. One without protects with any other than the value of
+a new item, which the page of the resource names, or none where the page says nothing.
 
 | Resource | Lines |
 |---|---|
-| `routeros_bridge`<br>`routeros_interface_bridge` | `arp`, `dhcpv6_snooping`, `fast_forward = false`, `igmp_snooping`, `ra_guard`, `vlan_filtering` |
-| `routeros_bridge_port`<br>`routeros_interface_bridge_port` | `bpdu_guard`, `broadcast_flood = false`, `frame_types`, `hw = false`, `learn`, `mvrp_registrar_state`, `pvid`, `restricted_role`, `restricted_tcn`, `tag_stacking`, `unknown_multicast_flood = false`, `unknown_unicast_flood = false` |
-| `routeros_container_mounts` | `mode` |
+| `routeros_bridge`<br>`routeros_interface_bridge` | `arp = "disabled"`, `arp = "reply-only"`, `dhcpv6_snooping = true`, `fast_forward = false`, `igmp_snooping = true`, `ra_guard = true`, `vlan_filtering = true` |
+| `routeros_bridge_port`<br>`routeros_interface_bridge_port` | `bpdu_guard = true`, `broadcast_flood = false`, `frame_types`, `hw = false`, `learn = "no"`, `mvrp_registrar_state = "fixed"`, `pvid`, `restricted_role = true`, `restricted_tcn = true`, `tag_stacking = true`, `unknown_multicast_flood = false`, `unknown_unicast_flood = false` |
+| `routeros_container_mounts` | `mode = "ro"` |
 | `routeros_gre`<br>`routeros_interface_gre`<br>`routeros_interface_ipip`<br>`routeros_ipip` | `allow_fast_path = false`, `ipsec_secret` |
 | `routeros_interface_6to4`<br>`routeros_interface_gre6` | `ipsec_secret` |
-| `routeros_interface_eoip` | `allow_fast_path = false`, `arp`, `ipsec_secret` |
-| `routeros_interface_macvlan`<br>`routeros_interface_vlan`<br>`routeros_vlan` | `arp` |
-| `routeros_interface_vxlan` | `allow_fast_path = false`, `arp`, `hw = false`, `learning = false` |
+| `routeros_interface_eoip` | `allow_fast_path = false`, `arp = "disabled"`, `arp = "reply-only"`, `ipsec_secret` |
+| `routeros_interface_macvlan`<br>`routeros_interface_vlan`<br>`routeros_vlan` | `arp = "disabled"`, `arp = "reply-only"` |
+| `routeros_interface_vxlan` | `allow_fast_path = false`, `arp = "disabled"`, `arp = "reply-only"`, `hw = false`, `learning = false` |
 | `routeros_ip_firewall_connection_tracking` | `loose_tcp_tracking = false` |
-| `routeros_ip_neighbor_discovery_settings` | `discover_interface_list`, `mode`, `protocol` |
-| `routeros_ip_settings` | `ip_forward = false`, `rp_filter`, `tcp_syncookies` |
-| `routeros_ipv6_settings` | `accept_redirects`, `accept_router_advertisements`, `accept_router_advertisements_on`, `disable_link_local_address`, `forward = false` |
-| `routeros_tool_netwatch` | `check_certificate` |
+| `routeros_ip_neighbor_discovery_settings` | `discover_interface_list`, `mode = "rx-only"`, `protocol` |
+| `routeros_ip_settings` | `ip_forward = false`, `rp_filter`, `tcp_syncookies = true` |
+| `routeros_ipv6_settings` | `accept_redirects = "no"`, `accept_router_advertisements = "no"`, `accept_router_advertisements_on`, `disable_link_local_address = true`, `forward = false` |
+| `routeros_tool_netwatch` | `check_certificate = true` |
 
-Of these, the plan warns only for `ipsec_secret`. See [Tunnels](#tunnels). Lines that the
-plan has always shown as removed, such as the matchers of a firewall rule, are not in the
-table.
+Of these, the plan warns only for `ipsec_secret`. See [Tunnels](#tunnels).
+
+Not in the table are:
+
+- `enabled = true` of a service: see [Services](#services).
+- Lines that the plan has always shown as removed. Many of them protect, too, such as the
+  matchers of a firewall rule, `dhcp_snooping` of `routeros_interface_bridge` and
+  `disable_ipv6` of `routeros_ipv6_settings`.
 
 ## Services
 
@@ -173,6 +180,10 @@ This is so for `routeros_interface_6to4`, `routeros_interface_eoip`,
 `routeros_interface_eoipv6`, `routeros_interface_gre`, `routeros_interface_gre6` and
 `routeros_interface_ipip`. Safe Mode does not undo it. To keep the tunnel encrypted, put
 the line back. For a tainted tunnel the same happens, but without the warning.
+
+`routeros_interface_ipipv6` is different: without the line the router keeps the secret, and
+the plan says `No changes`. Only `ipsec_secret = ""` turns its encryption off, and the plan
+warns.
 
 RouterOS encrypts `routeros_interface_eoip`, `routeros_interface_gre` and
 `routeros_interface_ipip` only with `allow_fast_path = false`. If you remove that line and

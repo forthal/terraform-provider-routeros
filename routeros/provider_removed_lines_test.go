@@ -582,10 +582,20 @@ func TestGuideNamesWhatProtects(t *testing.T) {
 			lines = append(lines, m[1])
 		}
 		for _, m := range code.FindAllStringSubmatch(cells[1], -1) {
+			for _, line := range lines {
+				testLineProtects(t, m[1], line)
+			}
+		}
+		for i, line := range lines {
+			if name, value, _ := strings.Cut(line, " = "); value != "false" {
+				lines[i] = name
+			}
+		}
+		for _, m := range code.FindAllStringSubmatch(cells[1], -1) {
 			if guide[m[1]] != nil {
 				t.Errorf("%s is there twice", m[1])
 			}
-			guide[m[1]] = slices.Sorted(slices.Values(lines))
+			guide[m[1]] = slices.Compact(slices.Sorted(slices.Values(lines)))
 		}
 	}
 	for name, r := range Provider().ResourcesMap {
@@ -712,5 +722,37 @@ func testEditState(t *testing.T, tf testTerraform, edit func(attributes, private
 	}
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// testLineProtects checks a line of the guide: the provider takes its value, a new item has another one, and a bool has one.
+func testLineProtects(t *testing.T, resource, line string) {
+	t.Helper()
+	name, value, given := strings.Cut(line, " = ")
+	r := Provider().ResourcesMap[resource]
+	if r == nil || r.Schema[name] == nil {
+		t.Errorf("no such line: %s of %s", line, resource)
+		return
+	}
+	attr := r.Schema[name]
+	if !given {
+		if attr.Type == schema.TypeBool {
+			t.Errorf("%s of %s: say which value protects", line, resource)
+		}
+		return
+	}
+	value = strings.Trim(value, `"`)
+	v, err := newValueOf(attr, value)
+	if err != nil {
+		t.Errorf("%s of %s: %v", line, resource, err)
+		return
+	}
+	if resets := resetsOf(r.Schema); v.RawEquals(resets[name]) {
+		t.Errorf("%s of %s: a new item has it, too", line, resource)
+	}
+	if attr.ValidateFunc != nil {
+		if _, errs := attr.ValidateFunc(value, name); len(errs) > 0 {
+			t.Errorf("%s of %s: %v", line, resource, errs)
+		}
 	}
 }

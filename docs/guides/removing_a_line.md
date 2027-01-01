@@ -29,7 +29,7 @@ The description of an attribute says what happens without its line:
 | "Removing the line deletes the object and creates it again without the attribute.", or "with" the default of the provider | The plan replaces the resource |
 | "Removing the line turns … off, and the plan warns." | See [Services](#services) and [Tunnels](#tunnels) |
 | "Removing the line changes nothing on the router." | The plan says `No changes` |
-| Nothing about it | The attribute goes back to what means none: no value, `false` or `0` |
+| Nothing about it | The attribute goes back to what means none: no value, `no`, `false` or `0` |
 
 The attributes in a nested block have no such sentence. Many attributes still have the one
 about `No changes`, `disabled` among them: nobody has measured yet what brings back the
@@ -76,23 +76,27 @@ These lines protect the router or its clients, and a new item does not have them
 one goes, the router can let more in, or through, than before. Look for them in the plan,
 above all in the first one after the update to release 3.0.0. A line with a value in the
 table protects only with that value. One without protects with any other than the value of
-a new item, which the page of the resource names, or none where the page says nothing.
+a new item. The page of the resource names that value, and where it says nothing, the value
+is none, `no`, `false` or `0`.
 
 | Resource | Lines |
 |---|---|
 | `routeros_bridge`<br>`routeros_interface_bridge` | `arp = "disabled"`, `arp = "reply-only"`, `dhcpv6_snooping = true`, `fast_forward = false`, `igmp_snooping = true`, `ra_guard = true`, `vlan_filtering = true` |
 | `routeros_bridge_port`<br>`routeros_interface_bridge_port` | `bpdu_guard = true`, `broadcast_flood = false`, `frame_types`, `hw = false`, `learn = "no"`, `mvrp_registrar_state = "fixed"`, `pvid`, `restricted_role = true`, `restricted_tcn = true`, `tag_stacking = true`, `unknown_multicast_flood = false`, `unknown_unicast_flood = false` |
-| `routeros_container_mounts` | `mode = "ro"` |
+| `routeros_container_mounts` | `mode` |
 | `routeros_gre`<br>`routeros_interface_gre`<br>`routeros_interface_ipip`<br>`routeros_ipip` | `allow_fast_path = false`, `ipsec_secret` |
 | `routeros_interface_6to4`<br>`routeros_interface_gre6` | `ipsec_secret` |
 | `routeros_interface_eoip` | `allow_fast_path = false`, `arp = "disabled"`, `arp = "reply-only"`, `ipsec_secret` |
 | `routeros_interface_macvlan`<br>`routeros_interface_vlan`<br>`routeros_vlan` | `arp = "disabled"`, `arp = "reply-only"` |
 | `routeros_interface_vxlan` | `allow_fast_path = false`, `arp = "disabled"`, `arp = "reply-only"`, `hw = false`, `learning = false` |
 | `routeros_ip_firewall_connection_tracking` | `loose_tcp_tracking = false` |
-| `routeros_ip_neighbor_discovery_settings` | `discover_interface_list`, `mode = "rx-only"`, `protocol` |
+| `routeros_ip_neighbor_discovery_settings` | `discover_interface_list`, `mode`, `protocol` |
 | `routeros_ip_settings` | `ip_forward = false`, `rp_filter`, `tcp_syncookies = true` |
 | `routeros_ipv6_settings` | `accept_redirects = "no"`, `accept_router_advertisements = "no"`, `accept_router_advertisements_on`, `disable_link_local_address = true`, `forward = false` |
 | `routeros_tool_netwatch` | `check_certificate = true` |
+
+One value is an exception: `discover_interface_list = "all"` does not protect, as more
+neighbors see the router with it than with the `static` of a new item.
 
 Of these, the plan warns only for `ipsec_secret`. See [Tunnels](#tunnels).
 
@@ -182,8 +186,9 @@ This is so for `routeros_interface_6to4`, `routeros_interface_eoip`,
 the line back. For a tainted tunnel the same happens, but without the warning.
 
 `routeros_interface_ipipv6` is different: without the line the router keeps the secret, and
-the plan says `No changes`. Only `ipsec_secret = ""` turns its encryption off, and the plan
-warns.
+the plan says `No changes`. `ipsec_secret = ""` turns its encryption off, and the plan
+warns. A tunnel that is replaced without the line, as with `-replace` or a tainted one, has no
+secret after that either, and there is no warning.
 
 RouterOS encrypts `routeros_interface_eoip`, `routeros_interface_gre` and
 `routeros_interface_ipip` only with `allow_fast_path = false`. If you remove that line and

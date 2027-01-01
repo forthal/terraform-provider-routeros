@@ -96,8 +96,9 @@ Expect deprecation warnings for parameters that RouterOS replaced while a suppor
 A release that removes an attribute, changes its type or changes what an
 unchanged configuration does is a new major version, from 3.0 on. A new name for
 an attribute is none: the old one goes on working, with a warning, until a major
-version removes it. In the 2.x line such changes came in minor releases. Every release with such
-changes, 2.x or major, lists what to change under "BREAKING CHANGES" in its
+version removes it. In the 2.x line such changes came in minor releases. Every
+release with such changes, 2.x or major, lists what to change under "BREAKING
+CHANGES" in its
 [release notes](https://github.com/forthal/terraform-provider-routeros/releases)
 and in [CHANGELOG.md](CHANGELOG.md): read them before you raise the version
 you pin. With `~> 2.0` Terraform stays on the last 2.x release, which gets no

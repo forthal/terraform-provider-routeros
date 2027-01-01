@@ -24,7 +24,7 @@ resource "routeros_container_mounts" "caddyfile" {
 
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.
-- `mode` (String) Access of the container to the mount: `rw` (read-write) or `ro` (read-only). Removing the line sets it back to `rw`.
+- `mode` (String) Access of the container to the mount: `rw` (read-write), `ro` (read-only), `rw,noexec` or `ro,noexec`. Removing the line sets it back to `rw`.
 
 ### Read-Only
 

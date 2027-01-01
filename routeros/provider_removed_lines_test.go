@@ -556,6 +556,48 @@ func TestGuideNamesWhatProtects(t *testing.T) {
 	_, table, _ := strings.Cut(string(b), "## Lines that protect\n")
 	table, _, _ = strings.Cut(table, "\n## ")
 	code := regexp.MustCompile("`([^`]+)`")
+	// The words that protect, for each attribute in the table with a fixed list of words.
+	protecting := map[string][]string{
+		"accept_redirects":             {"no"},
+		"accept_router_advertisements": {"no"},
+		"arp":                          {"disabled", "reply-only"},
+		"frame_types":                  {"admit-only-untagged-and-priority-tagged", "admit-only-vlan-tagged"},
+		"learn":                        {"no"},
+		"mode": {"ro", "ro,noexec", "rw,noexec", // of a container mount
+			"rx-only", "tx-only"}, // of the neighbor discovery
+		"mvrp_registrar_state": {"fixed"},
+	}
+	oneOf := regexp.MustCompile(`to be one of \[(.*)\], got `)
+	// testWords compares them with the lines of a resource: one without a value is for all words but that of a new item.
+	testWords := func(resource string, lines []string) {
+		given := map[string][]string{}
+		for _, line := range lines {
+			name, value, _ := strings.Cut(line, " = ")
+			given[name] = append(given[name], strings.Trim(value, `"`))
+		}
+		s := Provider().ResourcesMap[resource].Schema
+		for name, values := range given {
+			if s[name] == nil || s[name].Type != schema.TypeString || s[name].ValidateFunc == nil {
+				continue
+			}
+			_, errs := s[name].ValidateFunc("no such word", name)
+			if len(errs) == 0 || !oneOf.MatchString(errs[0].Error()) {
+				continue
+			}
+			words := strings.Split(strings.Trim(oneOf.FindStringSubmatch(errs[0].Error())[1], `"`), `" "`)
+			others := slices.DeleteFunc(slices.Clone(words), func(word string) bool { return resetsOf(s)[name].RawEquals(cty.StringVal(word)) })
+			if len(others) != len(words)-1 {
+				t.Errorf("%s of %s: the value of a new item is none of %q", name, resource, words)
+			}
+			want := slices.DeleteFunc(slices.Clone(others), func(word string) bool { return !slices.Contains(protecting[name], word) })
+			if slices.Equal(values, []string{""}) {
+				values = others
+			}
+			if slices.Sort(values); !slices.Equal(values, slices.Sorted(slices.Values(want))) {
+				t.Errorf("%s of %s: the guide says that %q protect, want %q", name, resource, values, want)
+			}
+		}
+	}
 	guide := map[string][]string{}
 	for line := range strings.Lines(table) {
 		cells := strings.Split(line, "|")
@@ -569,6 +611,9 @@ func TestGuideNamesWhatProtects(t *testing.T) {
 		for _, m := range code.FindAllStringSubmatch(cells[1], -1) {
 			for _, line := range lines {
 				testLineProtects(t, m[1], line)
+			}
+			if Provider().ResourcesMap[m[1]] != nil {
+				testWords(m[1], lines)
 			}
 		}
 		for i, line := range lines {

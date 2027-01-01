@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -311,21 +312,23 @@ func TestResetLeaves(t *testing.T) {
 // What goes back to no value is not planned where there is none: Terraform would show a change without saying which.
 func TestResetOfNone(t *testing.T) {
 	list := &schema.Schema{Type: schema.TypeList, Optional: true, Elem: &schema.Schema{Type: schema.TypeString}}
-	types := map[string]cty.Type{"text": cty.String, "list": cty.List(cty.String), "number": cty.Number}
+	types := map[string]cty.Type{"text": cty.String, "list": cty.List(cty.String), "number": cty.Number, "word": cty.String, "words": cty.List(cty.String)}
 	r := leftOutResource{schema: map[string]*schema.Schema{MetaResourcePath: PropResourcePath("/a"), "list": list,
-		"text": {Type: schema.TypeString, Optional: true}, "number": {Type: schema.TypeInt, Optional: true}}, stateType: cty.Object(types), resets: map[string]cty.Value{}}
+		"text": {Type: schema.TypeString, Optional: true}, "number": {Type: schema.TypeInt, Optional: true},
+		"word": {Type: schema.TypeString, Optional: true}, "words": list}, stateType: cty.Object(types), resets: map[string]cty.Value{}}
 	for name, typ := range types {
 		r.resets[name] = cty.NullVal(typ)
 	}
-	config, private := cty.ObjectVal(maps.Clone(r.resets)), []byte(`{"configured_hidden":{"text":null,"list":null,"number":null}}`)
+	config, private := cty.ObjectVal(maps.Clone(r.resets)), []byte(`{"configured_hidden":{"text":null,"list":null,"number":null,"word":null,"words":null}}`)
+	r.resets["word"], r.resets["words"] = cty.StringVal("auto"), cty.ListVal([]cty.Value{cty.StringVal("a")}) // An empty one is no new item there.
 	for _, tt := range []struct {
 		text, list, number cty.Value
 		want               []string
 	}{
-		{cty.StringVal(""), cty.ListValEmpty(cty.String), cty.Zero, []string{"number"}},
-		{cty.StringVal("a"), cty.ListVal([]cty.Value{cty.StringVal("a")}), cty.NumberIntVal(1), []string{"list", "number", "text"}},
+		{cty.StringVal(""), cty.ListValEmpty(cty.String), cty.Zero, []string{"number", "word", "words"}},
+		{cty.StringVal("a"), cty.ListVal([]cty.Value{cty.StringVal("a")}), cty.NumberIntVal(1), []string{"list", "number", "text", "word"}},
 	} {
-		prior := cty.ObjectVal(map[string]cty.Value{"text": tt.text, "list": tt.list, "number": tt.number})
+		prior := cty.ObjectVal(map[string]cty.Value{"text": tt.text, "list": tt.list, "number": tt.number, "word": tt.text, "words": tt.list})
 		if got := slices.Sorted(maps.Keys(r.reset(private, prior, config))); !slices.Equal(got, tt.want) {
 			t.Errorf("%#v: %v, want %v", prior, got, tt.want)
 		}
@@ -592,5 +595,108 @@ func TestGuideNamesWhatProtects(t *testing.T) {
 	}
 	if len(guide) > 0 {
 		t.Errorf("no such resources: %v", guide)
+	}
+}
+
+// An empty timeout of an entry of an address list is the same as no line: RouterOS refuses it, and a replacement that sent
+// it would delete the entry and not create it again.
+func TestEmptyTimeoutIsNoTimeout(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	for resource, menu := range map[string]string{"routeros_ip_firewall_addr_list": "/ip/firewall/address-list",
+		"routeros_firewall_addr_list": "/ip/firewall/address-list", "routeros_ipv6_firewall_addr_list": "/ipv6/firewall/address-list"} {
+		f := testFakeRouter(t, &lifecycleRun{})
+		f.refuses = map[string]string{"timeout": "invalid value for argument timeout"}
+		tf, test := newTerraformCLI(t), resource+".test"
+		config := func(lines string) string {
+			address := "192.0.2.1"
+			if strings.Contains(resource, "ipv6") {
+				address = "2001:db8::1"
+			}
+			return fmt.Sprintf("resource %q \"test\" {\n  list    = \"a\"\n  address = %q\n  %s\n}\n", resource, address, lines)
+		}
+		onRouter := func(timeout, comment string) {
+			t.Helper()
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if items := f.menus[menu]; len(items) != 1 || items[0]["timeout"] != timeout || items[0]["comment"] != comment {
+				t.Errorf("%s: the router has %v, want one entry with timeout %q and comment %q", resource, items, timeout, comment)
+			}
+		}
+		const empty = `timeout = ""`
+
+		// A new entry.
+		tf.apply(config(empty)).does("create " + test)
+		onRouter("", "")
+		tf.plan(config(empty)).does()
+		tf.plan(config("")).does()
+		tf.updates(config(empty+"\ncomment = \"b\""), test, planned{"comment": {nil, "b"}})
+		onRouter("", "b")
+
+		// It had a timeout.
+		tf.updates(config(`timeout = "1h"`), test, planned{"timeout": {nil, "1h"}, "comment": {"b", nil}})
+		onRouter("1h", "")
+		tf.plan(config(empty)).does("replace "+test).because(test, "cannot_update").includes(test, planned{"timeout": {"1h", nil}})
+		tf.apply(config(empty)).does("create "+test, "delete "+test)
+		onRouter("", "")
+		tf.plan(config(empty)).does()
+
+		// A state of release 2.24, with a record and without one.
+		none := any(nil) // What the state has of a comment: an update that removes one leaves an empty text.
+		for _, record := range []bool{true, false} {
+			testEditState(t, tf, func(attributes, private map[string]any) {
+				attributes["timeout"] = ""
+				private[recordKey] = []string{"timeout"}
+				if !record {
+					delete(private, recordKey)
+				}
+			})
+			tf.plan(config(empty)).does()
+			tf.plan(config("")).does()
+			comment := fmt.Sprintf("record %t", record)
+			commented := config(fmt.Sprintf("comment = %q", comment))
+			tf.plan(commented).does("update "+test).changes(test, planned{"comment": {none, comment}, "timeout": {"", nil}}) // Terraform hides that one.
+			tf.apply(commented).does("update " + test).omits("timeout")
+			onRouter("", comment)
+			tf.plan(commented).does()
+			tf.apply(config(empty)).does("update " + test)
+			none = ""
+		}
+	}
+}
+
+// testEditState changes the attributes and the private data of the only resource in the state.
+func testEditState(t *testing.T, tf terraformCLI, edit func(attributes, private map[string]any)) {
+	t.Helper()
+	file := tf.stateFile()
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state map[string]any
+	if err := json.Unmarshal(b, &state); err != nil {
+		t.Fatal(err)
+	}
+	instance := state["resources"].([]any)[0].(map[string]any)["instances"].([]any)[0].(map[string]any)
+	private := map[string]any{}
+	text, _ := instance["private"].(string)
+	if b, err = base64.StdEncoding.DecodeString(text); err == nil && len(b) > 0 {
+		err = json.Unmarshal(b, &private)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit(instance["attributes"].(map[string]any), private)
+	if b, err = json.Marshal(private); err != nil {
+		t.Fatal(err)
+	}
+	instance["private"] = b // In base64.
+	state["serial"] = state["serial"].(float64) + 1
+	if b, err = json.Marshal(state); err == nil {
+		err = os.WriteFile(file, b, 0o600)
+	}
+	if err != nil {
+		t.Fatal(err)
 	}
 }

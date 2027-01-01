@@ -243,7 +243,8 @@ func testLifecycle(t *testing.T, l lifecycle, own ...lifecycleOwn) {
 	}
 }
 
-// numbersOfOneRun are attributes whose number no other run may have had, by the menu, and numbersTaken the runs so far.
+// numbersOfOneRun are attributes that get another number in each run of this process, by the menu, and numbersTaken the
+// runs so far. Another process starts from the beginning, also on the same router.
 //
 // RouterOS rarely keeps something of a VXLAN that was changed and then removed. It refuses its VNI from then on, for the
 // same IP version and port, with "Failed to create iface vxlan337", where 337 is the number of the item. That does not
@@ -257,7 +258,10 @@ var (
 func (r *lifecycleRun) withNewNumbers() {
 	if name, ok := numbersOfOneRun[r.path]; ok {
 		numbersTaken++
-		v := r.values[name]
+		if r.numbers == nil {
+			r.numbers = new(r.values[name])
+		}
+		v := *r.numbers
 		r.values[name] = pair{v[0].(int) + 10*numbersTaken, v[1].(int) + 10*numbersTaken}
 	}
 }
@@ -270,6 +274,7 @@ type lifecycleRun struct {
 	field   func(attribute string) string
 	offline bool
 	fake    *fakeRouter // where offline
+	numbers *pair       // what numbersOfOneRun has before the first run
 	// The item in the state, after the step before.
 	id    string
 	state map[string]string
@@ -1739,15 +1744,21 @@ func testSet(path string, item MikrotikItem) error {
 }
 
 func TestLifecycleWithNewNumbers(t *testing.T) {
-	r := &lifecycleRun{lifecycle: lifecycle{path: "/interface/vxlan", values: map[string]pair{"vni": {4711, 4712}}}}
-	seen := map[any]bool{}
-	for range 6 {
-		r.withNewNumbers()
-		for _, v := range r.values["vni"] {
-			if seen[v] {
-				t.Errorf("%v came twice", v)
+	seen := map[any]string{}
+	for _, l := range []struct {
+		name string
+		vni  pair
+	}{{"basic", pair{4711, 4712}}, {"apart1", pair{4711, 4711}}, {"apart2", pair{4711, 4711}}} {
+		r := &lifecycleRun{lifecycle: lifecycle{path: "/interface/vxlan", values: map[string]pair{"vni": l.vni}}}
+		for _, transport := range testNames {
+			r.withNewNumbers()
+			run := l.name + " " + transport
+			for _, v := range r.values["vni"] {
+				if other := seen[v]; other != "" && other != run {
+					t.Errorf("%v is in %s and in %s", v, other, run)
+				}
+				seen[v] = run
 			}
-			seen[v] = true
 		}
 	}
 }

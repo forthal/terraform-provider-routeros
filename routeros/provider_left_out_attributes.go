@@ -119,7 +119,8 @@ func keptWhenLeftOut(s map[string]*schema.Schema, name string) bool {
 	return err == nil && s[name].DiffSuppressFunc(name, "1", "2", d) && (s[name].Default != nil || s[name].DiffSuppressFunc(name, "1", "", d))
 }
 
-// replaceWithout plans a new item when the configuration has the attribute no longer, for one of replacedWithout.
+// replaceWithout plans a new item when the configuration has the attribute no longer, for one of replacedWithout. An
+// empty text is no line there (withoutEmpty).
 func replaceWithout(name string) schema.CustomizeDiffFunc {
 	return func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 		if d.Id() == "" || !d.HasChange(name) || !d.NewValueKnown(name) {
@@ -130,6 +131,34 @@ func replaceWithout(name string) schema.CustomizeDiffFunc {
 		}
 		return d.ForceNew(name)
 	}
+}
+
+// emptyIsNone tells whether an empty text in the attribute is the same as no line: it is one of replacedWithout, and
+// RouterOS refuses an empty one.
+func (r leftOutResource) emptyIsNone(name string) bool {
+	return slices.Contains(replacedWithout[r.path()], attributeFields(r.schema)[name])
+}
+
+// withoutEmpty takes the empty texts of emptyIsNone out of a configuration, as if the line was not there. Otherwise the
+// plan replaces the item, and the create sends the empty text after the old item is gone.
+func (r leftOutResource) withoutEmpty(object *tfprotov5.DynamicValue) (*tfprotov5.DynamicValue, error) {
+	if object == nil || len(replacedWithout[r.path()]) == 0 {
+		return object, nil
+	}
+	v, err := r.decode(object)
+	if err != nil || v[0].IsNull() {
+		return object, err
+	}
+	none := map[string]cty.Value{}
+	for _, name := range r.names {
+		if r.emptyIsNone(name) && v[0].GetAttr(name).RawEquals(cty.StringVal("")) {
+			none[name] = cty.NullVal(cty.String)
+		}
+	}
+	if len(none) == 0 {
+		return object, nil
+	}
+	return r.replace(v[0], none)
 }
 
 // NewProviderServer is the provider as Terraform talks to it.
@@ -523,8 +552,20 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 // their place, gets a warning, and what the router cannot clear stays, so that
 // such a plan never fails for it.
 func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.PlanResourceChangeRequest) (*tfprotov5.PlanResourceChangeResponse, error) {
-	resp, err := s.GRPCProviderServer.PlanResourceChange(ctx, req)
 	r, ok := s.resources[req.TypeName]
+	if ok {
+		config, err := r.withoutEmpty(req.Config)
+		if err != nil {
+			return nil, err
+		}
+		proposed, err := r.withoutEmpty(req.ProposedNewState)
+		if err != nil {
+			return nil, err
+		}
+		copied := *req
+		copied.Config, copied.ProposedNewState, req = config, proposed, &copied
+	}
+	resp, err := s.GRPCProviderServer.PlanResourceChange(ctx, req)
 	if !ok || err != nil || resp.PlannedState == nil || hasError(resp.Diagnostics) {
 		return resp, err
 	}
@@ -571,6 +612,8 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 			}
 		case before.IsNull():
 			changed[name] = none
+		case r.emptyIsNone(name) && before.RawEquals(cty.StringVal("")):
+			changed[name], stays = before, append(stays, name) // Of release 2.24. Nothing to change, and no update for it.
 		case !record && (isZeroCty(before) || now.RawEquals(before)) && !r.zeroIsSet(name, before, prior, planned):
 			// Not on the plan of the SDK, and not sent.
 			changed[name], stays = before, append(stays, name)
@@ -761,7 +804,7 @@ func (r leftOutResource) refused(removed removedValues, planned cty.Value) map[s
 	refused := map[string]clearing{}
 	for name, v := range removed {
 		empty := isZeroCty(v) && v.Type() != cty.Number
-		if slices.Contains(replacedWithout[r.path()], attributeFields(r.schema)[name]) {
+		if r.emptyIsNone(name) {
 			continue // The plan replaces the resource for it, also after an import.
 		}
 		if c := clearingOf(r.schema, name, planned); c.refused != "" && !empty {
@@ -779,6 +822,12 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 	if !ok {
 		return s.GRPCProviderServer.ApplyResourceChange(ctx, req)
 	}
+	without, err := r.withoutEmpty(req.Config)
+	if err != nil {
+		return nil, err
+	}
+	same := *req
+	same.Config, req = without, &same
 	v, err := r.decode(req.PriorState, req.PlannedState, req.Config)
 	if err != nil {
 		return nil, err

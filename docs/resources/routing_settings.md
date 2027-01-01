@@ -3,9 +3,10 @@ Settings for all routes of the router. **`connected_in_chain` and `dynamic_in_ch
 
 ## Example Usage
 ```terraform
-# A chain refuses what no rule accepts, so the last rule accepts the rest. For another name of the chain, add rules with
-# the new name next to these, name the new chain in the settings, and apply that. Then remove these in a second apply.
-# A chain that a rule jumps to goes the same way: name the new one in the jump.
+# A chain refuses what no rule accepts, so the last rule accepts the rest. The settings refer to that one, and each rule
+# to the one before it, so that Terraform writes all rules first. For another name of the chain, add rules with the new
+# name next to these, let the settings refer to the last of them, and apply that. Then remove these in a second apply. A
+# chain that a rule jumps to goes the same way: let the jump refer to the last rule of the new one.
 resource "routeros_routing_filter_rule" "dynamic_guest" {
   chain = "dynamic-in"
   rule  = "if (dst in 192.0.2.0/24) { reject }"
@@ -31,8 +32,8 @@ resource "routeros_routing_settings" "settings" {
 - `check_gateway_ping_count` (Number) How many pings in a row a gateway may miss. After one more, the routes with `check_gateway = "ping"` through it are off. Removing the line sets it back to `2`.
 - `check_gateway_ping_interval` (String) The time between two pings to a gateway, from `100ms` to `10m`. Removing the line sets it back to `10s`.
 - `check_gateway_ping_timeout` (String) How long the router waits for the answer of a gateway, from `1ms` to `1s`. Removing the line sets it back to `1s`.
-- `connected_in_chain` (String) Name of the chain in `routeros_routing_filter_rule` that decides about the connected routes, those of the addresses of the router. **Without a rule that accepts the network that you come from you lose the router.** The resource refuses a chain without a rule that is on, and one with a rule that is on and that RouterOS cannot use (`inactive`). Take the chain away here, and apply that, before you remove its rules.
-- `dynamic_in_chain` (String) Name of the chain in `routeros_routing_filter_rule` that decides about the dynamic routes, such as the default route of a DHCP client. The same warnings hold.
+- `connected_in_chain` (String) Name of the chain in `routeros_routing_filter_rule` that decides about the connected routes, those of the addresses of the router. **Without a rule that accepts the network that you come from you lose the router.** Refer to the last rule of the chain, the one that accepts the rest: Terraform can write the settings before a rule that they do not refer to. The resource refuses a chain where no rule that is on accepts a route, and one with a rule that is on and that RouterOS cannot use (`inactive`). Take the chain away here, and apply that, before you remove its rules.
+- `dynamic_in_chain` (String) Name of the chain in `routeros_routing_filter_rule` that decides about the dynamic routes, such as the default route of a DHCP client. The same holds as for `connected_in_chain`.
 - `policy_rules` (List of String) In which order the router decides which table a packet takes: `mangle` by the routing mark, `vrf-lookup`, `vrf-unreach`, `local`, `user` by the rules in `/routing/rule`, and `main`. RouterOS wants all of them except `user`, and `main` at the end. Without `user` the rules in `/routing/rule` do nothing. Removing the line sets it back to `["mangle,vrf-lookup,vrf-unreach,local,user,main"]`.
 - `single_process` (Boolean) Run all routing in one process, which needs less memory. It changes with the next restart of the router. A new router with 64 MB of memory or less has it on. A line that is removed turns it off, also on such a router.
 

@@ -13,21 +13,23 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-// A chain without an enabled rule refuses every route, and the router is gone.
+// A chain where no enabled rule accepts a route refuses every route, and the router is gone.
 func TestWithFilterChains(t *testing.T) {
+	const noneAccepts = `the chain "a" would refuse every route: no rule that is on accepts a route there`
 	for _, tt := range []struct {
 		name  string
 		rule  MikrotikItem
 		chain string
 		want  string
 	}{
-		{"an enabled rule", MikrotikItem{"chain": "a", "disabled": "false"}, "a", ""},
-		{"no value of disabled", MikrotikItem{"chain": "a"}, "a", ""},
-		{"a disabled rule", MikrotikItem{"chain": "a", "disabled": "true"}, "a", `the chain "a" has no enabled rule`},
-		{"another chain", MikrotikItem{"chain": "b"}, "a", `the chain "a" has no enabled rule`},
-		{"a rule that RouterOS cannot use", MikrotikItem{"chain": "a", "rule": "jump b", "inactive": "true"}, "a", `cannot use a rule of the chain "a"`},
-		{"one that is off and inactive", MikrotikItem{"chain": "a", "disabled": "true", "inactive": "true"}, "a", `the chain "a" has no enabled rule`},
-		{"no rule", nil, "a", `the chain "a" has no enabled rule`},
+		{"a rule that accepts", MikrotikItem{"chain": "a", "rule": "accept", "disabled": "false"}, "a", ""},
+		{"no value of disabled", MikrotikItem{"chain": "a", "rule": "accept"}, "a", ""},
+		{"a disabled rule", MikrotikItem{"chain": "a", "rule": "accept", "disabled": "true"}, "a", noneAccepts},
+		{"another chain", MikrotikItem{"chain": "b", "rule": "accept"}, "a", noneAccepts},
+		{"only reject", MikrotikItem{"chain": "a", "rule": "reject"}, "a", noneAccepts},
+		{"a rule that RouterOS cannot use", MikrotikItem{"chain": "a", "rule": "accept", "inactive": "true"}, "a", `cannot use the rule "accept" of the chain "a"`},
+		{"one that is off and inactive", MikrotikItem{"chain": "a", "rule": "accept", "disabled": "true", "inactive": "true"}, "a", noneAccepts},
+		{"no rule", nil, "a", noneAccepts},
 		{"no chain", nil, "", ""},
 	} {
 		for attribute := range routingFilterChains {
@@ -89,7 +91,7 @@ func TestAccRoutingFilterChainInUse(t *testing.T) {
 					{
 						Config: providerConfig + rule("b", "lifecycle-b", "") + testFilterRule("c", `"`+broken+`"`, "jump lifecycle-missing", "") +
 							testFilterRule("d", "routeros_routing_filter_rule.c.chain", "accept", "") + settings("d"),
-						ExpectError: regexp.MustCompile(`cannot\s+use\s+a\s+rule\s+of\s+the\s+chain`),
+						ExpectError: regexp.MustCompile(`would\s+refuse\s+every\s+route:\s+the\s+rule\s+"jump\s+lifecycle-missing"`),
 					},
 					{Config: providerConfig + rule("b", "lifecycle-b", "") + settings("b"), Check: uses("lifecycle-b")},
 					{Config: providerConfig + rule("b", "lifecycle-b", "") + jumps("s", "lifecycle-s", "s"), Check: uses("lifecycle-s")},
@@ -120,7 +122,7 @@ func TestAccRoutingSettingsRefused(t *testing.T) {
 				},
 				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
-					{Config: config(`  connected_in_chain = "lifecycle-missing"`), ExpectError: regexp.MustCompile(`has no enabled rule`)},
+					{Config: config(`  connected_in_chain = "lifecycle-missing"`), ExpectError: regexp.MustCompile(`would\s+refuse\s+every\s+route`)},
 					{Config: config(`  policy_rules = ["main", "local", "mangle", "vrf-lookup", "vrf-unreach"]`), ExpectError: regexp.MustCompile(`write\s+it\s+last`)},
 				},
 			})

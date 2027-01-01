@@ -220,16 +220,25 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    all attributes whose removal a plan hides, `Computed` ones included. One that was
    in the configuration and is removed from it is set to what a new item has, and the
    plan shows it. One that only the router has stays, and the first plan after an
-   update changes nothing. It comes in steps:
+   update from a release without the record changes nothing. After that, each release
+   that lets more attributes go this way also shows the lines that were removed before
+   it, while the plan still hid them: its release notes have to say so, and how to keep
+   the value. It comes in steps:
    1. *The record.* The private data has the names of these attributes that the
       configuration had in the last apply (`hiddenKey`), without their values, which can
       be secrets. A bool has its value there, and leaves the record when the router has
       another one: a removed line does not change what somebody has switched by hand.
       Any other attribute stays recorded, as it does for the attributes whose removal
       the plan shows today. No plan changes with this step.
-   2. *`enabled` of the services.* A removed `enabled = true` turns the service off. The
-      bandwidth test server is an exception: it is on in a new router, so that a removed
-      line would turn it on. It stays as it is.
+   2. *`enabled` of the services* (`services` in `routeros/provider_services_off.go`). A
+      removed `enabled = true` turns the service off. The bandwidth test server is an
+      exception: it is on in a new router, so that a removed line would turn it on. It
+      stays as it is. So does the MAC ping server, which turned out to be on in a new
+      router, too (7.24.8, 7.25.3 and 7.26rc4). `routeros_ovpn_server` is one of the
+      services: its menu is a list, and a new entry is off on the same releases.
+      `routeros_interface_wireless_cap` stays until somebody has measured it: RouterOS
+      turns that CAP on only with a wireless interface, which the routers of the tests
+      do not have.
    3. *What has a measured way to clear it*, menu by menu, when the resource moves to the
       generator (ADR-0007). What has none stays on the router and the plan says nothing,
       as today. The page of the resource says so.
@@ -238,8 +247,13 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
 
    The plan is there to be read, so only two kinds get a warning, too: a service that
    goes off, and an item that goes on, because its line was removed. It names the
-   resource and the attribute, and the line that keeps things as they are. The pages of
-   these resources recommend `safe_mode` (ADR-0006), and say what it does not cover.
+   resource and the attribute, and the line that keeps things as they are. Terraform shows
+   one of several warnings with the same summary, and in 1.17 without a hint of the
+   others. So the summary has the host of the router, for one module with several of them.
+   What stays merged is two routers behind one host name and the usual ports, and a
+   `hosturl` that is not known in the plan; the lines of the plan show each resource. An
+   `enabled` that is known only in the apply warns there. The pages of these resources
+   recommend `safe_mode` (ADR-0006), and say what it does not cover.
 
    The price is that of `log`: only an apply that changes the resource records anything.
    Who updates the provider and removes a line of a resource that nobody changed since,

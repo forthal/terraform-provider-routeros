@@ -397,7 +397,7 @@ func TestRemovedSocks(t *testing.T) {
 	// One of them.
 	run(refused, socks(on, five), stays, `Set auth_method = "none"`, `write auth_method = "password" and version = "5"`)
 	run(refused, socks(on, password), needs)
-	run(plan, socks(password, five), off, "!Warning")
+	run(plan, socks(password, five), off, "Warning: The SOCKS server of 127.0.0.1")
 	run(apply, socks(password, five), "1 changed")
 	onRouter("no", "password", "5")
 

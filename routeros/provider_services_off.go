@@ -13,8 +13,9 @@ import (
 )
 
 // services are the menus whose enabled runs a service that is off on a new router, or in
-// a new entry of /interface/ovpn-server/server (TestAccNewOpenVPNServerIsOff). An enabled = true that is removed from the configuration turns it off, and the
-// plan warns (ADR-0003, decision 8). The value is what the warning calls it.
+// a new entry of /interface/ovpn-server/server (TestAccNewOpenVPNServerIsOff). An
+// enabled = true that is removed from the configuration turns it off, and the plan warns
+// (ADR-0003, decision 8). The value is what the warning calls it.
 //
 // /tool/bandwidth-server and /tool/mac-server/ping are not here: they are on in a new
 // router, so their enabled stays as it is. Nor is /interface/wireless/cap, which a router
@@ -102,7 +103,7 @@ func describeServices(resources map[string]*schema.Resource) {
 		}
 		when := ". The plan shows it and warns."
 		if slices.Contains(hiddenWhenLeftOut(r.Schema), KeyEnabled) {
-			when = ", if an apply has created or changed the resource since release 2.24. The plan shows it and warns. " +
+			when = ", if an apply of release 2.24 or later has created or changed the resource with this line in it. The plan shows it and warns. " +
 				"Otherwise the plan shows nothing and the service stays on: write `enabled = false` to turn it off."
 		}
 		r.Description = strings.TrimSpace(r.Description + "\n\n" + fmt.Sprintf("~> **Removing the line `enabled = true` turns %s off**%s "+

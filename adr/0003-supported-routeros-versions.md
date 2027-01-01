@@ -220,7 +220,10 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    all attributes whose removal a plan hides, `Computed` ones included. One that was
    in the configuration and is removed from it is set to what a new item has, and the
    plan shows it. One that only the router has stays, and the first plan after an
-   update changes nothing. It comes in steps:
+   update from a release without the record changes nothing. After that, each release
+   that lets more attributes go this way also shows the lines that were removed before
+   it, while the plan still hid them: its release notes have to say so, and how to keep
+   the value. It comes in steps:
    1. *The record.* The private data has the names of these attributes that the
       configuration had in the last apply (`hiddenKey`), without their values, which can
       be secrets. A bool has its value there, and leaves the record when the router has

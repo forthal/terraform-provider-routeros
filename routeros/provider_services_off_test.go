@@ -114,6 +114,26 @@ func TestServicesOff(t *testing.T) {
 	}
 }
 
+// Release 2.24 records the line, and still says that nothing changes when it is gone. So the first plan of a later
+// release turns the service off, also without another change of the configuration: the guide and the release notes say
+// so. Without services, the provider does what 2.24 does.
+func TestServiceOffRemovedBeforeUpdate(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	testFakeRouter(t, &lifecycleRun{path: "/snmp", settings: true})
+	const with, without = "resource \"routeros_snmp\" \"test\" {\n  enabled = true\n}\n", "resource \"routeros_snmp\" \"test\" {\n}\n"
+	tf := testTerraform{t, t.TempDir()}
+	now := services
+	services = nil
+	defer func() { services = now }()
+	tf.contains(tf.run(NewProviderServer, with, "apply -auto-approve"), "1 added")
+	tf.contains(tf.run(NewProviderServer, without, "apply -auto-approve"), "No changes", "!Warning")
+	services = now
+	tf.contains(tf.run(NewProviderServer, without, "plan"), "enabled = true -> false", "SNMP of ", "goes off")
+	tf.contains(tf.run(NewProviderServer, with, "plan"), "No changes", "!Warning")
+}
+
 // Every enabled that is none of services is on this list for a reason: a new resource has to be in one of them.
 func TestServicesKept(t *testing.T) {
 	kept := map[string]string{
@@ -153,7 +173,7 @@ func TestServicesDescribed(t *testing.T) {
 	}
 	_, table, _ := strings.Cut(string(guide), "These services go off:")
 	table, stay, _ := strings.Cut(table, "These stay on when the line goes")
-	recorded, always, _ := strings.Cut(table, "since release 2.24")
+	recorded, always, _ := strings.Cut(table, "If an apply of release 2.24 or later")
 	if always == "" || stay == "" {
 		t.Fatal("no lists in the guide")
 	}
@@ -213,6 +233,7 @@ func TestRouterHost(t *testing.T) {
 		{&RestClient{}, ""},
 		{&RestClient{HostURL: "https://router.example"}, "router.example"},
 		{&RestClient{HostURL: "https://router.example:443/path"}, "router.example"},
+		{&RestClient{HostURL: "http://router.example:80"}, "router.example"},
 		{&RestClient{HostURL: "https://router.example:8443"}, "router.example:8443"},
 		{&RestClient{HostURL: "https://user:secret@router.example"}, "router.example"},
 		{api("192.0.2.1:8729"), "192.0.2.1"},

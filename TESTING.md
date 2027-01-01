@@ -98,7 +98,9 @@ names the helper.
 - The helper gives the same plan as the code it replaces, with two exceptions
   that the message names. `PropDisabledRw` and `PropEnabled` keep the router's
   value when the attribute is left out (ADR-0003, decision 8), so removing
-  `disabled = true` from a configuration then plans nothing. `BitsEqual` and
+  `disabled = true` from a configuration then plans nothing. The `enabled` of
+  a menu in `services` (`routeros/provider_services_off.go`) is the exception:
+  the plan turns it off. `BitsEqual` and
   `BytesEqual` keep it, too. In a released attribute that is a change of
   behaviour, which the pull request has to say.
 - `tools/helpers/known.txt` has the places from before their rule. A line that

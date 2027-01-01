@@ -42,15 +42,17 @@ func ResourceRoutingSettings() *schema.Resource {
 			Optional: true,
 			Description: "Name of the chain in `routeros_routing_filter_rule` that decides about the connected routes, " +
 				"those of the addresses of the router. **Without a rule that accepts the network that you come " +
-				"from you lose the router.** The resource refuses a chain without a rule that is on, and one " +
-				"with a rule that is on and that RouterOS cannot use (`inactive`). Take the chain away here, " +
-				"and apply that, before you remove its rules.",
+				"from you lose the router.** Refer to the last rule of the chain, the one that accepts the " +
+				"rest: Terraform can write the settings before a rule that they do not refer to. The resource " +
+				"refuses a chain where no rule that is on accepts a route, and one with a rule that is on and " +
+				"that RouterOS cannot use (`inactive`). Take the chain away here, and apply that, before you " +
+				"remove its rules.",
 		},
 		"dynamic_in_chain": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Name of the chain in `routeros_routing_filter_rule` that decides about the dynamic routes, " +
-				"such as the default route of a DHCP client. The same warnings hold.",
+				"such as the default route of a DHCP client. The same holds as for `connected_in_chain`.",
 		},
 		"policy_rules": {
 			Type:     schema.TypeList,

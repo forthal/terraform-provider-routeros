@@ -46,7 +46,7 @@ versions should work, but nobody checks them.
 
 | Command | Needs a router | What it checks |
 |---|---|---|
-| `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers; `testLifecycle` on a fake router |
+| `go test -timeout=30m ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers; `testLifecycle` on a fake router |
 | `go test ./tools/...` | no | The tools themselves: the test environment, the schema check and the CI steps (`tools/ci`) |
 | `make generate` | no | Writes the resources that have an own part (`tools/schema_changes/README.md`, "Generated resources"). `go test ./tools/...` fails when it would change a file, or an own part has a gap. |
 | `make lint` | no | Static analysis with golangci-lint, only issues that are new since `origin/main`, the use of the shared helpers, and a build for a 32-bit system. See "Static analysis". |
@@ -401,7 +401,9 @@ what the provider sends, not what RouterOS does with it. `go test -short` leaves
 it out, at about three seconds for a resource. Each of these tests runs in a
 process of its own (`testFakeProcess`), as many at a time as there are CPUs
 (`go test -parallel`): the provider, the RouterOS version and the environment
-belong to a whole process.
+belong to a whole process. All of them take about ten minutes with four CPUs,
+which is where `go test` stops by default, so give it more time:
+`go test -timeout=30m ./routeros`.
 
 Terraform reads the schema of the whole provider for each of its commands, and
 a test has dozens of them. So a unit test that runs Terraform calls

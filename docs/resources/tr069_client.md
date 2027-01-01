@@ -1,6 +1,8 @@
 # routeros_tr069_client (Resource)
 The client for TR-069, with which a provider manages many routers. **Whoever runs the server in `acs_url` controls the router**: it can read and change the configuration, and install other versions of RouterOS. What the server changes, the plan shows as a change. Take only a server that you trust, with `https://` and `check_certificate = true`. It needs the package `tr069-client`. `terraform destroy` leaves the values on the router.
 
+~> **Removing the line `enabled = true` turns the TR-069 client off**. The plan shows it and warns. For a change on a router that is far away, set [`safe_mode = true`](../index.md#safe-mode) in the provider, which needs `api://` or `apis://`. It undoes the change only if the provider itself cannot log in right after it, as when Terraform comes through a VPN that goes off. It does not help others who use the service, so read the plan. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "acs_password" {

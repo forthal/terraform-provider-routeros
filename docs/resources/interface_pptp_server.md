@@ -1,6 +1,8 @@
 # routeros_interface_pptp_server (Resource)
 The settings of the PPTP server, on TCP port 1723. **PPTP is not secure**: its encryption and its logins can be broken. Take it only for clients that have nothing else, let only their addresses in with the firewall, and take WireGuard or IPsec for everything that has to stay secret. `terraform destroy` leaves the values on the router.
 
+~> **Removing the line `enabled = true` turns the PPTP server off**. The plan shows it and warns. For a change on a router that is far away, set [`safe_mode = true`](../index.md#safe-mode) in the provider, which needs `api://` or `apis://`. It undoes the change only if the provider itself cannot log in right after it, as when Terraform comes through a VPN that goes off. It does not help others who use the service, so read the plan. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_interface_pptp_server" "server" {

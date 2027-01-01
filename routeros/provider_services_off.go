@@ -12,8 +12,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-// services are the menus whose enabled runs a service that is off on a new router, or in
-// a new entry of /interface/ovpn-server/server (TestAccNewOpenVPNServerIsOff). An
+// services are the menus whose enabled runs a service that is off on a new router
+// (TestAccNewServicesAreOff), or in a new entry of /interface/ovpn-server/server
+// (TestAccNewOpenVPNServerIsOff). An
 // enabled = true that is removed from the configuration turns it off, and the plan warns
 // (ADR-0003, decision 8). The value is what the warning calls it.
 //
@@ -22,8 +23,10 @@ import (
 // without a wireless interface does not turn on: nobody has measured what turns it off.
 var services = map[string]string{
 	"/caps-man/manager":             "the CAPsMAN of the wireless package",
+	"/file/rsync-daemon":            "the rsync daemon",
 	"/interface/l2tp-server/server": "the L2TP server",
 	"/interface/ovpn-server/server": "the OpenVPN server",
+	"/interface/pptp-server/server": "the PPTP server",
 	"/interface/sstp-server/server": "the SSTP server",
 	"/interface/wifi/cap":           "the CAP",
 	"/interface/wifi/capsman":       "CAPsMAN",
@@ -36,6 +39,7 @@ var services = map[string]string{
 	"/system/ntp/client":            "the NTP client",
 	"/system/ntp/server":            "the NTP server",
 	"/tool/romon":                   "RoMON",
+	"/tr069-client":                 "the TR-069 client",
 	"/user-manager":                 "User Manager",
 }
 

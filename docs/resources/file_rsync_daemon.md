@@ -1,6 +1,8 @@
 # routeros_file_rsync_daemon (Resource)
 The other end of a `routeros_file_sync` on another router. **A user of this router with its password can then read and write files over the network**, so let only the other router in with the firewall. It needs the package `rose-storage`. `terraform destroy` leaves the values on the router.
 
+~> **Removing the line `enabled = true` turns the rsync daemon off**. The plan shows it and warns. For a change on a router that is far away, set [`safe_mode = true`](../index.md#safe-mode) in the provider, which needs `api://` or `apis://`. It undoes the change only if the provider itself cannot log in right after it, as when Terraform comes through a VPN that goes off. It does not help others who use the service, so read the plan. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_file_rsync_daemon" "daemon" {

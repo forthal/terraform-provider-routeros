@@ -16,9 +16,10 @@ import (
 
 // What a service needs next to enabled, and what a change of it that has nothing to do with enabled is.
 var serviceArguments = map[string][2]string{
-	"routeros_ip_proxy":    {"port = [8080]", "port = [8081]"},
-	"routeros_ip_socks":    {"port = 1080", "port = 1081"},
-	"routeros_ovpn_server": {`name = "office"`, `name = "office"`},
+	"routeros_ip_proxy":     {"port = [8080]", "port = [8081]"},
+	"routeros_ip_socks":     {"port = 1080", "port = 1081"},
+	"routeros_ovpn_server":  {`name = "office"`, `name = "office"`},
+	"routeros_tr069_client": {`acs_url = "http://127.0.0.1:9/a"`, `acs_url = "http://127.0.0.1:9/b"`},
 }
 
 // The resources of services, by name. Older names of one are not here.

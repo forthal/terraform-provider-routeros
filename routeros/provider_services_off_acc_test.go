@@ -143,7 +143,11 @@ func TestAccServiceOffSafeMode(t *testing.T) {
 // Every service of the CI router goes off on each transport, and stays on when only the router has it on.
 func TestAccServicesOff(t *testing.T) {
 	const openVPN = "routeros_ovpn_server"
-	arguments := map[string]string{openVPN: `name = "service-off"`, "routeros_interface_sstp_server": "port = 4433", "routeros_ip_proxy": "port = [8080]", "routeros_ip_socks": "port = 1080"}
+	arguments := map[string]string{openVPN: `name = "service-off"`, "routeros_interface_sstp_server": "port = 4433", "routeros_ip_proxy": "port = [8080]", "routeros_ip_socks": "port = 1080",
+		// Nothing answers there: a server takes over the router.
+		"routeros_tr069_client": `acs_url = "http://127.0.0.1:9/service-off"
+  connection_request_username = "service-off"
+  connection_request_password = "service-Off-1"`}
 	for resourceName, r := range servicesOf(t) {
 		for _, name := range testNames {
 			t.Run(resourceName+"/"+name, func(t *testing.T) {
@@ -172,10 +176,11 @@ func TestAccServicesOff(t *testing.T) {
 					PreCheck: func() {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, name)
+						testServicePackage(t, path)
 						if resourceName == openVPN {
 							testOwnOvpnServer(t, "service-off")
 						} else {
-							testRestoreItem(t, path, nil, "enabled", "port")
+							testRestoreItem(t, path, nil, "enabled", "port", "acs-url", "connection-request-username", "connection-request-password")
 						}
 					},
 					ProtoV5ProviderFactories: testAccProviderFactories,
@@ -217,5 +222,44 @@ func TestAccNewOpenVPNServerIsOff(t *testing.T) {
 		if found["disabled"] != "true" {
 			t.Errorf("%s: a new server has disabled = %q, want true", name, found["disabled"])
 		}
+	}
+}
+
+// testServicePackage skips the test on a router without the package of a service.
+func testServicePackage(t *testing.T, path string) {
+	t.Helper()
+	pkg := map[string]string{"/file/rsync-daemon": "rose-storage", "/tr069-client": "tr069-client"}[path]
+	if pkg == "" {
+		return
+	}
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeClient()
+	(&lifecycleRun{lifecycle: lifecycle{needs: needs{pkg: pkg}}}).require(t, c)
+}
+
+// A new router has these services off, so a removed enabled = true can turn them off, too. The tests that turn one on put
+// back what was there.
+func TestAccNewServicesAreOff(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testAccPreCheck(t)
+	testRequireTestRouter(t)
+	for _, path := range []string{"/file/rsync-daemon", "/interface/pptp-server/server", "/tr069-client"} {
+		t.Run(path, func(t *testing.T) {
+			testServicePackage(t, path)
+			found, err := testReadItem(path, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			enabled, ok := found["enabled"]
+			t.Logf("enabled = %q", enabled)
+			if !ok || BoolFromMikrotikJSON(enabled) {
+				t.Errorf("enabled = %q, want it off", enabled)
+			}
+		})
 	}
 }

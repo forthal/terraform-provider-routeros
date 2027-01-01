@@ -138,7 +138,8 @@ merge) and the approval step guard.
 
 - Users switch with one `source` change and one state command; 2.0.0 and
   every later release are in the Registry. The documentation pins
-  `version = "~> 2.0"`; prereleases install only when pinned exactly.
+  `version = "~> 3.0"` (`~> 2.0` before 3.0.0); prereleases install only when
+  pinned exactly.
 - Every merge to `main` starts a release run, and one with releasable
   commits publishes a release once the maintainer approves it, so `main` must
   always be releasable; breaking changes should go through `devel` first.

@@ -55,7 +55,7 @@ order the router has.
    below, it shows no changes: the state is upgraded without touching the
    router. If it shows some, see
    [what to check](#what-to-check-in-the-first-plan) before you apply.
-   `terraform init -upgrade` can install a later 2.x release: "BREAKING CHANGES"
+   `terraform init -upgrade` can install a later release: "BREAKING CHANGES"
    of 2.10.0 and later in the
    [changelog](https://github.com/forthal/terraform-provider-routeros/blob/main/CHANGELOG.md)
    describe what its first plan can show as well.

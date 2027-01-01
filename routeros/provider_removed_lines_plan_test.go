@@ -310,6 +310,9 @@ func (p removalPlan) plan(before cty.Value, with map[string]cty.Value) string {
 		p.t.Fatal(err)
 	}
 	v := after.GetAttr(p.name)
+	if !v.IsKnown() {
+		return "is not known"
+	}
 	if !v.IsNull() && v.RawEquals(before) {
 		return "changes nothing"
 	}
@@ -377,6 +380,16 @@ func TestPlansReplaceAnEntryWithoutTimeout(t *testing.T) {
 			if got := p.plan(cty.StringVal("9m58s"), nil); got == "replaces the item" {
 				t.Errorf("%s: unrecorded %t: another timeout: the plan %s", resource, unrecorded, got)
 			}
+			p.line = cty.UnknownVal(cty.String) // It can turn out to be another timeout.
+			if got := p.plan(cty.StringVal("9m58s"), nil); got != "is not known" {
+				t.Errorf("%s: unrecorded %t: a timeout that is not known yet: the plan %s", resource, unrecorded, got)
+			}
+		}
+		if got := RemovalOf(provider.ResourcesMap[resource].Schema, "timeout"); got != "replace" {
+			t.Errorf("%s: RemovalOf says %q", resource, got)
+		}
+		if c := clearingOf(provider.ResourcesMap[resource].Schema, "timeout", cty.NullVal(cty.DynamicPseudoType)); c.refused != noWayToClear {
+			t.Errorf("%s: %+v clears the timeout", resource, c)
 		}
 	}
 }

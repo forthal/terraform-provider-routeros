@@ -327,21 +327,23 @@ func TestResetLeaves(t *testing.T) {
 // What goes back to no value is not planned where there is none: Terraform would show a change without saying which.
 func TestResetOfNone(t *testing.T) {
 	list := &schema.Schema{Type: schema.TypeList, Optional: true, Elem: &schema.Schema{Type: schema.TypeString}}
-	types := map[string]cty.Type{"text": cty.String, "list": cty.List(cty.String), "number": cty.Number}
+	types := map[string]cty.Type{"text": cty.String, "list": cty.List(cty.String), "number": cty.Number, "word": cty.String, "words": cty.List(cty.String)}
 	r := leftOutResource{schema: map[string]*schema.Schema{MetaResourcePath: PropResourcePath("/a"), "list": list,
-		"text": {Type: schema.TypeString, Optional: true}, "number": {Type: schema.TypeInt, Optional: true}}, stateType: cty.Object(types), resets: map[string]cty.Value{}}
+		"text": {Type: schema.TypeString, Optional: true}, "number": {Type: schema.TypeInt, Optional: true},
+		"word": {Type: schema.TypeString, Optional: true}, "words": list}, stateType: cty.Object(types), resets: map[string]cty.Value{}}
 	for name, typ := range types {
 		r.resets[name] = cty.NullVal(typ)
 	}
-	config, private := cty.ObjectVal(maps.Clone(r.resets)), []byte(`{"configured_hidden":{"text":null,"list":null,"number":null}}`)
+	config, private := cty.ObjectVal(maps.Clone(r.resets)), []byte(`{"configured_hidden":{"text":null,"list":null,"number":null,"word":null,"words":null}}`)
+	r.resets["word"], r.resets["words"] = cty.StringVal("auto"), cty.ListVal([]cty.Value{cty.StringVal("a")}) // An empty one is no new item there.
 	for _, tt := range []struct {
 		text, list, number cty.Value
 		want               []string
 	}{
-		{cty.StringVal(""), cty.ListValEmpty(cty.String), cty.Zero, []string{"number"}},
-		{cty.StringVal("a"), cty.ListVal([]cty.Value{cty.StringVal("a")}), cty.NumberIntVal(1), []string{"list", "number", "text"}},
+		{cty.StringVal(""), cty.ListValEmpty(cty.String), cty.Zero, []string{"number", "word", "words"}},
+		{cty.StringVal("a"), cty.ListVal([]cty.Value{cty.StringVal("a")}), cty.NumberIntVal(1), []string{"list", "number", "text", "word"}},
 	} {
-		prior := cty.ObjectVal(map[string]cty.Value{"text": tt.text, "list": tt.list, "number": tt.number})
+		prior := cty.ObjectVal(map[string]cty.Value{"text": tt.text, "list": tt.list, "number": tt.number, "word": tt.text, "words": tt.list})
 		if got := slices.Sorted(maps.Keys(r.reset(private, prior, config))); !slices.Equal(got, tt.want) {
 			t.Errorf("%#v: %v, want %v", prior, got, tt.want)
 		}

@@ -87,9 +87,10 @@ func shownWhenLeftOut(s map[string]*schema.Schema) (names []string) {
 // configuration a plan does not show: the state keeps the value of the router.
 func hiddenWhenLeftOut(s map[string]*schema.Schema) (names []string) {
 	path, _ := s[MetaResourcePath].Default.(string)
+	inProvider := onlyInProviderOf(s)
 	for name, attr := range s {
 		if _, block := attr.Elem.(*schema.Resource); block || !attr.Optional || reMetadataFields.MatchString(name) ||
-			slices.Contains(alwaysManaged[path], name) || onlyInProvider(s, name) {
+			slices.Contains(alwaysManaged[path], name) || inProvider(name) {
 			continue
 		}
 		if attr.Computed || keptWhenLeftOut(s, name) {

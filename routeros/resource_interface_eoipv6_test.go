@@ -10,4 +10,10 @@ func TestNumberOrWord(t *testing.T) {
 			t.Errorf("validateNumberOrWord(%q): %v, want it taken: %v", v, errs, ok)
 		}
 	}
+	// More than an int of a 32-bit system.
+	for v, ok := range map[string]bool{"none": true, "4294967295": true, "4294967296": false, "0": false} {
+		if _, errs := validateNumberOrWord("none", 1, 4294967295)(v, "bandwidth"); (len(errs) == 0) != ok {
+			t.Errorf("validateNumberOrWord(%q): %v, want it taken: %v", v, errs, ok)
+		}
+	}
 }

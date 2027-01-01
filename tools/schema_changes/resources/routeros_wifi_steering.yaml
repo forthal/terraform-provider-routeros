@@ -4,13 +4,8 @@ docs: https://manual.mikrotik.com/docs/cli-reference/interface/wifi/steering/
 existing: true
 replaced: {}
 secrets: {}
-left_out:
-  2g_probe_delay: The resource has never had it. It is for a change of its own.
-  transition_request_count: The resource has never had it. It is for a change of its own.
-  transition_request_period: The resource has never had it. It is for a change of its own.
-  transition_threshold: The resource has never had it. It is for a change of its own.
-  transition_threshold_time: The resource has never had it. It is for a change of its own.
-  transition_time: The resource has never had it. It is for a change of its own.
+rename:
+  probe_delay_2g: 2g-probe-delay
 example: |
   resource "routeros_wifi_steering" "steering1" {
     name           = "steering1"
@@ -33,12 +28,34 @@ test:
     neighbor_group:
       - [lifecycle-b, lifecycle-a]
       - [lifecycle-a]
+    probe_delay_2g:
+      - false
+      - true
     rrm:
       - true
       - false
+    transition_request_count:
+      - "5"
+      - unlimited
+    transition_request_period:
+      - 20s
+      - 1m30s
+    transition_threshold:
+      - -75
+      - -70
+    transition_threshold_time:
+      - 20s
+      - 1m30s
+    transition_time:
+      - immediate
+      - 1m30s
     wnm:
       - false
       - true
+  spelled:
+    transition_request_period: {as: 90s, why: A number of seconds is the same time.}
+    transition_threshold_time: {as: 90s, why: A number of seconds is the same time.}
+    transition_time: {as: 90s, why: A number of seconds is the same time.}
 attributes:
   name:
     description: Name of the steering profile.
@@ -46,7 +63,31 @@ attributes:
     description: Neighbor group of potential roaming candidates.
     order: matters
     habits: [unchecked]
+  probe_delay_2g:
+    description: >-
+      Whether an access point in the 2.4 GHz band leaves the first probe requests of a client with a strong signal without an answer,
+      if its neighbor group has one in the 5 GHz band. In RouterOS the name is `2g-probe-delay`, and Terraform takes no name that begins with a digit.
   rrm:
     description: An option to enable sending 802.11k neighbor reports.
+  transition_request_count:
+    description: How many times the access point asks a client with a weak signal to move to another one, or `unlimited`.
+    words: open
+    own:
+      - {kind: own, set: ValidateFunc, to: 'ValidationWholeNumber(0, 4294967295, "unlimited")', why: The dumps have the word only.}
+  transition_request_period:
+    description: Time between these requests.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+  transition_threshold:
+    description: Signal in dBm below which a client is asked to move to another access point.
+  transition_threshold_time:
+    description: How long the signal has to be below `transition_threshold` before the first request.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+  transition_time:
+    description: >-
+      Time after which a client that has not moved is disconnected: `immediate`, `unlimited` (never) or a time.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: "wifiTimeOrWordEqual(\"immediate\")", why: "RouterOS shows 0 as immediate, as measured in /interface/wifi/network, and the plan shows a removal."}
   wnm:
     description: An option to enable sending 802.11v BSS transition management requests.

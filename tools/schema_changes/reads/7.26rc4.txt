@@ -40,11 +40,23 @@
 /caps-man/manager package-path t012a=t012a t012b=t012b by@*=(kept)
 /caps-man/manager require-peer-certificate by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"false"
 /caps-man/manager upgrade-policy no=none none=none require-same-version=require-same-version by@*=(kept)
+/certificate/crl url http://127.0.0.1:9/a.crl=http://127.0.0.1:9/a.crl http://127.0.0.1:9/b.crl=http://127.0.0.1:9/b.crl
+/certificate/scep-server/ra ca-identity t012a=t012a t012b=t012b
+/certificate/scep-server/ra challenge-password t012a=t012a t012b=t012b
+/certificate/scep-server/ra fingerprint-algorithm md5=md5 sha1=sha1
+/certificate/scep-server/ra on-smart-card no=false
+/certificate/scep-server/ra ra-path /scep/a=/scep/a /scep/b=/scep/b
+/certificate/scep-server/ra ra-transaction-lifetime 2h=2h 30m=30m
+/certificate/scep-server/ra server-url http://127.0.0.1:9/a=http://127.0.0.1:9/a http://127.0.0.1:9/b=http://127.0.0.1:9/b http://127.0.0.1:9/scep=http://127.0.0.1:9/scep
+/certificate/scep-server/ra template routeros-testenv=routeros-testenv
 /certificate/settings builtin-trust-store dns=dns fetch=fetch by@*=(kept)
 /certificate/settings crl-download no=false yes=true by@*=(kept)
 /certificate/settings crl-store ram=ram system=system by@*=(kept)
 /certificate/settings crl-use no=false yes=true by@*=(kept)
 /certificate/settings current-defaults api=fetch%2Cmqtt%2Cemail%2Cnetwatch%2Ccontainer%2Clora%2Cwiliot%2Cdns%2Cwww%2Creverse-proxy capsman=fetch%2Cmqtt%2Cemail%2Cnetwatch%2Ccontainer%2Clora%2Cwiliot%2Cdns%2Cwww%2Creverse-proxy by@?=the%20probe%20has%20no%20value%20for%20it%20that%20it%20does%20not%20have%20already
+/console/settings log-script-errors no=false yes=true by@*=(kept)
+/console/settings sanitize-names no=false yes=true by@*=(kept)
+/console/settings tab-width 1=1 2=2 by@*=(kept)
 /container/config layer-dir by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /container/config memory-high by@?=unlimited%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"unlimited"
 /container/config memory-max by@?=unlimited%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"unlimited"
@@ -53,11 +65,66 @@
 /container/config swap-max by@?=unlimited%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"unlimited"
 /container/config tmpdir by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /container/config username by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/disk comment a=a b=b
+/disk compress no=false yes=true
+/disk disabled no=false yes=true
+/disk file-offset 4096=4096 8192=8192
+/disk file-path zz-b.img=/zz-b.img zz-c.img=/zz-c.img
+/disk file-size 16777216=16777216 4194304=4194304
+/disk iscsi-address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/disk iscsi-export yes=true
+/disk iscsi-iqn iqn.2000-02.com.mikrotik:a=iqn.2000-02.com.mikrotik:a iqn.2000-02.com.mikrotik:b=iqn.2000-02.com.mikrotik:b
+/disk iscsi-port 3261=3261 3262=3262
+/disk iscsi-server-iqn iqn.2000-02.com.mikrotik:a=iqn.2000-02.com.mikrotik:a iqn.2000-02.com.mikrotik:b=iqn.2000-02.com.mikrotik:b
+/disk iscsi-server-port 3261=3261 3262=3262
+/disk media-interface ether2=ether2 lo=lo
+/disk media-sharing no=false yes=true
+/disk mount-filesystem no=false yes=true
+/disk mount-point-template a-[slot]=a-[slot] zz-[slot]=zz-[slot]
+/disk mount-read-only no=false yes=true
+/disk nfs-address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/disk nfs-share /a=/a b=b
+/disk nfs-sharing no=false yes=true
+/disk nvme-tcp-address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/disk nvme-tcp-export no=false yes=true
+/disk nvme-tcp-host-name a=a b=b
+/disk nvme-tcp-nqn nqn.2000-02.com.mikrotik:a=nqn.2000-02.com.mikrotik:a nqn.2000-02.com.mikrotik:b=nqn.2000-02.com.mikrotik:b
+/disk nvme-tcp-password zz-pass-1=zz-pass-1 zz-pass-2=zz-pass-2
+/disk nvme-tcp-port 4421=4421 4422=4422
+/disk nvme-tcp-server-allow-host-name host-a=host-a host-b=host-b
+/disk nvme-tcp-server-nqn nqn.2000-02.com.mikrotik:a=nqn.2000-02.com.mikrotik:a nqn.2000-02.com.mikrotik:b=nqn.2000-02.com.mikrotik:b
+/disk nvme-tcp-server-password zz-pass-1=zz-pass-1 zz-pass-2=zz-pass-2
+/disk nvme-tcp-server-port 4421=4421 4422=4422
+/disk ramdisk-size 16777216=16777216 4194304=4194304
+/disk slot zz-a=zz-a zz-b=zz-b
+/disk smb-address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/disk smb-encryption no=false yes=true
+/disk smb-password zz-pass-1=zz-pass-1 zz-pass-2=zz-pass-2
+/disk smb-server-encryption no=false yes=true
+/disk smb-server-password zz-pass-1=zz-pass-1 zz-pass-2=zz-pass-2
+/disk smb-server-user zzu1=zzu1 zzu2=zzu2
+/disk smb-share a=a b=b
+/disk smb-sharing yes=true
+/disk smb-user a=a b=b
+/disk sshfs-address 192.0.2.1=192.0.2.1 nas.example=nas.example
+/disk sshfs-password zz-pass-1=zz-pass-1 zz-pass-2=zz-pass-2
+/disk sshfs-path /a=/a b=b
+/disk sshfs-port 2222=2222 2223=2223
+/disk sshfs-user a=a b=b
+/disk swap no=false yes=true
+/disk tmpfs-max-size 16777216=16777216 8388608=8388608
 /disk/settings auto-media-interface ether2=ether2 ether3=ether3 no=none by@*=(kept)
 /disk/settings auto-media-sharing by@*=(kept)
 /disk/settings auto-smb-sharing no=false yes=true by@*=(kept)
 /disk/settings auto-smb-user by@?=guest%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"guest"
 /disk/settings default-mount-point-template t012a=t012a t012b=t012b by@*=(kept)
+/file/rsync-daemon enabled no=false yes=true
+/file/sync local-path t012-sync3=t012-sync3 t012-sync4=t012-sync4
+/file/sync mode download=download upload=upload
+/file/sync password t012a=t012a t012b=t012b
+/file/sync remote-address 192.0.2.1=192.0.2.1 192.0.2.11=192.0.2.11 192.0.2.2=192.0.2.2
+/file/sync remote-path t012-remote1=t012-remote1 t012-remote2=t012-remote2
+/file/sync user t012a=t012a t012b=t012b
 /interface/bridge/mdb bridge lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b # in use: another item of the setup needs lifecycle-a, too
 /interface/bridge/mdb group 239.192.0.1=239.192.0.1 239.192.0.2=239.192.0.2 239.192.0.3=239.192.0.3
 /interface/bridge/mdb interface lifecycle-vxlan-a=lifecycle-vxlan-a lifecycle-vxlan-b=lifecycle-vxlan-b # in use: another item of the setup needs lifecycle-vxlan-a, too
@@ -178,6 +245,27 @@
 /interface/macsec profile lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/interface/macsec/profile=(number)
 /interface/macsec/profile ciphers aes-gcm-128=aes-gcm-128 aes-gcm-xpn-128=aes-gcm-xpn-128
 /interface/macsec/profile server-priority 1=1 2=2
+/interface/pptp-client add-default-route no=false yes=true
+/interface/pptp-client allow chap=chap mschap1=mschap1
+/interface/pptp-client connect-to 192.0.2.1=192.0.2.1 192.0.2.11=192.0.2.11 192.0.2.2=192.0.2.2
+/interface/pptp-client default-route-distance 1=(absent) 2=(absent)
+/interface/pptp-client dial-on-demand no=false yes=true
+/interface/pptp-client keepalive-timeout 0=disabled 30=30 40=40
+/interface/pptp-client max-mru 512=512 513=513
+/interface/pptp-client max-mtu 512=512 513=513
+/interface/pptp-client mrru 1500=1500 1600=1600
+/interface/pptp-client password t012a=t012a t012b=t012b
+/interface/pptp-client profile default=default default-encryption=default-encryption
+/interface/pptp-client use-peer-dns exclusively=exclusively no=no
+/interface/pptp-client user lifecycle-3=lifecycle-3 t012a=t012a t012b=t012b
+/interface/pptp-server user lifecycle-3=lifecycle-3 t012a=t012a t012b=t012b
+/interface/pptp-server/server authentication chap=chap mschap1=mschap1 by@*=(kept)
+/interface/pptp-server/server default-profile default=default default-encryption=default-encryption removed@/ppp/profile=(number) by@*=(kept)
+/interface/pptp-server/server enabled no=false yes=true by@*=(kept)
+/interface/pptp-server/server keepalive-timeout 0=disabled 40=40 50=50 by@*=(kept)
+/interface/pptp-server/server max-mru 512=512 513=513 by@*=(kept)
+/interface/pptp-server/server max-mtu 512=512 513=513 by@*=(kept)
+/interface/pptp-server/server mrru 1500=1500 1600=1600 by@*=(kept)
 /interface/sstp-server user lifecycle-3=lifecycle-3 t012a=t012a t012b=t012b
 /interface/sstp-server/server authentication chap=chap mschap1=mschap1 by@*=(kept)
 /interface/sstp-server/server certificate by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
@@ -225,6 +313,127 @@
 /interface/wifi/capsman package-path t012a=t012a t012b=t012b by@*=(kept)
 /interface/wifi/capsman require-peer-certificate no=false yes=true by@*=(kept)
 /interface/wifi/capsman upgrade-policy no=none none=none require-same-version=require-same-version by@*=(kept)
+/interface/wifi/configuration distance 2.5=2.5 3=3
+/interface/wifi/network aaa.called-format t012a=t012a t012b=t012b
+/interface/wifi/network aaa.calling-format t012a=t012a t012b=t012b
+/interface/wifi/network aaa.interim-update 10s=10s 20s=20s
+/interface/wifi/network aaa.mac-caching 0=disabled 10s=10s 20s=20s
+/interface/wifi/network aaa.nas-identifier t012a=t012a t012b=t012b
+/interface/wifi/network aaa.password-format t012a=t012a t012b=t012b
+/interface/wifi/network aaa.username-format t012a=t012a t012b=t012b
+/interface/wifi/network beacon-interval 200ms=200ms 300ms=300ms
+/interface/wifi/network datapath.batman-adv no=none none=none
+/interface/wifi/network datapath.bridge no=none none=none
+/interface/wifi/network datapath.bridge-cost 1=1 2=2
+/interface/wifi/network datapath.bridge-horizon 0=none 1=1 2=2
+/interface/wifi/network datapath.client-isolation no=false yes=true
+/interface/wifi/network datapath.interface-list all=all dynamic=dynamic no=none
+/interface/wifi/network datapath.openflow-switch lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/openflow=(number)
+/interface/wifi/network datapath.traffic-processing on-cap=on-cap on-capsman=on-capsman
+/interface/wifi/network datapath.vlan-id 10=10 20=20
+/interface/wifi/network dtim-period 1=1 2=2
+/interface/wifi/network hide-ssid no=false yes=true
+/interface/wifi/network hw-protection-mode cts-to-self=cts-to-self no=none none=none
+/interface/wifi/network interworking.3gpp-info 260/01=260/01 260/02=260/02
+/interface/wifi/network interworking.3gpp-info-raw 0102030400=0102030400 0102030401=0102030401
+/interface/wifi/network interworking.authentication-types dns-redirection=dns-redirection https-redirection=https-redirection
+/interface/wifi/network interworking.connection-capabilities 1=1 2=2
+/interface/wifi/network interworking.domain-names t012a=t012a t012b=t012b
+/interface/wifi/network interworking.esr no=false yes=true
+/interface/wifi/network interworking.hessid 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02
+/interface/wifi/network interworking.hotspot20 no=false yes=true
+/interface/wifi/network interworking.hotspot20-dgaf no=false yes=true
+/interface/wifi/network interworking.internet no=false yes=true
+/interface/wifi/network interworking.ipv4-availability double-nated=double-nated no=not-available not-available=not-available
+/interface/wifi/network interworking.ipv6-availability available=available no=not-available not-available=not-available
+/interface/wifi/network interworking.network-type emergency-only=emergency-only personal-device=personal-device
+/interface/wifi/network interworking.operational-classes 1=1 2=2
+/interface/wifi/network interworking.operator-names t012a=t012a t012b=t012b
+/interface/wifi/network interworking.realms t012a=t012a t012b=t012b
+/interface/wifi/network interworking.realms-raw 00045465737401020d00=00045465737401020D00 00045465737501020d00=00045465737501020D00
+/interface/wifi/network interworking.roaming-ois t012a=t012a t012b=t012b
+/interface/wifi/network interworking.uesa no=false yes=true
+/interface/wifi/network interworking.venue assembly-amphitheater=assembly-amphitheater assembly-amusement-park=assembly-amusement-park
+/interface/wifi/network interworking.venue-names t012a=t012a t012b=t012b
+/interface/wifi/network interworking.wan-at-capacity no=false yes=true
+/interface/wifi/network interworking.wan-downlink 1=1 2=2
+/interface/wifi/network interworking.wan-downlink-load 1=1 2=2
+/interface/wifi/network interworking.wan-measurement-duration 1=1 2=2
+/interface/wifi/network interworking.wan-status down=down reserved=reserved
+/interface/wifi/network interworking.wan-symmetric no=false yes=true
+/interface/wifi/network interworking.wan-uplink 1=1 2=2
+/interface/wifi/network interworking.wan-uplink-load 1=1 2=2
+/interface/wifi/network labels 2ghz=2ghz 5ghz=5ghz
+/interface/wifi/network max-clients 1=1 2=2
+/interface/wifi/network mlo no=false yes=true
+/interface/wifi/network mode ap=ap meshpoint=meshpoint
+/interface/wifi/network multicast-enhance disabled=disabled enabled=enabled
+/interface/wifi/network qos-classifier dscp-high-3-bits=dscp-high-3-bits priority=priority
+/interface/wifi/network security.authentication-types owe=owe wpa-eap=wpa-eap
+/interface/wifi/network security.beacon-protection disabled=disabled enabled=enabled
+/interface/wifi/network security.connect-group t012a=t012a t012b=t012b
+/interface/wifi/network security.connect-priority 1=1 2=2
+/interface/wifi/network security.dh-groups 19=19 20=20
+/interface/wifi/network security.disable-pmkid no=false yes=true
+/interface/wifi/network security.eap-accounting no=false yes=true
+/interface/wifi/network security.eap-anonymous-identity t012a=t012a t012b=t012b
+/interface/wifi/network security.eap-certificate-mode dont-verify-certificate=dont-verify-certificate no=no-certificates no-certificates=no-certificates
+/interface/wifi/network security.eap-methods peap=peap tls=tls
+/interface/wifi/network security.eap-password t012a=t012a t012b=t012b
+/interface/wifi/network security.eap-tls-certificate ssl=ssl
+/interface/wifi/network security.eap-username t012a=t012a t012b=t012b
+/interface/wifi/network security.encryption ccmp=ccmp ccmp-256=ccmp-256
+/interface/wifi/network security.ft no=false yes=true
+/interface/wifi/network security.ft-mobility-domain 1=0x1 2=0x2
+/interface/wifi/network security.ft-nas-identifier t012a=t012a t012b=t012b
+/interface/wifi/network security.ft-over-ds no=false yes=true
+/interface/wifi/network security.ft-preserve-vlanid no=false yes=true
+/interface/wifi/network security.ft-r0-key-lifetime 10s=10s 20s=20s
+/interface/wifi/network security.ft-reassociation-deadline 0=0s 10s=10s 20s=20s
+/interface/wifi/network security.group-encryption ccmp=ccmp ccmp-256=ccmp-256
+/interface/wifi/network security.group-key-update 1m=1m 2m=2m
+/interface/wifi/network security.management-encryption cmac=cmac cmac-256=cmac-256
+/interface/wifi/network security.management-protection allowed=allowed disabled=disabled
+/interface/wifi/network security.multi-passphrase-group t012a=t012a t012b=t012b
+/interface/wifi/network security.owe-transition-interface auto=auto
+/interface/wifi/network security.passphrase t012a=t012a t012b=t012b
+/interface/wifi/network security.sae-anti-clogging-threshold 10=10 5=5
+/interface/wifi/network security.sae-max-failure-rate 0=disabled 40=40 50=50
+/interface/wifi/network security.sae-pwe both=both hash-to-element=hash-to-element
+/interface/wifi/network security.wps disable=disable push-button=push-button
+/interface/wifi/network ssid t012a=t012a t012b=t012b
+/interface/wifi/network station-roaming no=false yes=true
+/interface/wifi/network steering.2g-probe-delay no=false yes=true
+/interface/wifi/network steering.neighbor-group t012a=t012a t012b=t012b
+/interface/wifi/network steering.rrm no=false yes=true
+/interface/wifi/network steering.transition-request-count 5=5 unlimited=unlimited
+/interface/wifi/network steering.transition-request-period 0=0s 10s=10s 20s=20s
+/interface/wifi/network steering.transition-threshold -70=-70 -75=-75
+/interface/wifi/network steering.transition-threshold-time 0=0s 10s=10s 20s=20s
+/interface/wifi/network steering.transition-time 0=immediate 10s=10s 20s=20s
+/interface/wifi/network steering.wnm no=false yes=true
+/interface/wifi/network/radio channel.afc no=false yes=true
+/interface/wifi/network/radio channel.band 2ghz-ax=2ghz-ax 2ghz-be=2ghz-be
+/interface/wifi/network/radio channel.deprioritize-unii-3-4 no=false yes=true
+/interface/wifi/network/radio channel.frequency 2412=2412 2437=2437
+/interface/wifi/network/radio channel.preamble-puncturing no=no yes=yes
+/interface/wifi/network/radio channel.reselect-interval 10s=10s 20s=20s
+/interface/wifi/network/radio channel.reselect-time 0=00:00:00 01:00:00..01:30:00=01:00:00..01:30:00 02:00:00..02:30:00=02:00:00..02:30:00
+/interface/wifi/network/radio channel.secondary-frequency 0=disabled 5530=5530 6265=6265
+/interface/wifi/network/radio channel.skip-dfs-channels 10min-cac=10min-cac all=all
+/interface/wifi/network/radio channel.width 1/2/4/8mhz=1/2/4/8mhz 1/2/4mhz=1/2/4mhz
+/interface/wifi/network/radio configuration.antenna-gain 1=1 2=2
+/interface/wifi/network/radio configuration.chains 0=0 1=1
+/interface/wifi/network/radio configuration.country Afghanistan=Afghanistan Aland%20Islands=Aland%20Islands
+/interface/wifi/network/radio configuration.distance 2.5=2.5 3=3
+/interface/wifi/network/radio configuration.installation indoor=indoor outdoor=outdoor
+/interface/wifi/network/radio configuration.tx-chains 0=0 1=1
+/interface/wifi/network/radio configuration.tx-power 1=1 2=2
+/interface/wifi/network/radio extra-labels t012a=t012a t012b=t012b
+/interface/wifi/network/radio labels 2ghz=2ghz 5ghz=5ghz
+/interface/wifi/network/radio security.authentication-types owe=owe wpa-eap=wpa-eap
+/interface/wifi/provisioning multi-link-mode all=all auto=auto
+/interface/wifi/provisioning supported-hw-caps beacon-protection=beacon-protection channel-switch=channel-switch
 /interface/wireless/cap bridge by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
 /interface/wireless/cap caps-man-addresses 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
 /interface/wireless/cap caps-man-certificate-common-names t012a=t012a t012b=t012b by@*=(kept)
@@ -236,6 +445,25 @@
 /interface/wireless/cap lock-to-caps-man by@*=(kept)
 /interface/wireless/cap static-virtual no=false yes=true by@*=(kept)
 /interface/xfrm mtu 1280=1280 1281=1281
+/iot/mqtt/brokers address 192.0.2.2=192.0.2.2 broker.example=broker.example
+/iot/mqtt/brokers auto-connect no=false yes=true
+/iot/mqtt/brokers certificate ssl=ssl
+/iot/mqtt/brokers client-id a=a b=b
+/iot/mqtt/brokers keep-alive 30=30 90=90
+/iot/mqtt/brokers name zz-a=zz-a zz-b=zz-b
+/iot/mqtt/brokers parallel-scripts-limit 5=5 6=6 off=off
+/iot/mqtt/brokers password zz-pass-1=zz-pass-1 zz-pass-2=zz-pass-2
+/iot/mqtt/brokers port 1884=1884 8883=8883
+/iot/mqtt/brokers ssl no=false yes=true
+/iot/mqtt/brokers username a=a b=b
+/iot/mqtt/brokers will-message a=a b=b
+/iot/mqtt/brokers will-qos 1=1 2=2
+/iot/mqtt/brokers will-retain no=false yes=true
+/iot/mqtt/brokers will-topic a=a b=b
+/iot/mqtt/subscriptions broker t012-extra1=t012-extra1 t012-extra2=t012-extra2
+/iot/mqtt/subscriptions on-message :log%20info%20a=:log%20info%20a :log%20info%20b=:log%20info%20b
+/iot/mqtt/subscriptions qos 1=1 2=2
+/iot/mqtt/subscriptions topic t012/%23=t012/%23 t012/c=t012/c
 /ip/cloud ddns-enabled by@?=yes%20next%20to%20the%20others:%20the%20probe%20does%20not%20write%20/ip/cloud%20ddns-enabled=yes:%20it%20gives%20the%20address%20of%20the%20router%20a%20public%20name
 /ip/cloud ddns-update-interval 2m=2m 3m=3m no=none by@*=(kept)
 /ip/cloud update-time no=false yes=true by@*=(kept)
@@ -303,6 +531,12 @@
 /ip/kid-control wed 8h-20h=8h-20h 9h-18h=9h-18h
 /ip/kid-control/device mac-address 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02 02:00:00:00:01:11=02:00:00:00:01:11
 /ip/kid-control/device user lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/ip/kid-control=(number)
+/ip/media allowed-hostname a.example=a.example b.example=b.example
+/ip/media allowed-ip 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/ip/media friendly-name t012a=t012a t012b=t012b
+/ip/media interface bridge=bridge ether2=ether2 t012-extra1=t012-extra1 removed@/interface/bridge=(number)
+/ip/media path t012-media1=t012-media1 t012-media2=t012-media2
+/ip/media/settings thumbnails unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /ip/neighbor/discovery-settings add-dns-entries no=false yes=true by@*=(kept)
 /ip/neighbor/discovery-settings add-dns-entries-suffix t012a=t012a t012b=t012b by@*=(kept)
 /ip/neighbor/discovery-settings cdp-version by@?=auto%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"auto"
@@ -687,6 +921,10 @@
 /routing/gmp groups 239.192.0.1=239.192.0.1 239.192.0.2=239.192.0.2
 /routing/gmp interfaces lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b no=none removed@/interface/bridge=(number)
 /routing/gmp sources 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/routing/igmp-proxy last-member-query-interval 10s=10s 20s=20s by@*=(kept)
+/routing/igmp-proxy query-interval 10s=10s 20s=20s by@*=(kept)
+/routing/igmp-proxy query-response-interval 10s=10s 20s=20s by@*=(kept)
+/routing/igmp-proxy robustness 1=1 2=2 by@*=(kept)
 /routing/igmp-proxy/mfc downstream-interfaces lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
 /routing/igmp-proxy/mfc group 239.192.0.1=239.192.0.1 239.192.0.3=239.192.0.3 239.192.0.4=239.192.0.4
 /routing/igmp-proxy/mfc source 192.0.2.1=192.0.2.1 192.0.2.3=192.0.2.3 192.0.2.4=192.0.2.4
@@ -822,6 +1060,13 @@
 /routing/rpki refresh-interval 1=1 2=2
 /routing/rpki retry-interval 1=1 2=2
 /routing/rpki vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number)
+/routing/settings check-gateway-ping-count 1=1 2=2 by@*=(kept)
+/routing/settings check-gateway-ping-interval 10s=10s 20s=20s by@*=(kept)
+/routing/settings check-gateway-ping-timeout 200ms=200ms 500ms=500ms by@*=(kept)
+/routing/settings connected-in-chain by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/); in use: print shows no value of it, so the probe could not put one back
+/routing/settings dynamic-in-chain by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/); in use: print shows no value of it, so the probe could not put one back
+/routing/settings policy-rules mangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cuser%2Cmain=mangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cuser%2Cmain user%2Cmangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cmain=user%2Cmangle%2Cvrf-lookup%2Cvrf-unreach%2Clocal%2Cmain by@*=(kept)
+/routing/settings single-process no=false yes=true by@*=(kept)
 /snmp contact t012a=t012a t012b=t012b by@*=(kept)
 /snmp enabled no=false yes=true by@*=(kept)
 /snmp engine-id-suffix t012a=t012a t012b=t012b by@*=(kept)
@@ -837,6 +1082,10 @@
 /system/clock time by@?=the%20probe%20does%20not%20write%20it
 /system/clock time-zone-autodetect no=false yes=true by@*=(kept)
 /system/clock time-zone-name Africa/Abidjan=Africa/Abidjan Africa/Accra=Africa/Accra by@*=(kept)
+/system/clock/manual dst-delta +01:00=+01:00 -01:00=-01:00 0=+00:00 auto=+00:00 no=+00:00 none=+00:00 by@*=(kept)
+/system/clock/manual dst-end 0=1970-01-01%2000:00:00 2027-10-30%2002:00:00=2027-10-30%2002:00:00 2027-10-31%2003:00:00=2027-10-31%2003:00:00 by@*=(kept)
+/system/clock/manual dst-start 0=1970-01-01%2000:00:00 2027-03-28%2002:00:00=2027-03-28%2002:00:00 2027-03-29%2003:00:00=2027-03-29%2003:00:00 by@*=(kept)
+/system/clock/manual time-zone +02:00=+02:00 -03:30=-03:30 0=+00:00 auto=+00:00 no=+00:00 none=+00:00 by@*=(kept)
 /system/note note t012a=t012a t012b=t012b by@*=(kept)
 /system/note show-at-cli-login no=false yes=true by@*=(kept)
 /system/note show-at-login no=false yes=true by@*=(kept)
@@ -860,6 +1109,20 @@
 /system/ntp/server multicast no=false yes=true by@*=(kept)
 /system/ntp/server use-local-clock no=false yes=true by@*=(kept)
 /system/ntp/server vrf by@?=main%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"main"
+/system/package/update channel development=development long-term=long-term by@*=(kept)
+/system/package/update check-certificate no=no yes=(absent) by@?=it%20had%20no%20value%20before%20the%20write%20of%20channel
+/system/package/update ip-version auto=auto ipv4=ipv4 by@*=(kept)
+/system/package/update mode http=http https=https by@*=(kept)
+/system/package/update vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number) by@*=(kept)
+/system/watchdog auto-send-supout no=false yes=true by@*=(kept)
+/system/watchdog automatic-supout no=false yes=true by@*=(kept)
+/system/watchdog ping-start-after-boot 6m=6m 7m=7m by@*=(kept)
+/system/watchdog ping-timeout 2m=2m 3m=3m by@*=(kept)
+/system/watchdog send-email-from a@example.com=a@example.com b@example.com=b@example.com by@*=(kept)
+/system/watchdog send-email-to a@example.com=a@example.com b@example.com=b@example.com by@*=(kept)
+/system/watchdog send-smtp-server 192.0.2.25=192.0.2.25 smtp.example.com=smtp.example.com by@*=(kept)
+/system/watchdog watch-address 127.0.0.1=127.0.0.1 ::1=::1%25*0 by@*=(kept)
+/system/watchdog watchdog-timer no=false yes=true by@*=(kept)
 /tool/bandwidth-server allocate-udp-ports-from 1000=1000 1001=1001 by@*=(kept)
 /tool/bandwidth-server allowed-addresses4 192.0.2.0/24=192.0.2.0/24 198.51.100.0/24=198.51.100.0/24 by@*=(kept)
 /tool/bandwidth-server allowed-addresses6 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64 by@*=(kept)
@@ -925,6 +1188,19 @@
 /tool/traffic-monitor threshold 1=1 2=2
 /tool/traffic-monitor traffic received=received transmitted=transmitted
 /tool/traffic-monitor trigger above=above always=always
+/tr069-client acs-url http://127.0.0.1:9/a=http://127.0.0.1:9/a https://127.0.0.1:9/b=https://127.0.0.1:9/b by@*=(kept)
+/tr069-client check-certificate no=no yes=yes by@*=(kept)
+/tr069-client client-certificate no=none t012-cert1=t012-cert1 t012-cert2=t012-cert2 removed@/certificate=(number) by@*=(kept)
+/tr069-client connection-request-password zz-pass-1=zz-pass-1 zz-pass-2=zz-pass-2 by@*=(kept)
+/tr069-client connection-request-port 1=1 2=2 by@*=(kept)
+/tr069-client connection-request-username a=a b=b by@*=(kept)
+/tr069-client enabled by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"no"
+/tr069-client password zz-pass-1=zz-pass-1 zz-pass-2=zz-pass-2 by@*=(kept)
+/tr069-client periodic-inform-enabled no=false yes=true by@*=(kept)
+/tr069-client periodic-inform-interval 10s=10s 20s=20s by@*=(kept)
+/tr069-client provisioning-code a=a b=b by@*=(kept)
+/tr069-client username a=a b=b by@*=(kept)
+/tr069-client vrf lifecycle-vrf-a=lifecycle-vrf-a lifecycle-vrf-b=lifecycle-vrf-b removed@/ip/vrf=(number) by@*=(kept)
 /user-manager accounting-port 1=1 2=2 by@*=(kept)
 /user-manager authentication-port 1=1 2=2 by@*=(kept)
 /user-manager certificate by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"

@@ -30,9 +30,9 @@ import (
 // unset on the router shows nothing: the read cannot tell it from no value.
 //
 // Not listed: fib of a routing table, a flag that the resource reads itself;
-// openflow-switch of a CAPsMAN datapath, which no test router has;
-// master-interface of a WiFi interface, which RouterOS offers to unset and then
-// refuses to; the PoE and SFP settings of /interface/ethernet, which no test
+// openflow-switch of a CAPsMAN or WiFi datapath, which no test router has;
+// master-interface and mld-name of a WiFi interface, which RouterOS offers to unset
+// and then refuses to; the PoE and SFP settings of /interface/ethernet, which no test
 // router has.
 var unsettableFields = withGenerated(map[string][]string{
 	"/caps-man/access-list": {
@@ -72,32 +72,33 @@ var unsettableFields = withGenerated(map[string][]string{
 	"/interface/pppoe-client":             {"host-uniq"},
 	"/interface/wifi": {
 		"aaa", "arp", "channel", "configuration", "datapath", "disable-running-check", "interworking",
-		"l2mtu", "mtu", "security", "steering",
+		"l2mtu", "mld-interface", "mtu", "security", "steering",
 	},
 	"/interface/wifi/access-list": {
-		"action", "allow-signal-out-of-range", "client-isolation", "interface", "mac-address",
-		"mac-address-mask", "passphrase", "radius-accounting", "signal-range", "ssid-regexp", "time",
+		"action", "allow-signal-out-of-range", "client-isolation", "days", "interface", "mac-address",
+		"mac-address-mask", "multi-passphrase-group", "passphrase", "radius-accounting", "signal-range", "ssid-regexp", "time",
 		"vlan-id",
 	},
 	"/interface/wifi/channel": {
-		"band", "deprioritize-unii-3-4", "frequency", "reselect-interval", "reselect-time",
-		"secondary-frequency", "skip-dfs-channels", "width",
+		"afc", "band", "deprioritize-unii-3-4", "frequency", "preamble-puncturing", "reselect-interval",
+		"reselect-time", "secondary-frequency", "skip-dfs-channels", "width",
 	},
 	"/interface/wifi/configuration": {
-		"aaa", "antenna-gain", "beacon-interval", "chains", "channel", "country", "datapath", "dtim-period",
-		"hide-ssid", "interworking", "manager", "mode", "multicast-enhance", "qos-classifier", "security",
-		"ssid", "steering", "tx-chains", "tx-power",
+		"aaa", "antenna-gain", "beacon-interval", "chains", "channel", "country", "datapath", "distance",
+		"dtim-period", "hide-ssid", "hw-protection-mode", "installation", "interworking", "manager", "max-clients",
+		"mode", "multicast-enhance", "qos-classifier", "security", "ssid", "station-roaming", "steering",
+		"tx-chains", "tx-power",
 	},
 	"/interface/wifi/datapath": {
-		"bridge", "bridge-cost", "bridge-horizon", "client-isolation", "interface-list",
+		"batman-adv", "bridge", "bridge-cost", "bridge-horizon", "client-isolation", "interface-list",
 		"traffic-processing", "vlan-id",
 	},
 	"/interface/wifi/provisioning": {
-		"address-ranges", "common-name-regexp", "identity-regexp", "master-configuration", "radio-mac",
-		"slave-configurations", "supported-bands",
+		"address-ranges", "common-name-regexp", "identity-regexp", "master-configuration", "multi-link-mode",
+		"radio-mac", "slave-configurations", "supported-bands", "supported-hw-caps",
 	},
 	"/interface/wifi/security": {
-		"authentication-types", "connect-group", "connect-priority", "dh-groups", "disable-pmkid",
+		"authentication-types", "beacon-protection", "connect-group", "connect-priority", "dh-groups", "disable-pmkid",
 		"eap-accounting", "eap-anonymous-identity", "eap-certificate-mode", "eap-methods", "eap-password",
 		"eap-tls-certificate", "eap-username", "encryption", "ft", "ft-mobility-domain", "ft-nas-identifier",
 		"ft-over-ds", "ft-preserve-vlanid", "ft-r0-key-lifetime", "ft-reassociation-deadline",
@@ -291,7 +292,7 @@ func clearUnsetFields(s map[string]*schema.Schema, d *schema.ResourceData, repor
 			continue
 		}
 		value, ok := d.GetOk(name)
-		if !ok || hasNoValue(value) {
+		if !ok || hasNoValue(value) && !hasNumbers(path, value) {
 			// Empty already. An empty value of the configuration stays as it is.
 			continue
 		}
@@ -317,6 +318,19 @@ func clearUnsetFields(s map[string]*schema.Schema, d *schema.ResourceData, repor
 	}
 	return diags
 }
+
+// hasNumbers tells whether a list or set has numbers, also a 0 alone, which hasNoValue takes for an empty value: the
+// radio chain 0 is one. Only for the menus of zeroInList: the older lists of numbers do not show in the plan that
+// somebody cleared a 0 on the router.
+func hasNumbers(path string, v interface{}) bool {
+	if set, ok := v.(*schema.Set); ok {
+		v = set.List()
+	}
+	list, _ := v.([]interface{})
+	return slices.Contains(zeroInList, path) && slices.ContainsFunc(list, func(e interface{}) bool { _, number := e.(int); return number })
+}
+
+var zeroInList = []string{"/interface/wifi/network", "/interface/wifi/network/radio"}
 
 // hasNoValue tells whether a list, map or block holds empty values only.
 // RouterOS does not report those, and the configuration may have them.

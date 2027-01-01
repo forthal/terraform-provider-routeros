@@ -54,6 +54,8 @@ var (
 		crudStop:        "POST",
 		crudRun:         "POST",
 		crudGenerateKey: "POST",
+		crudConnect:     "POST",
+		crudDisconnect:  "POST",
 	}
 )
 

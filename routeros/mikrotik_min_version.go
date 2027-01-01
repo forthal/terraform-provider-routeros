@@ -32,6 +32,9 @@ var minVersionAttributes = withGenerated(map[string]map[string]string{
 	"/interface/ethernet": {
 		"arp_accept": "7.25",
 	},
+	"/interface/wifi/datapath": {
+		"batman_adv": "7.26",
+	},
 	"/interface/wireguard/peers": {
 		"client_mtu": "7.25",
 	},

@@ -182,6 +182,8 @@ var unmeasured = withGenerated(map[string]string{
 	"/container": "file",
 	// Its removal replaces the interface.
 	"/interface/xfrm": "mtu",
+	// Its removal replaces the item.
+	"/certificate/scep-server/ra": "on-smart-card",
 }, generatedUnmeasured)
 
 // Every attribute whose removal a plan shows has a rule, or is in unmeasured.

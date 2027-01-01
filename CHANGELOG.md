@@ -1,3 +1,31 @@
+## [2.24.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.23.0...v2.24.0) (2027-01-01)
+
+### Features
+
+* **interface_vpls:** add VPLS interfaces ([22e7abc](https://github.com/forthal/terraform-provider-routeros/commit/22e7abc5181f517fc0f26cd09a76034d9afdb3c3))
+* **move_items:** place the items before or after another one, and check the order ([b6e5c8b](https://github.com/forthal/terraform-provider-routeros/commit/b6e5c8b5da45588462e0d83a924a19741ecd3c51))
+* **mpls_interface:** add the MPLS settings of an interface ([662e53a](https://github.com/forthal/terraform-provider-routeros/commit/662e53a884b8a4b30789560e846d57218bf3c347))
+* **mpls_ldp_accept_filter:** add the filter of the labels that come from the neighbors ([f056d59](https://github.com/forthal/terraform-provider-routeros/commit/f056d592130c8f1955eaea463fd1d03c08652fd3))
+* **mpls_ldp_advertise_filter:** add the filter of the labels that the neighbors get ([d33fd1e](https://github.com/forthal/terraform-provider-routeros/commit/d33fd1e5b3aa53389397dddc500461d8aefda37d))
+* **mpls_ldp_interface:** add the interfaces of LDP ([fcaa359](https://github.com/forthal/terraform-provider-routeros/commit/fcaa35916fa813e1714d7e08e325d9eede1e772c))
+* **mpls_ldp_local_mapping:** add fixed labels of the router ([a05ca18](https://github.com/forthal/terraform-provider-routeros/commit/a05ca186da523eda46325c713658f9cb109b5ef0))
+* **mpls_ldp_neighbor:** add neighbors of LDP with a key of their own ([7fea7bc](https://github.com/forthal/terraform-provider-routeros/commit/7fea7bc28a8862e4d0ffb1baa153d9a930016596))
+* **mpls_ldp_remote_mapping:** add fixed labels of the neighbors ([6ab644c](https://github.com/forthal/terraform-provider-routeros/commit/6ab644c4de8e34842eb70330bcc40d3dd810e32f))
+* **mpls_ldp:** add instances of LDP ([284aa53](https://github.com/forthal/terraform-provider-routeros/commit/284aa534afd47269b758af8a04b4d8defb242ef6))
+* **mpls_mangle:** add the rules for the EXP bits ([4dee847](https://github.com/forthal/terraform-provider-routeros/commit/4dee8478b7dc983a9abe6670a165c42699b4e70a))
+* **mpls_settings:** add the labels, the TTL and the fast path of MPLS ([0e47010](https://github.com/forthal/terraform-provider-routeros/commit/0e470106c75f12eb4ee462efe0c39e150d494002))
+* **mpls_traffic_eng_interface:** add the interfaces of traffic engineering ([e1c6f65](https://github.com/forthal/terraform-provider-routeros/commit/e1c6f6593fd7157e3175cba94cf76a65954f7a21))
+* **mpls_traffic_eng_path:** add the paths of tunnels ([8a18e57](https://github.com/forthal/terraform-provider-routeros/commit/8a18e5724e44759f816b73bbff483d01166daf8b))
+* **mpls_traffic_eng_tunnel:** add tunnels with a bandwidth of their own ([9373b1d](https://github.com/forthal/terraform-provider-routeros/commit/9373b1dac2d1497cbba099a1d3b4fdb4ec233851))
+* **provider:** remember which attributes the configuration had, for all of them ([ca9c756](https://github.com/forthal/terraform-provider-routeros/commit/ca9c756ace3b7bb2e23fb866aee334ed9566006a))
+* **routing_bgp_vpls:** add VPLS that BGP finds the other routers of ([406e692](https://github.com/forthal/terraform-provider-routeros/commit/406e692459a51bd353759d8b8d09a174f87e40dd))
+* **wifi:** add the missing fields, routeros_wifi_network and routeros_wifi_network_radio ([82e2de2](https://github.com/forthal/terraform-provider-routeros/commit/82e2de2c775515d42cab8802c7e34e7b21355383))
+
+### Bug Fixes
+
+* **provider:** plan no change where RouterOS shows an interface word as empty ([16abce6](https://github.com/forthal/terraform-provider-routeros/commit/16abce67ab2df6f43ca58f0f8879f48eb26d968b))
+* **safe_mode:** say whether the order of a menu is back after an undo ([eb3e68b](https://github.com/forthal/terraform-provider-routeros/commit/eb3e68bbb313e85382537dde46461e4abccc9b5c))
+
 ## [2.23.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.22.0...v2.23.0) (2026-12-28)
 
 ### ⚠ BREAKING CHANGES

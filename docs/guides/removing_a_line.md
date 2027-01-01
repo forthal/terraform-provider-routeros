@@ -42,6 +42,11 @@ instead of removing the line. A yes or no that somebody has switched on the rout
 since the last apply stays, too. So does the value of an attribute in
 `ignore_changes` that the provider has never written.
 
+~> **Did you remove such a line with release 2.24?** That release wrote down that the
+line was there, and still said `No changes` when it was gone. So the first plan
+after the update sets the attribute back, although you changed nothing since. Read
+that plan before you apply it. Where the value has to stay, put the line back.
+
 ## Services
 
 Without the line `enabled = true`, the apply turns the service off:
@@ -62,10 +67,18 @@ These services go off:
 
 | Resource | When |
 |---|---|
-| `routeros_capsman_manager`<br>`routeros_interface_l2tp_server`<br>`routeros_interface_sstp_server`<br>`routeros_ip_nat_pmp`<br>`routeros_ip_traffic_flow`<br>`routeros_ip_upnp`<br>`routeros_ovpn_server`<br>`routeros_snmp`<br>`routeros_system_ntp_client`<br>`routeros_system_ntp_server`<br>`routeros_tool_romon`<br>`routeros_user_manager_settings`<br>`routeros_wifi_cap`<br>`routeros_wifi_capsman` | If an apply has created or changed the resource since release 2.24. The provider writes down then that the line was there. Otherwise, as after an import or an update of the provider, the plan shows no change and the service stays on. One that somebody has turned on by hand stays on, too |
-| `routeros_ip_proxy`<br>`routeros_ip_socks` | Always: the plan shows `enabled = true -> null`. The first apply after an import turns off also one that never had the line, with a warning of its own |
+| `routeros_capsman_manager`<br>`routeros_interface_l2tp_server`<br>`routeros_interface_sstp_server`<br>`routeros_ip_nat_pmp`<br>`routeros_ip_traffic_flow`<br>`routeros_ip_upnp`<br>`routeros_ovpn_server`<br>`routeros_snmp`<br>`routeros_system_ntp_client`<br>`routeros_system_ntp_server`<br>`routeros_tool_romon`<br>`routeros_user_manager_settings`<br>`routeros_wifi_cap`<br>`routeros_wifi_capsman` | If an apply of release 2.24 or later has created or changed the resource with this line in it. The provider writes that down then. Otherwise, as after an import or an update from an older release, the plan shows no change and the service stays on. One that somebody has turned on by hand stays on, too |
+| `routeros_file_rsync_daemon`<br>`routeros_interface_pptp_server`<br>`routeros_ip_proxy`<br>`routeros_ip_socks`<br>`routeros_tr069_client` | Always: the plan shows `enabled = true -> null`. The first apply after an import turns off also one that never had the line, with a warning of its own |
 
 To turn a service off in any case, write `enabled = false`.
+
+~> **Did you remove the line with release 2.24?** That release wrote down that the
+line was there, and still said `No changes` when it was gone. So the first plan
+after the update turns the service off, and warns, although you changed nothing
+since. Read that plan before you apply it. Where the service has to stay on, put
+`enabled = true` back. But if an apply of 2.24 has changed the resource after the
+line was gone, the plan shows nothing and the service stays on: write
+`enabled = false` to turn it off.
 
 These stay on when the line goes, and the plan shows no change:
 
@@ -80,6 +93,10 @@ These stay on when the line goes, and the plan shows no change:
   line has the address of the router, so one module for several routers warns for
   each of them. The address is missing if it is not known in the plan. The
   `~ enabled` lines of the plan always have every resource.
+- **If the plan replaces the resource at the same time**, as with `-replace`, the
+  service stays on in spite of the warning, except `routeros_ip_proxy` and
+  `routeros_ip_socks`. Write `enabled = false` then. For a tainted resource the
+  same happens, but without the warning.
 
 To keep a service on that the plan turns off, put the line back:
 
@@ -102,7 +119,7 @@ Warning: The GRE tunnel branch of router.example loses its encryption: ipsec_sec
 This is so for `routeros_interface_6to4`, `routeros_interface_eoip`,
 `routeros_interface_eoipv6`, `routeros_interface_gre`, `routeros_interface_gre6` and
 `routeros_interface_ipip`. Safe Mode does not undo it. To keep the tunnel encrypted, put
-the line back.
+the line back. For a tainted tunnel the same happens, but without the warning.
 
 RouterOS encrypts `routeros_interface_eoip`, `routeros_interface_gre` and
 `routeros_interface_ipip` only with `allow_fast_path = false`. If you remove that line and

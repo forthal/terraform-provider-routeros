@@ -1,0 +1,520 @@
+resource: routeros_wifi_network
+menu: /interface/wifi/network
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/wifi/network/
+description: >-
+  A Wi-Fi network: RouterOS makes a dynamic interface for it on every radio that its labels match, and a change applies at
+  once, without provisioning. The settings are those of the profiles (`routeros_wifi_security`, `routeros_wifi_datapath` and
+  so on), written into the network itself. Those of the radios, such as the country, are in `routeros_wifi_network_radio`.
+replaced: {}
+rename:
+  aaa_called_format: aaa.called-format
+  aaa_calling_format: aaa.calling-format
+  aaa_interim_update: aaa.interim-update
+  aaa_mac_caching: aaa.mac-caching
+  aaa_nas_identifier: aaa.nas-identifier
+  aaa_password_format: aaa.password-format
+  aaa_username_format: aaa.username-format
+  datapath_batman_adv: datapath.batman-adv
+  datapath_bridge: datapath.bridge
+  datapath_bridge_cost: datapath.bridge-cost
+  datapath_bridge_horizon: datapath.bridge-horizon
+  datapath_client_isolation: datapath.client-isolation
+  datapath_interface_list: datapath.interface-list
+  datapath_openflow_switch: datapath.openflow-switch
+  datapath_traffic_processing: datapath.traffic-processing
+  datapath_vlan_id: datapath.vlan-id
+  interworking_3gpp_info: interworking.3gpp-info
+  interworking_3gpp_info_raw: interworking.3gpp-info-raw
+  interworking_authentication_types: interworking.authentication-types
+  interworking_connection_capabilities: interworking.connection-capabilities
+  interworking_domain_names: interworking.domain-names
+  interworking_esr: interworking.esr
+  interworking_hessid: interworking.hessid
+  interworking_hotspot20: interworking.hotspot20
+  interworking_hotspot20_dgaf: interworking.hotspot20-dgaf
+  interworking_internet: interworking.internet
+  interworking_ipv4_availability: interworking.ipv4-availability
+  interworking_ipv6_availability: interworking.ipv6-availability
+  interworking_network_type: interworking.network-type
+  interworking_operational_classes: interworking.operational-classes
+  interworking_operator_names: interworking.operator-names
+  interworking_realms: interworking.realms
+  interworking_realms_raw: interworking.realms-raw
+  interworking_roaming_ois: interworking.roaming-ois
+  interworking_uesa: interworking.uesa
+  interworking_venue: interworking.venue
+  interworking_venue_names: interworking.venue-names
+  interworking_wan_at_capacity: interworking.wan-at-capacity
+  interworking_wan_downlink: interworking.wan-downlink
+  interworking_wan_downlink_load: interworking.wan-downlink-load
+  interworking_wan_measurement_duration: interworking.wan-measurement-duration
+  interworking_wan_status: interworking.wan-status
+  interworking_wan_symmetric: interworking.wan-symmetric
+  interworking_wan_uplink: interworking.wan-uplink
+  interworking_wan_uplink_load: interworking.wan-uplink-load
+  security_authentication_types: security.authentication-types
+  security_beacon_protection: security.beacon-protection
+  security_connect_group: security.connect-group
+  security_connect_priority: security.connect-priority
+  security_dh_groups: security.dh-groups
+  security_disable_pmkid: security.disable-pmkid
+  security_eap_accounting: security.eap-accounting
+  security_eap_anonymous_identity: security.eap-anonymous-identity
+  security_eap_certificate_mode: security.eap-certificate-mode
+  security_eap_methods: security.eap-methods
+  security_eap_password: security.eap-password
+  security_eap_tls_certificate: security.eap-tls-certificate
+  security_eap_username: security.eap-username
+  security_encryption: security.encryption
+  security_ft: security.ft
+  security_ft_mobility_domain: security.ft-mobility-domain
+  security_ft_nas_identifier: security.ft-nas-identifier
+  security_ft_over_ds: security.ft-over-ds
+  security_ft_preserve_vlanid: security.ft-preserve-vlanid
+  security_ft_r0_key_lifetime: security.ft-r0-key-lifetime
+  security_ft_reassociation_deadline: security.ft-reassociation-deadline
+  security_group_encryption: security.group-encryption
+  security_group_key_update: security.group-key-update
+  security_management_encryption: security.management-encryption
+  security_management_protection: security.management-protection
+  security_multi_passphrase_group: security.multi-passphrase-group
+  security_owe_transition_interface: security.owe-transition-interface
+  security_passphrase: security.passphrase
+  security_sae_anti_clogging_threshold: security.sae-anti-clogging-threshold
+  security_sae_max_failure_rate: security.sae-max-failure-rate
+  security_sae_pwe: security.sae-pwe
+  security_wps: security.wps
+  steering_2g_probe_delay: steering.2g-probe-delay
+  steering_neighbor_group: steering.neighbor-group
+  steering_rrm: steering.rrm
+  steering_transition_request_count: steering.transition-request-count
+  steering_transition_request_period: steering.transition-request-period
+  steering_transition_threshold: steering.transition-threshold
+  steering_transition_threshold_time: steering.transition-threshold-time
+  steering_transition_time: steering.transition-time
+  steering_wnm: steering.wnm
+secrets: {}
+not_secrets:
+  aaa_password_format: The form of a MAC address in the password, not the password.
+  security_eap_anonymous_identity: The name that everybody can see in the outer authentication.
+  security_ft_r0_key_lifetime: A time.
+  security_group_key_update: A time.
+  security_multi_passphrase_group: The name of a group.
+example: |
+  variable "passphrase" {
+    type      = string
+    sensitive = true
+  }
+
+  variable "guest_passphrase" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_wifi_network" "home" {
+    comment                       = "Home"
+    ssid                          = "Home"
+    labels                        = ["2ghz", "5ghz"]
+    security_authentication_types = ["wpa2-psk", "wpa3-psk"]
+    security_passphrase           = var.passphrase
+    datapath_bridge               = "bridge"
+  }
+
+  # Guests: a VLAN of their own, and no traffic between them.
+  resource "routeros_wifi_network" "guests" {
+    comment                       = "Guests"
+    ssid                          = "Guests"
+    labels                        = ["5ghz"]
+    security_authentication_types = ["wpa3-psk"]
+    security_passphrase           = var.guest_passphrase
+    datapath_bridge               = "bridge"
+    datapath_vlan_id              = "20"
+    datapath_client_isolation     = true
+  }
+harmless:
+  mode: Without it the network is an access point, as it is for almost everybody.
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the network is on the air on every radio that its labels match.
+setup:
+  needs:
+    - {menu: /openflow, set: {name: lifecycle-a, disabled: "yes"}}
+    - {menu: /openflow, set: {name: lifecycle-b, disabled: "yes"}}
+  set: {disabled: "yes"}
+  other: {disabled: "yes", mode: ap, ssid: lifecycle}
+test:
+  fixed:
+    datapath_batman_adv: No resource of the provider makes a batman-adv interface.
+  values:
+    aaa_interim_update: [disabled, 1m30s]
+    aaa_mac_caching: [disabled, 1m30s]
+    datapath_batman_adv: [none, none]
+    datapath_bridge: {object: /interface/bridge}
+    datapath_interface_list: {object: /interface/list}
+    interworking_3gpp_info_raw: ["0102030400", 010203040A]
+    interworking_realms_raw: [[00045465737401020D00], [00045465737401020D00, 00045465737501020D00]]
+    security_eap_tls_certificate: {object: /certificate}
+    security_connect_priority: ["1", 0/1]
+    security_ft_mobility_domain: ["0x1", "0x2"]
+    security_ft_r0_key_lifetime: [20s, 1m30s]
+    security_ft_reassociation_deadline: [10s, 1m]
+    security_group_key_update: [1m, 1m30s]
+    steering_transition_request_count: ["5", unlimited]
+    steering_transition_request_period: [20s, 1m30s]
+    steering_transition_threshold: [-75, -70]
+    steering_transition_threshold_time: [20s, 1m30s]
+    steering_transition_time: [immediate, 1m30s]
+  spelled:
+    aaa_interim_update: {as: "90", why: A number of seconds is the same time.}
+    aaa_mac_caching: {as: "90", why: A number of seconds is the same time.}
+    interworking_3gpp_info_raw: {as: 010203040a, why: RouterOS writes the digits in capitals.}
+    interworking_realms_raw: {as: [00045465737401020d00, 00045465737501020d00], why: RouterOS writes the digits in capitals.}
+    security_ft_mobility_domain: {as: "2", why: RouterOS shows a hexadecimal number.}
+    security_ft_r0_key_lifetime: {as: "90", why: A number of seconds is the same time.}
+    security_ft_reassociation_deadline: {as: "60", why: A number of seconds is the same time.}
+    security_group_key_update: {as: "90", why: A number of seconds is the same time.}
+    steering_transition_request_period: {as: "90", why: A number of seconds is the same time.}
+    steering_transition_threshold_time: {as: "90", why: A number of seconds is the same time.}
+    steering_transition_time: {as: "90", why: A number of seconds is the same time.}
+  untested:
+    datapath_openflow_switch: No resource of the provider makes an OpenFlow switch.
+    security_owe_transition_interface: A CHR takes only auto, and shows it empty once it has had a MACsec interface (testTransitionInterfaceLost).
+attributes:
+  aaa_called_format:
+    description: "Format of the `Called-Station-Id` RADIUS attribute."
+    since: "7.25"
+  aaa_calling_format:
+    description: "Format of the `Calling-Station-Id` RADIUS attribute."
+    since: "7.25"
+  aaa_interim_update:
+    description: "Time between the interim updates with the traffic of a client that go to the RADIUS server, or `disabled`."
+    since: "7.25"
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+  aaa_mac_caching:
+    description: "How long to keep the answers of the RADIUS server when clients are authenticated by their MAC address, or `disabled`."
+    since: "7.25"
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: "wifiTimeOrWordEqual(\"disabled\")", why: "RouterOS shows 0 as disabled, and the plan shows a removal."}
+  aaa_nas_identifier:
+    description: "Value of the `NAS-Identifier` RADIUS attribute."
+    since: "7.25"
+  aaa_password_format:
+    description: "Format of the MAC address in the `User-Password` RADIUS attribute."
+    since: "7.25"
+  aaa_username_format:
+    description: "Format of the MAC address in the `User-Name` RADIUS attribute."
+    since: "7.25"
+  beacon_interval:
+    description: "Time between two beacons of the access point, from `100ms` to `1s`. All access points on one radio need the same."
+    own:
+      - {kind: own, set: ValidateFunc, to: "wifiTimeBetween(\"100ms\", \"1s\")", why: "The generator writes only ranges of whole seconds."}
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+  datapath_batman_adv:
+    description: "Batman-adv mesh interface to add the interfaces of the network to, or `none`."
+    words: open
+  datapath_bridge:
+    description: "Bridge to add the interfaces of the network to as ports, or `none`."
+  datapath_bridge_cost:
+    description: "Spanning tree cost of the bridge port."
+  datapath_bridge_horizon:
+    description: "Horizon of the bridge port, or `none`: ports with the same one do not exchange traffic."
+    words: open
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationWholeNumber(1, 4294967295, \"none\")", why: "The dumps have the word only."}
+  datapath_client_isolation:
+    description: "Whether clients of the same access point cannot reach each other."
+  datapath_interface_list:
+    description: "Interface list to add the interfaces of the network to."
+  datapath_openflow_switch:
+    description: "OpenFlow switch to add the interfaces of the network to as ports. The router needs the package `openflow`."
+    list: false
+  datapath_traffic_processing:
+    description: "Where the traffic of the clients is processed when a CAP runs the network: `on-cap`, `on-capsman`, or `on-capsman-secure` (sent to CAPsMAN encrypted)."
+    words: closed
+  datapath_vlan_id:
+    description: "VLAN of the clients, or `none`."
+    words: open
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationWholeNumber(1, 4095, \"none\")", why: "The dumps have the word only."}
+  dtim_period:
+    description: "After how many beacons the access point sends the waiting broadcast and multicast frames when a client saves power."
+  hide_ssid:
+    description: "Whether the access point leaves the SSID out of its beacons. This does not protect the network, as other frames still have the SSID."
+  hw_protection_mode:
+    description: "Protection of the frames against collisions: `cts-to-self` sends a CTS frame to the own address before each frame, `rts-cts` an RTS frame that the receiver answers, `none` nothing. Left out, only frames that are sent again have an RTS frame."
+    words: closed
+  interworking_3gpp_info:
+    description: "Mobile networks that can be reached, each as country and network code, such as `260/01`."
+    order: matters
+    since: "7.25"
+  interworking_3gpp_info_raw:
+    description: "The same as `interworking_3gpp_info` as hexadecimal digits, for what that one cannot say."
+    since: "7.25"
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: wifiHexadecimalEqual, why: "RouterOS writes the digits in capitals, and the plan shows a removal."}
+  interworking_authentication_types:
+    description: "What a client has to do for access, each a type (`dns-redirection`, `https-redirection`, `online-enrollment`, `terms-and-conditions`), and an address after a colon where it needs one."
+    list: true
+    order: matters
+    words: open
+    since: "7.25"
+    own:
+      - {kind: own, set: Elem, to: "ListElemFunc(validateWifiAccessType)", why: "An address can follow the type."}
+  interworking_connection_capabilities:
+    description: "IP protocols and ports that are open, each as `protocol:port:status`, such as `6:443:open`."
+    order: matters
+    since: "7.25"
+    own:
+      - {kind: own, set: Elem, to: "ListElem()", why: "The syntax names only the protocol, a number. A port and a status can follow it."}
+  interworking_domain_names:
+    description: "Domain names of the operator of the hotspot."
+    order: matters
+    since: "7.25"
+  interworking_esr:
+    description: "Whether emergency services can be reached."
+    since: "7.25"
+  interworking_hessid:
+    description: "Homogeneous extended service set identifier (HESSID): one MAC address for all access points that belong together."
+    since: "7.25"
+  interworking_hotspot20:
+    description: "Whether to announce Hotspot 2.0."
+    since: "7.25"
+  interworking_hotspot20_dgaf:
+    description: "Whether to announce that the access point forwards frames to groups of clients (DGAF)."
+    since: "7.25"
+  interworking_internet:
+    description: "Whether to announce that the network has internet access."
+    since: "7.25"
+  interworking_ipv4_availability:
+    description: "What to announce about IPv4 addresses."
+    words: closed
+    since: "7.25"
+  interworking_ipv6_availability:
+    description: "What to announce about IPv6 addresses."
+    words: closed
+    since: "7.25"
+  interworking_network_type:
+    description: "What kind of access the network gives."
+    words: closed
+    since: "7.25"
+  interworking_operational_classes:
+    description: "Numbers of the operating classes of the other bands of the network."
+    order: matters
+    since: "7.25"
+  interworking_operator_names:
+    description: "Names of the operator, each with a language code after a colon, such as `Operator:eng`."
+    order: matters
+    since: "7.25"
+  interworking_realms:
+    description: "Realms of the network, each with the EAP method after a colon, such as `example.com:eap-tls`."
+    order: matters
+    since: "7.25"
+  interworking_realms_raw:
+    description: "Realms as hexadecimal digits, for what `interworking_realms` cannot say: an `NAI Realm Tuple` without the field for its length."
+    order: matters
+    since: "7.25"
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: "ListEqual(strings.ToUpper)", why: "RouterOS writes the digits in capitals."}
+  interworking_roaming_ois:
+    description: "Organization identifiers of the roaming partners."
+    order: matters
+    since: "7.25"
+  interworking_uesa:
+    description: "Whether emergency services can be reached without authentication."
+    since: "7.25"
+  interworking_venue:
+    description: "Kind of the place of the access point."
+    words: closed
+    since: "7.25"
+  interworking_venue_names:
+    description: "Names of the place, each with a language code after a colon, such as `Cafe:eng`."
+    order: matters
+    since: "7.25"
+  interworking_wan_at_capacity:
+    description: "Whether to announce that the access point or the network can take no more clients."
+    since: "7.25"
+  interworking_wan_downlink:
+    description: "Download speed of the internet connection in kbit/s."
+    since: "7.25"
+  interworking_wan_downlink_load:
+    description: "Load of the download, measured over `interworking_wan_measurement_duration`."
+    since: "7.25"
+  interworking_wan_measurement_duration:
+    description: "Time over which `interworking_wan_downlink_load` and `interworking_wan_uplink_load` are measured."
+    since: "7.25"
+  interworking_wan_status:
+    description: "State of the internet connection."
+    words: closed
+    since: "7.25"
+  interworking_wan_symmetric:
+    description: "Whether the upload and the download are equally fast."
+    since: "7.25"
+  interworking_wan_uplink:
+    description: "Upload speed of the internet connection in kbit/s."
+    since: "7.25"
+  interworking_wan_uplink_load:
+    description: "Load of the upload, measured over `interworking_wan_measurement_duration`."
+    since: "7.25"
+  labels:
+    description: "Which radios run the network: those with one of these labels. Every radio has the label of its band (`2ghz`, `5ghz`, `6ghz`) and of its MAC address, and `routeros_wifi_network_radio` adds more. A `-` in front leaves out the radios with the label. Without `labels` all radios run the network."
+    order: matters
+  max_clients:
+    description: "Maximum number of clients that can be connected at the same time."
+  mlo:
+    description: "Whether the network uses Multi-Link Operation of Wi-Fi 7, which joins its interfaces on several radios. RouterOS does it unless this is `false`, and a change disconnects the clients. The provider is tested without a Wi-Fi 7 radio."
+  mode:
+    description: "Mode of the interfaces of the network: an access point (`ap`), a client (`station`, `station-bridge`, `station-pseudobridge`) or a part of a mesh (`meshpoint`, RouterOS 7.26+)."
+    words: closed
+  multicast_enhance:
+    description: "Whether the access point sends multicast as a unicast frame to each client."
+    words: closed
+  qos_classifier:
+    description: "What decides on the priority of a frame: the `priority` that the firewall or the bridge has set, or the first three bits of the DSCP field."
+    words: closed
+  security_authentication_types:
+    description: "How clients authenticate. Left out, the network is open without `security_passphrase`, and with it RouterOS chooses the types that fit the band and the radio. `wpa3-psk-gd` needs RouterOS 7.26+."
+    order: nothing
+  security_beacon_protection:
+    description: "Whether clients can check that a beacon is from the access point. The radio needs the capability `beacon-protection`."
+    words: closed
+  security_connect_group:
+    description: "Access points with the same group do not let two clients with one MAC address connect at the same time."
+  security_connect_priority:
+    description: "What happens to a client whose MAC address is already connected to another access point: the priority to accept a new one, and after a `/` the one to keep the old one, such as `0/1`."
+    own:
+      - {kind: own, set: Type, to: "schema.TypeString", why: "The second number is not in the dumps."}
+      - {kind: own, set: ValidateFunc, to: "validateWifiConnectPriority", why: "The dumps have the first number only."}
+  security_dh_groups:
+    description: "Groups of elliptic curves for WPA3 (SAE): `19`, `20` and `21`."
+    order: nothing
+    own:
+      - {kind: own, set: Elem, to: "&schema.Schema{Type: schema.TypeInt, ValidateFunc: validation.IntInSlice([]int{19, 20, 21})}", why: "The numbers of a list are numbers (ADR-0005), and the generator writes text."}
+  security_disable_pmkid:
+    description: "Whether the access point leaves the PMKID out of the EAPOL frames."
+  security_eap_accounting:
+    description: "Whether to send accounting data of the clients that use EAP to the RADIUS server."
+  security_eap_anonymous_identity:
+    description: "Identity for the outer authentication of EAP."
+  security_eap_certificate_mode:
+    description: "How to check the certificate of the RADIUS server."
+    words: closed
+  security_eap_methods:
+    description: "EAP methods to use."
+    list: true
+    order: nothing
+    words: closed
+  security_eap_password:
+    description: "Password for the EAP methods that need one."
+  security_eap_tls_certificate:
+    description: "Certificate in the store of the router for the EAP methods that need one."
+  security_eap_username:
+    description: "User name for the EAP methods that need one."
+  security_encryption:
+    description: "Ciphers for the frames to one client."
+    order: nothing
+  security_ft:
+    description: "Whether clients can move faster between access points (802.11r)."
+  security_ft_mobility_domain:
+    description: "Number of the 802.11r mobility domain, also as a hexadecimal number such as `0xADC4`."
+    own:
+      - {kind: own, set: Type, to: "schema.TypeString", why: "A hexadecimal number is no number for Terraform."}
+      - {kind: own, set: ValidateFunc, to: "ValidationWholeNumber(0, 65535)", why: "The same."}
+      - {kind: own, set: DiffSuppressFunc, to: "maskedNumberEqual", why: "RouterOS shows the number as a hexadecimal one, and the plan shows a removal."}
+  security_ft_nas_identifier:
+    description: "Identifier of the holder of the first 802.11r key: any text of 2 to 96 bytes."
+  security_ft_over_ds:
+    description: "Whether 802.11r also works over the wired network between the access points."
+  security_ft_preserve_vlanid:
+    description: "Whether a client keeps its VLAN when it moves with 802.11r."
+  security_ft_r0_key_lifetime:
+    description: "How long the first 802.11r key is valid."
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+  security_ft_reassociation_deadline:
+    description: "How long a client may take to move with 802.11r."
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+  security_group_encryption:
+    description: "Cipher for broadcast and multicast frames."
+    words: closed
+  security_group_key_update:
+    description: "How often the key for broadcast and multicast frames changes, `30s` or longer."
+    own:
+      - {kind: own, set: ValidateFunc, to: "wifiTimeBetween(\"30s\", \"7101w3d6h28m15s\")", why: "The longest time does not fit into an int of a 32-bit system."}
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+  security_management_encryption:
+    description: "Cipher for protected management frames."
+    words: closed
+  security_management_protection:
+    description: "Whether management frames are protected (802.11w)."
+    words: closed
+  security_multi_passphrase_group:
+    description: "Group of `routeros_wifi_security_multi_passphrase` with the passphrases of the clients."
+  security_owe_transition_interface:
+    description: "Interface with the open network that belongs to this one with OWE, or `auto`."
+    words: open
+  security_passphrase:
+    description: "Passphrase of the network, for the authentication types with a pre-shared key."
+  security_sae_anti_clogging_threshold:
+    description: "From how many WPA3 authentications at the same time the access point asks for a proof of the address, against floods. Or `disabled`."
+    words: open
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationWholeNumber(1, 4294967295, \"disabled\")", why: "The dumps have the word only."}
+  security_sae_max_failure_rate:
+    description: "How many failed WPA3 authentications in a minute stop new ones, or `disabled`."
+    words: open
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationWholeNumber(1, 4294967295, \"disabled\")", why: "The dumps have the word only."}
+  security_sae_pwe:
+    description: "How to derive the WPA3 password element."
+    words: closed
+  security_wps:
+    description: "Whether WPS can be started with the button (`push-button`) or not (`disable`)."
+    words: closed
+  ssid:
+    description: "Name of the Wi-Fi network."
+  station_roaming:
+    description: "Whether an interface in the mode `station` or `station-bridge` looks for an access point with a better signal and moves to it."
+  steering_2g_probe_delay:
+    description: "Whether an access point in the 2.4 GHz band leaves the first probe requests of a client with a strong signal without an answer, if its neighbor group has one in the 5 GHz band."
+    since: "7.25"
+  steering_neighbor_group:
+    description: "Neighbor groups with the access points that clients can move to."
+    list: true
+    order: matters
+    since: "7.25"
+  steering_rrm:
+    description: "Whether to send 802.11k neighbor reports."
+    since: "7.25"
+  steering_transition_request_count:
+    description: "How many times the access point asks a client with a weak signal to move to another one, or `unlimited`."
+    words: open
+    since: "7.25"
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationWholeNumber(0, 4294967295, \"unlimited\")", why: "The dumps have the word only."}
+  steering_transition_request_period:
+    description: "Time between these requests."
+    since: "7.25"
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+  steering_transition_threshold:
+    description: "Signal in dBm below which a client is asked to move to another access point."
+    since: "7.25"
+  steering_transition_threshold_time:
+    description: "How long the signal has to be below `steering_transition_threshold` before the first request."
+    since: "7.25"
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
+  steering_transition_time:
+    description: "Time after which a client that has not moved is disconnected: `immediate`, `unlimited` (never) or a time."
+    since: "7.25"
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: "wifiTimeOrWordEqual(\"immediate\")", why: "RouterOS shows 0 as immediate, and the plan shows a removal."}
+  steering_wnm:
+    description: "Whether to send 802.11v BSS transition requests."
+    since: "7.25"
+  managed:
+    description: "Whether the network comes from the MikroTik app or another manager."
+    read_only: Bool

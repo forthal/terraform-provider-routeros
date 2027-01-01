@@ -16,7 +16,9 @@ var keywordTable = []keywordSet{
 		"/interface/wifi/configuration datapath.batman_adv",
 		"/interface/wifi/configuration datapath.bridge_horizon",
 		"/interface/wifi/configuration datapath.vlan_id",
+		"/interface/wifi/datapath batman_adv",
 		"/interface/wifi/datapath bridge_horizon",
+		"/interface/wifi/network datapath_batman_adv",
 		"/ip/cloud ddns_update_interval",
 		"/ip/dhcp-relay delay_threshold",
 		"/ip/dhcp-server delay_threshold",
@@ -43,6 +45,10 @@ var keywordTable = []keywordSet{
 		"/interface/pppoe-client mrru",
 		"/interface/pppoe-server/server keepalive_timeout",
 		"/interface/pppoe-server/server mrru",
+		"/interface/pptp-client keepalive_timeout",
+		"/interface/pptp-client mrru",
+		"/interface/pptp-server/server keepalive_timeout",
+		"/interface/pptp-server/server mrru",
 		"/interface/sstp-client keepalive_timeout",
 		"/interface/sstp-client mrru",
 		"/interface/sstp-server/server keepalive_timeout",
@@ -239,6 +245,9 @@ var keywordTable = []keywordSet{
 	{"DNS|IP|email", false, []string{
 		"/certificate subject_alt_name",
 	}},
+	{"routeros-testenv", false, []string{
+		"/certificate/scep-server/ra template",
+	}},
 	{"unlimited", false, []string{
 		"/container memory_high",
 		"/container memory_max",
@@ -258,6 +267,9 @@ var keywordTable = []keywordSet{
 		"26-SIGVTALRM|27-SIGPROF|28-SIGWINCH|29-SIGIO|3-SIGQUIT|30-SIGPWR|31-SIGSYS|4-SIGILL|5-SIGTRAP|" +
 		"6-SIGABTR|7-SIGBUS|8-SIGFPE|9-SIGKILL", false, []string{
 		"/container stop_signal",
+	}},
+	{"guest", false, []string{
+		"/disk smb_server_user",
 	}},
 	{"auto|unlimited", false, []string{
 		"/interface/bridge max_learned_entries",
@@ -313,6 +325,10 @@ var keywordTable = []keywordSet{
 	{"auto|static", false, []string{
 		"/interface/lte/apn passthrough_mac",
 	}},
+	{"default|default-encryption", false, []string{
+		"/interface/pptp-client profile",
+		"/interface/pptp-server/server default_profile",
+	}},
 	{"2ghz-ax|2ghz-be|2ghz-g|2ghz-n|5ghz-a|5ghz-ac|5ghz-ax|5ghz-be|5ghz-n|60ghz-ad|6ghz-ax|6ghz-be|" +
 		"s1ghz-ah", false, []string{
 		"/interface/wifi channel.band",
@@ -353,6 +369,7 @@ var keywordTable = []keywordSet{
 		"Wallis and Futuna|Yemen|Zimbabwe", false, []string{
 		"/interface/wifi configuration.country",
 		"/interface/wifi/configuration country",
+		"/interface/wifi/network/radio configuration_country",
 	}},
 	{"indoor|outdoor", false, []string{
 		"/interface/wifi configuration.installation",
@@ -496,6 +513,9 @@ var keywordTable = []keywordSet{
 		"vehicular-ship|vehicular-train|vehicular-unspecified", false, []string{
 		"/interface/wireless/connect-list iw_venue",
 	}},
+	{"off", false, []string{
+		"/iot/mqtt/brokers parallel_scripts_limit",
+	}},
 	{"enabled|revoked-and-disabled", false, []string{
 		"/ip/cloud back_to_home_vpn",
 	}},
@@ -615,6 +635,9 @@ var keywordTable = []keywordSet{
 		"no-export-subconfed|no-llgr|no-peer|route-filter-4|route-filter-6|route-filter-xlate-4|" +
 		"route-filter-xlate-6", false, []string{
 		"/routing/filter/community-list communities",
+	}},
+	{"local|main|mangle|user|vrf-lookup|vrf-unreach", false, []string{
+		"/routing/settings policy_rules",
 	}},
 	{"Africa/Abidjan|Africa/Accra|Africa/Addis_Ababa|Africa/Algiers|Africa/Asmara|Africa/Asmera|" +
 		"Africa/Bamako|Africa/Bangui|Africa/Banjul|Africa/Bissau|Africa/Blantyre|Africa/Brazzaville|" +

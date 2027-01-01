@@ -56,6 +56,8 @@ var (
 		crudStop:        "/stop",
 		crudRun:         "/run",
 		crudGenerateKey: "/generate-key",
+		crudConnect:     "/connect",
+		crudDisconnect:  "/disconnect",
 	}
 )
 

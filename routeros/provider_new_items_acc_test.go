@@ -48,16 +48,25 @@ var newItems = []struct {
 		[]MikrotikItem{{}, {"add-default-route": "yes"}, {"l2tp-proto-version": "l2tpv3-udp", "l2tpv3-circuit-id": "t075"}, {"dial-on-demand": "yes"}}},
 	{"/interface/macsec", nil, MikrotikItem{"name": "t075", "interface": "ether4", "disabled": "yes"}, []MikrotikItem{{}, {"profile": "default"}}},
 	{"/interface/macsec/profile", nil, MikrotikItem{"name": "t075", "ciphers": "aes-gcm-128"}, []MikrotikItem{{}, {"ciphers": "aes-gcm-xpn-128"}}},
+	{"/interface/pptp-client", nil, MikrotikItem{"name": "t075", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},
+		[]MikrotikItem{{}, {"add-default-route": "yes"}, {"dial-on-demand": "yes"}}},
 	{"/interface/vpls", nil, MikrotikItem{"name": "t075", "peer": "192.0.2.75", "vpls-id": "65000:75", "disabled": "yes"},
 		[]MikrotikItem{{}, {"vpls-id": "", "cisco-static-id": "75"}}},
 	{"/interface/wifi/access-list", nil, MikrotikItem{"disabled": "yes"},
 		[]MikrotikItem{{}, {"action": "accept"}, {"action": "reject"}, {"action": "query-radius"}, {"mac-address": "02:00:00:00:00:75"}}},
+	{"/interface/wifi/channel", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
+		[]MikrotikItem{{}, {"band": "2ghz-ax"}, {"band": "6ghz-ax"}, {"width": "20/40/80/160mhz"}, {"frequency": "5180"}}},
 	{"/interface/wifi/configuration", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
 		[]MikrotikItem{{}, {"mode": "ap"}, {"mode": "station"}, {"mode": "station-bridge"}, {"mode": "station-pseudobridge"}, {"country": "Latvia"}}},
 	{"/interface/wifi/datapath", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
 		[]MikrotikItem{{}, {"vlan-id": "7"}, {"traffic-processing": "on-cap"}, {"traffic-processing": "on-capsman"}}},
 	{"/interface/wifi/interworking", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
 		[]MikrotikItem{{}, {"network-type": "public-free"}, {"hotspot20": "yes"}, {"internet": "yes"}, {"wan-status": "up"}}},
+	{"/interface/wifi/network", nil, MikrotikItem{"disabled": "yes"},
+		[]MikrotikItem{{}, {"mode": "ap"}, {"labels": "all"}, {"datapath.vlan-id": "7"}, {"datapath.traffic-processing": "on-cap"},
+			{"security.authentication-types": "wpa2-psk"}, {"security.authentication-types": "wpa3-eap"}, {"security.ft": "yes"}}},
+	{"/interface/wifi/network/radio", nil, MikrotikItem{"disabled": "yes"},
+		[]MikrotikItem{{}, {"labels": "all"}, {"channel.band": "6ghz-ax"}, {"configuration.country": "Latvia"}}},
 	{"/interface/wifi/security", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
 		[]MikrotikItem{{}, {"authentication-types": ""}, {"authentication-types": "wpa2-psk"}, {"authentication-types": "wpa3-psk"},
 			{"authentication-types": "wpa2-eap"}, {"authentication-types": "wpa3-eap"}, {"authentication-types": "owe"}, {"ft": "yes"}}},
@@ -147,8 +156,9 @@ var newItems = []struct {
 // The fields of settings, which have no items. The export of a router leaves the
 // default out, and none of these is there with a false.
 var newSettings = []string{
-	"/app/settings", "/interface/lte/settings", "/interface/wifi/cap", "/interface/wifi/capsman", "/ip/proxy", "/ip/service/webserver", "/ip/socks",
-	"/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings", "/mpls/settings",
+	"/app/settings", "/console/settings", "/interface/lte/settings", "/interface/pptp-server/server", "/interface/wifi/cap",
+	"/interface/wifi/capsman", "/ip/proxy", "/ip/service/webserver", "/ip/socks", "/ip/upnp", "/ipv6/nd/prefix/default",
+	"/ipv6/nd/settings", "/mpls/settings", "/routing/igmp-proxy", "/routing/settings", "/tr069-client",
 }
 
 // zeroFields returns the attributes with a false or a 0 that the first apply clears
@@ -258,6 +268,9 @@ func TestAccNewItems(t *testing.T) {
 					start, got := read(), []string{}
 					for _, field := range slices.Sorted(maps.Keys(zeros[n.path])) {
 						if _, own := item[field]; own {
+							continue
+						}
+						if since := minVersionAttributes[n.path][zeros[n.path][field].attribute]; since != "" && !testCheckMinVersion(t, since) {
 							continue
 						}
 						v, reported := start[field]

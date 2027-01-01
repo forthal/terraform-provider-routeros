@@ -21,10 +21,12 @@ import (
 
 // defaultPackages are the packages provider resources use: container
 // (routeros_container*, routeros_interface_veth), wireless (routeros_capsman_*,
-// routeros_interface_wireless*), user-manager (routeros_user_manager_*) and
-// zerotier (routeros_zerotier*, arm64 only). A default package the
-// architecture lacks is skipped.
-var defaultPackages = []string{"container", "wireless", "user-manager", "zerotier"}
+// routeros_interface_wireless*), user-manager (routeros_user_manager_*),
+// zerotier (routeros_zerotier*, arm64 only), iot (routeros_iot_mqtt_*),
+// rose-storage (routeros_disk, routeros_file_*) and tr069-client
+// (routeros_tr069_client). A default package the architecture lacks is
+// skipped.
+var defaultPackages = []string{"container", "wireless", "user-manager", "zerotier", "iot", "rose-storage", "tr069-client"}
 
 // hardwarePackages are drivers for real hardware; PACKAGES=all leaves them
 // out (wifi-qcom also conflicts with wireless).

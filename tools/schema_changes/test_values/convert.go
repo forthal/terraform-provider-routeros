@@ -165,6 +165,10 @@ func literalNode(e ast.Expr) (*yaml.Node, error) {
 			return text(s), err
 		}
 		return &yaml.Node{Kind: yaml.ScalarNode, Value: e.Value}, nil
+	case *ast.UnaryExpr: // a negative number
+		if n, ok := e.X.(*ast.BasicLit); ok && e.Op == token.SUB && (n.Kind == token.INT || n.Kind == token.FLOAT) {
+			return &yaml.Node{Kind: yaml.ScalarNode, Value: "-" + n.Value}, nil
+		}
 	case *ast.Ident:
 		return &yaml.Node{Kind: yaml.ScalarNode, Value: e.Name}, nil
 	case *ast.CompositeLit:

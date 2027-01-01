@@ -33,6 +33,11 @@ var protectiveAttributes = map[string][]string{
 	"/interface/bridge/port": {
 		"bpdu_guard", "frame_types", "mvrp_registrar_state", "pvid", "restricted_role", "restricted_tcn", "tag_stacking",
 	},
+	"/disk": {
+		"mount_read_only", "nvme_tcp_server_allow_host_name", "nvme_tcp_server_password", "smb_encryption",
+		"smb_server_encryption", "smb_server_password", "smb_server_user",
+	},
+	"/file/sync":                                {"password"}, // without one, RouterOS makes no IPsec connection
 	"/interface/bridge/settings":                {"use_ip_firewall", "use_ip_firewall_for_pppoe", "use_ip_firewall_for_vlan"},
 	"/interface/ethernet/switch":                {"drop_if_no_vlan_assignment_on_ports"},
 	"/interface/ethernet/switch/host":           {"drop"},
@@ -48,20 +53,31 @@ var protectiveAttributes = map[string][]string{
 	"/interface/ovpn-server/server":             {"default_profile", "require_client_certificate", "tls_version"},
 	"/interface/vlan":                           {"arp"},
 	"/interface/vpls":                           {"arp", "bridge_horizon"},
+	"/interface/pptp-client":                    {"allow"}, // the default has pap, which sends the password as it is
+	"/interface/pptp-server/server":             {"authentication", "default_profile"},
 	"/interface/vrrp":                           {"password"},
 	"/interface/vxlan":                          {"arp"},
 	"/interface/wifi/access-list": {
-		"action", "allow_signal_out_of_range", "client_isolation", "interface", "mac_address", "mac_address_mask",
-		"passphrase", "signal_range", "ssid_regexp", "time",
+		"action", "allow_signal_out_of_range", "client_isolation", "days", "interface", "mac_address", "mac_address_mask",
+		"multi_passphrase_group", "passphrase", "signal_range", "ssid_regexp", "time",
 	},
 	"/interface/wifi/cap": {
 		"caps_man_addresses", "caps_man_certificate_common_names", "caps_man_names", "certificate", "lock_to_caps_man",
 	},
-	"/interface/wifi/capsman":      {"ca_certificate", "certificate", "interfaces", "require_peer_certificate"},
-	"/interface/wifi/datapath":     {"bridge_horizon", "client_isolation", "interface_list"},
-	"/interface/wifi/provisioning": {"address_ranges", "common_name_regexp", "identity_regexp", "supported_bands"},
+	"/interface/wifi/capsman":  {"ca_certificate", "certificate", "interfaces", "require_peer_certificate"},
+	"/interface/wifi/datapath": {"bridge_horizon", "client_isolation", "interface_list"},
+	"/interface/wifi/network": {
+		"datapath_bridge_horizon", "datapath_client_isolation", "datapath_interface_list", "labels", "security_authentication_types",
+		"security_beacon_protection", "security_dh_groups", "security_disable_pmkid", "security_eap_certificate_mode",
+		"security_eap_methods", "security_eap_tls_certificate", "security_encryption", "security_group_encryption",
+		"security_management_encryption", "security_management_protection", "security_multi_passphrase_group",
+		"security_passphrase", "security_sae_anti_clogging_threshold", "security_sae_max_failure_rate", "security_sae_pwe",
+		"security_wps",
+	},
+	"/interface/wifi/network/radio": {"labels", "security_authentication_types"},
+	"/interface/wifi/provisioning":  {"address_ranges", "common_name_regexp", "identity_regexp", "supported_bands", "supported_hw_caps"},
 	"/interface/wifi/security": {
-		"authentication_types", "dh_groups", "disable_pmkid", "eap_certificate_mode", "eap_methods", "eap_tls_certificate",
+		"authentication_types", "beacon_protection", "dh_groups", "disable_pmkid", "eap_certificate_mode", "eap_methods", "eap_tls_certificate",
 		"encryption", "group_encryption", "management_encryption", "management_protection", "multi_passphrase_group",
 		"passphrase", "sae_anti_clogging_threshold", "sae_max_failure_rate", "sae_pwe", "wps",
 	},
@@ -112,6 +128,8 @@ var protectiveAttributes = map[string][]string{
 	"/mpls/ldp/accept-filter":    {"neighbor", "prefix", "vrf"},
 	"/mpls/ldp/advertise-filter": {"neighbor", "prefix", "vrf"},
 	"/mpls/ldp/neighbor":         {"tcp_md5_key"},
+	"/iot/mqtt/brokers":          {"ssl"},
+	"/ip/media":                  {"allowed_hostname", "allowed_ip", "path"},
 	"/ppp/profile": {
 		"address_list", "bridge_horizon", "incoming_filter", "interface_list", "only_one", "outgoing_filter",
 		"use_encryption", "use_upnp",
@@ -141,6 +159,7 @@ var protectiveAttributes = map[string][]string{
 	"/routing/pimsm/interface-template":      {"interfaces"},
 	"/routing/rip/instance":                  {"in_filter_chain", "out_filter_chain", "out_filter_select"},
 	"/routing/rip/interface-template":        {"interfaces", "key_chain", "mode", "password"},
+	"/routing/settings":                      {"connected_in_chain", "dynamic_in_chain"},
 	"/snmp/community": {
 		"authentication_password", "authentication_protocol", "encryption_password", "encryption_protocol", "read_access",
 		"security",
@@ -148,6 +167,7 @@ var protectiveAttributes = map[string][]string{
 	"/system/logging/action":   {"email_start_tls"},
 	"/tool/bandwidth-server":   {"allowed_addresses4", "allowed_addresses6"},
 	"/tool/sms":                {"allowed_number", "secret"},
+	"/tr069-client":            {"connection_request_password", "connection_request_username"},
 	"/user":                    {"address"},
 	"/user-manager/advanced":   {"web_private_password"},
 	"/user-manager/limitation": {"download_limit", "transfer_limit", "upload_limit"},

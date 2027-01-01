@@ -51,7 +51,20 @@ func secretItems() []secretItem {
 		{path: "/caps-man/interface", item: MikrotikItem{"name": "t047", "disabled": "yes"},
 			either: MikrotikItem{"security.passphrase": "S3cret035"}},
 		{path: "/caps-man/security", item: MikrotikItem{"name": "t047"}, either: MikrotikItem{"passphrase": "S3cret035"}},
+		{path: "/certificate/scep-server/ra", needs: []unsettableNeed{{"/certificate", MikrotikItem{"name": "t047", "common-name": "t047"}}},
+			item:   MikrotikItem{"name": "t047", "server-url": "http://127.0.0.1:9/scep", "template": "t047", "disabled": "yes"},
+			either: MikrotikItem{"challenge-password": "S3cret035"}},
 		{path: "/container/envs", item: MikrotikItem{"list": "t047", "key": "A"}, shown: MikrotikItem{"value": "S3cret035"}},
+		{path: "/disk", item: MikrotikItem{"type": "nvme-tcp", "nvme-tcp-address": "192.0.2.1", "disabled": "yes"},
+			either: MikrotikItem{"nvme-tcp-password": "S3cret035"}},
+		{path: "/disk", item: MikrotikItem{"type": "ramdisk", "ramdisk-size": "4194304", "nvme-tcp-export": "yes", "nvme-tcp-server-allow-host-name": "t047"},
+			either: MikrotikItem{"nvme-tcp-server-password": "S3cret035"}},
+		{path: "/disk", item: MikrotikItem{"type": "smb", "smb-address": "192.0.2.1", "disabled": "yes"},
+			either: MikrotikItem{"smb-password": "S3cret035"}},
+		{path: "/disk", item: MikrotikItem{"type": "sshfs", "sshfs-address": "192.0.2.1", "disabled": "yes"},
+			either: MikrotikItem{"sshfs-password": "S3cret035"}},
+		{path: "/disk", item: MikrotikItem{"type": "tmpfs", "tmpfs-max-size": "4194304", "smb-sharing": "yes", "smb-server-user": "t047"},
+			either: MikrotikItem{"smb-server-password": "S3cret035"}},
 		{path: "/file", item: MikrotikItem{"name": "t047.txt"}, shown: MikrotikItem{"contents": "S3cret035"}},
 		{path: "/interface/dot1x/client", item: MikrotikItem{"interface": "ether4", "eap-methods": "eap-peap", "identity": "t",
 			"disabled": "yes"}, hidden: MikrotikItem{"password": "S3cret035"}},
@@ -65,6 +78,10 @@ func secretItems() []secretItem {
 			shown: MikrotikItem{"send-cookie": testHexKey, "peer-cookie": testHexKey}},
 		{path: "/interface/lte/apn", item: MikrotikItem{"name": "t047", "apn": "t", "authentication": "chap", "user": "u"},
 			hidden: MikrotikItem{"password": "S3cret035"}},
+		{path: "/file/sync", item: MikrotikItem{"local-path": "t047", "remote-path": "t047", "remote-address": "192.0.2.1", "mode": "upload", "disabled": "yes"},
+			either: MikrotikItem{"password": "S3cret035"}},
+		{path: "/interface/pptp-client", item: MikrotikItem{"name": "t047", "connect-to": "192.0.2.1", "user": "t047", "disabled": "yes"},
+			either: MikrotikItem{"password": "S3cret035"}},
 		{path: "/interface/macsec", item: MikrotikItem{"name": "t047", "interface": "ether4", "disabled": "yes"},
 			either: MikrotikItem{"cak": testHexKey + testHexKey}},
 		{path: "/interface/ovpn-client", item: MikrotikItem{"name": "t047", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},
@@ -79,6 +96,8 @@ func secretItems() []secretItem {
 			hidden: MikrotikItem{"security.passphrase": "S3cret035", "security.eap-password": "S3cret036"}},
 		{path: "/interface/wifi/access-list", item: MikrotikItem{"disabled": "yes"}, hidden: MikrotikItem{"passphrase": "S3cret035"}},
 		{path: "/interface/wifi/configuration", item: MikrotikItem{"name": "t047", "disabled": "yes"},
+			hidden: MikrotikItem{"security.passphrase": "S3cret035", "security.eap-password": "S3cret036"}},
+		{path: "/interface/wifi/network", item: MikrotikItem{"ssid": "t047", "disabled": "yes"},
 			hidden: MikrotikItem{"security.passphrase": "S3cret035", "security.eap-password": "S3cret036"}},
 		{path: "/interface/wifi/security", item: MikrotikItem{"name": "t047", "disabled": "yes"},
 			hidden: MikrotikItem{"passphrase": "S3cret035", "eap-password": "S3cret036"}},
@@ -175,6 +194,7 @@ var secretSettings = []secretItem{
 	{path: "/tool/e-mail", hidden: MikrotikItem{"password": ""}},
 	{path: "/tool/romon", hidden: MikrotikItem{"secrets": ""}},
 	{path: "/tool/sms", either: MikrotikItem{"secret": "", "sim-pin": ""}},
+	{path: "/tr069-client", either: MikrotikItem{"connection-request-password": "", "password": ""}},
 	{path: "/user-manager/advanced", hidden: MikrotikItem{"paypal-password": "", "web-private-password": ""},
 		shown: MikrotikItem{"paypal-signature": ""}},
 }
@@ -182,6 +202,9 @@ var secretSettings = []secretItem{
 // secretsNotRead are the sensitive attributes TestAccHiddenSecretFields does not
 // read, by the reason. The provider treats them as the others.
 var secretsNotRead = map[string][]string{
+	"not measured: a removal without deleteMqttBroker leaves the package iot without an answer": {
+		"/iot/mqtt/brokers password",
+	},
 	"RouterOS does not report it to anybody": {
 		"/user password",
 	},

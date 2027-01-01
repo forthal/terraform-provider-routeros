@@ -1,0 +1,68 @@
+resource: routeros_system_package_update
+menu: /system/package/update
+docs: https://manual.mikrotik.com/docs/cli-reference/system/package/update/
+description: >-
+  Where the router looks for new versions of RouterOS. **It only has the settings: it never downloads or installs a
+  version, and never restarts the router.** That stays with `/system/package/update install` on the router.
+secrets: {}
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-a, interfaces: lifecycle-vrf-port-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
+  other: {vrf: lifecycle-vrf-a}
+harmless:
+  check_certificate: A removed line sets it to yes, the strictest of its values.
+  vrf: It says which way the router takes to the server, and opens nothing.
+  mode: It says how the router fetches a list of versions, and opens nothing.
+removal:
+  # RouterOS shows it only with mode=https, and keeps it all the same. A new configuration has yes there on 7.24.8, 7.25.3
+  # and 7.26rc4.
+  "yes": [check_certificate]
+example: |
+  resource "routeros_system_package_update" "update" {
+    channel = "long-term"
+  }
+attributes:
+  channel:
+    words: closed
+    description: >-
+      Which versions the router looks for: `long-term`, `stable`, `testing` or `development`. The other channel can have an
+      older version than the router, and an update then goes back to it.
+  check_certificate:
+    words: closed
+    description: >-
+      Whether the router checks the certificate of the server: `yes`, `yes-without-crl` without the lists of revoked
+      certificates, or `no`. It is only for `mode = "https"`.
+    reads:
+      "yes": >-
+        RouterOS shows it only with mode=https, and keeps it with mode=http: it was there again when a test of its own went
+        back to https (7.24.8, 7.25.3 and 7.26rc4). The state keeps the value of the configuration as long.
+      by@?: The same test wrote channel and mode, and this one kept its value.
+  installed_version:
+    read_only: String
+    description: The version of RouterOS on the router.
+  ip_version:
+    words: closed
+    description: Connect over `ipv4` or `ipv6` only, or `auto`.
+  latest_version:
+    read_only: String
+    description: The newest version in the channel, once the router has looked for it.
+  mode:
+    words: closed
+    description: "`https`, or `http` where the network lets no HTTPS through. With `http` nobody checks who the server is."
+  vrf:
+    list: false
+    description: Name of the VRF with the way to the server.
+skipped:
+  status: It says what the router does at the moment, and changes by itself.
+test:
+  fixed:
+    mode: With http RouterOS does not show check_certificate, which the test reads back.
+  values:
+    channel: [long-term, testing]
+    check_certificate: ["yes-without-crl", "no"]
+    ip_version: [ipv4, ipv6]
+    mode: [https, https]
+    vrf: {object: /ip/vrf}

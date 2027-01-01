@@ -16,9 +16,10 @@ import (
 
 // What a service needs next to enabled, and what a change of it that has nothing to do with enabled is.
 var serviceArguments = map[string][2]string{
-	"routeros_ip_proxy":    {"port = [8080]", "port = [8081]"},
-	"routeros_ip_socks":    {"port = 1080", "port = 1081"},
-	"routeros_ovpn_server": {`name = "office"`, `name = "office"`},
+	"routeros_ip_proxy":     {"port = [8080]", "port = [8081]"},
+	"routeros_ip_socks":     {"port = 1080", "port = 1081"},
+	"routeros_ovpn_server":  {`name = "office"`, `name = "office"`},
+	"routeros_tr069_client": {`acs_url = "http://127.0.0.1:9/a"`, `acs_url = "http://127.0.0.1:9/b"`},
 }
 
 // The resources of services, by name. Older names of one are not here.
@@ -114,6 +115,111 @@ func TestServicesOff(t *testing.T) {
 	}
 }
 
+// Release 2.24 records the line, and still says that nothing changes when it is gone. So the first plan of a later
+// release turns the service off, also without another change of the configuration: the guide and the release notes say
+// so. Without services, the provider does what 2.24 does.
+func TestServiceOffRemovedBeforeUpdate(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	testFakeRouter(t, &lifecycleRun{path: "/snmp", settings: true})
+	const with, without = "resource \"routeros_snmp\" \"test\" {\n  enabled = true\n}\n", "resource \"routeros_snmp\" \"test\" {\n}\n"
+	tf := testTerraform{t, t.TempDir()}
+	now := services
+	services = nil
+	defer func() { services = now }()
+	tf.contains(tf.run(NewProviderServer, with, "apply -auto-approve"), "1 added")
+	tf.contains(tf.run(NewProviderServer, without, "apply -auto-approve"), "No changes", "!Warning")
+	services = now
+	tf.contains(tf.run(NewProviderServer, without, "plan"), "enabled = true -> false", "SNMP of ", "goes off")
+	tf.contains(tf.run(NewProviderServer, with, "plan"), "No changes", "!Warning")
+}
+
+// An apply of release 2.24 that changed the resource after the line was gone has written down that there is none. The
+// plans of a later release show nothing, and the service stays on until enabled = false turns it off.
+func TestServiceOffChangedBeforeUpdate(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{path: "/snmp", settings: true})
+	config := func(lines string) string { return "resource \"routeros_snmp\" \"test\" {\n  " + lines + "\n}\n" }
+	tf := testTerraform{t, t.TempDir()}
+	now := services
+	services = nil
+	defer func() { services = now }()
+	tf.contains(tf.run(NewProviderServer, config("enabled = true"), "apply -auto-approve"), "1 added")
+	tf.contains(tf.run(NewProviderServer, config(`contact = "office"`), "apply -auto-approve"), "1 changed", "!enabled", "!Warning")
+	services = now
+	tf.contains(tf.run(NewProviderServer, config(`contact = "office"`), "plan"), "No changes", "!Warning")
+	tf.contains(tf.run(NewProviderServer, config("contact = \"office\"\n  enabled = false"), "apply -auto-approve"), "enabled = true -> false", "1 changed")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if BoolFromMikrotikJSON(f.menus["/snmp"][0]["enabled"]) {
+		t.Error("SNMP is on")
+	}
+}
+
+// A plan that also replaces the resource turns only the services off that the guide names: to create a resource does not
+// send an enabled that the configuration does not have. With -replace the plan warns anyway. For a tainted resource it
+// does not, as the provider does not get to see what was there before.
+func TestServicesReplaced(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	guide, err := os.ReadFile("../templates/guides/removing_a_line.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, exceptions, _ := strings.Cut(string(guide), "service stays on in spite of the warning, except")
+	exceptions, _, ok := strings.Cut(exceptions, ".")
+	if !ok {
+		t.Fatal("the guide does not say which services go off")
+	}
+	goesOff := 0
+	for name, r := range servicesOf(t) {
+		off := strings.Contains(exceptions, "`"+name+"`")
+		if off {
+			goesOff++
+		}
+		t.Run(name, func(t *testing.T) {
+			path := r.Schema[MetaResourcePath].Default.(string)
+			list := path == "/interface/ovpn-server/server"
+			f := testFakeRouter(t, &lifecycleRun{path: path, settings: !list})
+			tf := testTerraform{t, t.TempDir()}
+			run := func(line, command string, want ...string) {
+				t.Helper()
+				config := fmt.Sprintf("resource %q \"test\" {\n  %s\n  %s\n}\n", name, line, serviceArguments[name][0])
+				tf.contains(tf.run(NewProviderServer, config, command), want...)
+			}
+			wantOn := func(want bool) {
+				t.Helper()
+				f.mu.Lock()
+				defer f.mu.Unlock()
+				on := BoolFromMikrotikJSON(f.menus[path][0]["enabled"])
+				if list {
+					on = !BoolFromMikrotikJSON(f.menus[path][0]["disabled"])
+				}
+				if on != want {
+					t.Errorf("the service is on: %v, want %v", on, want)
+				}
+			}
+			const on, replaced = "enabled = true", "1 added, 0 changed, 1 destroyed"
+			run(on, "apply -auto-approve")
+			wantOn(true)
+			run("", "apply -auto-approve -replace="+name+".test", "goes off", replaced)
+			wantOn(!off)
+			run(on, "apply -auto-approve")
+			wantOn(true)
+			run(on, "taint "+name+".test")
+			run("", "apply -auto-approve", "!goes off", replaced)
+			wantOn(!off)
+		})
+	}
+	if goesOff != strings.Count(exceptions, "`")/2 || goesOff == 0 {
+		t.Errorf("the guide has other names than services: %q", exceptions)
+	}
+}
+
 // Every enabled that is none of services is on this list for a reason: a new resource has to be in one of them.
 func TestServicesKept(t *testing.T) {
 	kept := map[string]string{
@@ -153,7 +259,7 @@ func TestServicesDescribed(t *testing.T) {
 	}
 	_, table, _ := strings.Cut(string(guide), "These services go off:")
 	table, stay, _ := strings.Cut(table, "These stay on when the line goes")
-	recorded, always, _ := strings.Cut(table, "since release 2.24")
+	recorded, always, _ := strings.Cut(table, "If an apply of release 2.24 or later")
 	if always == "" || stay == "" {
 		t.Fatal("no lists in the guide")
 	}
@@ -213,6 +319,7 @@ func TestRouterHost(t *testing.T) {
 		{&RestClient{}, ""},
 		{&RestClient{HostURL: "https://router.example"}, "router.example"},
 		{&RestClient{HostURL: "https://router.example:443/path"}, "router.example"},
+		{&RestClient{HostURL: "http://router.example:80"}, "router.example"},
 		{&RestClient{HostURL: "https://router.example:8443"}, "router.example:8443"},
 		{&RestClient{HostURL: "https://user:secret@router.example"}, "router.example"},
 		{api("192.0.2.1:8729"), "192.0.2.1"},

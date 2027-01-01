@@ -1,0 +1,30 @@
+# The settings of the server are routeros_interface_pptp_server, as with L2TP.
+resource: routeros_interface_pptp_server_binding
+menu: /interface/pptp-server
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/pptp-server/
+description: >-
+  An interface with a fixed name for the PPTP session of one user, so that firewall rules and routes can name it. Without
+  it RouterOS makes a dynamic interface for each session. The settings of the server are `routeros_interface_pptp_server`,
+  and the user is one of `routeros_ppp_secret` or of a RADIUS server. **PPTP is not secure**: its encryption and its logins
+  can be broken, so take WireGuard or IPsec for everything that has to stay secret.
+replaced: {}
+skipped:
+  client_address: It belongs to the session, and is gone with it.
+  encoding: The same.
+  mru: The same.
+  mtu: The same.
+  uptime: The same, and it grows.
+secrets: {}
+example: |
+  resource "routeros_interface_pptp_server_binding" "branch" {
+    name = "pptp-branch"
+    user = "branch"
+  }
+setup:
+  set: {user: lifecycle-3}
+  other: {user: lifecycle-4}
+attributes:
+  name:
+    description: Name of the interface.
+  user:
+    description: The user whose session gets the interface.

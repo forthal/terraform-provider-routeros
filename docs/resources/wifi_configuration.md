@@ -73,15 +73,20 @@ resource "routeros_wifi_configuration" "configuration1" {
 - `country` (String) An option determines which regulatory domain restrictions are applied to an interface.
 - `datapath` (Map of String) Datapath inline settings. Removing the line changes nothing on the router.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
+- `distance` (String) Maximum link distance in kilometers, a decimal number with up to three digits after the point, such as `2.5`. It is for long outdoor links: a larger value than needed makes the link slower, and not all radios support it.
 - `dtim_period` (Number) A period at which to transmit multicast traffic, when there are client devices in power save mode connected to the AP.
 - `hide_ssid` (Boolean) This property has effect only in AP mode. Setting it to yes can remove this network from the list of wireless networks that are shown by some client software. Changing this setting does not improve the security of the wireless network, because SSID is included in other frames sent by the AP.
+- `hw_protection_mode` (String) Protection of the frames against collisions: `cts-to-self` sends a CTS frame to the own address before each frame, `rts-cts` an RTS frame that the receiver answers, `none` nothing. Left out, only frames that are sent again have an RTS frame.
+- `installation` (String) Where the device is installed. With `outdoor` the interface does not use the channels that are allowed only indoors.
 - `interworking` (Map of String) Interworking inline settings. Removing the line changes nothing on the router.
 - `manager` (String) An option to specify the remote CAP mode.
+- `max_clients` (Number) Maximum number of clients that can be connected at the same time.
 - `mode` (String) An option to specify the access point operational mode.
 - `multicast_enhance` (String) An option to enable converting every multicast-address IP or IPv6 packet into multiple unicast-addresses frames for each connected station.
 - `qos_classifier` (String) An option to specify the QoS classifier.
 - `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_wifi_security` and only its name here (`config`). Removing the line changes nothing on the router.
 - `ssid` (String) SSID (service set identifier) is a name broadcast in the beacons that identifies wireless network.
+- `station_roaming` (Boolean) Whether an interface in the mode `station` or `station-bridge` looks for an access point with a better signal and moves to it.
 - `steering` (Map of String) Steering inline settings. Removing the line changes nothing on the router.
 - `tx_chains` (Set of Number) Radio chains to use for transmitting signals.
 - `tx_power` (Number) A limit on the transmit power (in dBm) of the interface.

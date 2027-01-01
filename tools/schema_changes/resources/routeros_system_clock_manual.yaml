@@ -1,0 +1,47 @@
+resource: routeros_system_clock_manual
+menu: /system/clock/manual
+docs: https://manual.mikrotik.com/docs/cli-reference/system/clock/manual/
+description: >-
+  A time zone of your own, for a clock with `time_zone_name = "manual"` in `routeros_system_clock`. With another name there
+  it does nothing.
+secrets: {}
+example: |
+  resource "routeros_system_clock" "clock" {
+    time_zone_name = "manual"
+  }
+
+  resource "routeros_system_clock_manual" "zone" {
+    time_zone = "+01:00"
+
+    # The summer time of one year. RouterOS does not repeat it.
+    dst_delta = "+01:00"
+    dst_start = "2027-03-28 02:00:00"
+    dst_end   = "2027-10-31 03:00:00"
+  }
+attributes:
+  dst_delta:
+    description: What the summer time adds to `time_zone`, such as `+01:00`. It can be negative.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateUtcOffset, why: "RouterOS takes 0, no and none, too, and shows +00:00 then."}
+  dst_end:
+    description: The end of the summer time, as `2027-10-31 03:00:00` in local time.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateDateTime, why: "RouterOS takes a date or a time alone, and sets the other part to zero."}
+  dst_start:
+    description: >-
+      The start of the summer time, as `2027-03-28 02:00:00` in local time. It is one period, which RouterOS does not
+      repeat in the next year.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateDateTime, why: "RouterOS takes a date or a time alone, and sets the other part to zero."}
+  time_zone:
+    description: What the local time is ahead of UTC without the summer time, such as `+01:00` or `-03:30`.
+    own:
+      - {kind: own, set: ValidateFunc, to: validateUtcOffset, why: "RouterOS takes 0, no and none, too, and shows +00:00 then."}
+test:
+  skip:
+    left out: RouterOS takes none and shows +00:00, which this step does not know. TestAccSystemClockManualLeftOut has it.
+  values:
+    dst_delta: ["+01:00", "-01:00"]
+    dst_end: ["2027-10-31 03:00:00", "2027-10-30 02:00:00"]
+    dst_start: ["2027-03-28 02:00:00", "2027-03-29 03:00:00"]
+    time_zone: ["+02:00", "-03:30"]

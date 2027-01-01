@@ -41,6 +41,8 @@ type fakeRouter struct {
 	last     int
 	refuses  map[string]string // the error for an argument with an empty value, or for an argument=value
 	hides    map[string]string // the arguments with a value that RouterOS does not report; * is any
+	// empties are the arguments with a value that RouterOS reports as empty, by menu.
+	empties map[string]map[string]string
 	// broken, when set, changes a request before the router acts on it. It
 	// makes a router, or a provider, with a bug.
 	broken func(method, path string, item MikrotikItem) (ignore bool)
@@ -251,6 +253,11 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reported := func(item MikrotikItem) MikrotikItem {
 			item = maps.Clone(item)
 			maps.DeleteFunc(item, func(k, v string) bool { hidden, ok := f.hides[k]; return ok && (v == hidden || hidden == "*") })
+			for k, v := range f.empties[menu] {
+				if item[k] == v {
+					item[k] = ""
+				}
+			}
 			return item
 		}
 		if f.settings[menu] && f.menus[menu][0][".id"] == "" {

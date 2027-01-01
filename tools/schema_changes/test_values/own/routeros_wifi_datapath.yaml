@@ -24,3 +24,6 @@ test:
     name: [lifecycle, lifecycle-changed]
     traffic_processing: [on-cap, on-capsman]
     vlan_id: ["3", "4"]
+  untested:
+    batman_adv: Needs the package batman-adv, and RouterOS 7.26.
+    openflow_switch: Needs the package openflow.

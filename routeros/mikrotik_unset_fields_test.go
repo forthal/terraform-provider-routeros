@@ -303,7 +303,7 @@ var notCleared = map[string]struct {
 	"/caps-man/datapath":  {"no test router has an OpenFlow switch", []string{"openflow-switch"}},
 	"/container":          {"RouterOS ignores a change or refuses it (the unset, and any for a container without one), and always reports it", []string{"layer-dir"}},
 	"/interface/ethernet": {"no test router has them", []string{"power-cycle-ping-address", "power-cycle-ping-timeout", "sfp-shutdown-temperature"}},
-	"/interface/wifi":     {"RouterOS refuses the unset", []string{"master-interface"}},
+	"/interface/wifi":     {"RouterOS refuses the unset", []string{"master-interface", "mld-name"}},
 	"/routing/table":      {"the resource reads this flag itself", []string{"fib"}},
 	"/system/leds": {"new in 7.26rc4 and not measured: a CHR has no LEDs, and no router with LEDs runs that release",
 		[]string{"color"}},
@@ -319,6 +319,7 @@ var refusedUnset = map[string][]string{
 // clearedAnyway are the fields a read clears on a release that does not offer
 // to unset them, and why that is right.
 var clearedAnyway = map[string]string{
+	"/interface/wifi/network datapath.openflow-switch": "a router without the package openflow does not have it",
 	// Seen by TestAccUnsettableFields. 7.24.8 takes set !client-listen-port, too, and keeps the port.
 	"/interface/wireguard/peers client-listen-port": "7.24.8 reports it when it has a value",
 }
@@ -608,6 +609,12 @@ func TestAccUnsetCompletions(t *testing.T) {
 			}
 		}
 		for _, f := range want[path] {
+			if p := fieldsOfPackages[path]; f == p.field && !slices.Contains(completions[path], f) {
+				if _, err := ReadItems(nil, p.menu, c); err != nil {
+					t.Logf("%s: %s is not compared, as this router has no %s", path, f, p.menu)
+					continue
+				}
+			}
 			if !slices.Contains(completions[path], f) {
 				diff = append(diff, "-"+f)
 			}
@@ -994,6 +1001,7 @@ func oneOfFields(s map[string]*schema.Schema, field string) (others []string) {
 
 func testDependingFields(t *testing.T, c Client, path string, menu unsettableMenu, s map[string]*schema.Schema) (pairs int) {
 	u := addUnsettableItem(t, c, path, menu)
+	menu = u.menu
 	fields := dependingFields(t, menu, s)
 	first := u.read()
 	for k, v := range first {
@@ -1355,6 +1363,52 @@ func (u *unsettableItem) renew(t *testing.T, c Client, path string) {
 	u.id = res.GetID(Id)
 }
 
+// fieldsOfPackages are the fields that name an item in the menu of a package that the test routers do
+// not have. The rest of such a menu is tested without the package.
+var fieldsOfPackages = map[string]struct{ menu, field string }{
+	"/interface/wifi/network": {"/openflow", "datapath.openflow-switch"},
+}
+
+// withoutMissingPackage returns the menu without the field of fieldsOfPackages, and without the items that the
+// field needs, for a router that has no such package.
+func withoutMissingPackage(t *testing.T, c Client, path string, menu unsettableMenu) unsettableMenu {
+	p, ok := fieldsOfPackages[path]
+	if !ok {
+		return menu
+	}
+	_, err := ReadItems(nil, p.menu, c)
+	if err == nil {
+		return menu
+	}
+	t.Logf("without %s, as this router has no %s: %v", p.field, p.menu, err)
+	return menu.without(p.menu, p.field)
+}
+
+func (m unsettableMenu) without(need, field string) unsettableMenu {
+	m.needs = slices.DeleteFunc(slices.Clone(m.needs), func(n unsettableNeed) bool { return n.path == need })
+	m.fields = strings.Join(slices.DeleteFunc(strings.Split(m.fields, "\n"), func(line string) bool {
+		return strings.HasPrefix(strings.TrimSpace(line), field+"=")
+	}), "\n")
+	return m
+}
+
+// The field and its needs are in the table, and nothing else goes with them.
+func TestFieldsOfPackages(t *testing.T) {
+	for path, p := range fieldsOfPackages {
+		menu := unsettableMenus[path]
+		less := menu.without(p.menu, p.field)
+		if len(menu.needs) == len(less.needs) || slices.ContainsFunc(less.needs, func(n unsettableNeed) bool { return n.path == p.menu }) {
+			t.Errorf("%s: needs %v, and without %s %v", path, menu.needs, p.menu, less.needs)
+		}
+		if all, rest := strings.Fields(menu.fields), strings.Fields(less.fields); len(rest) != len(all)-1 || strings.Contains(less.fields, p.field) {
+			t.Errorf("%s: %d fields, and %d without %s", path, len(all), len(rest), p.field)
+		}
+		if clearedAnyway[path+" "+p.field] == "" {
+			t.Errorf("%s: clearedAnyway does not have %s", path, p.field)
+		}
+	}
+}
+
 // addUnsettableItem adds an item to the menu and what it needs, until the end
 // of the test. It skips a menu the router does not have.
 func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu) *unsettableItem {
@@ -1364,6 +1418,7 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 	if path == "/routing/pimsm/igmp-interface-template" && !testCheckMinVersion(t, "7.25") {
 		t.Skip("7.24.8 has the menu without an add, and answers a print with an error of its own")
 	}
+	menu = withoutMissingPackage(t, c, path, menu)
 	image := os.Getenv("ROS_TEST_CONTAINER_FILE")
 	items, err := ReadItems(nil, path, c)
 	skipWithout := func(path string, err error) {
@@ -1500,6 +1555,9 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 
 	settable := slices.Collect(maps.Values(attributeFields(s)))
 	fields := parseUnsettableFields(t, menu.fields)
+	if p, ok := fieldsOfPackages[path]; ok && fields[p.field] == nil { // see withoutMissingPackage
+		delete(attributes, p.field)
+	}
 	// Of the attributes of ExactlyOneOf RouterOS wants one, so it takes the unset of one only with another. Some menus refuse
 	// two, too (/interface/vpls): base, which sets the field again, unsets that other one.
 	withAnother := func(unset, base MikrotikItem, field string) {
@@ -1605,9 +1663,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		} else if !reports((*res)[0], field) {
 			t.Errorf("%s: RouterOS does not report %s to a user without the policy sensitive", path, field)
 		}
-		if v, ok := d.GetOk(name); path == "/interface/wifi/security" && field == "owe-transition-interface" && !ok && testTransitionInterfaceLost(t, c) {
-			t.Logf("%s: RouterOS does not show %s any more, see testTransitionInterfaceLost", path, field)
-		} else if !ok || hasNoValue(v) {
+		if v, ok := d.GetOk(name); !ok || hasNoValue(v) && !hasNumbers(path, v) {
 			t.Errorf("%s: %s is %v after setting %v, and RouterOS has %q", path, name, v, fields[field], read()[top])
 		}
 
@@ -1629,7 +1685,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 		}
 		if item := refresh(); reports(item, top) {
 			t.Logf("%s: %s reported also after the unset: %v", path, top, item[top])
-		} else if v, ok := d.GetOk(name); ok && !hasNoValue(v) {
+		} else if v, ok := d.GetOk(name); ok && (!hasNoValue(v) || hasNumbers(path, v)) {
 			t.Errorf("%s: %s is still %v in the state after the unset", path, name, v)
 		}
 		if len(base) > 0 {

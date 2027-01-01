@@ -37,6 +37,14 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/container/mounts": {
 		item: MikrotikItem{"disabled": "yes", "dst": "t012a", "list": "t012a"},
 	},
+	"/disk": {
+		item: MikrotikItem{"disabled": "yes", "tmpfs-max-size": "4194304", "type": "tmpfs"},
+		fields: `
+		mount-point-template=t012a`,
+	},
+	"/file/sync": {
+		item: MikrotikItem{"disabled": "yes", "local-path": "t012-sync1", "mode": "upload", "remote-address": "192.0.2.11", "remote-path": "lifecycle-1"},
+	},
 	"/interface/6to4": {
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `
@@ -191,6 +199,12 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	},
 	"/interface/pppoe-server": {
 		item: MikrotikItem{"disabled": "yes", "service": "lifecycle-1", "user": "lifecycle-1"},
+	},
+	"/interface/pptp-client": {
+		item: MikrotikItem{"connect-to": "192.0.2.11", "disabled": "yes", "user": "lifecycle-3"},
+	},
+	"/interface/pptp-server": {
+		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
 	},
 	"/interface/sstp-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
@@ -1037,11 +1051,147 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		wan-uplink=1
 		wan-uplink-load=1`,
 	},
+	"/interface/wifi/network": {
+		needs: []unsettableNeed{
+			{"/openflow", MikrotikItem{"disabled": "yes", "name": "lifecycle-a"}},
+			{"/openflow", MikrotikItem{"disabled": "yes", "name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		aaa.called-format=t012a
+		aaa.calling-format=t012a
+		aaa.interim-update=10s
+		aaa.mac-caching=10s
+		aaa.nas-identifier=t012a
+		aaa.password-format=t012a
+		aaa.username-format=t012a
+		beacon-interval=200ms
+		datapath.batman-adv=none
+		datapath.bridge=none
+		datapath.bridge-cost=1
+		datapath.bridge-horizon=1
+		datapath.client-isolation=yes
+		datapath.interface-list=all
+		datapath.openflow-switch=lifecycle-a
+		datapath.traffic-processing=on-cap
+		datapath.vlan-id=10
+		dtim-period=1
+		hide-ssid=yes
+		hw-protection-mode=cts-to-self
+		interworking.3gpp-info=260/01
+		interworking.3gpp-info-raw=0102030400
+		interworking.authentication-types=dns-redirection
+		interworking.connection-capabilities=1
+		interworking.domain-names=t012a
+		interworking.esr=yes
+		interworking.hessid=02:00:00:00:01:01
+		interworking.hotspot20=yes
+		interworking.hotspot20-dgaf=yes
+		interworking.internet=yes
+		interworking.ipv4-availability=double-nated
+		interworking.ipv6-availability=available
+		interworking.network-type=emergency-only
+		interworking.operational-classes=1
+		interworking.operator-names=t012a
+		interworking.realms=t012a
+		interworking.realms-raw=00045465737401020d00
+		interworking.roaming-ois=t012a
+		interworking.uesa=yes
+		interworking.venue=assembly-amphitheater
+		interworking.venue-names=t012a
+		interworking.wan-at-capacity=yes
+		interworking.wan-downlink=1
+		interworking.wan-downlink-load=1
+		interworking.wan-measurement-duration=1
+		interworking.wan-status=down
+		interworking.wan-symmetric=yes
+		interworking.wan-uplink=1
+		interworking.wan-uplink-load=1
+		labels=2ghz
+		max-clients=1
+		mlo=yes
+		mode=ap
+		multicast-enhance=disabled
+		qos-classifier=dscp-high-3-bits
+		security.authentication-types=owe
+		security.beacon-protection=disabled
+		security.connect-group=t012a
+		security.connect-priority=1
+		security.dh-groups=19
+		security.disable-pmkid=yes
+		security.eap-accounting=yes
+		security.eap-anonymous-identity=t012a
+		security.eap-certificate-mode=dont-verify-certificate
+		security.eap-methods=peap
+		security.eap-password=t012a
+		security.eap-tls-certificate=ssl
+		security.eap-username=t012a
+		security.encryption=ccmp
+		security.ft=yes
+		security.ft-mobility-domain=1
+		security.ft-nas-identifier=t012a
+		security.ft-over-ds=yes
+		security.ft-preserve-vlanid=yes
+		security.ft-r0-key-lifetime=10s
+		security.ft-reassociation-deadline=10s
+		security.group-encryption=ccmp
+		security.group-key-update=1m
+		security.management-encryption=cmac
+		security.management-protection=allowed
+		security.multi-passphrase-group=t012a
+		security.owe-transition-interface=auto
+		security.passphrase=t012a
+		security.sae-anti-clogging-threshold=5
+		security.sae-max-failure-rate=40
+		security.sae-pwe=both
+		security.wps=disable
+		ssid=t012a
+		station-roaming=yes
+		steering.2g-probe-delay=yes
+		steering.neighbor-group=t012a
+		steering.rrm=yes
+		steering.transition-request-count=5
+		steering.transition-request-period=10s
+		steering.transition-threshold=-75
+		steering.transition-threshold-time=10s
+		steering.transition-time=10s
+		steering.wnm=yes`,
+	},
+	"/interface/wifi/network/radio": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		channel.afc=yes
+		channel.band=2ghz-ax
+		channel.deprioritize-unii-3-4=yes
+		channel.frequency=2412
+		channel.preamble-puncturing=yes
+		channel.reselect-interval=10s
+		channel.reselect-time=01:00:00..01:30:00
+		channel.secondary-frequency=5530
+		channel.skip-dfs-channels=10min-cac
+		channel.width=1/2/4/8mhz
+		configuration.antenna-gain=1
+		configuration.chains=0
+		configuration.country=Afghanistan
+		configuration.distance=2.5
+		configuration.installation=indoor
+		configuration.tx-chains=0
+		configuration.tx-power=1
+		extra-labels=t012a
+		labels=2ghz
+		security.authentication-types=owe`,
+	},
 	"/interface/wifi/steering": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 		fields: `
 		neighbor-group=t012a
+		2g-probe-delay=yes
 		rrm=yes
+		transition-request-count=unlimited
+		transition-request-period=10s
+		transition-threshold=1
+		transition-threshold-time=10s
+		transition-time=10s
 		wnm=yes`,
 	},
 }
@@ -1091,10 +1241,33 @@ var generatedClearedMenus = []clearedMenu{
 		name-prefix=192.0.2.0/24 | empty
 		radio-mac=02:00:00:00:01:01 | 00:00:00:00:00:00`,
 	},
+	{path: "/certificate/scep-server/ra",
+		item: MikrotikItem{"disabled": "yes", "name": "t012a", "server-url": "http://127.0.0.1:9/scep", "template": "routeros-testenv"},
+		fields: `
+		ca-identity=t012a | DummyCAIdentity
+		challenge-password=t012a | empty
+		fingerprint-algorithm=md5 | sha256
+		ra-path=/scep/a | empty
+		ra-transaction-lifetime=30m | 1h`,
+	},
+	{path: "/console/settings",
+		fields: `
+		log-script-errors=no | yes
+		sanitize-names=yes | no
+		tab-width=1 | 4`,
+	},
 	{path: "/container/mounts",
 		item: MikrotikItem{"disabled": "yes", "dst": "t012a", "list": "t012a"},
 		fields: `
 		mode=ro | rw`,
+	},
+	{path: "/file/sync",
+		item: MikrotikItem{"disabled": "yes", "local-path": "t012-sync1", "mode": "upload", "remote-address": "192.0.2.11", "remote-path": "lifecycle-1"},
+		fields: `
+		local-path=t012-sync2 | empty
+		password=t012a | empty
+		remote-path=lifecycle-2 | empty
+		user=t012a | admin`,
 	},
 	{path: "/interface/bridge",
 		item: MikrotikItem{"disabled": "yes"},
@@ -1200,6 +1373,33 @@ var generatedClearedMenus = []clearedMenu{
 		mode=private | bridge
 		mtu=68 | 1500`,
 	},
+	{path: "/interface/pptp-client",
+		item: MikrotikItem{"connect-to": "192.0.2.11", "disabled": "yes", "user": "lifecycle-3"},
+		fields: `
+		add-default-route=yes | no
+		allow=chap | pap,chap,mschap1,mschap2
+		dial-on-demand=yes | no
+		keepalive-timeout=30 | 60
+		max-mru=512 | 1450
+		max-mtu=512 | 1450
+		mrru=1500 | disabled
+		password=t012a | empty
+		profile=default | default-encryption
+		use-peer-dns=exclusively | no`,
+	},
+	{path: "/interface/pptp-server/server",
+		needs: []unsettableNeed{
+			{"/ppp/profile", MikrotikItem{"name": "t012-extra1"}},
+		},
+		fields: `
+		authentication=chap | mschap1,mschap2
+		default-profile=default | default-encryption
+		enabled=yes | no
+		keepalive-timeout=40 | 30
+		max-mru=512 | 1450
+		max-mtu=512 | 1450
+		mrru=1500 | disabled`,
+	},
 	{path: "/interface/vlan",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -1274,6 +1474,18 @@ var generatedClearedMenus = []clearedMenu{
 		tur-tue=8h-20h | empty
 		tur-wed=8h-20h | empty
 		wed=8h-20h | 7h-21h`,
+	},
+	{path: "/ip/media",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1", "path": "lifecycle-1"},
+		fields: `
+		allowed-hostname=a.example | empty
+		allowed-ip=192.0.2.1 | 0.0.0.0
+		friendly-name=t012a | MikroTik%20Home%20Media%20Server
+		path=lifecycle-2 | empty`,
 	},
 	{path: "/ip/neighbor/discovery-settings",
 		fields: `
@@ -1479,6 +1691,13 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		queue=default-small | as default-queue`,
 	},
+	{path: "/routing/igmp-proxy",
+		fields: `
+		last-member-query-interval=10s | 1s
+		query-interval=10s | 2m5s
+		query-response-interval=20s | 10s
+		robustness=1 | 2`,
+	},
 	{path: "/routing/igmp-proxy/mfc",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -1557,6 +1776,25 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		vrf=lifecycle-vrf-a | never`,
 	},
+	{path: "/routing/settings",
+		needs: []unsettableNeed{
+			{"/routing/filter/rule", MikrotikItem{"chain": "lifecycle-1", "rule": "accept"}},
+			{"/routing/filter/rule", MikrotikItem{"chain": "lifecycle-2", "rule": "accept"}},
+		},
+		fields: `
+		check-gateway-ping-count=1 | 2
+		check-gateway-ping-interval=20s | 10s
+		check-gateway-ping-timeout=500ms | 1s
+		policy-rules=user,mangle,vrf-lookup,vrf-unreach,local,main | mangle,vrf-lookup,vrf-unreach,local,user,main
+		single-process=yes | no`,
+	},
+	{path: "/system/clock/manual",
+		fields: `
+		dst-delta=+01:00 | none
+		dst-end=2027-10-31%2003:00:00 | 1970-01-01%2000:00:00
+		dst-start=2027-03-28%2002:00:00 | 1970-01-01%2000:00:00
+		time-zone=+02:00 | none`,
+	},
 	{path: "/system/logging",
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `
@@ -1575,6 +1813,19 @@ var generatedClearedMenus = []clearedMenu{
 		iburst=no | yes
 		max-poll=11 | 10
 		min-poll=4 | 6`,
+	},
+	{path: "/system/package/update",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		fields: `
+		channel=development | stable
+		ip-version=ipv4 | auto
+		mode=http | https
+		vrf=lifecycle-vrf-a | main`,
 	},
 	{path: "/system/script",
 		item: MikrotikItem{},
@@ -1608,6 +1859,23 @@ var generatedClearedMenus = []clearedMenu{
 		traffic=received | transmitted
 		trigger=always | above`,
 	},
+	{path: "/tr069-client",
+		needs: []unsettableNeed{
+			{"/certificate", MikrotikItem{"common-name": "t012-cert1", "key-size": "prime256v1", "name": "t012-cert1"}},
+			{"/certificate", MikrotikItem{"common-name": "t012-cert2", "key-size": "prime256v1", "name": "t012-cert2"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-a"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-a", "name": "lifecycle-vrf-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-vrf-port-b"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "lifecycle-vrf-port-b", "name": "lifecycle-vrf-b"}},
+		},
+		fields: `
+		check-certificate=no | yes
+		client-certificate=t012-cert1 | none
+		connection-request-port=1 | 7547
+		periodic-inform-enabled=no | yes
+		periodic-inform-interval=10s | 1d
+		vrf=lifecycle-vrf-a | main`,
+	},
 	{path: "/user-manager/advanced",
 		fields: `
 		paypal-allow=yes | no
@@ -1623,6 +1891,16 @@ var generatedUnmeasured = map[string]string{
 
 // What protects in another menu, and not here.
 var generatedHarmless = map[string]map[string]string{
+	"/disk": {
+		"nvme_tcp_password": "It is what the router sends to the other machine, which refuses it without one.",
+		"smb_password":      "The same.",
+		"smb_user":          "It is a name on the other machine.",
+		"sshfs_password":    "The same.",
+		"sshfs_user":        "The same.",
+	},
+	"/file/sync": {
+		"user": "It is a name on the other router.",
+	},
 	"/interface/6to4": {
 		"local_address": "It is the address of the router. A 6to4 tunnel without remote_address takes packets from every " +
 			"address anyway.",
@@ -1681,6 +1959,13 @@ var generatedHarmless = map[string]map[string]string{
 	"/interface/macsec": {
 		"profile": "Without it the interface has the profile default, which encrypts, too.",
 	},
+	"/interface/pptp-client": {
+		"password": "It is what the router sends to the server. A server that wants one refuses the router without " +
+			"it.",
+		"profile": "The other side decides who comes in. The encryption that it can ask for does not keep anything " +
+			"secret with PPTP.",
+		"use_peer_dns": "Without it the router does not ask the DNS servers of the other side.",
+	},
 	"/interface/vlan": {
 		"mvrp": "A new item has the value that lets in less.",
 	},
@@ -1688,6 +1973,14 @@ var generatedHarmless = map[string]map[string]string{
 		"max_fdb_size": "It is the size of a table.",
 		"port":         "It is a UDP port of the router, and the firewall says who may use it.",
 		"rem_csum":     "With none the router checks more.",
+	},
+	"/interface/wifi/network": {
+		"mode": "Without it the network is an access point, as it is for almost everybody.",
+	},
+	"/iot/mqtt/brokers": {
+		"certificate": "It is what the router shows to the server, and protects nothing on the router.",
+		"password": "It is what the router sends to the server. A server that wants one refuses the router without " +
+			"it.",
 	},
 	"/ip/firewall/connection/tracking": {
 		"enabled":                  "auto turns it on as soon as there is a firewall rule.",
@@ -1820,6 +2113,11 @@ var generatedHarmless = map[string]map[string]string{
 	"/system/logging": {
 		"action": "It says where the messages go, and lets nothing through.",
 	},
+	"/system/package/update": {
+		"check_certificate": "A removed line sets it to yes, the strictest of its values.",
+		"mode":              "It says how the router fetches a list of versions, and opens nothing.",
+		"vrf":               "It says which way the router takes to the server, and opens nothing.",
+	},
 	"/tool/netwatch": {
 		"accept_icmp_time_exceeded": "It is about how the router tests a host, and lets nothing in or through.",
 		"certificate":               "It is about how the router tests a host, and lets nothing in or through.",
@@ -1850,5 +2148,10 @@ var generatedHarmless = map[string]map[string]string{
 		"thr_tcp_conn_time":         "It is about how the router tests a host, and lets nothing in or through.",
 		"timeout":                   "It is about how the router tests a host, and lets nothing in or through.",
 		"type":                      "It is about how the router tests a host, and lets nothing in or through.",
+	},
+	"/tr069-client": {
+		"check_certificate": "A removed line sets it to yes, the strictest of its values.",
+		"password":          "It is what the router sends to the server, and nobody comes in with it.",
+		"vrf":               "It says which way the router takes to the server, and opens nothing.",
 	},
 }

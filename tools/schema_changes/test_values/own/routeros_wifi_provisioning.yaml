@@ -25,10 +25,12 @@ test:
     disabled: [false, true]
     identity_regexp: [lifecycle, lifecycle-changed]
     master_configuration: [{ref: routeros_wifi_configuration.a.name, is: lifecycle-a}, {ref: routeros_wifi_configuration.b.name, is: lifecycle-b}]
+    multi_link_mode: [all, master]
     name_format: [lifecycle-%I, lifecycle-changed-%I]
     radio_mac: ['02:00:00:00:01:01', '02:00:00:00:01:02']
     slave_configurations: [[{ref: routeros_wifi_configuration.a.name, is: lifecycle-a}], [{ref: routeros_wifi_configuration.a.name, is: lifecycle-a}, {ref: routeros_wifi_configuration.b.name, is: lifecycle-b}]]
     slave_name_format: [lifecycle-%I, lifecycle-changed-%I]
     supported_bands: [[2ghz-ax], [2ghz-be]]
+    supported_hw_caps: [[mlo, sniffer], [spectral]]
   required:
     action: RouterOS refuses an item without it.

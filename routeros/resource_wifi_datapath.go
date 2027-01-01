@@ -25,6 +25,11 @@ func ResourceWifiDatapath() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/interface/wifi/datapath"),
 		MetaId:           PropId(Id),
 
+		"batman_adv": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Batman-adv mesh interface to add the interface to, or `none`. RouterOS 7.26+.",
+		},
 		"bridge": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -54,6 +59,11 @@ func ResourceWifiDatapath() *schema.Resource {
 			Description: "List to which add the interface as a member.",
 		},
 		KeyName: PropName("Name of the datapath."),
+		"openflow_switch": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "OpenFlow switch to add the interface to as a port. The router needs the package `openflow`.",
+		},
 		"traffic_processing": {
 			Type:             schema.TypeString,
 			Optional:         true,

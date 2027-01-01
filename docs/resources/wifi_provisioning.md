@@ -31,11 +31,13 @@ resource "routeros_wifi_provisioning" "provisioning1" {
 - `disabled` (Boolean)
 - `identity_regexp` (String) Regular expression to match radios by router identity.
 - `master_configuration` (String) If action specifies to create interfaces, then a new master interface with its configuration set to this configuration profile will be created.
+- `multi_link_mode` (String) Multi-link operation (MLO) of Wi-Fi 7 radios: with `auto` and `all` the master and the slave interfaces become links of MLD interfaces, with `master` only the master interface, with `disabled` none. The provider is tested without a Wi-Fi 7 radio.
 - `name_format` (String) Specify the format of the CAP interface name creation.
 - `radio_mac` (String) MAC address of radio to be matched, empty MAC means match all MAC addresses. `00:00:00:00:00:00` is not considered empty MAC-address.
 - `slave_configurations` (List of String) If action specifies to create interfaces, then a new slave interface for each configuration profile in this list is created.
 - `slave_name_format` (String) The name format of the slave CAP interfaces. This option is available in RouterOS starting from version 7.16.
 - `supported_bands` (List of String) Match CAPs by supported modes.
+- `supported_hw_caps` (Set of String) Match radios that have all of these capabilities (`hw-caps` in `/interface/wifi/radio`): `beacon-protection`, `channel-switch`, `hw-protection-mode`, `meshpoint`, `mld-station` (RouterOS 7.26+), `mlo`, `qos-classifier-dscp`, `sniffer`, `spectral`.
 
 ### Read-Only
 

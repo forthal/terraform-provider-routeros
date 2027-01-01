@@ -460,6 +460,7 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			{"/interface/wifi/security", MikrotikItem{"name": "t047"}},
 			{"/interface/wifi/steering", MikrotikItem{"name": "t047"}},
 			{"/interface/wifi/configuration", MikrotikItem{"name": "t047"}},
+			{"/interface/wifi", MikrotikItem{"name": "t047-mld", "mld-name": "t047", "mac-address": "02:00:00:00:47:01", "disabled": "yes"}},
 		},
 		item: MikrotikItem{"name": "t047", "master-interface": "wifi1", "disabled": "yes"},
 		fields: `
@@ -471,6 +472,7 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			disable-running-check=yes
 			interworking=t047
 			l2mtu=1560
+			mld-interface=t047-mld
 			mtu=1400
 			security=t047
 			steering=t047
@@ -482,9 +484,11 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			action=accept
 			allow-signal-out-of-range=always
 			client-isolation=yes
+			days=fri
 			interface=all
 			mac-address=02:00:00:00:01:01
 			mac-address-mask=02:00:00:00:01:01
+			multi-passphrase-group=t047
 			passphrase=none
 			radius-accounting=yes
 			signal-range=1
@@ -496,9 +500,11 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/interface/wifi/channel": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
 		fields: `
+			afc=yes
 			band=2ghz-ax
 			deprioritize-unii-3-4=yes
 			frequency=2412
+			preamble-puncturing=yes
 			reselect-interval=10s
 			reselect-time=01:00:00..01:30:00
 			secondary-frequency=1
@@ -524,15 +530,20 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			channel=t047
 			country=Afghanistan
 			datapath=t047
+			distance=2.5
 			dtim-period=1
 			hide-ssid=yes
+			hw-protection-mode=cts-to-self
+			installation=indoor
 			interworking=t047
 			manager=capsman
+			max-clients=1
 			mode=ap
 			multicast-enhance=disabled
 			qos-classifier=dscp-high-3-bits
 			security=t047
 			ssid=none
+			station-roaming=yes
 			steering=t047
 			tx-chains=1
 			tx-power=1
@@ -541,6 +552,7 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/interface/wifi/datapath": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
 		fields: `
+			batman-adv=none
 			bridge=none
 			bridge-cost=1
 			bridge-horizon=none
@@ -560,15 +572,18 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			common-name-regexp=none
 			identity-regexp=none
 			master-configuration=t047
+			multi-link-mode=all
 			radio-mac=02:00:00:00:01:01
 			slave-configurations=t047
 			supported-bands=2ghz-ax
+			supported-hw-caps=mlo
 		`,
 	},
 	"/interface/wifi/security": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
 		fields: `
 			authentication-types=owe
+			beacon-protection=disabled
 			connect-group=none
 			connect-priority=1
 			dh-groups=19

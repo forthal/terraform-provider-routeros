@@ -448,20 +448,6 @@
 /interface/wifi/aaa nas-identifier lifecycle lifecycle-changed # text
 /interface/wifi/aaa password-format AA:AA:AA:AA:AA:AA AA-AA-AA-AA-AA-AA # chosen by hand from the syntax, not tried
 /interface/wifi/aaa username-format AA:AA:AA:AA:AA:AA AA-AA-AA-AA-AA-AA # chosen by hand from the syntax, not tried
-/interface/wifi/access-list action accept query-radius # measured, see lists/
-/interface/wifi/access-list allow-signal-out-of-range always 10s # taken by a router in the tests of the client, and from the syntax
-/interface/wifi/access-list client-isolation no yes # yes or no
-/interface/wifi/access-list comment lifecycle lifecycle%20changed # text
-/interface/wifi/access-list disabled no yes # yes or no
-/interface/wifi/access-list interface all any # measured, see lists/
-/interface/wifi/access-list mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
-/interface/wifi/access-list mac-address-mask 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
-/interface/wifi/access-list passphrase lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
-/interface/wifi/access-list radius-accounting no yes # yes or no
-/interface/wifi/access-list signal-range 1 2 # measured, see lists/
-/interface/wifi/access-list ssid-regexp lifecycle lifecycle-changed # text
-/interface/wifi/access-list time 1h-2h 3h-4h # measured, see samples.txt
-/interface/wifi/access-list vlan-id 3 4 # chosen by hand from the syntax, not tried
 /interface/wifi/cap caps-man-addresses 192.0.2.1 192.0.2.2 # chosen by hand from the syntax, not tried
 /interface/wifi/cap caps-man-certificate-common-names lifecycle lifecycle-changed # text
 /interface/wifi/cap caps-man-names lifecycle lifecycle-changed # text
@@ -473,49 +459,13 @@
 /interface/wifi/cap mld-static no yes # yes or no
 /interface/wifi/cap slaves-datapath lifecycle-a lifecycle-b needs=/interface/wifi/datapath # names of the two items in setup.txt
 /interface/wifi/cap slaves-static no yes # yes or no
-/interface/wifi/channel band 2ghz-ax 2ghz-be # measured, see lists/
-/interface/wifi/channel comment lifecycle lifecycle%20changed # text
-/interface/wifi/channel deprioritize-unii-3-4 no yes # yes or no
-/interface/wifi/channel disabled no yes # yes or no
-/interface/wifi/channel frequency 2412 2437 # measured, see samples.txt
-/interface/wifi/channel name lifecycle lifecycle-changed # text
-/interface/wifi/channel reselect-interval 10s 20s # measured, see lists/
-/interface/wifi/channel reselect-time 01:00:00..01:30:00 02:00:00..02:30:00 # measured, see samples.txt
-/interface/wifi/channel secondary-frequency 1 2 # measured, see lists/
-/interface/wifi/channel skip-dfs-channels 10min-cac all # measured, see lists/
-/interface/wifi/channel width 1/2/4/8mhz 1/2/4mhz # measured, see lists/
 /interface/wifi/configuration aaa lifecycle-a lifecycle-b needs=/interface/wifi/aaa # names of the two items in setup.txt
-/interface/wifi/configuration antenna-gain 1 2 # taken by a router in the tests of the client, and from the syntax
-/interface/wifi/configuration beacon-interval 200ms 300ms # chosen by hand from the syntax, not tried
-/interface/wifi/configuration chains 0 0%2C1 # chosen by hand from the syntax, not tried
 /interface/wifi/configuration channel lifecycle-a lifecycle-b needs=/interface/wifi/channel # names of the two items in setup.txt
-/interface/wifi/configuration comment lifecycle lifecycle%20changed # text
-/interface/wifi/configuration country Afghanistan Aland%20Islands # measured, see lists/
 /interface/wifi/configuration datapath lifecycle-a lifecycle-b needs=/interface/wifi/datapath # names of the two items in setup.txt
-/interface/wifi/configuration disabled no yes # yes or no
-/interface/wifi/configuration dtim-period 2 3 # chosen by hand from the syntax, not tried
-/interface/wifi/configuration hide-ssid no yes # yes or no
 /interface/wifi/configuration interworking lifecycle-a lifecycle-b needs=/interface/wifi/interworking # names of the two items in setup.txt
-/interface/wifi/configuration manager capsman capsman-or-local # measured, see lists/
-/interface/wifi/configuration mode ap station # measured, see lists/
-/interface/wifi/configuration multicast-enhance disabled enabled # measured, see lists/
-/interface/wifi/configuration name lifecycle lifecycle-changed # text
-/interface/wifi/configuration qos-classifier dscp-high-3-bits priority # measured, see lists/
 /interface/wifi/configuration security lifecycle-a lifecycle-b needs=/interface/wifi/security # names of the two items in setup.txt
-/interface/wifi/configuration ssid lifecycle lifecycle-changed # text
 /interface/wifi/configuration steering lifecycle-a lifecycle-b needs=/interface/wifi/steering # names of the two items in setup.txt
-/interface/wifi/configuration tx-chains 0 0%2C1 # chosen by hand from the syntax, not tried
-/interface/wifi/configuration tx-power 10 12 # chosen by hand from the syntax, not tried
 /interface/wifi/datapath bridge lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
-/interface/wifi/datapath bridge-cost 1 2 # measured, see lists/
-/interface/wifi/datapath bridge-horizon none 10 # chosen by hand from the syntax, not tried
-/interface/wifi/datapath client-isolation no yes # yes or no
-/interface/wifi/datapath comment lifecycle lifecycle%20changed # text
-/interface/wifi/datapath disabled no yes # yes or no
-/interface/wifi/datapath interface-list all dynamic # measured, see lists/
-/interface/wifi/datapath name lifecycle lifecycle-changed # text
-/interface/wifi/datapath traffic-processing on-cap on-capsman # measured, see lists/
-/interface/wifi/datapath vlan-id 3 4 # chosen by hand from the syntax, not tried
 /interface/wifi/interworking 3gpp-info 260/01 260/02 # measured, see samples.txt
 /interface/wifi/interworking 3gpp-info-raw 0102030400 0102030401 # chosen by hand from the syntax, not tried
 /interface/wifi/interworking authentication-types dns-redirection https-redirection # measured, see lists/
@@ -548,18 +498,8 @@
 /interface/wifi/interworking wan-symmetric no yes # yes or no
 /interface/wifi/interworking wan-uplink 1 2 # taken by a router in the tests of the client, and from the syntax
 /interface/wifi/interworking wan-uplink-load 1 2 # taken by a router in the tests of the client, and from the syntax
-/interface/wifi/provisioning action create-disabled create-dynamic-enabled # measured, see lists/
-/interface/wifi/provisioning address-ranges 192.0.2.1-192.0.2.10 192.0.2.20-192.0.2.30 # measured, see samples.txt
-/interface/wifi/provisioning comment lifecycle lifecycle%20changed # text
-/interface/wifi/provisioning common-name-regexp lifecycle lifecycle-changed # text
-/interface/wifi/provisioning disabled no yes # yes or no
-/interface/wifi/provisioning identity-regexp lifecycle lifecycle-changed # text
 /interface/wifi/provisioning master-configuration lifecycle-a lifecycle-b needs=/interface/wifi/configuration # names of the two items in setup.txt
-/interface/wifi/provisioning name-format lifecycle-%25I lifecycle-changed-%25I # chosen by hand from the syntax, not tried
-/interface/wifi/provisioning radio-mac 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/wifi/provisioning slave-configurations lifecycle-a lifecycle-b needs=/interface/wifi/configuration # names of the two items in setup.txt
-/interface/wifi/provisioning slave-name-format lifecycle-%25I lifecycle-changed-%25I # chosen by hand from the syntax, not tried
-/interface/wifi/provisioning supported-bands 2ghz-ax 2ghz-be # measured, see lists/
 /interface/wifi/security/multi-passphrase comment lifecycle lifecycle%20changed # text
 /interface/wifi/security/multi-passphrase disabled no yes # yes or no
 /interface/wifi/security/multi-passphrase expires 2030-01-01%2000:00:00 2030-01-02%2000:00:00 # measured, see samples.txt

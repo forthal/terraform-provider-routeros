@@ -52,12 +52,19 @@ var newItems = []struct {
 		[]MikrotikItem{{}, {"vpls-id": "", "cisco-static-id": "75"}}},
 	{"/interface/wifi/access-list", nil, MikrotikItem{"disabled": "yes"},
 		[]MikrotikItem{{}, {"action": "accept"}, {"action": "reject"}, {"action": "query-radius"}, {"mac-address": "02:00:00:00:00:75"}}},
+	{"/interface/wifi/channel", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
+		[]MikrotikItem{{}, {"band": "2ghz-ax"}, {"band": "6ghz-ax"}, {"width": "20/40/80/160mhz"}, {"frequency": "5180"}}},
 	{"/interface/wifi/configuration", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
 		[]MikrotikItem{{}, {"mode": "ap"}, {"mode": "station"}, {"mode": "station-bridge"}, {"mode": "station-pseudobridge"}, {"country": "Latvia"}}},
 	{"/interface/wifi/datapath", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
 		[]MikrotikItem{{}, {"vlan-id": "7"}, {"traffic-processing": "on-cap"}, {"traffic-processing": "on-capsman"}}},
 	{"/interface/wifi/interworking", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
 		[]MikrotikItem{{}, {"network-type": "public-free"}, {"hotspot20": "yes"}, {"internet": "yes"}, {"wan-status": "up"}}},
+	{"/interface/wifi/network", nil, MikrotikItem{"disabled": "yes"},
+		[]MikrotikItem{{}, {"mode": "ap"}, {"labels": "all"}, {"datapath.vlan-id": "7"}, {"datapath.traffic-processing": "on-cap"},
+			{"security.authentication-types": "wpa2-psk"}, {"security.authentication-types": "wpa3-eap"}, {"security.ft": "yes"}}},
+	{"/interface/wifi/network/radio", nil, MikrotikItem{"disabled": "yes"},
+		[]MikrotikItem{{}, {"labels": "all"}, {"channel.band": "6ghz-ax"}, {"configuration.country": "Latvia"}}},
 	{"/interface/wifi/security", nil, MikrotikItem{"name": "t075", "disabled": "yes"},
 		[]MikrotikItem{{}, {"authentication-types": ""}, {"authentication-types": "wpa2-psk"}, {"authentication-types": "wpa3-psk"},
 			{"authentication-types": "wpa2-eap"}, {"authentication-types": "wpa3-eap"}, {"authentication-types": "owe"}, {"ft": "yes"}}},
@@ -258,6 +265,9 @@ func TestAccNewItems(t *testing.T) {
 					start, got := read(), []string{}
 					for _, field := range slices.Sorted(maps.Keys(zeros[n.path])) {
 						if _, own := item[field]; own {
+							continue
+						}
+						if since := minVersionAttributes[n.path][zeros[n.path][field].attribute]; since != "" && !testCheckMinVersion(t, since) {
 							continue
 						}
 						v, reported := start[field]

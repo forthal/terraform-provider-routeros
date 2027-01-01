@@ -204,6 +204,11 @@ func TestInterfaceWords(t *testing.T) {
 	for menu, fields := range interfaceWords {
 		for field := range fields {
 			name, _, _ := strings.Cut(KebabToSnake(field), ".")
+			for attribute, f := range attributeFields(attributes[menu]) {
+				if f == field { // an attribute of its own, not a part of a map
+					name = attribute
+				}
+			}
 			s := attributes[menu][name]
 			if s != nil && s.Elem != nil { // a list or a map of texts
 				s, _ = s.Elem.(*schema.Schema)

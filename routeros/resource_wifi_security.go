@@ -57,6 +57,13 @@ func ResourceWifiSecurity() *schema.Resource {
 			},
 			Description: "Authentication types to enable on the interface.",
 		},
+		"beacon_protection": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Whether clients can check that a beacon is from the access point. The radio needs the capability " +
+				"`beacon-protection`. An 802.11be (Wi-Fi 7) interface has it on by default.",
+			ValidateFunc: validation.StringInSlice([]string{"disabled", "enabled"}, false),
+		},
 		KeyComment: PropCommentRw,
 		"connect_group": {
 			Type:        schema.TypeString,

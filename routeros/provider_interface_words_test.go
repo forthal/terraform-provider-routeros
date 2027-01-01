@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"slices"
@@ -18,6 +19,8 @@ var interfaceWordItems = []struct{ path, resource, lines, attribute, word string
 	{"/interface/wifi/access-list", "routeros_wifi_access_list", `interface = "any"`, "interface", "any"},
 	{"/interface/wifi/configuration", "routeros_wifi_configuration", `name = "words"
   security = { owe_transition_interface = "auto" }`, "security.owe_transition_interface", "auto"},
+	{"/interface/wifi/network", "routeros_wifi_network", `disabled = true
+  security_owe_transition_interface = "auto"`, "security_owe_transition_interface", "auto"},
 	{"/interface/wifi/security", "routeros_wifi_security", `name = "words"
   owe_transition_interface = "auto"`, "owe_transition_interface", "auto"},
 	{"/interface/wireless/access-list", "routeros_interface_wireless_access_list", `interface = "any"`, "interface", "any"},
@@ -91,7 +94,7 @@ func TestInterfaceWordsShownEmpty(t *testing.T) {
 		t.Skip("unit test, skipped when TF_ACC is set")
 	}
 	for _, i := range interfaceWordItems {
-		field := strings.TrimSuffix(SnakeToKebab(i.attribute), ".0")
+		field := cmp.Or(attributeFields(Provider().ResourcesMap[i.resource].Schema)[i.attribute], strings.TrimSuffix(SnakeToKebab(i.attribute), ".0"))
 		if interfaceWords[i.path][field] != i.word {
 			t.Errorf("%s %s: %s is no word of interfaceWords", i.path, field, i.word)
 		}

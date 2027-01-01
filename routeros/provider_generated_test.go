@@ -919,11 +919,147 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		wan-uplink=1
 		wan-uplink-load=1`,
 	},
+	"/interface/wifi/network": {
+		needs: []unsettableNeed{
+			{"/openflow", MikrotikItem{"disabled": "yes", "name": "lifecycle-a"}},
+			{"/openflow", MikrotikItem{"disabled": "yes", "name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		aaa.called-format=t012a
+		aaa.calling-format=t012a
+		aaa.interim-update=10s
+		aaa.mac-caching=10s
+		aaa.nas-identifier=t012a
+		aaa.password-format=t012a
+		aaa.username-format=t012a
+		beacon-interval=200ms
+		datapath.batman-adv=none
+		datapath.bridge=none
+		datapath.bridge-cost=1
+		datapath.bridge-horizon=1
+		datapath.client-isolation=yes
+		datapath.interface-list=all
+		datapath.openflow-switch=lifecycle-a
+		datapath.traffic-processing=on-cap
+		datapath.vlan-id=10
+		dtim-period=1
+		hide-ssid=yes
+		hw-protection-mode=cts-to-self
+		interworking.3gpp-info=260/01
+		interworking.3gpp-info-raw=0102030400
+		interworking.authentication-types=dns-redirection
+		interworking.connection-capabilities=1
+		interworking.domain-names=t012a
+		interworking.esr=yes
+		interworking.hessid=02:00:00:00:01:01
+		interworking.hotspot20=yes
+		interworking.hotspot20-dgaf=yes
+		interworking.internet=yes
+		interworking.ipv4-availability=double-nated
+		interworking.ipv6-availability=available
+		interworking.network-type=emergency-only
+		interworking.operational-classes=1
+		interworking.operator-names=t012a
+		interworking.realms=t012a
+		interworking.realms-raw=00045465737401020d00
+		interworking.roaming-ois=t012a
+		interworking.uesa=yes
+		interworking.venue=assembly-amphitheater
+		interworking.venue-names=t012a
+		interworking.wan-at-capacity=yes
+		interworking.wan-downlink=1
+		interworking.wan-downlink-load=1
+		interworking.wan-measurement-duration=1
+		interworking.wan-status=down
+		interworking.wan-symmetric=yes
+		interworking.wan-uplink=1
+		interworking.wan-uplink-load=1
+		labels=2ghz
+		max-clients=1
+		mlo=yes
+		mode=ap
+		multicast-enhance=disabled
+		qos-classifier=dscp-high-3-bits
+		security.authentication-types=owe
+		security.beacon-protection=disabled
+		security.connect-group=t012a
+		security.connect-priority=1
+		security.dh-groups=19
+		security.disable-pmkid=yes
+		security.eap-accounting=yes
+		security.eap-anonymous-identity=t012a
+		security.eap-certificate-mode=dont-verify-certificate
+		security.eap-methods=peap
+		security.eap-password=t012a
+		security.eap-tls-certificate=ssl
+		security.eap-username=t012a
+		security.encryption=ccmp
+		security.ft=yes
+		security.ft-mobility-domain=1
+		security.ft-nas-identifier=t012a
+		security.ft-over-ds=yes
+		security.ft-preserve-vlanid=yes
+		security.ft-r0-key-lifetime=10s
+		security.ft-reassociation-deadline=10s
+		security.group-encryption=ccmp
+		security.group-key-update=1m
+		security.management-encryption=cmac
+		security.management-protection=allowed
+		security.multi-passphrase-group=t012a
+		security.owe-transition-interface=auto
+		security.passphrase=t012a
+		security.sae-anti-clogging-threshold=5
+		security.sae-max-failure-rate=40
+		security.sae-pwe=both
+		security.wps=disable
+		ssid=t012a
+		station-roaming=yes
+		steering.2g-probe-delay=yes
+		steering.neighbor-group=t012a
+		steering.rrm=yes
+		steering.transition-request-count=5
+		steering.transition-request-period=10s
+		steering.transition-threshold=-75
+		steering.transition-threshold-time=10s
+		steering.transition-time=10s
+		steering.wnm=yes`,
+	},
+	"/interface/wifi/network/radio": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		channel.afc=yes
+		channel.band=2ghz-ax
+		channel.deprioritize-unii-3-4=yes
+		channel.frequency=2412
+		channel.preamble-puncturing=yes
+		channel.reselect-interval=10s
+		channel.reselect-time=01:00:00..01:30:00
+		channel.secondary-frequency=5530
+		channel.skip-dfs-channels=10min-cac
+		channel.width=1/2/4/8mhz
+		configuration.antenna-gain=1
+		configuration.chains=0
+		configuration.country=Afghanistan
+		configuration.distance=2.5
+		configuration.installation=indoor
+		configuration.tx-chains=0
+		configuration.tx-power=1
+		extra-labels=t012a
+		labels=2ghz
+		security.authentication-types=owe`,
+	},
 	"/interface/wifi/steering": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 		fields: `
 		neighbor-group=t012a
+		2g-probe-delay=yes
 		rrm=yes
+		transition-request-count=unlimited
+		transition-request-period=10s
+		transition-threshold=1
+		transition-threshold-time=10s
+		transition-time=10s
 		wnm=yes`,
 	},
 }
@@ -1417,6 +1553,9 @@ var generatedHarmless = map[string]map[string]string{
 	},
 	"/interface/macsec": {
 		"profile": "Without it the interface has the profile default, which encrypts, too.",
+	},
+	"/interface/wifi/network": {
+		"mode": "Without it the network is an access point, as it is for almost everybody.",
 	},
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +

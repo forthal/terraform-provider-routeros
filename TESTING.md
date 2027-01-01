@@ -431,8 +431,8 @@ tf.applyFails(wrong).refuses(test, "cannot be removed")
   `includes` only the named ones. An apply does not say the values: `updates`
   plans first.
 - `warns` and `refuses` want exactly one warning or one error, with our text in
-  its summary or its detail. `split`, `about`, `warnings` and `errors` are for a
-  command that says more, and `quiet` for one that says nothing.
+  its summary or its detail. `split`, `about` and `errors` are for a command
+  that says more, and `quiet` for one that says nothing.
 - `hiding` fails the test when Terraform says the secret, or when a plan has it
   in an attribute that is not sensitive.
 - What only Terraform refuses, such as `prevent_destroy`, has one error without

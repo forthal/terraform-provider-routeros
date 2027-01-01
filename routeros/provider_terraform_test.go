@@ -521,12 +521,9 @@ func (r terraformResult) split(n int) (all []terraformResult) {
 	return all
 }
 
-// warnings and errors leave only those, where a command says both.
-func (r terraformResult) warnings() terraformResult { return r.only(tfjson.DiagnosticSeverityWarning) }
-func (r terraformResult) errors() terraformResult   { return r.only(tfjson.DiagnosticSeverityError) }
-
-func (r terraformResult) only(severity tfjson.DiagnosticSeverity) terraformResult {
-	r.said = slices.DeleteFunc(slices.Clone(r.said), func(d tfjson.Diagnostic) bool { return d.Severity != severity })
+// errors leaves only those, where a command also warns.
+func (r terraformResult) errors() terraformResult {
+	r.said = slices.DeleteFunc(slices.Clone(r.said), func(d tfjson.Diagnostic) bool { return d.Severity != tfjson.DiagnosticSeverityError })
 	return r
 }
 

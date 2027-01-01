@@ -1081,10 +1081,9 @@ and keeps the rest, and it does not help after a power cut.
 The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
 (a) widening, minor release with a state upgrader; (b) a fix that keeps the
 type in the state, patch release; (c) a change existing configurations
-cannot survive: a minor release too, with a state upgrader where the type
-in the state changes, whose pull request and release notes say what to
-change in the configuration (it does not wait for a 3.0, ADR-0003 amended
-2026-12-21).
+cannot survive: a major release, with a state upgrader where the type in the
+state changes, whose pull request and release notes say what to change in the
+configuration (ADR-0003, amended 2027-01-01).
 
 | Kind | Problem | Group |
 |---|---|---|

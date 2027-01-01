@@ -49,11 +49,11 @@ module of yours has its own `required_providers`, change it there too.
 
 The fork starts at 2.0.0, so that it never collides with the 1.x versions
 of the upstream provider. Use `version = "~> 2.0"`: it takes every 2.x
-release. Type changes do not wait for a 3.0: a 2.x minor release can ask
-for a change in your configuration (an attribute that becomes a list where
-RouterOS takes one, for example), and its release notes say what to change,
-under "BREAKING CHANGES". Read them before you upgrade; for 2.8 there is a
-guide, [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8).
+release, and no 3.0. From 3.0 on, only a new major version asks for a change
+in your configuration. In the 2.x line minor releases did too (an attribute
+that became a list where RouterOS takes one, for example). The release notes say
+what to change, under "BREAKING CHANGES". Read them before you upgrade; for
+2.8 there is a guide, [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8).
 The published versions are on the
 [Registry page](https://registry.terraform.io/providers/forthal/routeros/latest).
 

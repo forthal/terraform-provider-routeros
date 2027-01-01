@@ -87,6 +87,34 @@ decision 2 is in the table above.
 | New connections only | The provider: `unroll` over the open connection | 0.1 s after `unroll` |
 | Everything on the port | The job on the router (delay 9 s) | 9.1 to 9.2 s after the write |
 
+The first line needs a router that tracks connections before the rule comes
+(2027-01-01, 7.25.3 and 7.26rc4, CHR). With `enabled=auto` RouterOS does that
+only while there is a firewall rule, and ends it about 5 s after the last one is
+gone. A connection that was open before the tracking began is a new one. If the
+tracking begins together with a rule that drops new connections, the rule cuts
+off the session that added it. `unroll` does not arrive then: RouterOS still
+holds Safe Mode, and the answer came after the rule was taken away.
+
+Two rules, one that drops nothing and then one that drops new connections to the
+API, written over the session (in some of the series with a third one, which only
+counts):
+
+| The tracking when the rules were written | `unroll` had no answer |
+|---|---|
+| On, because of a rule that was there before | 0 of 80 |
+| Off for 1 s to 15 s | 0 of 90 |
+| Off for 0 to 0.8 s | 78 of 78 |
+
+In the last line the tracking was still off after both rules were written, so
+they began to work together. That fits a router that loads its rules at most
+once a second.
+
+The provider waits for its job then, as if everything was dropped. Its own
+change with only the second rule, on a router without a rule before and with
+`safe_mode_timeout = 30`, was undone in 20 of 20 tries, without a job or Safe
+Mode left. The error came after 34 s in 19 of them and after 24 s in one; with
+the tracking on it came after 22 s (8 of 8 tries).
+
 ## Decision
 
 1. **An option of the provider, off by default.**

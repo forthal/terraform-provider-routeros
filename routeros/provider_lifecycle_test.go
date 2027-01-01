@@ -598,6 +598,8 @@ func (r *lifecycleRun) clearing(name string, values map[string]any) clearing {
 		switch v := plain(v).(type) {
 		case string:
 			planned[name] = cty.StringVal(v)
+		case bool:
+			planned[name] = cty.BoolVal(v)
 		case ref:
 			planned[name] = cty.StringVal(v.value)
 			if kind := r.schema[name].Type; kind == schema.TypeList || kind == schema.TypeSet {

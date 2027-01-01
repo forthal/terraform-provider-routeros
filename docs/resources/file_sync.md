@@ -23,16 +23,16 @@ resource "routeros_file_sync" "backup" {
 
 ### Required
 
+- `local_path` (String) The file or folder on this router.
 - `mode` (String) `upload` copies to the other router, and `download` from it.
 - `remote_address` (String) Address of the other router.
+- `remote_path` (String) The file or folder on the other router.
 
 ### Optional
 
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.
-- `local_path` (String) The file or folder on this router.
 - `password` (String, Sensitive) The password of the user. With one, RouterOS sends everything through an IPsec connection that it makes by itself; without one, nothing is encrypted.
-- `remote_path` (String) The file or folder on the other router.
 - `user` (String) The user on the other router. Removing the line sets it back to `admin`.
 
 ### Read-Only

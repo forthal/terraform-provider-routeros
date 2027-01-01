@@ -21,6 +21,8 @@
 /container mount set-order                                             # ok: RouterOS keeps the order given, but each mount has a destination of its own: a set fits
 /container/mounts src not-required                                     # ok: RouterOS fills a placeholder (/); the provider asks for a value that does something
 /file name fixed                                                       # ok: a rename gives the file another id (RouterOS makes the id from the name): the update finds the file again by its new name, and ForceNew would empty a file without contents
+/file/sync local_path not-required                                     # ok: nobody knows what RouterOS copies without it, and it could write over every file: one router cannot test it (see routeros_file_sync.yaml)
+/file/sync remote_path not-required                                    # ok: the same
 /interface/bonding arp_ip_targets set-order                            # ok: the order means nothing (addresses to monitor); a set fits
 /interface/bonding mtu rejects=0                                         # ok: RouterOS refuses 0 ("could not set mtu", 7.25.3)
 /interface/bonding slaves set-order                                    # ok: the order means nothing (ports of the bond); a set fits

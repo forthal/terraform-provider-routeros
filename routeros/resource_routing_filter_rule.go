@@ -13,31 +13,46 @@ func ResourceRoutingFilterRule() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"chain": {
-			Type:        schema.TypeString,
-			Required:    true,
-			Description: "Chain name.",
+			Type:     schema.TypeString,
+			Required: true,
+			Description: "Chain name. **While `/routing/settings` names the chain**, also when that was set by hand, or " +
+				"a rule of such a chain jumps to it, the provider refuses a change after which no rule accepts " +
+				"a route or a jump finds no rule: the router could no longer be reached. A rule that is on " +
+				"cannot go to another chain then, unless it accepts nothing and one stays that does. For " +
+				"another name add the new rules next to the old ones, let `routeros_routing_settings`, or the " +
+				"rule with the `jump`, name the new chain, and apply that. Then remove the old rules in a " +
+				"second apply. A removal or a replacement is refused only in the apply.",
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		KeyInactive: PropInactiveRo,
 		// Old: required (tools/schema_changes/habits.go).
 		"rule": {
-			Type:        schema.TypeString,
-			Description: "Filter rule.",
-			Required:    true,
+			Type: schema.TypeString,
+			Description: "Filter rule. A chain that is in use, see `chain`, takes a `jump` only to a chain that has a " +
+				"rule that is on, so write `\"jump ${routeros_routing_filter_rule.other.chain}\"`, which also " +
+				"keeps the order. The provider looks for the words `accept` and `jump`, and not at the " +
+				"conditions or the order of the rules: a `reject` before the `accept`, or an `accept` for other " +
+				"networks only, can still cut the router off.",
+			Required: true,
 		},
 	}
 
 	return &schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
+		// CreateContext (own): A jump to a chain without rules spoils the chain that it is in.
+		CreateContext: createFilterRule(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
-		DeleteContext: DefaultDelete(resSchema),
+		// UpdateContext (own): The same.
+		UpdateContext: updateFilterRule(resSchema),
+		// DeleteContext (own): The same.
+		DeleteContext: deleteFilterRule(resSchema),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
 		Schema: resSchema,
+		// CustomizeDiff (own): A chain that /routing/settings uses refuses every route without a rule that accepts one, and the router is gone. Terraform changes the rules before the settings.
+		CustomizeDiff: filterRuleDiff,
 	}
 }

@@ -42,14 +42,15 @@ func ResourceRoutingSettings() *schema.Resource {
 			Optional: true,
 			Description: "Name of the chain in `routeros_routing_filter_rule` that decides about the connected routes, " +
 				"those of the addresses of the router. **Without a rule that accepts the network that you come " +
-				"from you lose the router.** The resource refuses a chain without an enabled rule. Take the " +
-				"chain away here, and apply that, before you remove its rules.",
+				"from you lose the router.** The resource refuses a chain without a rule that is on, and one " +
+				"with a rule that is on and that RouterOS cannot use (`inactive`). Take the chain away here, " +
+				"and apply that, before you remove its rules.",
 		},
 		"dynamic_in_chain": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Name of the chain in `routeros_routing_filter_rule` that decides about the dynamic routes, " +
-				"such as the default route of a DHCP client. The same warning holds.",
+				"such as the default route of a DHCP client. The same warnings hold.",
 		},
 		"policy_rules": {
 			Type:     schema.TypeList,
@@ -65,13 +66,16 @@ func ResourceRoutingSettings() *schema.Resource {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Run all routing in one process, which needs less memory. It changes with the next restart of " +
-				"the router. A new router with 64 MB of memory or less has it on.",
+				"the router. A new router with 64 MB of memory or less has it on. A line that is removed turns " +
+				"it off, also on such a router.",
 		},
 	}
 
 	return &schema.Resource{
 		Description: "Settings for all routes of the router. **`connected_in_chain` and `dynamic_in_chain` can cut " +
-			"the router off**, as a chain refuses every route that none of its rules accepts. A destroy " +
+			"the router off**, as a chain refuses every route that none of its rules accepts. Do not rename " +
+			"such a chain, or one that its rules jump to, and do not turn off, remove or replace the last " +
+			"rule there, while it is named here: see `chain` of `routeros_routing_filter_rule`. A destroy " +
 			"takes both away, and leaves the other values on the router.",
 		// CreateContext (own): RouterOS takes a chain that is not there, and then refuses every route: the router cannot be reached any more.
 		CreateContext: withFilterChains(DefaultSystemCreate(resSchema)),

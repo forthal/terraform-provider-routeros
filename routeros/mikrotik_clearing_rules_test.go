@@ -169,6 +169,11 @@ func TestClearingOf(t *testing.T) {
 		want                clearing             // with a part of refused
 	}{
 		"comment":          {"routeros_radius", "comment", nil, clearing{key: "comment"}},
+		"name of a share":  {"routeros_disk", "iscsi_server_iqn", map[string]cty.Value{"iscsi_export": cty.True}, clearing{refused: `while iscsi_export is "true"`, or: "Or change iscsi_export, too."}},
+		"share is off":     {"routeros_disk", "iscsi_server_iqn", map[string]cty.Value{"iscsi_export": cty.False}, clearing{}},
+		"no share":         {"routeros_disk", "nvme_tcp_server_nqn", nil, clearing{}},
+		"another share":    {"routeros_disk", "iscsi_server_iqn", map[string]cty.Value{"nvme_tcp_export": cty.True}, clearing{}},
+		"share unknown":    {"routeros_disk", "nvme_tcp_server_nqn", map[string]cty.Value{"nvme_tcp_export": cty.UnknownVal(cty.Bool)}, clearing{undecided: true}},
 		"unset":            {"routeros_wifi_security", "sae_pwe", nil, clearing{key: "!sae-pwe"}},
 		"no unset in 7.25": {"routeros_interface_wireguard_peer", "client_dns", nil, clearing{key: "client-dns"}},
 		"a new item has another value than after an unset": {"routeros_interface_gre", "keepalive", nil,
@@ -230,9 +235,15 @@ type neededCase struct {
 	item   MikrotikItem
 	change MikrotikItem
 	fields []string
+	// empties is why an empty value does not clear the field although RouterOS takes it.
+	empties string
 }
 
 var neededCases = []neededCase{
+	{path: "/disk", item: MikrotikItem{"type": "ramdisk", "ramdisk-size": "4194304", "slot": "t065", "iscsi-export": "true", "iscsi-server-iqn": "iqn.2000-02.com.mikrotik:t065"},
+		change: MikrotikItem{"iscsi-export": "false"}, fields: []string{"iscsi-server-iqn"}, empties: "a new disk has a name, and this one has none"},
+	{path: "/disk", item: MikrotikItem{"type": "ramdisk", "ramdisk-size": "4194304", "slot": "t065", "nvme-tcp-export": "true", "nvme-tcp-server-nqn": "nqn.2000-02.com.mikrotik:t065"},
+		change: MikrotikItem{"nvme-tcp-export": "false"}, fields: []string{"nvme-tcp-server-nqn"}, empties: "the same"},
 	{path: "/interface/bridge/nat", item: MikrotikItem{"chain": "t068", "action": "set-priority", "new-priority": "3", "disabled": "yes"},
 		change: MikrotikItem{"action": "accept"}, fields: []string{"new-priority"}},
 	{path: "/interface/bridge/nat", item: MikrotikItem{"chain": "dstnat", "action": "arp-reply", "mac-protocol": "arp", "to-arp-reply-mac-address": "02:00:00:00:00:01", "disabled": "yes"},
@@ -344,7 +355,7 @@ func TestAccClearNeededFields(t *testing.T) {
 						t.Errorf("%s: %+v, want an error while the item needs it", field, got)
 					}
 					_, err := UpdateItem(id, tt.path, MikrotikItem{field: ""}, c)
-					if now := read(field); err == nil && now == "" {
+					if now := read(field); err == nil && now == "" && tt.empties == "" {
 						t.Errorf("an empty value clears %s: it is not needed", field)
 					}
 					if _, err := UpdateItem(id, tt.path, MikrotikItem{field: tt.item[field]}, c); err != nil {

@@ -25,8 +25,8 @@ func ResourceCertificateCrl() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description: "A list of revoked certificates that the router downloads. `crl_use` and `crl_download` in " +
-			"`/certificate/settings` turn the use of such lists on.",
+		Description: "A list of revoked certificates that the router downloads. `crl_use` and `crl_download` of " +
+			"`routeros_system_certificate_settings` turn the use of such lists on.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

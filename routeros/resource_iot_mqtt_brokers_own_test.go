@@ -11,7 +11,7 @@ import (
 // RouterOS does not finish the removal of a broker without a connection that was refused before it.
 func TestDeleteMqttBroker(t *testing.T) {
 	r := ResourceIotMqttBrokers()
-	const away = " address=127.0.0.1 auto-connect=no port=9 ssl=no"
+	const away, stay = " address=127.0.0.1 port=9 ssl=no", " auto-connect=no"
 	for _, tt := range []struct {
 		name      string
 		transport TransportType
@@ -21,13 +21,13 @@ func TestDeleteMqttBroker(t *testing.T) {
 		fails     bool
 	}{
 		{"never connected", TransportAPI, MikrotikItem{"name": "a"}, "connect",
-			[]string{"set /iot/mqtt/brokers" + away, "connect /iot/mqtt broker=a", "remove /iot/mqtt/brokers"}, false},
+			[]string{"set /iot/mqtt/brokers" + stay, "set /iot/mqtt/brokers" + away, "connect /iot/mqtt broker=a", "remove /iot/mqtt/brokers"}, false},
 		{"connected", TransportAPI, MikrotikItem{"name": "a", "connected": "true"}, "connect",
-			[]string{"disconnect /iot/mqtt broker=a", "set /iot/mqtt/brokers" + away, "connect /iot/mqtt broker=a", "remove /iot/mqtt/brokers"}, false},
+			[]string{"set /iot/mqtt/brokers" + stay, "disconnect /iot/mqtt broker=a", "set /iot/mqtt/brokers" + away, "connect /iot/mqtt broker=a", "remove /iot/mqtt/brokers"}, false},
 		{"over REST", TransportREST, MikrotikItem{"name": "a", "connected": "true"}, "connect",
-			[]string{"disconnect /iot/mqtt/disconnect broker=a", "set /iot/mqtt/brokers/*1" + away, "connect /iot/mqtt/connect broker=a", "remove /iot/mqtt/brokers/*1"}, false},
+			[]string{"set /iot/mqtt/brokers/*1" + stay, "disconnect /iot/mqtt/disconnect broker=a", "set /iot/mqtt/brokers/*1" + away, "connect /iot/mqtt/connect broker=a", "remove /iot/mqtt/brokers/*1"}, false},
 		{"not disconnected", TransportAPI, MikrotikItem{"name": "a", "connected": "true"}, "disconnect",
-			[]string{"disconnect /iot/mqtt broker=a"}, true},
+			[]string{"set /iot/mqtt/brokers" + stay, "disconnect /iot/mqtt broker=a"}, true},
 	} {
 		tt.item[".id"] = "*1"
 		c := &removalClient{transport: tt.transport, item: tt.item, refuse: tt.refuse}

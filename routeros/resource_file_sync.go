@@ -17,10 +17,14 @@ func ResourceFileSync() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
+		// Required (own): RouterOS adds an item without it, and nobody knows what it copies then: one router cannot test it. It could write over every file.
+		// Optional (own): The same.
+		// ValidateFunc (own): An empty one is none.
 		"local_path": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The file or folder on this router.",
+			Type:         schema.TypeString,
+			Description:  "The file or folder on this router.",
+			Required:     true,
+			ValidateFunc: validation.StringIsNotEmpty,
 		},
 		"mode": {
 			Type:         schema.TypeString,
@@ -40,10 +44,14 @@ func ResourceFileSync() *schema.Resource {
 			Required:    true,
 			Description: "Address of the other router.",
 		},
+		// Required (own): As for local_path.
+		// Optional (own): The same.
+		// ValidateFunc (own): An empty one is none.
 		"remote_path": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The file or folder on the other router.",
+			Type:         schema.TypeString,
+			Description:  "The file or folder on the other router.",
+			Required:     true,
+			ValidateFunc: validation.StringIsNotEmpty,
 		},
 		"user": {
 			Type:        schema.TypeString,

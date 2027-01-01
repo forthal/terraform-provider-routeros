@@ -568,6 +568,8 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	resp.Diagnostics = append(resp.Diagnostics, r.fastPathError(prior, config, planned)...)
 	if len(resp.RequiresReplace) > 0 {
 		resp.Diagnostics = append(resp.Diagnostics, dataLostWarning(req.TypeName, prior, true)...)
+	} else {
+		resp.Diagnostics = append(resp.Diagnostics, dataCutWarning(req.TypeName, prior, planned)...)
 	}
 	if record {
 		stays = nil

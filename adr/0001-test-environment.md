@@ -153,6 +153,9 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    version, about 10 MB), and the default set is `container`, `wireless`,
    `user-manager`, `zerotier`. A default package missing on an architecture
    is skipped. `PACKAGES=all` installs everything but hardware drivers.
+   *Amended 2027-01-01:* the default set also has `iot`, `rose-storage` and
+   `tr069-client`, for the resources of MQTT, of disks and the synchronization
+   of files, and of TR-069.
    *Amended 2026-12-24 (trial):* on x86_64 `ether3` is an Intel E1000 instead,
    which has the link modes of a copper port, so that `advertise` of
    `routeros_interface_ethernet` can be tested on CHR too. The cards are added

@@ -326,7 +326,7 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/file/sync": {
 		"admin": {"user"},
-		"empty": {"local-path", "password", "remote-path"},
+		"empty": {"password"},
 	},
 	"/interface/bridge": {
 		"128":  {"mlag-priority"},
@@ -657,6 +657,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"auto":     {"mode"},
 		"firmware": {"firmware-path"},
 	},
+	"/interface/pptp-client": {
+		"1": {"default-route-distance"},
+	},
 	"/interface/vlan": {
 		"hidden": {"l3-hw-offloading"},
 	},
@@ -766,9 +769,7 @@ var generatedAssumedWays = map[string]map[string][]string{
 
 var generatedNeverCleared = map[string]map[string]string{
 	"/disk": {
-		"file-path":           orReplace,
-		"iscsi-server-iqn":    orReplace,
-		"nvme-tcp-server-nqn": orReplace,
+		"file-path": orReplace,
 	},
 	"/interface/vpls": {
 		"mtu": orReplace,

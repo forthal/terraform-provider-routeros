@@ -2,8 +2,8 @@ resource: routeros_certificate_crl
 menu: /certificate/crl
 docs: https://manual.mikrotik.com/docs/cli-reference/certificate/crl/
 description: >-
-  A list of revoked certificates that the router downloads. `crl_use` and `crl_download` in `/certificate/settings` turn
-  the use of such lists on.
+  A list of revoked certificates that the router downloads. `crl_use` and `crl_download` of
+  `routeros_system_certificate_settings` turn the use of such lists on.
 replaced: {}
 skipped:
   akid: It is in the list, which the router downloads again and again.

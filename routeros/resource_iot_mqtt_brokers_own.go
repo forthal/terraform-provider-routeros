@@ -14,20 +14,34 @@ import (
 func deleteMqttBroker(s map[string]*schema.Schema) schema.DeleteContextFunc {
 	path := s[MetaResourcePath].Default.(string)
 	return removeAfter(s, func(id *ItemId, c Client) error {
-		items, err := ReadItems(id, path, c)
+		read := func() (MikrotikItem, error) {
+			items, err := ReadItems(id, path, c)
+			if err != nil {
+				return nil, err
+			}
+			if len(*items) == 0 {
+				return nil, errorNoLongerExists
+			}
+			return (*items)[0], nil
+		}
+		if _, err := read(); err != nil {
+			return err
+		}
+		// First, so that the router does not connect again in between.
+		if _, err := UpdateItem(id, path, MikrotikItem{"auto-connect": "no"}, c); err != nil {
+			return err
+		}
+		item, err := read()
 		if err != nil {
 			return err
 		}
-		if len(*items) == 0 {
-			return errorNoLongerExists
-		}
-		broker := MikrotikItem{"broker": (*items)[0]["name"]}
-		if BoolFromMikrotikJSON((*items)[0]["connected"]) {
+		broker := MikrotikItem{"broker": item["name"]}
+		if BoolFromMikrotikJSON(item["connected"]) {
 			if err := mqttCommand(crudDisconnect, broker, c); err != nil {
 				return err
 			}
 		}
-		if _, err := UpdateItem(id, path, MikrotikItem{"address": "127.0.0.1", "port": "9", "ssl": "no", "auto-connect": "no"}, c); err != nil {
+		if _, err := UpdateItem(id, path, MikrotikItem{"address": "127.0.0.1", "port": "9", "ssl": "no"}, c); err != nil {
 			return err
 		}
 		// This has to fail: failure: Connection failed.

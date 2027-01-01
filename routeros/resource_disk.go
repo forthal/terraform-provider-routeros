@@ -43,8 +43,8 @@ func ResourceDisk() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The size of the file in bytes, for `file`. Without it RouterOS takes the size of a file that " +
-				"is there. **A smaller number cuts off the end of the file.** Removing the line changes nothing " +
-				"on the router.",
+				"is there, and a new file is empty. **A smaller number cuts off the end of the file**, also of " +
+				"one that another `file_path` names. Removing the line changes nothing on the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			ValidateFunc:     ValidationWholeNumber(1, math.MaxInt64),
 		},
@@ -81,9 +81,11 @@ func ResourceDisk() *schema.Resource {
 			ValidateFunc: Validation64k,
 		},
 		"iscsi_server_iqn": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Name of this disk (IQN) for `iscsi_export`. Without it RouterOS makes one of `slot`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Name of this disk (IQN) for `iscsi_export`. Without it RouterOS makes one of `slot`. Only " +
+				"together with `iscsi_export` can it be removed. RouterOS keeps the name then, and uses it " +
+				"again when `iscsi_export` comes back without one.",
 		},
 		"iscsi_server_port": {
 			Type:         schema.TypeInt,
@@ -188,9 +190,11 @@ func ResourceDisk() *schema.Resource {
 				"so it needs `nvme_tcp_server_password`, too.",
 		},
 		"nvme_tcp_server_nqn": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Name of this disk (NQN) for `nvme_tcp_export`. Without it RouterOS makes one of `slot`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Name of this disk (NQN) for `nvme_tcp_export`. Without it RouterOS makes one of `slot`. Only " +
+				"together with `nvme_tcp_export` can it be removed. RouterOS keeps the name then, and uses it " +
+				"again when `nvme_tcp_export` comes back without one.",
 		},
 		"nvme_tcp_server_password": {
 			Type:      schema.TypeString,
@@ -262,9 +266,11 @@ func ResourceDisk() *schema.Resource {
 			Description: "Name of the share on the server, for `smb`.",
 		},
 		"smb_sharing": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Let other machines use the files over SMB. The server is `/ip/smb`.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Let other machines use the files over SMB. The server is `/ip/smb`. **Without " +
+				"`smb_server_user` the user is `guest`, who has no password: everybody who reaches the server " +
+				"gets in.**",
 		},
 		"smb_user": {
 			Type:        schema.TypeString,
@@ -327,8 +333,8 @@ func ResourceDisk() *schema.Resource {
 			"`nvme_tcp_export`.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		// UpdateContext (own): An import can bring in a physical disk.
-		UpdateContext: onlyVirtualDisk(resSchema, DefaultUpdate(resSchema)),
+		// UpdateContext (own): An import can bring in a physical disk. And RouterOS gives another file the size of the one before.
+		UpdateContext: onlyVirtualDisk(resSchema, sizeOfOtherFile(DefaultUpdate(resSchema))),
 		// DeleteContext (own): The same.
 		DeleteContext: onlyVirtualDisk(resSchema, DefaultDelete(resSchema)),
 

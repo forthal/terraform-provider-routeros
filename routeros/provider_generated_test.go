@@ -1264,9 +1264,7 @@ var generatedClearedMenus = []clearedMenu{
 	{path: "/file/sync",
 		item: MikrotikItem{"disabled": "yes", "local-path": "t012-sync1", "mode": "upload", "remote-address": "192.0.2.11", "remote-path": "lifecycle-1"},
 		fields: `
-		local-path=t012-sync2 | empty
 		password=t012a | empty
-		remote-path=lifecycle-2 | empty
 		user=t012a | admin`,
 	},
 	{path: "/interface/bridge",

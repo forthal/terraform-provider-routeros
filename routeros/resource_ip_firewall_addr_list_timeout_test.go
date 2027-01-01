@@ -11,7 +11,8 @@ import (
 )
 
 // An entry with a timeout is a dynamic one, and nothing makes it a permanent one: RouterOS refuses an empty timeout, and an
-// unset and 0s leave the entry dynamic (replacedWithout). So the removal of the line replaces the entry.
+// unset and 0s leave the entry dynamic (replacedWithout). So the removal of the line replaces the entry, and so does an
+// empty text, which RouterOS refuses for a new entry, too: the provider never sends one.
 func TestAccAddrListTimeoutRemoved(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
@@ -50,6 +51,11 @@ func TestAccAddrListTimeoutRemoved(t *testing.T) {
 						{Config: config(`timeout = "10m"`), Check: router("true", true)},
 						{Config: config(""), ConfigPlanChecks: action(plancheck.ResourceActionReplace), Check: router("false", false)},
 						{Config: config(`timeout = "10m"`), ConfigPlanChecks: action(plancheck.ResourceActionUpdate), Check: router("true", true)},
+						{Config: config(`timeout = ""`), ConfigPlanChecks: action(plancheck.ResourceActionReplace), Check: router("false", false)},
+						{Config: config(`timeout = ""`), PlanOnly: true},
+						{Config: config(""), ConfigPlanChecks: action(plancheck.ResourceActionNoop), Check: router("false", false)},
+						{Config: config(""), Destroy: true},
+						{Config: config(`timeout = ""`), ConfigPlanChecks: action(plancheck.ResourceActionCreate), Check: router("false", false)},
 					},
 				})
 			})
@@ -57,6 +63,13 @@ func TestAccAddrListTimeoutRemoved(t *testing.T) {
 	}
 	testWithClients(t, func(t *testing.T, c Client) {
 		for _, menu := range menus {
+			t.Run(menu.path[1:]+" add with an empty timeout", func(t *testing.T) {
+				res, err := CreateItem(t.Context(), MikrotikItem{"list": "t-timeout", "address": menu.address, "timeout": ""}, menu.path, c)
+				if err == nil {
+					_ = DeleteItem(&ItemId{Id, res.GetID(Id)}, menu.path, c)
+					t.Errorf("RouterOS takes it: %v", res)
+				}
+			})
 			for _, set := range []struct {
 				item    MikrotikItem
 				refused bool

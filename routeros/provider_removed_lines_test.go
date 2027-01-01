@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -607,5 +608,107 @@ func TestGuideNamesWhatProtects(t *testing.T) {
 	}
 	if len(guide) > 0 {
 		t.Errorf("no such resources: %v", guide)
+	}
+}
+
+// An empty timeout of an entry of an address list is the same as no line: RouterOS refuses it, and a replacement that sent
+// it would delete the entry and not create it again.
+func TestEmptyTimeoutIsNoTimeout(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	for resource, menu := range map[string]string{"routeros_ip_firewall_addr_list": "/ip/firewall/address-list",
+		"routeros_firewall_addr_list": "/ip/firewall/address-list", "routeros_ipv6_firewall_addr_list": "/ipv6/firewall/address-list"} {
+		f := testFakeRouter(t, &lifecycleRun{})
+		f.refuses = map[string]string{"timeout": "invalid value for argument timeout"}
+		tf := testTerraform{t, t.TempDir()}
+		config := func(lines string) string {
+			address := "192.0.2.1"
+			if strings.Contains(resource, "ipv6") {
+				address = "2001:db8::1"
+			}
+			return fmt.Sprintf("resource %q \"test\" {\n  list    = \"a\"\n  address = %q\n  %s\n}\n", resource, address, lines)
+		}
+		run := func(lines, command string, want ...string) {
+			t.Helper()
+			tf.contains(tf.run(NewProviderServer, config(lines), command), want...)
+		}
+		onRouter := func(timeout, comment string) {
+			t.Helper()
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if items := f.menus[menu]; len(items) != 1 || items[0]["timeout"] != timeout || items[0]["comment"] != comment {
+				t.Errorf("%s: the router has %v, want one entry with timeout %q and comment %q", resource, items, timeout, comment)
+			}
+		}
+		const plan, apply, empty = "plan", "apply -auto-approve", `timeout = ""`
+
+		// A new entry.
+		run(empty, apply, "1 added")
+		onRouter("", "")
+		run(empty, plan, "No changes")
+		run("", plan, "No changes")
+		run(empty+"\ncomment = \"b\"", apply, "1 changed")
+		onRouter("", "b")
+
+		// It had a timeout.
+		run(`timeout = "1h"`, apply, "1 changed")
+		onRouter("1h", "")
+		run(empty, apply, `- timeout = "1h" -> null # forces replacement`, "1 added, 0 changed, 1 destroyed")
+		onRouter("", "")
+		run(empty, plan, "No changes")
+
+		// A state of release 2.24, with a record and without one.
+		for _, record := range []bool{true, false} {
+			testEditState(t, tf, func(attributes, private map[string]any) {
+				attributes["timeout"] = ""
+				private[recordKey] = []string{"timeout"}
+				if !record {
+					delete(private, recordKey)
+				}
+			})
+			run(empty, plan, "No changes")
+			run("", plan, "No changes")
+			comment := fmt.Sprintf("record %t", record)
+			run(fmt.Sprintf("comment = %q", comment), apply, "1 changed", "!timeout")
+			onRouter("", comment)
+			run(fmt.Sprintf("comment = %q", comment), plan, "No changes")
+			run(empty, apply, "1 changed")
+		}
+	}
+}
+
+// testEditState changes the attributes and the private data of the only resource in the state.
+func testEditState(t *testing.T, tf testTerraform, edit func(attributes, private map[string]any)) {
+	t.Helper()
+	file := filepath.Join(tf.dir, "terraform.tfstate")
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state map[string]any
+	if err := json.Unmarshal(b, &state); err != nil {
+		t.Fatal(err)
+	}
+	instance := state["resources"].([]any)[0].(map[string]any)["instances"].([]any)[0].(map[string]any)
+	private := map[string]any{}
+	text, _ := instance["private"].(string)
+	if b, err = base64.StdEncoding.DecodeString(text); err == nil && len(b) > 0 {
+		err = json.Unmarshal(b, &private)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit(instance["attributes"].(map[string]any), private)
+	if b, err = json.Marshal(private); err != nil {
+		t.Fatal(err)
+	}
+	instance["private"] = b // In base64.
+	state["serial"] = state["serial"].(float64) + 1
+	if b, err = json.Marshal(state); err == nil {
+		err = os.WriteFile(file, b, 0o600)
+	}
+	if err != nil {
+		t.Fatal(err)
 	}
 }

@@ -19,12 +19,12 @@ resource "routeros_ip_ipsec_proposal" "test" {
 
 ### Optional
 
-- `auth_algorithms` (Set of String) Allowed algorithms for authorization. SHA (Secure Hash Algorithm) is stronger but slower. MD5 uses a 128-bit key, sha1-160bit key.
+- `auth_algorithms` (Set of String) Allowed algorithms for authorization. SHA (Secure Hash Algorithm) is stronger but slower. MD5 uses a 128-bit key, sha1-160bit key. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
-- `enc_algorithms` (Set of String) Allowed algorithms and key lengths to use for SAs.
-- `lifetime` (String) How long to use SA before throwing it out.
-- `pfs_group` (String) The diffie-Helman group used for Perfect Forward Secrecy.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `enc_algorithms` (Set of String) Allowed algorithms and key lengths to use for SAs. Removing the line changes nothing on the router.
+- `lifetime` (String) How long to use SA before throwing it out. Removing the line changes nothing on the router.
+- `pfs_group` (String) The diffie-Helman group used for Perfect Forward Secrecy. Removing the line changes nothing on the router.
 
 ### Read-Only
 

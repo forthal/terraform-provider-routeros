@@ -237,8 +237,32 @@ func testLifecycle(t *testing.T, l lifecycle, own ...lifecycleOwn) {
 		t.Run(name, func(t *testing.T) {
 			testAccPreCheck(t)
 			testSetTransportEnv(t, name)
+			r.withNewNumbers()
 			r.run(t)
 		})
+	}
+}
+
+// numbersOfOneRun are attributes that get another number in each run of this process, by the menu, and numbersTaken the
+// runs so far. Another process starts from the beginning, also on the same router.
+//
+// RouterOS rarely keeps something of a VXLAN that was changed and then removed. It refuses its VNI from then on, for the
+// same IP version and port, with "Failed to create iface vxlan337", where 337 is the number of the item. That does not
+// pass: it was so for 35 minutes. Another VNI works. 7.24.8, 7.25.3 and 7.26rc4 did so after a change of
+// vteps-ip-version, in 4 of about 6000 rounds, and in none of 8400 rounds that only added and removed.
+var (
+	numbersOfOneRun = map[string]string{"/interface/vxlan": "vni"}
+	numbersTaken    int
+)
+
+func (r *lifecycleRun) withNewNumbers() {
+	if name, ok := numbersOfOneRun[r.path]; ok {
+		numbersTaken++
+		if r.numbers == nil {
+			r.numbers = new(r.values[name])
+		}
+		v := *r.numbers
+		r.values[name] = pair{v[0].(int) + 10*numbersTaken, v[1].(int) + 10*numbersTaken}
 	}
 }
 
@@ -250,6 +274,7 @@ type lifecycleRun struct {
 	field   func(attribute string) string
 	offline bool
 	fake    *fakeRouter // where offline
+	numbers *pair       // what numbersOfOneRun has before the first run
 	// The item in the state, after the step before.
 	id    string
 	state map[string]string
@@ -1011,6 +1036,22 @@ func (r *lifecycleRun) expectSet(values map[string]any) map[string]expected {
 	return want
 }
 
+// isReset tells whether the provider sets an attribute to what a new item has when its line was removed.
+func (r *lifecycleRun) isReset(name string) bool {
+	_, ok := resetsOf(r.schema)[name]
+	return ok
+}
+
+// newItemHas is that value, as RouterOS reports it.
+func (r *lifecycleRun) newItemHas(name string) string {
+	for value, fields := range generatedNewValues[r.path] {
+		if slices.Contains(fields, attributeFields(r.schema)[name]) {
+			return value
+		}
+	}
+	return "false" // One of switches.
+}
+
 // expectLeftOut adds what the router reports for an attribute that is not in
 // the configuration any more, and was v. values are the ones that stay.
 func (r *lifecycleRun) expectLeftOut(want map[string]expected, name string, v any, values map[string]any) {
@@ -1030,8 +1071,13 @@ func (r *lifecycleRun) expectLeftOut(want map[string]expected, name string, v an
 		for field := range cleared {
 			want[field] = expected{none: true, value: how.value, because: "left out, and the plan showed that it goes away"}
 		}
-	case slices.Contains(switches(r.schema), name):
-		r.expect(want, name, false, "left out, and turned off")
+	case r.isReset(name):
+		value, because := r.newItemHas(name), "left out, and set to what a new item has"
+		if e := (expected{value: value, list: strings.Contains(value, ","), because: because}); value != notReported {
+			want[r.field(name)] = e
+		} else {
+			want[r.field(name)] = expected{none: true, because: because}
+		}
 	default:
 		r.expect(want, name, v, "left out: the router keeps it (ADR-0003, decision 8)")
 	}
@@ -1695,4 +1741,24 @@ func testSet(path string, item MikrotikItem) error {
 		path += "/set"
 	}
 	return c.SendRequest(crudPost, &URL{Path: path}, item, nil)
+}
+
+func TestLifecycleWithNewNumbers(t *testing.T) {
+	seen := map[any]string{}
+	for _, l := range []struct {
+		name string
+		vni  pair
+	}{{"basic", pair{4711, 4712}}, {"apart1", pair{4711, 4711}}, {"apart2", pair{4711, 4711}}} {
+		r := &lifecycleRun{lifecycle: lifecycle{path: "/interface/vxlan", values: map[string]pair{"vni": l.vni}}}
+		for _, transport := range testNames {
+			r.withNewNumbers()
+			run := l.name + " " + transport
+			for _, v := range r.values["vni"] {
+				if other := seen[v]; other != "" && other != run {
+					t.Errorf("%v is in %s and in %s", v, other, run)
+				}
+				seen[v] = run
+			}
+		}
+	}
 }

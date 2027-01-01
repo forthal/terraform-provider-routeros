@@ -24,7 +24,7 @@ resource "routeros_tool_traffic_monitor" "uplink" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `on_event` (String) The script to run, as text or as the name of a script of the router.
 - `threshold` (Number) The rate, in bits per second. Removing the line sets it back to `1000000`.
 - `traffic` (String) Which traffic to watch, `transmitted` or `received`. Removing the line sets it back to `transmitted`.

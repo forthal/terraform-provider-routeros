@@ -52,4 +52,7 @@ var generatedAssumedWays = map[string]map[string][]string{
 
 var generatedNeverCleared = map[string]map[string]string{}
 
+// What a new item has, where the plan hides that a line was removed (provider_removed_lines.go).
+var generatedNewValues = map[string]map[string][]string{}
+
 var generatedMinVersions = map[string]map[string]string{}

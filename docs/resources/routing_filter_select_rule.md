@@ -24,7 +24,7 @@ resource "routeros_routing_filter_select_rule" "own" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `do_group_num` (String) A number of the route and the name of a chain, with a `>` between them, such as `bgp-med>name`. The number is one of `distance`, `scope`, `target-scope`, `dst-len`, `bgp-weight`, `bgp-med`, `bgp-out-med`, `bgp-local-pref`, `bgp-path-len`, `bgp-path-prepend`, `bgp-path-peer-prepend`, `bgp-input-local-as`, `bgp-input-remote-as`, `bgp-output-local-as`, `bgp-output-remote-as`, `ospf-metric`, `ospf-tag`, `ospf-ext-metric`, `ospf-ext-tag`, `rip-metric`, `rip-tag`, `rip-ext-metric` or `rip-ext-tag`. The manual of RouterOS does not say what the rule does with them.
 - `do_group_prfx` (String) The same with an address of the route: `dst`, `gw`, `pref-src`, `ospf-fwd`, `bgp-input-local-addr`, `bgp-input-remote-addr`, `bgp-output-local-addr` or `bgp-output-remote-addr`.
 - `do_jump` (String) Name of another select chain to go on with.
@@ -35,6 +35,8 @@ resource "routeros_routing_filter_select_rule" "own" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 
 ### Read-Only
 

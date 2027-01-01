@@ -1,0 +1,79 @@
+resource: routeros_interface_6to4
+menu: /interface/6to4
+docs: https://help.mikrotik.com/docs/spaces/ROS/pages/135004174/6to4
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  hidden: [clamp_tcp_mss, dont_fragment, ipsec_secret, local_address]
+  keep: [remote_address]
+harmless:
+  local_address: It is the address of the router. A 6to4 tunnel without remote_address takes packets from every address anyway.
+left_out:
+  current_remote_address: Nobody has asked for it.
+example: |
+  resource "routeros_interface_6to4" "test" {
+    name      = "6to4-tunnel1"
+    keepalive = "10,10"
+  }
+setup:
+  other:
+    local-address: 192.0.2.3
+    mtu: "1400"
+    remote-address: 192.0.2.1
+test:
+  values:
+    clamp_tcp_mss:
+      - true
+      - false
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    dont_fragment:
+      - "no"
+      - inherit
+    dscp:
+      - inherit
+      - "10"
+    ipsec_secret:
+      - lifecycle-Test-1
+      - lifecycle-Test-2
+    keepalive: ["10s,10", "20s,10"]
+    local_address:
+      - 192.0.2.1
+      - 192.0.2.2
+    mtu:
+      - auto
+      - "1400"
+    name:
+      - lifecycle
+      - lifecycle-changed
+    remote_address:
+      - 192.0.2.1
+      - 192.0.2.2
+  spelled:
+    keepalive: {as: "20,10", why: RouterOS writes the unit.}
+attributes:
+  actual_mtu:
+    use: PropActualMtuRo
+  clamp_tcp_mss:
+    description: Controls whether to change MSS size for received TCP SYN packets. When enabled, a router will change the MSS size for received TCP SYN packets if the current MSS size exceeds the tunnel interface MTU (taking into account the TCP/IP overhead). The received encapsulated packet will still contain the original MSS, and only after decapsulation the MSS is changed.
+  dont_fragment:
+    use: PropDontFragmentRw
+  dscp:
+    use: PropDscpRw
+  ipsec_secret:
+    description: When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key and policy (by default phase2 uses sha1/aes128cbc).
+  keepalive:
+    use: PropKeepaliveRw
+  local_address:
+    use: PropLocalAddressRw
+  mtu:
+    use: PropMtuRw()
+  name:
+    description: Interface name.
+  remote_address:
+    use: PropRemoteAddressRw

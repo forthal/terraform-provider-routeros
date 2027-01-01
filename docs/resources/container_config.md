@@ -18,7 +18,7 @@ resource "routeros_container_config" "config" {
 
 - `layer_dir` (String) Container layers directory. RouterOS reads it back as an absolute path (`usb1/layers` as `/usb1/layers`), which is the same value.
 - `password` (String, Sensitive) Specifies the password for authentication (starting from ROS 7.8)
-- `ram_high` (String) RAM usage limit.
+- `ram_high` (String) RAM usage limit. Removing the line changes nothing on the router.
 - `registry_url` (String) External registry url from where the container will be downloaded.
 - `tmpdir` (String) Container extraction directory. RouterOS reads it back as an absolute path (`usb1/tmp` as `/usb1/tmp`), which is the same value.
 - `username` (String) Specifies the username for authentication (starting from ROS 7.8)

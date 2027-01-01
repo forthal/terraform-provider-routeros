@@ -21,17 +21,17 @@ resource "routeros_ppp_secret" "test" {
 
 - `caller_id` (String) For PPTP and L2TP it is the IP address a client must connect from. For PPPoE it is the MAC address (written in CAPITAL letters) a client must  connect from. For ISDN it is the caller's number (that may or may not be  provided by the operator) the client may dial-in from.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `ipv6_routes` (Set of String) IPv6 routes.
 - `limit_bytes_in` (Number) Maximal amount of bytes for a session that client can upload.
 - `limit_bytes_out` (Number) Maximal amount of bytes for a session that client can download.
 - `local_address` (String) IP address that will be set locally on ppp interface.
 - `password` (String, Sensitive) Password used for authentication.
-- `profile` (String) Which user profile to use.
+- `profile` (String) Which user profile to use. Removing the line sets it back to `default`.
 - `remote_address` (String) IP address that will be assigned to remote ppp interface.
 - `remote_ipv6_prefix` (String) IPv6 prefix assigned to ppp client. Prefix is added to ND prefix list enabling stateless address auto-configuration on ppp interface.Available starting from v5.0.
 - `routes` (Set of String) Routes  that appear on the server when the client is connected. The route  format is: dst-address gateway metric (for example, 10.1.0.0/ 24  10.0.0.1 1). Other syntax is not acceptable since it can be represented  in incorrect way. Several routes may be specified separated with commas.  This parameter will be ignored for OpenVPN.
-- `service` (String) Specifies the services that particular user will be able to use.
+- `service` (String) Specifies the services that particular user will be able to use. Removing the line sets it back to `any`.
 
 ### Read-Only
 

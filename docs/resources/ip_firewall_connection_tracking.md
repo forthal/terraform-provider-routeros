@@ -1,5 +1,5 @@
 # routeros_ip_firewall_connection_tracking (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `enabled`, `generic_timeout`, `icmp_timeout`, `loose_tcp_tracking`, `tcp_close_timeout`, `tcp_close_wait_timeout`, `tcp_established_timeout`, `tcp_fin_wait_timeout`, `tcp_last_ack_timeout`, `tcp_max_retrans_timeout`, `tcp_syn_received_timeout`, `tcp_syn_sent_timeout`, `tcp_time_wait_timeout`, `tcp_unacked_timeout`, `udp_stream_timeout`, `udp_timeout`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -29,25 +29,25 @@ resource "routeros_ip_firewall_connection_tracking" "data" {
 ### Optional
 
 - `enabled` (String) Allows to disable or enable connection tracking. Disabling connection tracking will cause several firewall features to stop working. 
-				          See the list of affected features. Starting from v6.0rc2 default value is auto. This means that connection tracing is disabled until at least one firewall rule is added.
-- `generic_timeout` (String) Timeout for all other connection entries
-- `icmp_timeout` (String) ICMP connection timeout
+				          See the list of affected features. Starting from v6.0rc2 default value is auto. This means that connection tracing is disabled until at least one firewall rule is added. Removing the line sets it back to `auto`.
+- `generic_timeout` (String) Timeout for all other connection entries. Removing the line sets it back to `10m`.
+- `icmp_timeout` (String) ICMP connection timeout. Removing the line sets it back to `10s`.
 - `liberal_tcp_tracking` (Boolean) Enables or disables liberal TCP connection tracking by toggling the kernel parameter nf_conntrack_tcp_be_liberal. When set to `yes`, the system mark only out of window RST segments as INVALID.
 
 `Enabling this setting may allow malformed packets that would otherwise be considered invalid by the firewall's connection-state matcher. This can increase exposure to certain evasion techniques. This property should be enabled only when troubleshooting or working around known issues.`
-- `loose_tcp_tracking` (Boolean) Disable picking up already established connections
-- `tcp_close_timeout` (String) No documentation
-- `tcp_close_wait_timeout` (String) No documentation
-- `tcp_established_timeout` (String) Time when established TCP connection times out.
-- `tcp_fin_wait_timeout` (String) No documentation
-- `tcp_last_ack_timeout` (String) No documentation
-- `tcp_max_retrans_timeout` (String) No documentation
-- `tcp_syn_received_timeout` (String) TCP SYN timeout.
-- `tcp_syn_sent_timeout` (String) TCP SYN timeout.
-- `tcp_time_wait_timeout` (String) No documentation
-- `tcp_unacked_timeout` (String) No documentation
-- `udp_stream_timeout` (String) Specifies the timeout of UDP connections that has seen packets in both directions
-- `udp_timeout` (String) Specifies the timeout for UDP connections that have seen packets in one direction
+- `loose_tcp_tracking` (Boolean) Disable picking up already established connections. Removing the line sets it back to `true`.
+- `tcp_close_timeout` (String) No documentation. Removing the line sets it back to `10s`.
+- `tcp_close_wait_timeout` (String) No documentation. Removing the line sets it back to `10s`.
+- `tcp_established_timeout` (String) Time when established TCP connection times out. Removing the line sets it back to `1d`.
+- `tcp_fin_wait_timeout` (String) No documentation. Removing the line sets it back to `10s`.
+- `tcp_last_ack_timeout` (String) No documentation. Removing the line sets it back to `10s`.
+- `tcp_max_retrans_timeout` (String) No documentation. Removing the line sets it back to `5m`.
+- `tcp_syn_received_timeout` (String) TCP SYN timeout. Removing the line sets it back to `5s`.
+- `tcp_syn_sent_timeout` (String) TCP SYN timeout. Removing the line sets it back to `5s`.
+- `tcp_time_wait_timeout` (String) No documentation. Removing the line sets it back to `10s`.
+- `tcp_unacked_timeout` (String) No documentation. Removing the line sets it back to `5m`.
+- `udp_stream_timeout` (String) Specifies the timeout of UDP connections that has seen packets in both directions. Removing the line sets it back to `3m`.
+- `udp_timeout` (String) Specifies the timeout for UDP connections that have seen packets in one direction. Removing the line sets it back to `30s`.
 
 ### Read-Only
 

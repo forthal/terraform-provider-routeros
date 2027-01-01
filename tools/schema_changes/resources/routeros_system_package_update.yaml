@@ -13,6 +13,7 @@ setup:
     - {menu: /ip/vrf, set: {name: lifecycle-vrf-b, interfaces: lifecycle-vrf-port-b}}
   other: {vrf: lifecycle-vrf-a}
 harmless:
+  check_certificate: A removed line sets it to yes, the strictest of its values.
   vrf: It says which way the router takes to the server, and opens nothing.
   mode: It says how the router fetches a list of versions, and opens nothing.
 removal:

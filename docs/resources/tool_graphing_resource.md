@@ -11,10 +11,10 @@ resource "routeros_tool_graphing_resource" "test" {}
 
 ### Optional
 
-- `allow_address` (String) IP address range from which is allowed to access graphing information.
+- `allow_address` (String) IP address range from which is allowed to access graphing information. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
-- `store_on_disk` (Boolean) Defines whether to store collected information on system drive.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `store_on_disk` (Boolean) Defines whether to store collected information on system drive. Removing the line changes nothing on the router.
 
 ### Read-Only
 

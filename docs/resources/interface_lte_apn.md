@@ -20,18 +20,18 @@ resource "routeros_interface_lte_apn" "test" {
 
 ### Optional
 
-- `add_default_route` (Boolean) Whether to add a default route to forward all traffic over the LTE interface.
-- `authentication` (String) Allowed protocol to use for authentication.
+- `add_default_route` (Boolean) Whether to add a default route to forward all traffic over the LTE interface. Removing the line changes nothing on the router.
+- `authentication` (String) Allowed protocol to use for authentication. Removing the line changes nothing on the router.
 - `comment` (String)
-- `default_route_distance` (Number) Sets distance value applied to auto-created default route, if add-default-route is also selected. LTE route by default is with distance 2 to prefer wired routes over LTE.
-- `ip_type` (String) Requested PDN type.
+- `default_route_distance` (Number) Sets distance value applied to auto-created default route, if add-default-route is also selected. LTE route by default is with distance 2 to prefer wired routes over LTE. Removing the line changes nothing on the router.
+- `ip_type` (String) Requested PDN type. Removing the line changes nothing on the router.
 - `ipv6_interface` (String) Interface on which to advertise IPv6 prefix.
-- `passthrough_interface` (String) Interface to passthrough IP configuration (activates passthrough).
-- `passthrough_mac` (String) If set to auto, then will learn MAC from the first packet.
-- `password` (String, Sensitive) Password used if any of the authentication protocols are active.
-- `use_network_apn` (Boolean) Parameter is available starting from RouterOS v7 and used only for MBIM modems. If set to yes, uses network provided APN.
-- `use_peer_dns` (Boolean) If set to yes, uses DNS received from LTE interface.
-- `user` (String) Username used if any of the authentication protocols are active.
+- `passthrough_interface` (String) Interface to passthrough IP configuration (activates passthrough). Removing the line changes nothing on the router.
+- `passthrough_mac` (String) If set to auto, then will learn MAC from the first packet. Removing the line changes nothing on the router.
+- `password` (String, Sensitive) Password used if any of the authentication protocols are active. Removing the line changes nothing on the router.
+- `use_network_apn` (Boolean) Parameter is available starting from RouterOS v7 and used only for MBIM modems. If set to yes, uses network provided APN. Removing the line changes nothing on the router.
+- `use_peer_dns` (Boolean) If set to yes, uses DNS received from LTE interface. Removing the line changes nothing on the router.
+- `user` (String) Username used if any of the authentication protocols are active. Removing the line changes nothing on the router.
 
 ### Read-Only
 

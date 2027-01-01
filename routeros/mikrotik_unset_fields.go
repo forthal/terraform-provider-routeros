@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -63,20 +64,13 @@ var unsettableFields = withGenerated(map[string][]string{
 		"healthcheck-start-interval", "healthcheck-start-period", "healthcheck-timeout", "shell",
 		"stop-signal", "user", "workdir",
 	},
-	"/interface/6to4":                     {"ipsec-secret", "keepalive"},
 	"/interface/bonding":                  {"forced-mac-address"},
 	"/interface/bridge/host":              {"vid"},
-	"/interface/bridge/port":              {"internal-path-cost", "path-cost"},
 	"/interface/bridge/port/mst-override": {"internal-path-cost"},
 	"/interface/dot1x/server":             {"guest-vlan-id", "reauth-period", "reject-vlan-id", "server-fail-vlan-id"},
-	"/interface/eoip":                     {"ipsec-secret", "keepalive"},
-	"/interface/gre":                      {"ipsec-secret", "keepalive"},
-	"/interface/gre6":                     {"ipsec-secret", "keepalive"},
-	"/interface/ipip":                     {"ipsec-secret", "keepalive"},
 	"/interface/ipipv6":                   {"ipsec-secret"},
 	"/interface/l2tp-ether":               {"mac-address"},
 	"/interface/pppoe-client":             {"host-uniq"},
-	"/interface/vxlan":                    {"group", "interface", "local-address"},
 	"/interface/wifi": {
 		"aaa", "arp", "channel", "configuration", "datapath", "disable-running-check", "interworking",
 		"l2mtu", "mld-interface", "mtu", "security", "steering",
@@ -164,15 +158,6 @@ var unsettableFields = withGenerated(map[string][]string{
 		"auth", "auth-id", "auth-key", "interfaces", "networks", "prefix-list", "use-bfd",
 	},
 	"/routing/rule": {"chain", "dst-address", "interface", "min-prefix", "realm", "routing-mark", "src-address"},
-	"/tool/netwatch": {
-		"accept-icmp-time-exceeded", "check-certificate", "dns-server", "down-script",
-		"early-failure-detection", "early-success-detection", "http-codes", "http-host", "http-path",
-		"ignore-initial-down", "ignore-initial-up", "interval", "packet-count", "packet-interval",
-		"packet-size", "port", "record-type", "sni", "src-address", "start-delay", "startup-delay",
-		"test-script", "thr-avg", "thr-fail-count", "thr-http-time", "thr-jitter", "thr-loss-count",
-		"thr-loss-percent", "thr-max", "thr-resolve-time", "thr-stdev", "thr-tcp-conn-time", "timeout",
-		"ttl", "up-script",
-	},
 }, generatedUnsettableFields)
 
 // unsettableSince has the first release that can unset a field, where older
@@ -226,14 +211,18 @@ var uncheckedMenus = []string{
 	"/interface/wireless/connect-list",
 }
 
+// oldestRelease is the oldest release of RouterOS that the provider supports (ADR-0003).
+const oldestRelease = "7.24"
+
 // attributeFields returns the name RouterOS has for each settable attribute of
-// the schema.
+// the schema. Before the provider knows the release of the router, as when Terraform asks for
+// the schemas, it is that of the oldest supported one: nothing has the names from before.
 func attributeFields(s map[string]*schema.Schema) map[string]string {
 	transformSet := map[string]string{}
 	if ts, ok := s[MetaTransformSet]; ok {
 		transformSet = loadTransformSet(ts.Default.(string), false)
 	}
-	for k, v := range AttributeDrift(RouterOSVersion, s[MetaResourcePath].Default.(string)) {
+	for k, v := range AttributeDrift(cmp.Or(RouterOSVersion, oldestRelease), s[MetaResourcePath].Default.(string)) {
 		transformSet[k] = v
 	}
 	fields := map[string]string{}

@@ -117,15 +117,15 @@ resource "routeros_capsman_configuration" "test_configuration_2" {
 
 ### Optional
 
-- `channel` (Map of String) Channel inline settings.
+- `channel` (Map of String) Channel inline settings. Removing the line changes nothing on the router.
 - `comment` (String)
 - `country` (String) Limits available bands, frequencies and maximum transmit power for each frequency. Also specifies default value of scan-list. Value no_country_set is an FCC compliant set of channels.
-- `datapath` (Map of String) Datapath inline settings.
-- `disconnect_timeout` (String) This interval is measured from third sending failure on the lowest data rate. At this point 3 * (hw-retries + 1) frame transmits on the lowest data rate had failed. During disconnect-timeout packet transmission will be retried with on-fail-retry-time interval. If no frame can be transmitted successfully during disconnect-timeout, the connection is closed, and this event is logged as "extensive data loss". Successful frame transmission resets this timer.
+- `datapath` (Map of String) Datapath inline settings. Removing the line changes nothing on the router.
+- `disconnect_timeout` (String) This interval is measured from third sending failure on the lowest data rate. At this point 3 * (hw-retries + 1) frame transmits on the lowest data rate had failed. During disconnect-timeout packet transmission will be retried with on-fail-retry-time interval. If no frame can be transmitted successfully during disconnect-timeout, the connection is closed, and this event is logged as "extensive data loss". Successful frame transmission resets this timer. Removing the line changes nothing on the router.
 - `distance` (String) How long to wait for confirmation of unicast frames (ACKs) before considering transmission unsuccessful, or in short ACK-Timeout.
-- `frame_lifetime` (String) Discard frames that have been queued for sending longer than frame-lifetime. By default, when value of this property is 0, frames are discarded only after connection is closed (format: 0.00 sec).
+- `frame_lifetime` (String) Discard frames that have been queued for sending longer than frame-lifetime. By default, when value of this property is 0, frames are discarded only after connection is closed (format: 0.00 sec). Removing the line changes nothing on the router.
 - `guard_interval` (String) Whether to allow use of short guard interval (refer to 802.11n MCS specification to see how this may affect throughput). "any" will use either short or long, depending on data rate, "long" will use long.
-- `hide_ssid` (Boolean) This property has effect only in AP mode. Setting it to yes can remove this network from the list of wireless networks that are shown by some client software. Changing this setting does not improve the security of the wireless network, because SSID is included in other frames sent by the AP.
+- `hide_ssid` (Boolean) This property has effect only in AP mode. Setting it to yes can remove this network from the list of wireless networks that are shown by some client software. Changing this setting does not improve the security of the wireless network, because SSID is included in other frames sent by the AP. Removing the line changes nothing on the router.
 - `hw_protection_mode` (String) Frame protection support property. [See docs](https://wiki.mikrotik.com/wiki/Manual:Interface/Wireless#Frame_protection_support_(RTS/CTS)).
 - `hw_retries` (Number) Number of times sending frame is retried without considering it a transmission failure. [See docs](https://wiki.mikrotik.com/wiki/Manual:Interface/Wireless)
 - `installation` (String) Adjusts scan-list to use indoor, outdoor or all frequencies for the country that is set.
@@ -134,9 +134,9 @@ resource "routeros_capsman_configuration" "test_configuration_2" {
 - `max_sta_count` (Number) Maximum number of associated clients.
 - `mode` (String) Set operational mode. Only **ap** currently supported.
 - `multicast_helper` (String) When set to full multicast packets will be sent with unicast destination MAC address, resolving multicast problem on a wireless link. This option should be enabled only on the access point, clients should be configured in station-bridge mode. `dhcp` does that for DHCP packets only.
-- `rates` (Map of String) Rates inline settings.
+- `rates` (Map of String) Rates inline settings. Removing the line changes nothing on the router.
 - `rx_chains` (List of Number) Which antennas to use for receive.
-- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_capsman_security` and only its name here (`config`).
+- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_capsman_security` and only its name here (`config`). Removing the line changes nothing on the router.
 - `ssid` (String) SSID (service set identifier) is a name broadcast in the beacons that identifies wireless network.
 - `tx_chains` (List of Number) Which antennas to use for transmit.
 

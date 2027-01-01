@@ -56,7 +56,7 @@ resource "routeros_ip_proxy" "proxy" {
 - `parent_proxy_port` (Number) Port of the other proxy. With 0 there is none.
 - `port` (Set of String) The TCP ports of the proxy. Removing the line sets it back to `[8080]`.
 - `serialize_connections` (Boolean) Send the requests of several clients to a server over one connection, one after the other.
-- `src_address` (Set of String) The addresses of the router that the proxy connects from, one for IPv4 and one for IPv6. Without it the route decides. RouterOS refuses the two together when there is a `parent_proxy`.
+- `src_address` (Set of String) The addresses of the router that the proxy connects from, one for IPv4 and one for IPv6. Without it the route decides. RouterOS refuses the two together when there is a `parent_proxy`. Removing the line sets it back to `["::"]`.
 
 ### Read-Only
 

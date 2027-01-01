@@ -16,11 +16,11 @@ resource "routeros_interface_detect_internet" "test" {
 
 ### Optional
 
-- `detect_interface_list` (String) All interfaces in the list will be monitored by Detect Internet.
-- `internet_interface_list` (String) Interfaces with state Internet will be dynamically added to this list.
-- `lan_interface_list` (String) Interfaces with state Lan will be dynamically added to this list.
-- `request_interval` (String) How often Detect Internet checks the interfaces (1m..1d).
-- `wan_interface_list` (String) Interfaces with state Wan will be dynamically added to this list.
+- `detect_interface_list` (String) All interfaces in the list will be monitored by Detect Internet. Removing the line changes nothing on the router.
+- `internet_interface_list` (String) Interfaces with state Internet will be dynamically added to this list. Removing the line changes nothing on the router.
+- `lan_interface_list` (String) Interfaces with state Lan will be dynamically added to this list. Removing the line changes nothing on the router.
+- `request_interval` (String) How often Detect Internet checks the interfaces (1m..1d). Removing the line changes nothing on the router.
+- `wan_interface_list` (String) Interfaces with state Wan will be dynamically added to this list. Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -15,7 +15,7 @@ resource "routeros_user_manager_advanced" "settings" {
 ### Optional
 
 - `paypal_allow` (Boolean) An option whether to enable PayPal functionality for User Manager.
-- `paypal_currency` (String) The currency related to price setting in which users will be billed.
+- `paypal_currency` (String) The currency related to price setting in which users will be billed. Removing the line sets it back to `USD`.
 - `paypal_password` (String, Sensitive) The password of the PayPal API account.
 - `paypal_signature` (String, Sensitive) The signature of the PayPal API account.
 - `paypal_use_sandbox` (Boolean) An option whether to use PayPal's sandbox environment for testing purposes.

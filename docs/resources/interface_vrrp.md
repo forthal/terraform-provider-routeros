@@ -27,27 +27,29 @@ resource "routeros_interface_vrrp" "interface_vrrp" {
   * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
   * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
   * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
-- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
-- `authentication` (String) Authentication method to use for VRRP advertisement packets.
+
+  Removing the line changes nothing on the router.
+- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line changes nothing on the router.
+- `authentication` (String) Authentication method to use for VRRP advertisement packets. Removing the line changes nothing on the router.
 - `comment` (String)
-- `connection_tracking_mode` (String) Specifies the mode for connection tracking synchronization. This setting is only relevant when `sync-connection-tracking=yes` is enabled.
-- `connection_tracking_port` (Number) Specifies UDP port for connection tracking synchronization. This setting is only relevant when `sync-connection-tracking=yes` is enabled.
-- `disabled` (Boolean)
-- `group_authority` (String) Allows combining multiple VRRP interfaces to maintain the same VRRP status within the group. `group_authority` was previously called `group_master`, `group_master` is kept for compatibility with scripts, but if both are set only `group_authority` will be taken into account.
-- `group_master` (String) Allows combining multiple VRRP interfaces to maintain the same VRRP status within the group. `group_authority` was previously called `group_master`, `group_master` is kept for compatibility with scripts, but if both are set only `group_authority` will be taken into account.
-- `interval` (String) VRRP update interval in seconds. Defines how often master sends advertisement packets.
+- `connection_tracking_mode` (String) Specifies the mode for connection tracking synchronization. This setting is only relevant when `sync-connection-tracking=yes` is enabled. Removing the line changes nothing on the router.
+- `connection_tracking_port` (Number) Specifies UDP port for connection tracking synchronization. This setting is only relevant when `sync-connection-tracking=yes` is enabled. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `group_authority` (String) Allows combining multiple VRRP interfaces to maintain the same VRRP status within the group. `group_authority` was previously called `group_master`, `group_master` is kept for compatibility with scripts, but if both are set only `group_authority` will be taken into account. Removing the line changes nothing on the router.
+- `group_master` (String) Allows combining multiple VRRP interfaces to maintain the same VRRP status within the group. `group_authority` was previously called `group_master`, `group_master` is kept for compatibility with scripts, but if both are set only `group_authority` will be taken into account. Removing the line changes nothing on the router.
+- `interval` (String) VRRP update interval in seconds. Defines how often master sends advertisement packets. Removing the line changes nothing on the router.
 - `on_backup` (String) Script to execute when the node is switched to the backup state.
 - `on_fail` (String) Script to execute when the node fails.
 - `on_master` (String) Script to execute when the node is switched to master state.
 - `password` (String, Sensitive) Password required for authentication. Can be ignored if authentication is not used.
-- `preemption_mode` (Boolean) Whether the master node always has the priority. When set to `no` the backup node will not be elected to be a master until the current master fails, even if the backup node has higher priority than the current master. This setting is ignored if the owner router becomes available
-- `priority` (Number) Priority of VRRP node used in Master election algorithm. A higher number means higher priority. `255` is reserved for the router that owns VR IP and `0` is reserved for the Master router to indicate that it is releasing responsibility.
+- `preemption_mode` (Boolean) Whether the master node always has the priority. When set to `no` the backup node will not be elected to be a master until the current master fails, even if the backup node has higher priority than the current master. This setting is ignored if the owner router becomes available. Removing the line changes nothing on the router.
+- `priority` (Number) Priority of VRRP node used in Master election algorithm. A higher number means higher priority. `255` is reserved for the router that owns VR IP and `0` is reserved for the Master router to indicate that it is releasing responsibility. Removing the line changes nothing on the router.
 - `remote_address` (String) Specifies the remote address of the other VRRP router for syncing connection tracking. If not set, the system autodetects the remote address via VRRP. The remote address is used only if `sync_connection_tracking = true`.Sync connection tracking uses UDP port 8275.
 - `sync_connection_tracking` (Boolean) Synchronize connection tracking entries from Master to Backup device.
-- `v3_checksum_as_v2` (Boolean) RouterOS `v3-checksum-as-v2` setting of the VRRP interface.
-- `v3_protocol` (String) A protocol that will be used by VRRPv3. Valid only if the version is 3.
-- `version` (Number) Which VRRP version to use.
-- `vrid` (Number) Virtual Router identifier. Each Virtual router must have a unique id number.
+- `v3_checksum_as_v2` (Boolean) RouterOS `v3-checksum-as-v2` setting of the VRRP interface. Removing the line changes nothing on the router.
+- `v3_protocol` (String) A protocol that will be used by VRRPv3. Valid only if the version is 3. Removing the line changes nothing on the router.
+- `version` (Number) Which VRRP version to use. Removing the line changes nothing on the router.
+- `vrid` (Number) Virtual Router identifier. Each Virtual router must have a unique id number. Removing the line changes nothing on the router.
 
 ### Read-Only
 

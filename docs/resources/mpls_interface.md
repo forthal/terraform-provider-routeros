@@ -20,12 +20,14 @@ resource "routeros_mpls_interface" "core" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `input` (Boolean) The manual of RouterOS has only the name of the argument. By its name it says whether the router takes MPLS packets that come in on the interface.
 - `mpls_mtu` (Number) The most bytes of an MPLS packet with its labels that the router sends on the interface. What does not fit is cut into parts by a VPLS with the control word, and lost by one without.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 
 ### Read-Only
 

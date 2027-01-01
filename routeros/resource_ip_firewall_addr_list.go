@@ -67,7 +67,7 @@ func ResourceIPFirewallAddrList() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: `Time after address will be removed from address list. If timeout is not specified,
-the address will be stored into the address list permanently.  
+the address will be stored into the address list permanently. An empty text is the same as no line.  
 	> Please plan your work logic based on the fact that after the timeout    
 	> the resource has been destroyed outside of a Terraform. 
 
@@ -83,6 +83,7 @@ the address will be stored into the address list permanently.
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
+		CustomizeDiff: replaceWithout("timeout"),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},

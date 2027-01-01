@@ -39,15 +39,15 @@ resource "routeros_system_keymat_provider" "qkd" {
 
 ### Optional
 
-- `disabled` (Boolean)
-- `hkdf_hash` (String) Hash of the HKDF key derivation: `sha256` or `sha512`.
-- `hkdf_secret` (String, Sensitive) Secret the HKDF keys are derived from: 64 hexadecimal digits (32 bytes) or more. RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the attribute out does not change the secret on the router. It can only be replaced by another one, not removed.
-- `key_size` (Number) Size of the generated keys in bits, a multiple of 8.
-- `qkd_address` (String) Address of the KME (key management entity) device.
-- `qkd_cache_size` (Number) Number of unused keys to keep in the cache.
-- `qkd_certificate` (String) Certificate the router shows to the KME device; it holds the SAE ID of the router. RouterOS requires one for `type = "qkd"`; `none` stands for no certificate.
-- `qkd_kme_id` (String) ID of the KME, the same as in the TLS certificate of the KME device.
-- `qkd_peer_sae_id` (String) SAE (secure application entity) ID of the peer.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `hkdf_hash` (String) Hash of the HKDF key derivation: `sha256` or `sha512`. Removing the line changes nothing on the router.
+- `hkdf_secret` (String, Sensitive) Secret the HKDF keys are derived from: 64 hexadecimal digits (32 bytes) or more. RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the attribute out does not change the secret on the router. It can only be replaced by another one, not removed. Removing the line changes nothing on the router.
+- `key_size` (Number) Size of the generated keys in bits, a multiple of 8. Removing the line changes nothing on the router.
+- `qkd_address` (String) Address of the KME (key management entity) device. Removing the line changes nothing on the router.
+- `qkd_cache_size` (Number) Number of unused keys to keep in the cache. Removing the line changes nothing on the router.
+- `qkd_certificate` (String) Certificate the router shows to the KME device; it holds the SAE ID of the router. RouterOS requires one for `type = "qkd"`; `none` stands for no certificate. Removing the line changes nothing on the router.
+- `qkd_kme_id` (String) ID of the KME, the same as in the TLS certificate of the KME device. Removing the line changes nothing on the router.
+- `qkd_peer_sae_id` (String) SAE (secure application entity) ID of the peer. Removing the line changes nothing on the router.
 
 ### Read-Only
 

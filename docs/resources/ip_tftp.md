@@ -21,16 +21,16 @@ resource "routeros_ip_tftp" "file" {
 
 ### Optional
 
-- `allow` (Boolean) Allow connection.
-- `allow_overwrite` (Boolean) If `true`, overwriting the file is allowed.
+- `allow` (Boolean) Allow connection. Removing the line changes nothing on the router.
+- `allow_overwrite` (Boolean) If `true`, overwriting the file is allowed. Removing the line changes nothing on the router.
 - `allow_rollover` (Boolean) If set, server will allow sequence number to roll over when maximum value is reached. This is used to enable large downloads using TFTP server.
 - `comment` (String)
-- `disabled` (Boolean)
-- `ip_addresses` (Set of String) Range of IP addresses accepted as clients. If empty `0.0.0.0/0` will be used.
-- `read_only` (Boolean) Sets if file can be written to. If set to `false` write attempts will fail with an error.
-- `reading_window_size` (String) TFTP Windowsize option value.
-- `real_filename` (String) If `req-filename` and `real-filename` values are set and valid, the requested filename will be replaced with matched file. This field has to be set. If multiple regex are specified in `req-filename`, with this field you can set which ones should match, so this rule is validated. `real-filename` format for using multiple regex is `filename\0\5\6`.
-- `req_filename` (String) Requested filename as regular expression (regex) if field is left empty it defaults to `.*`.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `ip_addresses` (Set of String) Range of IP addresses accepted as clients. If empty `0.0.0.0/0` will be used. Removing the line changes nothing on the router.
+- `read_only` (Boolean) Sets if file can be written to. If set to `false` write attempts will fail with an error. Removing the line changes nothing on the router.
+- `reading_window_size` (String) TFTP Windowsize option value. Removing the line changes nothing on the router.
+- `real_filename` (String) If `req-filename` and `real-filename` values are set and valid, the requested filename will be replaced with matched file. This field has to be set. If multiple regex are specified in `req-filename`, with this field you can set which ones should match, so this rule is validated. `real-filename` format for using multiple regex is `filename\0\5\6`. Removing the line changes nothing on the router.
+- `req_filename` (String) Requested filename as regular expression (regex) if field is left empty it defaults to `.*`. Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -45,6 +45,20 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/file/sync": {
 		item: MikrotikItem{"disabled": "yes", "local-path": "t012-sync1", "mode": "upload", "remote-address": "192.0.2.11", "remote-path": "lifecycle-1"},
 	},
+	"/interface/6to4": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		ipsec-secret=t012a
+		keepalive=10s`,
+	},
+	"/interface/bridge": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		dhcp-agent-circuit-id=t012a
+		dhcp-agent-remote-id=t012a
+		dhcpv6-agent-circuit-id=t012a
+		dhcpv6-agent-remote-id=t012a`,
+	},
 	"/interface/bridge/mdb": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"igmp-snooping": "yes", "name": "lifecycle-a"}},
@@ -108,14 +122,50 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vlan-id=10 mac-protocol=vlan
 		vlan-priority=1 mac-protocol=vlan`,
 	},
+	"/interface/bridge/port": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-b", "vni": "102"}},
+		},
+		item: MikrotikItem{"bridge": "lifecycle-a", "disabled": "yes", "interface": "lifecycle-vxlan-a"},
+		fields: `
+		internal-path-cost=1
+		path-cost=1`,
+	},
 	"/interface/dot1x/client": {
 		item: MikrotikItem{"disabled": "yes", "eap-methods": "eap-peap", "identity": "lifecycle", "interface": "ether3"},
+	},
+	"/interface/eoip": {
+		item: MikrotikItem{"disabled": "yes", "remote-address": "192.0.2.1", "tunnel-id": "1"},
+		fields: `
+		ipsec-secret=t012a allow-fast-path=no
+		keepalive=20s`,
 	},
 	"/interface/eoipv6": {
 		item: MikrotikItem{"disabled": "yes", "remote-address": "2001:db8::11", "tunnel-id": "11"},
 		fields: `
 		ipsec-secret=lifecycle-secret
 		keepalive=20s,5`,
+	},
+	"/interface/gre": {
+		item: MikrotikItem{"disabled": "yes", "remote-address": "192.0.2.1"},
+		fields: `
+		ipsec-secret=t012a allow-fast-path=no
+		keepalive=20s`,
+	},
+	"/interface/gre6": {
+		item: MikrotikItem{"disabled": "yes", "remote-address": "2001:db8::1"},
+		fields: `
+		ipsec-secret=t012a
+		keepalive=20s`,
+	},
+	"/interface/ipip": {
+		item: MikrotikItem{"disabled": "yes", "remote-address": "192.0.2.1"},
+		fields: `
+		ipsec-secret=t012a allow-fast-path=no
+		keepalive=20s`,
 	},
 	"/interface/l2tp-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
@@ -137,6 +187,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "ether2"},
 	},
+	"/interface/macvlan": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+	},
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},
@@ -151,6 +208,15 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	},
 	"/interface/sstp-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-3"},
+	},
+	"/interface/vlan": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a", "vlan-id": "47"},
+		fields: `
+		forced-mac-address=02:00:00:00:01:01`,
 	},
 	"/interface/vpls": {
 		needs: []unsettableNeed{
@@ -168,6 +234,18 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		pw-l2mtu=1500
 		pw-type=raw-ethernet
 		vpls-id=65001:3`,
+	},
+	"/interface/vxlan": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "vni": "4711"},
+		fields: `
+		bridge=bridge
+		group=239.0.0.2 interface=bridge
+		interface=bridge group=239.0.0.2
+		local-address=192.0.2.1`,
 	},
 	"/interface/vxlan/vteps": {
 		needs: []unsettableNeed{
@@ -882,6 +960,46 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		fields: `
 		policy=ftp`,
 	},
+	"/tool/netwatch": {
+		item: MikrotikItem{"disabled": "yes", "host": "192.0.2.1", "type": "simple"},
+		fields: `
+		accept-icmp-time-exceeded=yes
+		certificate=none
+		check-certificate=yes
+		dns-server=192.0.2.53 type=dns host=example.com
+		down-script=t012a
+		early-failure-detection=yes
+		early-success-detection=yes
+		http-codes=200
+		http-host=t012a
+		http-path=/status type=http-get
+		ignore-initial-down=yes
+		ignore-initial-up=yes
+		interval=10s
+		packet-count=1
+		packet-interval=10s
+		packet-size=50
+		port=1
+		record-type=A
+		sni=t012a
+		src-address=192.0.2.5
+		start-delay=10s
+		startup-delay=10s
+		test-script=t012a
+		thr-avg=10s
+		thr-fail-count=1
+		thr-http-time=10s
+		thr-jitter=10s
+		thr-loss-count=1
+		thr-loss-percent=50 type=icmp
+		thr-max=10s
+		thr-resolve-time=10s
+		thr-stdev=10s
+		thr-tcp-conn-time=10s
+		timeout=10s
+		ttl=1
+		up-script=t012a`,
+	},
 	"/tool/traffic-monitor": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -1149,12 +1267,39 @@ var generatedClearedMenus = []clearedMenu{
 		password=t012a | empty
 		user=t012a | admin`,
 	},
+	{path: "/interface/bridge",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		dhcp-snooping=yes | no
+		dhcpv6-snooping=yes | no
+		fast-forward=no | yes
+		mlag-peer-port=ether2 | none
+		mlag-priority=1 | 128
+		ra-guard=yes | no`,
+	},
 	{path: "/interface/bridge/nat",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
 		jump-target=t012a action=jump | empty
 		log-prefix=192.0.2.0/24 | empty
 		new-packet-mark=t012a action=mark-packet | empty`,
+	},
+	{path: "/interface/bridge/port",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-b", "vni": "102"}},
+		},
+		item:       MikrotikItem{"bridge": "lifecycle-a", "disabled": "yes", "interface": "lifecycle-vxlan-a"},
+		shownSince: MikrotikItem{"hw": "7.26"},
+		fields: `
+		hw=no | yes
+		ingress-filtering=no | yes
+		trusted-arp=yes | no
+		trusted-dhcpv6=yes | no
+		trusted-ipsg=yes | no
+		trusted-ra=yes | no`,
 	},
 	{path: "/interface/bridge/settings",
 		fields: `
@@ -1169,6 +1314,11 @@ var generatedClearedMenus = []clearedMenu{
 		anon-identity=t012a | empty
 		check-certificate=no | yes
 		password=t012a | empty`,
+	},
+	{path: "/interface/eoip",
+		item: MikrotikItem{"disabled": "yes", "remote-address": "192.0.2.1", "tunnel-id": "1"},
+		fields: `
+		arp-accept=yes | no`,
 	},
 	{path: "/interface/eoipv6",
 		item: MikrotikItem{"disabled": "yes", "remote-address": "2001:db8::11", "tunnel-id": "11"},
@@ -1210,6 +1360,17 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		server-priority=1 | 10`,
 	},
+	{path: "/interface/macvlan",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		arp-accept=yes | no
+		mode=private | bridge
+		mtu=68 | 1500`,
+	},
 	{path: "/interface/pptp-client",
 		item: MikrotikItem{"connect-to": "192.0.2.11", "disabled": "yes", "user": "lifecycle-3"},
 		fields: `
@@ -1237,6 +1398,17 @@ var generatedClearedMenus = []clearedMenu{
 		max-mtu=512 | 1450
 		mrru=1500 | disabled`,
 	},
+	{path: "/interface/vlan",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a", "vlan-id": "47"},
+		fields: `
+		arp-accept=yes | no
+		mtu=68 | 1500
+		use-service-tag=yes | no`,
+	},
 	{path: "/interface/vpls",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -1245,6 +1417,17 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"disabled": "yes", "peer": "192.0.2.1", "vpls-id": "65001:1"},
 		fields: `
 		mtu=1400 | never`,
+	},
+	{path: "/interface/vxlan",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "vni": "4711"},
+		fields: `
+		arp-accept=yes | no
+		checksum=yes | no
+		mtu=68 | 1500`,
 	},
 	{path: "/ip/dhcp-server/alert",
 		needs: []unsettableNeed{
@@ -1266,6 +1449,10 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		doh-servers=https://192.0.2.1/dns-query | empty
 		verify-doh-cert=no | yes`,
+	},
+	{path: "/ip/firewall/connection/tracking",
+		fields: `
+		liberal-tcp-tracking=yes | no`,
 	},
 	{path: "/ip/kid-control",
 		item: MikrotikItem{"disabled": "yes"},
@@ -1297,6 +1484,14 @@ var generatedClearedMenus = []clearedMenu{
 		allowed-ip=192.0.2.1 | 0.0.0.0
 		friendly-name=t012a | MikroTik%20Home%20Media%20Server
 		path=lifecycle-2 | empty`,
+	},
+	{path: "/ip/neighbor/discovery-settings",
+		fields: `
+		add-dns-entries=yes | no
+		add-dns-entries-suffix=t012a | lan
+		cdp-version=1 | auto
+		dying-gasp=yes | no
+		lldp-med=no | yes`,
 	},
 	{path: "/ip/pool",
 		needs: []unsettableNeed{
@@ -1350,6 +1545,13 @@ var generatedClearedMenus = []clearedMenu{
 		webfig-plain=no | yes
 		webfig-secure=no | yes`,
 	},
+	{path: "/ip/settings",
+		fields: `
+		accept-redirects=yes | no
+		accept-source-route=yes | no
+		icmp-errors-use-inbound-interface-address=yes | no
+		ipv4-fragment-time=1 | 3`,
+	},
 	{path: "/ip/smb/shares",
 		needs: []unsettableNeed{
 			{"/ip/smb/users", MikrotikItem{"name": "t012-extra1", "password": "t012-extra1"}},
@@ -1399,6 +1601,11 @@ var generatedClearedMenus = []clearedMenu{
 		socks5-server=192.0.2.1 | 0.0.0.0
 		socks5-user=t012a | empty`,
 	},
+	{path: "/ip/traffic-flow/ipfix",
+		fields: `
+		nat-dst-address6=no | yes
+		nat-src-address6=no | yes`,
+	},
 	{path: "/ip/upnp",
 		fields: `
 		allow-disable-external-interface=yes | no
@@ -1446,6 +1653,10 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"disabled": "yes", "dst-address": "2001:db8:47::/64", "gateway": "2001:db8::1"},
 		fields: `
 		routing-table=main | never`,
+	},
+	{path: "/ipv6/settings",
+		fields: `
+		disable-ipv6=no | no`,
 	},
 	{path: "/mpls/settings",
 		fields: `
@@ -1688,6 +1899,55 @@ var generatedHarmless = map[string]map[string]string{
 	"/file/sync": {
 		"user": "It is a name on the other router.",
 	},
+	"/interface/6to4": {
+		"local_address": "It is the address of the router. A 6to4 tunnel without remote_address takes packets from every " +
+			"address anyway.",
+	},
+	"/interface/bridge": {
+		"ageing_time":         "It says for how long the bridge keeps an address that it has learned.",
+		"forward_delay":       "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"max_learned_entries": "With auto the bridge has a limit, too, by the memory of the router.",
+		"max_message_age":     "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"mlag_heartbeat":      "It is about the two bridges of an MLAG.",
+		"mlag_peer_port":      "Without it the bridge is in no MLAG, and lets in no more.",
+		"mlag_priority":       "It is about the two bridges of an MLAG.",
+		"port_cost_mode":      "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"priority":            "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"protocol_mode":       "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"transmit_hold_count": "It is about how the bridges find a way without a loop, and not about who may use it.",
+	},
+	"/interface/bridge/port": {
+		"auto_isolate":         "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"edge":                 "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"fast_leave":           "It says how soon a group ends on the port.",
+		"ingress_filtering":    "A new item has the value that lets in less.",
+		"internal_path_cost":   "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"multicast_router":     "Everybody on the port may join a group, too.",
+		"mvrp_applicant_state": "It says what the router announces, and not what it takes.",
+		"path_cost":            "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"point_to_point":       "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"priority":             "It is about how the bridges find a way without a loop, and not about who may use it.",
+		"trusted":              "A new item has the value that lets in less.",
+		"trusted_arp":          "A new item has the value that lets in less.",
+		"trusted_dhcpv6":       "A new item has the value that lets in less.",
+		"trusted_ipsg":         "A new item has the value that lets in less.",
+		"trusted_ra":           "A new item has the value that lets in less.",
+	},
+	"/interface/dot1x/client": {
+		"check_certificate": "A new item has the value that lets in less.",
+	},
+	"/interface/eoip": {
+		"local_address": "It is the address of the router. Who may be on the other end depends on remote_address.",
+	},
+	"/interface/gre": {
+		"local_address": "It is the address of the router. Who may be on the other end depends on remote_address.",
+	},
+	"/interface/gre6": {
+		"local_address": "It is the address of the router. Who may be on the other end depends on remote_address.",
+	},
+	"/interface/ipip": {
+		"local_address": "It is the address of the router. Who may be on the other end depends on remote_address.",
+	},
 	"/interface/lte/settings": {
 		"mode": "How the router talks to the modem.",
 	},
@@ -1701,6 +1961,14 @@ var generatedHarmless = map[string]map[string]string{
 			"secret with PPTP.",
 		"use_peer_dns": "Without it the router does not ask the DNS servers of the other side.",
 	},
+	"/interface/vlan": {
+		"mvrp": "A new item has the value that lets in less.",
+	},
+	"/interface/vxlan": {
+		"max_fdb_size": "It is the size of a table.",
+		"port":         "It is a UDP port of the router, and the firewall says who may use it.",
+		"rem_csum":     "With none the router checks more.",
+	},
 	"/interface/wifi/network": {
 		"mode": "Without it the network is an access point, as it is for almost everybody.",
 	},
@@ -1709,9 +1977,103 @@ var generatedHarmless = map[string]map[string]string{
 		"password": "It is what the router sends to the server. A server that wants one refuses the router without " +
 			"it.",
 	},
+	"/ip/firewall/connection/tracking": {
+		"enabled":                  "auto turns it on as soon as there is a firewall rule.",
+		"generic_timeout":          "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"icmp_timeout":             "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_close_timeout":        "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_close_wait_timeout":   "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_established_timeout":  "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_fin_wait_timeout":     "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_last_ack_timeout":     "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_max_retrans_timeout":  "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_syn_received_timeout": "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_syn_sent_timeout":     "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_time_wait_timeout":    "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"tcp_unacked_timeout":      "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"udp_stream_timeout":       "It says how long the router remembers a connection, and the firewall still sees each packet.",
+		"udp_timeout":              "It says how long the router remembers a connection, and the firewall still sees each packet.",
+	},
+	"/ip/neighbor/discovery-settings": {
+		"add_dns_entries": "It gives neighbors a name in the DNS of the router. Who is a neighbor is in " +
+			"discover_interface_list and mode.",
+		"add_dns_entries_suffix": "It is a part of the name that a neighbor gets, and not who gets one.",
+		"cdp_version": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+		"discover_interval": "It says how long or how often, and lets nobody in.",
+		"dying_gasp":        "It is about what the router sends when its power fails.",
+		"lldp_mac_phy_config": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+		"lldp_max_frame_size": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+		"lldp_med": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+		"lldp_med_net_policy_vlan": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+		"lldp_vlan_info": "It is about what the router tells its neighbors of itself. Who hears it is in " +
+			"discover_interface_list and mode.",
+	},
 	"/ip/reverse-proxy": {
 		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
 			"nobody else.",
+	},
+	"/ip/settings": {
+		"allow_fast_path": "RouterOS leaves the fast path by itself while there are firewall rules. Only a rule with " +
+			"fasttrack-connection lets packets past them.",
+		"icmp_rate_limit":            "It limits what the router answers, and not what it takes.",
+		"icmp_rate_mask":             "It limits what the router answers, and not what it takes.",
+		"ipv4_fragment_time":         "It says how long or how often, and lets nobody in.",
+		"ipv4_multipath_hash_policy": "It says which of several routes a packet takes, and not whether it passes.",
+		"secure_redirects":           "A new item has the value that lets in less.",
+		"send_redirects":             "It is about what the router sends, and not what it takes.",
+		"tcp_timestamps":             "It is about the options of a packet, and not whose it is.",
+	},
+	"/ip/traffic-flow/ipfix": {
+		"bytes":            "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"dst_address":      "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"dst_address_mask": "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"dst_mac_address":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"dst_port":         "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"first_forwarded":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"gateway":          "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"icmp_code":        "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"icmp_type":        "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"igmp_type":        "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"in_interface":     "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"ip_header_length": "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"ip_total_length":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"ipv6_flow_label":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"is_multicast":     "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"last_forwarded":   "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_dst_address":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_dst_address6": "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_dst_port":     "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_events":       "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_src_address":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_src_address6": "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"nat_src_port":     "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"out_interface":    "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"packets":          "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"protocol":         "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"src_address":      "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"src_address_mask": "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"src_mac_address":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"src_port":         "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"sys_init_time":    "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"tcp_ack_num":      "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"tcp_flags":        "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"tcp_seq_num":      "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"tcp_window_size":  "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"tos":              "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"ttl":              "It says what the router tells the collector about a flow, and lets nothing in or through.",
+		"udp_length":       "It says what the router tells the collector about a flow, and lets nothing in or through.",
+	},
+	"/ipv6/settings": {
+		"allow_fast_path": "RouterOS leaves the fast path by itself while there are firewall rules. Only a rule with " +
+			"fasttrack-connection lets packets past them.",
+		"multipath_hash_policy":          "It says which of several routes a packet takes, and not whether it passes.",
+		"stale_neighbor_detect_interval": "It says how long or how often, and lets nobody in.",
+		"stale_neighbor_timeout":         "It says how long or how often, and lets nobody in.",
 	},
 	"/mpls/ldp/local-mapping": {
 		"vrf": "It is the table that the network is in. Without it that is the main one.",
@@ -1743,12 +2105,51 @@ var generatedHarmless = map[string]map[string]string{
 	"/routing/rpki": {
 		"vrf": "It is where the router looks for the server. Without it that is the main table.",
 	},
+	"/system/logging": {
+		"action": "It says where the messages go, and lets nothing through.",
+	},
 	"/system/package/update": {
-		"mode": "It says how the router fetches a list of versions, and opens nothing.",
-		"vrf":  "It says which way the router takes to the server, and opens nothing.",
+		"check_certificate": "A removed line sets it to yes, the strictest of its values.",
+		"mode":              "It says how the router fetches a list of versions, and opens nothing.",
+		"vrf":               "It says which way the router takes to the server, and opens nothing.",
+	},
+	"/tool/graphing": {
+		"page_refresh": "It says how often a browser loads the page again.",
+	},
+	"/tool/netwatch": {
+		"accept_icmp_time_exceeded": "It is about how the router tests a host, and lets nothing in or through.",
+		"certificate":               "It is about how the router tests a host, and lets nothing in or through.",
+		"dns_server":                "It is about how the router tests a host, and lets nothing in or through.",
+		"http_codes":                "It is about how the router tests a host, and lets nothing in or through.",
+		"http_host":                 "It is about how the router tests a host, and lets nothing in or through.",
+		"http_path":                 "It is about how the router tests a host, and lets nothing in or through.",
+		"ignore_initial_down":       "It is about how the router tests a host, and lets nothing in or through.",
+		"ignore_initial_up":         "It is about how the router tests a host, and lets nothing in or through.",
+		"interval":                  "It is about how the router tests a host, and lets nothing in or through.",
+		"packet_count":              "It is about how the router tests a host, and lets nothing in or through.",
+		"packet_interval":           "It is about how the router tests a host, and lets nothing in or through.",
+		"packet_size":               "It is about how the router tests a host, and lets nothing in or through.",
+		"port":                      "It is about how the router tests a host, and lets nothing in or through.",
+		"record_type":               "It is about how the router tests a host, and lets nothing in or through.",
+		"sni":                       "It is about how the router tests a host, and lets nothing in or through.",
+		"start_delay":               "It is about how the router tests a host, and lets nothing in or through.",
+		"startup_delay":             "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_avg":                   "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_fail_count":            "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_http_time":             "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_jitter":                "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_loss_count":            "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_loss_percent":          "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_max":                   "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_resolve_time":          "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_stdev":                 "It is about how the router tests a host, and lets nothing in or through.",
+		"thr_tcp_conn_time":         "It is about how the router tests a host, and lets nothing in or through.",
+		"timeout":                   "It is about how the router tests a host, and lets nothing in or through.",
+		"type":                      "It is about how the router tests a host, and lets nothing in or through.",
 	},
 	"/tr069-client": {
-		"password": "It is what the router sends to the server, and nobody comes in with it.",
-		"vrf":      "It says which way the router takes to the server, and opens nothing.",
+		"check_certificate": "A removed line sets it to yes, the strictest of its values.",
+		"password":          "It is what the router sends to the server, and nobody comes in with it.",
+		"vrf":               "It says which way the router takes to the server, and opens nothing.",
 	},
 }

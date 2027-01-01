@@ -21,7 +21,7 @@ resource "routeros_ip_media" "living_room" {
 
 - `allowed_hostname` (String) Only the player with this name gets something, as the DHCP server of the router knows it. RouterOS refuses it together with `allowed_ip`.
 - `allowed_ip` (String) Only the player with this IPv4 address gets something. `0.0.0.0` is for all.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `friendly_name` (String) The name that the players show. Removing the line sets it back to `MikroTik Home Media Server`.
 - `path` (String) The folder with the files, such as `usb1/media`. **Without it the server shows the files of the whole router.**
 

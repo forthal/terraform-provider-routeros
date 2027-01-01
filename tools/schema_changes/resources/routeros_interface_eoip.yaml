@@ -1,0 +1,101 @@
+resource: routeros_interface_eoip
+menu: /interface/eoip
+docs: https://help.mikrotik.com/docs/display/ROS/EoIP
+existing: true
+replaced:
+  name: RouterOS renames the interface in place, but the provider has always replaced it.
+secrets: {}
+removal:
+  hidden: [allow_fast_path, arp, clamp_tcp_mss, dont_fragment, local_address, loop_protect]
+  old: [tunnel_id]
+harmless:
+  local_address: It is the address of the router. Who may be on the other end depends on remote_address.
+left_out:
+  current_remote_address: Nobody has asked for it.
+example: |
+  resource "routeros_interface_eoip" "eoip_tunnel1" {
+    name           = "eoip-tunnel1"
+    local_address  = "192.168.88.1"
+    remote_address = "192.168.88.2"
+    disabled       = true
+  }
+test:
+  values:
+    dscp: [inherit, "10"]
+    keepalive: ["20s,5", "1m,6"]
+    local_address: [192.0.2.1, 192.0.2.2]
+    mtu: [auto, "1400"]
+    remote_address: [192.0.2.11, 192.0.2.12]
+    tunnel_id: [11, 12]
+  spelled:
+    keepalive: {as: "60s,6", why: RouterOS writes it in minutes.}
+  apart:
+    - why: RouterOS takes the secret only without the fast path.
+      with: {allow_fast_path: false, remote_address: 192.0.2.13, tunnel_id: 13}
+      values:
+        ipsec_secret: [lifecycle-Test-1, lifecycle-Test-2]
+attributes:
+  actual_mtu:
+    use: PropActualMtuRo
+  allow_fast_path:
+    description: Whether to allow FastPath processing. Must be disabled if IPsec tunneling is used.
+  arp:
+    description: |-
+      Address Resolution Protocol mode:
+        * disabled - the interface will not use ARP
+        * enabled - the interface will use ARP
+        * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
+        * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
+        * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
+    words: closed
+  arp_accept:
+    use: PropArpAcceptRw
+  arp_timeout:
+    use: PropArpTimeoutRw
+  clamp_tcp_mss:
+    description: Controls whether to change MSS size for received TCP SYN packets. When enabled, a router will change the MSS size for received TCP SYN packets if the current MSS size exceeds the tunnel interface MTU (taking into account the TCP/IP overhead). The received encapsulated packet will still contain the original MSS, and only after decapsulation the MSS is changed.
+  dont_fragment:
+    use: PropDontFragmentRw
+  dscp:
+    use: PropDscpRw
+  ipsec_secret:
+    description: When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key and policy (by default phase2 uses sha1/aes128cbc).
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: AlwaysPresentNotUserProvided, why: "A removal shows only when an apply has recorded the line."}
+  keepalive:
+    use: PropKeepaliveRw
+  l2mtu:
+    description: Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).
+    read_only: Int
+  local_address:
+    use: PropLocalAddressRw
+  loop_protect:
+    use: PropLoopProtectRw
+  loop_protect_disable_time:
+    use: PropLoopProtectDisableTimeRw
+  loop_protect_send_interval:
+    use: PropLoopProtectSendIntervalRw
+  loop_protect_status:
+    use: PropLoopProtectStatusRo
+  mac_address:
+    use: PropMacAddressRo
+  mtu:
+    use: PropMtuRw()
+  name:
+    description: |-
+      Changing the name of this resource will force it to be recreated.
+      	> The links of other configuration properties to this resource may be lost!
+      	> Changing the name of the resource outside of a Terraform will result in a loss of control integrity for that resource!
+  remote_address:
+    use: PropTunnelRemoteAddressRw
+  tunnel_id:
+    description: Unique tunnel identifier, which must match the other side of the tunnel.
+    habits: [optional, unchecked]
+    default: "0"
+    own:
+      - {kind: old, set: Description, to: '"Unique tunnel identifier, which must match the other side of the tunnel."', why: The provider sends the 0 of the default.}
+extra:
+  - {kind: old, set: CreateContext, to: resourceInterfaceEoipCreateContext(resSchema), why: "RouterOS refuses ipsec_secret next to allow_fast_path, and the check says so before it is asked."}
+  - {kind: old, set: SchemaVersion, to: "1", why: States of older versions are upgraded.}
+  - {kind: old, set: StateUpgraders, to: resourceInterfaceEoipStateUpgraders(resSchema), why: States of older versions are upgraded.}
+  - {kind: old, set: UpdateContext, to: resourceInterfaceEoipUpdateContext(resSchema), why: "RouterOS refuses ipsec_secret next to allow_fast_path, and the check says so before it is asked."}

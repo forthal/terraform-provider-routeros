@@ -20,7 +20,7 @@ resource "routeros_interface_list_member" "list_member" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

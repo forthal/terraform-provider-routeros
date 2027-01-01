@@ -177,7 +177,9 @@ or a `0` shows where RouterOS has another value without it, such as
 a value, such as `igmp_snooping` of a bridge, does not show, and the router
 keeps it. Write the values to keep into the configuration before. The start
 page has more about
-[the first apply](../index.md#the-first-apply-after-an-import-or-an-update-of-the-provider).
+[the first apply](../index.md#the-first-apply-after-an-import-or-an-update-of-the-provider),
+and [Removing a line](removing_a_line.md) says what happens to a line that you
+remove after that.
 
 The first plan can also add a `false`, a `0` or an empty text that has been in
 your configuration for a long time. Older releases, also of the upstream

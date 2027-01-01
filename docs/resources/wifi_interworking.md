@@ -23,7 +23,7 @@ resource "routeros_wifi_interworking" "interworking1" {
 - `authentication_types` (List of String) A list of authentication types that is only effective when `asra` is set to yes.
 - `comment` (String)
 - `connection_capabilities` (List of String) A list to provide information about the allowed IP protocols and ports.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `domain_names` (List of String) A list of fully qualified domain names (FQDN) that indicate the entity operating the Hotspot.
 - `esr` (Boolean) An option to enable Emergency Services Reachability.
 - `hessid` (String) Homogenous extended service set identifier (HESSID).

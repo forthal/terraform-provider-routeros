@@ -240,17 +240,24 @@ func (f *facts) overlayFiles(root string, all []*generated, tests bool) (map[str
 	if err != nil {
 		return nil, err
 	}
+	generatedBefore := map[string]bool{}
 	for path, src := range written {
 		name := filepath.Base(path)
 		if filepath.Dir(path) != "routeros" || strings.HasSuffix(name, "_test.go") && !tests {
 			continue
 		}
-		if !strings.HasPrefix(name, "provider_generated") {
+		// One that the generator wrote before is replaced as a file.
+		if old, err := os.ReadFile(filepath.Join(root, path)); err == nil && strings.HasPrefix(string(old), generatedMark) {
+			generatedBefore[name] = true
+		} else {
 			name = "zz_generated_" + name
 		}
 		out[filepath.Join(root, "routeros", name)] = src
 	}
 	for _, g := range all {
+		if generatedBefore["resource_"+strings.TrimPrefix(g.own.Resource, "routeros_")+".go"] {
+			continue
+		}
 		if err := replace("func "+g.own.function()+"(", "func byHand"+g.own.function()+"("); err != nil {
 			return nil, err
 		}

@@ -30,11 +30,11 @@ resource "routeros_interface_pptp_client" "old_office" {
 ### Optional
 
 - `add_default_route` (Boolean) Add a default route through the tunnel.
-- `allow` (Set of String) The ways to log in that the client accepts: `pap`, `chap`, `mschap1` and `mschap2`. With `pap` the password goes over the network as it is, and only `mschap2` and `mschap1` allow encryption. Removing the line sets it back to `["pap,chap,mschap1,mschap2"]`.
+- `allow` (Set of String) The ways to log in that the client accepts: `pap`, `chap`, `mschap1` and `mschap2`. With `pap` the password goes over the network as it is, and only `mschap2` and `mschap1` allow encryption. Removing the line sets it back to `["pap", "chap", "mschap1", "mschap2"]`.
 - `comment` (String)
 - `default_route_distance` (Number) Distance of the route of `add_default_route`. RouterOS shows it only together with that. Removing the line sets it back to `1`.
 - `dial_on_demand` (Boolean) Connect only when there is something to send.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `keepalive_timeout` (String) After how many seconds without an answer the tunnel is down, or `disabled`. Removing the line sets it back to `60`.
 - `max_mru` (Number) The largest packet that the client takes from the tunnel. Removing the line sets it back to `1450`.
 - `max_mtu` (Number) The largest packet that the client sends through the tunnel. Removing the line sets it back to `1450`.

@@ -9,6 +9,8 @@ not_secrets:
   identity: "The name of the user, not the password."
 removal:
   old: [certificate]
+harmless:
+  check_certificate: A new item has the value that lets in less.
 left_out:
   inactive: "Read only, and the resource has never had it."
 example: |
@@ -88,7 +90,7 @@ attributes:
     description: Name of a certificate. Required when the `eap-tls` method is used.
     default: none
   check_certificate:
-    description: 'Whether to validate the certificate of the authentication server: `yes`, `no` or `yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a new client. Leaving the attribute out, or removing it, keeps the value on the router: set `yes` to turn the validation back on.'
+    description: 'Whether to validate the certificate of the authentication server: `yes`, `no` or `yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a new client.'
     words: closed
     habits: [computed]
   eap_methods:

@@ -15,9 +15,9 @@ resource "routeros_interface_ethernet_switch_crs_egress_vlan_tag" "test" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `tagged_ports` (Set of String) Ports that are tagged in egress.
-- `vlan_id` (Number) VLAN ID which is tagged in egress.
+- `vlan_id` (Number) VLAN ID which is tagged in egress. Removing the line changes nothing on the router.
 
 ### Read-Only
 

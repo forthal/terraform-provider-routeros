@@ -1,0 +1,249 @@
+resource: routeros_interface_bridge_port
+menu: /interface/bridge/port
+docs: https://wiki.mikrotik.com/wiki/Manual:Interface/Bridge#Port_Settings
+existing: true
+replaced: {}
+secrets: {}
+ordered: false
+removal:
+  hidden: [auto_isolate, bpdu_guard, broadcast_flood, edge, fast_leave, frame_types, horizon, internal_path_cost, learn, multicast_router, mvrp_applicant_state, mvrp_registrar_state, path_cost, point_to_point, priority, pvid, restricted_role, restricted_tcn, tag_stacking, trusted, unknown_multicast_flood, unknown_unicast_flood]
+harmless:
+  auto_isolate: It is about how the bridges find a way without a loop, and not about who may use it.
+  edge: It is about how the bridges find a way without a loop, and not about who may use it.
+  fast_leave: It says how soon a group ends on the port.
+  ingress_filtering: A new item has the value that lets in less.
+  internal_path_cost: It is about how the bridges find a way without a loop, and not about who may use it.
+  multicast_router: Everybody on the port may join a group, too.
+  mvrp_applicant_state: It says what the router announces, and not what it takes.
+  path_cost: It is about how the bridges find a way without a loop, and not about who may use it.
+  point_to_point: It is about how the bridges find a way without a loop, and not about who may use it.
+  priority: It is about how the bridges find a way without a loop, and not about who may use it.
+  trusted: A new item has the value that lets in less.
+  trusted_arp: A new item has the value that lets in less.
+  trusted_dhcpv6: A new item has the value that lets in less.
+  trusted_ipsg: A new item has the value that lets in less.
+  trusted_ra: A new item has the value that lets in less.
+skipped:
+  debug_info: A text for the support of MikroTik that changes all the time.
+  discard_transitions: A counter.
+  forward_transitions: A counter.
+  host_moves: A counter.
+  rx_bpdu: A counter.
+  rx_tc: A counter.
+  topology_changes: A counter.
+  tx_bpdu: A counter.
+  tx_tc: A counter.
+left_out:
+  declared_vlan_ids: A state of MVRP that changes with the neighbours.
+  internal_root_path_cost: A state of MSTP that changes with the network.
+  parent: Nobody has asked for it.
+  registered_vlan_ids: A state of MVRP that changes with the neighbours.
+meta:
+  - {kind: old, set: MetaSkipFields, to: 'PropSkipFields("debug_info", "discard_transitions", "forward_transitions", "host_moves", "last_topology_change", "port_number", "rx_bpdu", "rx_tc", "topology_changes", "tx_bpdu", "tx_tc")', why: "Counters, and what the resource no longer reads."}
+example: |-
+  resource "routeros_interface_bridge_port" "bridge_port" {
+    bridge    = "bridge"
+    interface = "ether5"
+    pvid      = "50"
+  }
+import_by: interface
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+    - {menu: /interface/vxlan, set: {name: lifecycle-vxlan-a, vni: "101"}}
+    - {menu: /interface/vxlan, set: {name: lifecycle-vxlan-b, vni: "102"}}
+  set: {bridge: lifecycle-a, interface: lifecycle-vxlan-a}
+  other: {bridge: lifecycle-b, interface: lifecycle-vxlan-b}
+test:
+  config:
+    why: Bridges and interfaces for the ports, which the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_interface_vxlan" "a" {
+        name = "lifecycle-vxlan-a"
+        vni  = 101
+      }
+      resource "routeros_interface_vxlan" "b" {
+        name = "lifecycle-vxlan-b"
+        vni  = 102
+      }
+  values:
+    bridge:
+      - {ref: routeros_interface_bridge.a.name, is: lifecycle-a}
+      - {ref: routeros_interface_bridge.b.name, is: lifecycle-b}
+    horizon: ["1", none]
+    interface:
+      - {ref: routeros_interface_vxlan.a.name, is: lifecycle-vxlan-a}
+      - {ref: routeros_interface_vxlan.b.name, is: lifecycle-vxlan-b}
+  untested:
+    hw: RouterOS before 7.26 does not show it on a VXLAN port, and the test takes no port of the router.
+attributes:
+  actual_path_cost:
+    description: Path cost of the port that STP uses, from `path_cost` or from the link speed.
+    read_only: Int
+  auto_isolate:
+    description: When enabled, prevents a port moving from discarding into forwarding state if no BPDUs are received from the neighboring bridge. The port will change into a forwarding state only when a BPDU is received. This property only has an effect when protocol-mode is set to rstp or mstp and edge is set to no.
+  bpdu_guard:
+    description: This property has no effect when protocol-mode is set to none.
+  bridge:
+    description: Name of the bridge.
+  broadcast_flood:
+    description: When enabled, bridge floods broadcast traffic to all bridge egress ports. When disabled, drops broadcast traffic on egress ports.
+  designated_bridge:
+    description: Root bridge ID (bridge priority and the bridge MAC address).
+    read_only: String
+    absent: Older releases of RouterOS had it.
+  designated_bridge_id:
+    description: Shows the designated bridge identifier, as determined from the port's priority vector.
+    read_only: String
+  designated_cost:
+    description: Designated cost.
+    read_only: String
+  designated_port_id:
+    description: Shows the designated port identifier, as determined from the port's priority vector.
+    read_only: String
+  designated_port_number:
+    description: Designated port number.
+    read_only: Int
+    absent: Older releases of RouterOS had it.
+  edge:
+    description: Set port as edge port or non-edge port, or enable edge discovery. Edge ports are connected to a LAN that has no other bridges attached.
+    words: closed
+  edge_port:
+    description: Whether port is an edge port or not.
+    read_only: Bool
+  edge_port_discovery:
+    description: Whether port is set to automatically detect edge ports.
+    read_only: Bool
+  external_fdb_status:
+    description: Whether registration table is used instead of forwarding data base.
+    read_only: Bool
+  fast_leave:
+    description: Enables IGMP Fast leave feature on the port.
+  forwarding:
+    description: Shows if the port is not blocked by (R/M)STP.
+    read_only: Bool
+  frame_types:
+    description: Specifies allowed ingress frame types on a bridge port. This property only has effect when vlan-filtering is set to yes.
+    words: closed
+  horizon:
+    description: Use split horizon bridging to prevent bridging loops. Set the same value for group of ports, to prevent them from sending data to ports with the same horizon value. Split horizon is a software feature that disables hardware offloading. This value is integer '0'..'429496729' or 'none'.
+    words: open
+  hw:
+    description: Enable or disable Hardware Offloading of the interface.
+    habits: [computed]
+  hw_offload:
+    description: Hardware offloading state.
+    read_only: Bool
+  hw_offload_group:
+    description: Switch chip used by the port.
+    read_only: String
+  ingress_filtering:
+    description: Enables or disables VLAN ingress filtering, which checks if the ingress port is a member of the received VLAN ID in the bridge VLAN table. Should be used with frame-types to specify if the ingress traffic should be tagged or untagged. This property only has effect when vlan-filtering is set to yes.
+    habits: [computed]
+  interface:
+    description: Name of the interface.
+  internal_path_cost:
+    description: Path cost to the interface for MSTI0 inside a region. This property only has effect when protocol-mode is set to mstp.
+    habits: [unchecked]
+  last_topology_change:
+    description: Last topology change timer, records time since the last change. The provider no longer reads it, so it is always empty.
+    read_only: String
+    own:
+      - {kind: old, set: Deprecated, to: '"The time since the last topology change grows every second, so the provider no longer " + "reads it; the attribute is always empty and will be removed in a later release."', why: Its value was another one in every plan.}
+  learn:
+    description: Changes MAC learning behaviour on a bridge port
+    words: closed
+  learning:
+    description: Shows whether the port is capable of learning MAC addresses.
+    read_only: Bool
+  managed:
+    description: Read-only `managed` value RouterOS reports.
+    read_only: Bool
+  multicast_router:
+    description: Changes the state of a bridge port whether IGMP membership reports are going to be forwarded to this port.
+    words: closed
+  mvrp_applicant_state:
+    description: 'MVRP applicant options (available since RouterOS 7.15): - non-participant - port does not send any MRP messages; - normal-participant - port participates normally in MRP exchanges.'
+    words: closed
+  mvrp_registrar_state:
+    description: 'MVRP registrar options (available since RouterOS 7.15): - fixed - port ignores all MRP messages, and remains Registered (IN) in all configured vlans. - normal - port receives MRP messages and handles them according to the standard.'
+    words: closed
+  nextid:
+    description: Always empty. The provider does not read it.
+    read_only: String
+    absent: Older releases of RouterOS had it.
+  path_cost:
+    description: Path cost to the interface, used by STP to determine the "best" path, used by MSTP todetermine "best" path between regions. This property has no effect when protocol-mode is set to none.
+    own:
+      - {kind: old, set: Type, to: schema.TypeString, why: A text in the resource since its first release.}
+      - {kind: old, set: ValidateFunc, to: 'ValidationNumber(1, 200000000)', why: The type is a text.}
+  point_to_point:
+    description: Specifies if a bridge port is connected to a bridge using a point-to-point link for faster convergence in case of failure. This property has no effect when protocol-mode is set to none.
+    words: closed
+  point_to_point_port:
+    description: Whether the port is connected to a bridge port using full-duplex (true) or half-duplex (false).
+    read_only: Bool
+  port_id:
+    description: In Spanning Tree Protocol each port has a unique Port Identifier. Priority[hex] + port number.
+    read_only: String
+  priority:
+    description: The priority of the interface, used by STP to determine the root port, used by MSTP to determine root port between regions.
+    words: closed
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: HexEqual, why: "RouterOS writes it as 0x80, and takes 128, too."}
+      - {kind: old, set: ValidateFunc, why: The next line has the check.}
+      - {kind: old, set: ValidateDiagFunc, to: resourceInterfaceBridgePortPriorityValidateDiagFunc(), why: Only the four highest bits count.}
+  pvid:
+    description: Port VLAN ID (pvid) specifies which VLAN the untagged ingress traffic is assigned to. This property only has effect when vlan-filtering is set to yes.
+    own:
+      - {kind: old, set: ValidateFunc, to: 'validation.IntBetween(1, 4096)', why: The check that the resource has always had.}
+  restricted_role:
+    description: Enable the restricted role on a port, used by STP to forbid a port becoming a root port. This property only has effect when protocol-mode is set to mstp.
+  restricted_tcn:
+    description: Disable topology change notification (TCN) sending on a port, used by STP to forbid network topology changes to propagate. This property only has effect when protocol-mode is set to mstp.
+  role:
+    description: (R/M)STP algorithm assigned role of the port
+    read_only: String
+  root_path_cost:
+    description: The total cost of the path to the root-bridge.
+    read_only: Int
+  sending_rstp:
+    description: Whether the port is sending RSTP or MSTP BPDU types. A port will transit to STP type when RSTP/MSTP enabled port receives a STP BPDU
+    read_only: String
+  status:
+    description: Port status ('in-bridge' - port is enabled).
+    read_only: String
+  tag_stacking:
+    description: Forces all packets to be treated as untagged packets. Packets on ingress port will be tagged with another VLAN tag regardless if a VLAN tag already exists, packets will be tagged with a VLAN ID that matches the pvid value and will use EtherType that is specified in ether-type. This property only has effect when vlan-filtering is set to yes.
+  trusted:
+    description: When enabled, it allows to forward DHCP packets towards DHCP server through this port. Mainly used to limit unauthorized servers to provide malicious information for users. This property only has effect when dhcp-snooping is set to yes.
+  trusted_arp:
+    description: RouterOS `trusted-arp` setting of the port.
+    since: "7.25"
+    habits: [computed]
+  trusted_dhcpv6:
+    description: RouterOS `trusted-dhcpv6` setting of the port.
+    habits: [computed]
+  trusted_ipsg:
+    description: RouterOS `trusted-ipsg` setting of the port (RouterOS 7.26 and later).
+    habits: [computed]
+    own:
+      - {kind: old, set: Description, to: '"RouterOS `trusted-ipsg` setting of the port (RouterOS 7.26 and later)."', why: The text of the documentation.}
+  trusted_ra:
+    description: RouterOS `trusted-ra` setting of the port.
+    habits: [computed]
+  unknown_multicast_flood:
+    description: When enabled, bridge floods unknown multicast traffic to all bridge egress ports.
+  unknown_unicast_flood:
+    description: When enabled, bridge floods unknown unicast traffic to all bridge egress ports.
+extra:
+  - {kind: old, set: CreateContext, to: bridgePortClearLastTopologyChange(DefaultCreate(resSchema)), why: It empties last_topology_change in the states of older releases.}
+  - {kind: old, set: ReadContext, to: bridgePortClearLastTopologyChange(DefaultRead(resSchema)), why: It empties last_topology_change in the states of older releases.}
+  - {kind: old, set: UpdateContext, to: bridgePortClearLastTopologyChange(DefaultUpdate(resSchema)), why: It empties last_topology_change in the states of older releases.}

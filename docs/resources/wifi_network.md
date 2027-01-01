@@ -58,7 +58,7 @@ resource "routeros_wifi_network" "guests" {
 - `datapath_openflow_switch` (String) OpenFlow switch to add the interfaces of the network to as ports. The router needs the package `openflow`.
 - `datapath_traffic_processing` (String) Where the traffic of the clients is processed when a CAP runs the network: `on-cap`, `on-capsman`, or `on-capsman-secure` (sent to CAPsMAN encrypted).
 - `datapath_vlan_id` (String) VLAN of the clients, or `none`.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dtim_period` (Number) After how many beacons the access point sends the waiting broadcast and multicast frames when a client saves power.
 - `hide_ssid` (Boolean) Whether the access point leaves the SSID out of its beacons. This does not protect the network, as other frames still have the SSID.
 - `hw_protection_mode` (String) Protection of the frames against collisions: `cts-to-self` sends a CTS frame to the own address before each frame, `rts-cts` an RTS frame that the receiver answers, `none` nothing. Left out, only frames that are sent again have an RTS frame.

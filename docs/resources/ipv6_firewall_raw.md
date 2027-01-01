@@ -34,7 +34,7 @@ resource "routeros_ipv6_firewall_raw" "dns" {
 - `address_list_timeout` (String) How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` until somebody removes it. RouterOS shows it only with the actions that add to a list. Removing the line changes nothing on the router.
 - `comment` (String)
 - `content` (String) Text that the packet has in it. With `!` in front, all others.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dscp` (String) The DSCP field, 0 to 63. With `!` in front, all others.
 - `dst_address` (String) Destination address or network. With `!` in front, all others.
 - `dst_address_list` (String) Name of an address list with the destination. With `!` in front, all others.
@@ -65,6 +65,8 @@ resource "routeros_ipv6_firewall_raw" "dns" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `port` (Set of String) Ports and ranges, of the source or of the destination, for TCP and UDP. With `!` in front of every value, all others.
 - `priority` (String) The priority that the packet has now, 0 to 63. With `!` in front, all others.
 - `protocol` (String) IP protocol, by its name or number. With `!` in front, all others.

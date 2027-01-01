@@ -18,7 +18,7 @@ resource "routeros_ip_hotspot_service_port" "test" {
 
 ### Optional
 
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

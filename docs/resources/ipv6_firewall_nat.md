@@ -22,7 +22,7 @@ resource "routeros_ipv6_firewall_nat" "rule" {
 ### Optional
 
 - `address_list` (String) Name of the address list to be used. Applicable if action is add-dst-to-address-list or add-src-to-address-list.
-- `address_list_timeout` (String) Time interval after which the address will be removed from the address list specified by address-list parameter. Used in conjunction with add-dst-to-address-list or add-src-to-address-list actions.
+- `address_list_timeout` (String) Time interval after which the address will be removed from the address list specified by address-list parameter. Used in conjunction with add-dst-to-address-list or add-src-to-address-list actions. Removing the line changes nothing on the router.
 - `comment` (String)
 - `connection_bytes` (String) Matches packets only if a given amount of bytes has been transfered through the particular connection.
 - `connection_limit` (String) Matches connections per address or address block after given value is reached. Should be used together with connection-state=new and/or with tcp-flags=syn because matcher is very resource intensive.
@@ -30,7 +30,7 @@ resource "routeros_ipv6_firewall_nat" "rule" {
 - `connection_rate` (String) Connection Rate is a firewall matcher that allow to capture traffic based on present speed of the connection (0..4294967295).
 - `connection_type` (String) Matches packets from related connections based on information from their connection tracking helpers.
 - `content` (String) Match packets that contain specified text.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dscp` (String) Matches DSCP IP header field.
 - `dst_address` (String) Matches packets which destination is equal to specified IP or falls into specified IP range.
 - `dst_address_list` (String) Matches destination address of a packet against user-defined address list.
@@ -59,6 +59,8 @@ resource "routeros_ipv6_firewall_nat" "rule" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `port` (Set of String) Matches if any (source or destination) port matches the specified list of ports or port ranges. Applicable only if protocol is TCP or UDP. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `priority` (String) Matches the packet's priority after a new priority has been set. Priority may be derived from VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.
 - `protocol` (String) Matches particular IP protocol specified by protocol name or number.

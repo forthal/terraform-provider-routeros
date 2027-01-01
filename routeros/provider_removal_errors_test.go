@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -200,6 +201,9 @@ func TestNamedAttributesExist(t *testing.T) {
 				cleared[path+" "+name] = true
 			}
 		}
+		for name := range resetsOf(r.Schema) {
+			cleared[path+" "+name] = true
+		}
 	}
 	for _, name := range publicNumbers {
 		if !all[name] {
@@ -256,7 +260,8 @@ var harmlessHere = map[string]map[string][]string{
 		"/routing/bgp/evpn": {"vrf"}, "/routing/bgp/instance": {"vrf"}, "/routing/rip/instance": {"vrf"}, "/routing/isis/instance": {"vrf"}, "/routing/pimsm/instance": {"vrf"},
 		"/caps-man/configuration": {"mode"}, "/interface/wifi/configuration": {"mode"},
 	},
-	"The provider never clears it.": {"/user": {"password"}},
+	"The provider never clears it.":               {"/user": {"password"}},
+	"A new item has the value that lets in less.": {"/ip/settings": {"accept_redirects"}},
 	"Each matcher of the rule is in protectiveAttributes by its name.": {
 		"/caps-man/access-list": {"action"}, "/caps-man/provisioning": {"action"},
 		"/interface/wifi/access-list": {"action"}, "/interface/wifi/provisioning": {"action"},
@@ -296,6 +301,14 @@ func TestProtectiveAttributesOfEveryMenu(t *testing.T) {
 		}
 		_, action := r.Schema["action"]
 		for _, problem := range UndecidedProtection(path, action, clears, func(name string) bool {
+			seen[path+" "+name] = true
+			return harmless[path+" "+name]
+		}) {
+			t.Errorf("%s: %s", resource, problem)
+		}
+		// So does each attribute that a removed line sets back, whatever its name. The enabled of a service has a warning.
+		resets := slices.DeleteFunc(slices.Sorted(maps.Keys(resetsOf(r.Schema))), func(name string) bool { return slices.Contains(switches(r.Schema), name) })
+		for _, problem := range UndecidedResets(path, resets, func(name string) bool {
 			seen[path+" "+name] = true
 			return harmless[path+" "+name]
 		}) {

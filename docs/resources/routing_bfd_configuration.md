@@ -18,13 +18,13 @@ resource "routeros_routing_bfd_configuration" "test" {
 - `address_list` (String) Name of the address list in which users IP address will be added.
 - `addresses` (Set of String) Set of IP (v4 or v6) addresses or CIDR networks.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `forbid_bfd` (Boolean)
 - `interfaces` (Set of String) List of interfaces.
-- `min_rx` (String)
-- `min_tx` (String)
+- `min_rx` (String) Removing the line changes nothing on the router.
+- `min_tx` (String) Removing the line changes nothing on the router.
 - `multiplier` (Number)
-- `vrf` (String) The VRF table this resource operates on.
+- `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
 
 ### Read-Only
 

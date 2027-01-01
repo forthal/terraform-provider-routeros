@@ -22,7 +22,7 @@ resource "routeros_mpls_ldp_remote_mapping" "servers" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `vrf` (String) Name of the VRF of the network.
 
 ### Read-Only

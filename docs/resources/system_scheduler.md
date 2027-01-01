@@ -22,8 +22,8 @@ resource "routeros_system_scheduler" "schedule1" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
-- `interval` (String) Interval between two script executions, if time interval is set to zero, the script is only executed at its start time, otherwise it is executed repeatedly at the time interval is specified.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `interval` (String) Interval between two script executions, if time interval is set to zero, the script is only executed at its start time, otherwise it is executed repeatedly at the time interval is specified. Removing the line changes nothing on the router.
 - `policy` (Set of String) List of applicable policies:
     * dude - Policy that grants rights to log in to dude server.  
     * ftp - Policy that grants full rights to log in remotely via FTP, to read/write/erase files and to transfer files from/to the router. Should be used together with read/write policies.  
@@ -36,9 +36,9 @@ resource "routeros_system_scheduler" "schedule1" {
     * sniff - Policy that grants rights to use packet sniffer tool.  
     * test - Policy that grants rights to run ping, traceroute, bandwidth-test, wireless scan, snooper, and other test commands.  
     * write - Policy that grants write access to the router's configuration, except for user management. This policy does not allow to read the configuration, so make sure to enable read policy as well.  
-policy = ["ftp", "read", "write"]
-- `start_date` (String) Date of the first script execution.
-- `start_time` (String) Time of the first script execution. If scheduler item has start-time set to startup, it behaves as if start-time and start-date were set to time 3 seconds after console starts up. It means that all scripts having start-time is startup and interval is 0 will be executed once each time router boots. If the interval is set to value other than 0 scheduler will not run at startup.
+policy = ["ftp", "read", "write"]. Removing the line changes nothing on the router.
+- `start_date` (String) Date of the first script execution. Removing the line changes nothing on the router.
+- `start_time` (String) Time of the first script execution. If scheduler item has start-time set to startup, it behaves as if start-time and start-date were set to time 3 seconds after console starts up. It means that all scripts having start-time is startup and interval is 0 will be executed once each time router boots. If the interval is set to value other than 0 scheduler will not run at startup. Removing the line changes nothing on the router.
 
 ### Read-Only
 

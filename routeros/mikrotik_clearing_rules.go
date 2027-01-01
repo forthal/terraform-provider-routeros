@@ -29,11 +29,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	"/caps-man/manager":  {"empty": {"package-path"}, "no": {"require-peer-certificate"}},
 	"/container/config":  {"unset": {"registry-url"}, "empty": {"layer-dir", "password", "tmpdir", "username"}},
 	"/interface/bonding": {"empty": {"arp-ip-targets"}, "0": {"lacp-user-key", "min-links", "mlag-id"}},
-	"/interface/bridge": {
-		"empty": {"region-name"},
-		"no":    {"dhcp-snooping", "multicast-querier"},
-		"0":     {"region-revision"},
-	},
 	"/interface/bridge/filter": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
 		// What a rule without it does (TestAccBridgeFilterPassthrough). Also for mark-packet, which ignores a no:
@@ -59,9 +54,7 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	"/interface/ovpn-client":         {"empty": {"password"}},
 	"/interface/pppoe-server/server": {"empty": {"pppoe-over-vlan-range", "service-name"}},
 	"/interface/veth":                {"empty": {"address", "gateway", "gateway6"}},
-	"/interface/vlan":                {"no": {"use-service-tag"}},
 	"/interface/vrrp":                {"empty": {"on-backup", "on-fail", "on-master", "password"}, "no": {"sync-connection-tracking"}, "0.0.0.0": {"remote-address"}},
-	"/interface/vxlan":               {"no": {"checksum"}},
 	"/interface/wifi/cap": {
 		"unset": {
 			"caps-man-addresses", "caps-man-certificate-common-names", "caps-man-names", "certificate",
@@ -112,11 +105,10 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		"no":    {"dns-none", "ntp-none"},
 		"none":  {"dhcp-option-set"},
 	},
-	"/ip/dns":                          {"empty": {"servers", "use-doh-server"}, "no": {"allow-remote-requests", "verify-doh-cert"}},
-	"/ip/dns/adlist":                   {"empty": {"url"}},
-	"/ip/dns/static":                   {"empty": {"address-list", "text"}, "no": {"match-subdomain"}},
-	"/ip/firewall/connection/tracking": {"no": {"liberal-tcp-tracking"}},
-	"/ip/firewall/filter":              {"empty": {"address-list", "jump-target", "log-prefix"}},
+	"/ip/dns":             {"empty": {"servers", "use-doh-server"}, "no": {"allow-remote-requests", "verify-doh-cert"}},
+	"/ip/dns/adlist":      {"empty": {"url"}},
+	"/ip/dns/static":      {"empty": {"address-list", "text"}, "no": {"match-subdomain"}},
+	"/ip/firewall/filter": {"empty": {"address-list", "jump-target", "log-prefix"}},
 	"/ip/firewall/mangle": {
 		"empty": {"address-list", "jump-target", "log-prefix", "new-connection-mark", "new-packet-mark"},
 	},
@@ -156,7 +148,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	},
 	"/ip/ipsec/peer":          {"empty": {"address"}, "0.0.0.0": {"local-address"}},
 	"/ip/ipsec/profile":       {"0": {"lifebytes"}, "auto": {"prf-algorithm"}},
-	"/ip/settings":            {"no": {"accept-redirects", "accept-source-route", "icmp-errors-use-inbound-interface-address"}},
 	"/ip/ssh":                 {"no": {"strong-crypto"}},
 	"/ip/tftp":                {"no": {"allow-rollover"}},
 	"/ip/traffic-flow":        {"no": {"packet-sampling"}, "0": {"sampling-interval", "sampling-space"}},
@@ -174,7 +165,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	"/ipv6/firewall/nat":    {"empty": {"address-list", "jump-target", "log-prefix"}},
 	"/ipv6/nd":              {"no": {"managed-address-configuration", "other-configuration"}},
 	"/ipv6/pool":            {"empty": {"from-pool"}},
-	"/ipv6/settings":        {"no": {"disable-ipv6"}},
 	"/ppp/profile":          {"empty": {"address-list", "dhcpv6-pd-pool", "on-down", "on-up", "remote-ipv6-prefix-pool"}},
 	"/queue/simple": {
 		"empty":         {"packet-marks"},
@@ -330,12 +320,14 @@ var neededWith = map[string]map[string]need{
 // defaultBy has the fields whose default depends on the value of another field, and
 // what clears them with that value.
 var defaultBy = map[string]map[string]defaultOf{
-	"/ipv6/address": {"advertise": {"address", advertiseDefault}},
+	"/ipv6/address": {"advertise": {"address", advertiseDefault,
+		"Removing the line sets it back to `true` for a prefix length of 64, and to `false` for another."}},
 }
 
 type defaultOf struct {
 	field string
 	clear func(attribute, value string) clearing
+	text  string // For the documentation.
 }
 
 // advertiseDefault is yes for a prefix length of 64, also for a link-local address
@@ -390,6 +382,14 @@ var neverCleared = withGenerated(map[string]map[string]string{
 	"/ip/ipsec/policy":   {"peer": "Or name another peer.", "template": orReplace},
 	"/system/leds":       {"leds": "Or name other LEDs."},
 }, generatedNeverCleared)
+
+// replacedWithout has more of them, whose resource the plan replaces (replaceWithout): an entry of an address list
+// with a timeout is a dynamic one, and stays that. RouterOS refuses an empty timeout, an unset changes nothing, and 0s
+// stops the countdown only, so that the entry is gone after a restart (TestAccAddrListTimeoutRemoved).
+var replacedWithout = map[string][]string{
+	"/ip/firewall/address-list":   {"timeout"},
+	"/ipv6/firewall/address-list": {"timeout"},
+}
 
 // orReplace is for an item that can be created without the field. The option
 // -replace is no way: Terraform plans the change first, and that is refused.
@@ -447,27 +447,37 @@ type clearing struct {
 // clearingOf returns how to clear an attribute of the schema. planned is the
 // value the resource will have.
 func clearingOf(s map[string]*schema.Schema, name string, planned cty.Value) clearing {
-	fields := attributeFields(s)
+	return clearingsOf(s)(name, planned)
+}
+
+// clearingsOf is clearingOf for many attributes of a schema: it reads the names of all fields once.
+func clearingsOf(s map[string]*schema.Schema) func(name string, planned cty.Value) clearing {
+	path, fields, inProvider := s[MetaResourcePath].Default.(string), attributeFields(s), onlyInProviderOf(s)
+	var unsets map[string]struct{}
 	if meta, ok := s[MetaSetUnsetFields]; ok {
-		_, unset := loadSkipFields(meta.Default.(string))[name]
-		if _, ok := unsetIsNotNew[s[MetaResourcePath].Default.(string)][fields[name]]; unset && !ok {
-			return clearing{key: "!" + fields[name]}
-		}
+		unsets = loadSkipFields(meta.Default.(string))
 	}
-	if onlyInProvider(s, name) {
-		return clearing{}
-	}
-	if name == KeyComment {
-		return clearing{key: name}
-	}
-	return clearingOfField(s[MetaResourcePath].Default.(string), fields[name], func(field string) (string, []string) {
-		for other, f := range fields {
-			if f == field {
-				return other, plannedValues(planned, other)
+	return func(name string, planned cty.Value) clearing {
+		if _, unset := unsets[name]; unset {
+			if _, ok := unsetIsNotNew[path][fields[name]]; !ok {
+				return clearing{key: "!" + fields[name]}
 			}
 		}
-		return field, nil
-	})
+		if inProvider(name) {
+			return clearing{}
+		}
+		if name == KeyComment {
+			return clearing{key: name}
+		}
+		return clearingOfField(path, fields[name], func(field string) (string, []string) {
+			for other, f := range fields {
+				if f == field {
+					return other, plannedValues(planned, other)
+				}
+			}
+			return field, nil
+		})
+	}
 }
 
 // RemovalOf says for the tools what happens to an attribute that is removed from
@@ -486,7 +496,7 @@ func RemovalOf(s map[string]*schema.Schema, name string) string {
 		return "keep"
 	case !slices.Contains(shownWhenLeftOut(s), name) && !slices.Contains(alwaysManaged[path], name):
 		return ""
-	case attr.ForceNew:
+	case attr.ForceNew, slices.Contains(replacedWithout[path], field):
 		return "replace"
 	}
 	if _, ok := neededWith[path][field]; ok {
@@ -517,13 +527,23 @@ func RemovalOf(s map[string]*schema.Schema, name string) string {
 // onlyInProvider tells whether the router does not keep an attribute: the provider
 // has it for itself, it is an argument of a command, or RouterOS has it no longer.
 func onlyInProvider(s map[string]*schema.Schema, name string) bool {
+	return onlyInProviderOf(s)(name)
+}
+
+// onlyInProviderOf is onlyInProvider for many attributes of a schema: it reads the names
+// of all fields once, and not again for each attribute.
+func onlyInProviderOf(s map[string]*schema.Schema) func(name string) bool {
+	skipped := map[string]struct{}{}
 	if meta, ok := s[MetaSkipFields]; ok {
-		if _, ok := loadSkipFields(meta.Default.(string))[name]; ok {
+		skipped = loadSkipFields(meta.Default.(string))
+	}
+	fields, removed := attributeFields(s), removedFields[s[MetaResourcePath].Default.(string)]
+	return func(name string) bool {
+		if _, ok := skipped[name]; ok {
 			return true
 		}
+		return slices.Contains(noSettings, fields[name]) || slices.Contains(removed, fields[name])
 	}
-	field := attributeFields(s)[name]
-	return slices.Contains(noSettings, field) || slices.Contains(removedFields[s[MetaResourcePath].Default.(string)], field)
 }
 
 // clearingOfField is the same by the names of RouterOS. planned returns the name
@@ -556,6 +576,9 @@ func clearingOfField(path, field string, planned func(field string) (attribute s
 	}
 	if slices.Contains(unsettableFields[path], field) && releaseUnsets(path, field) {
 		return by("unset")
+	}
+	if slices.Contains(replacedWithout[path], field) {
+		return clearing{refused: noWayToClear, or: orReplace}
 	}
 	if or, ok := neverCleared[path][field]; ok {
 		return clearing{refused: noWayToClear, or: or}

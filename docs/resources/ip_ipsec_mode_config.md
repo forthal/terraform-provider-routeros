@@ -22,15 +22,15 @@ resource "routeros_ip_ipsec_mode_config" "test" {
 
 - `address` (String) Single IP address for the initiator instead of specifying a whole address pool.
 - `address_pool` (String) Name of the address pool from which the responder will try to assign address if mode-config is enabled.
-- `address_prefix_length` (Number) Prefix length (netmask) of the assigned address from the pool.
-- `connection_mark` (String) Firewall connection mark.
-- `responder` (Boolean) Specifies whether the configuration will work as an initiator (client) or responder (server). The initiator will request for mode-config parameters from the responder.
+- `address_prefix_length` (Number) Prefix length (netmask) of the assigned address from the pool. Removing the line changes nothing on the router.
+- `connection_mark` (String) Firewall connection mark. Removing the line changes nothing on the router.
+- `responder` (Boolean) Specifies whether the configuration will work as an initiator (client) or responder (server). The initiator will request for mode-config parameters from the responder. Removing the line changes nothing on the router.
 - `split_dns` (Set of String) List of DNS names that will be resolved using a system-dns=yes or static-dns= setting.
 - `split_include` (Set of String) List of subnets in CIDR format, which to tunnel. Subnets will be sent to the peer using the CISCO UNITY extension, a remote peer will create specific dynamic policies.
 - `src_address_list` (String) Specifying an address list will generate dynamic source NAT rules. This parameter is only available with responder=no. A roadWarrior client with NAT.
 - `static_dns` (List of String) DNS servers to be sent to the client, in order of use.
-- `system_dns` (Boolean) When this option is enabled DNS addresses will be taken from `/ip dns`.
-- `use_responder_dns` (String)
+- `system_dns` (Boolean) When this option is enabled DNS addresses will be taken from `/ip dns`. Removing the line changes nothing on the router.
+- `use_responder_dns` (String) Removing the line changes nothing on the router.
 
 ### Read-Only
 

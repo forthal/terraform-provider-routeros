@@ -271,7 +271,7 @@ standard now.
    registration; CI checks that nothing differs. `tools/boilerplate` is gone.
 5. [x] The measurements and the own part are the source of the rules for clearing a
    field of a generated resource.
-6. [ ] The first batch of menus.
+6. [x] The first batch of menus.
 7. [x] A command that writes the own part of a resource that exists, and proves it.
 8. [ ] The clearing values that have no source, measured on the three releases.
 9. [ ] The resources that exist, in batches with the same schema before and after.

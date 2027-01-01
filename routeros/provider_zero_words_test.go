@@ -20,6 +20,7 @@ type zeroWord struct {
 	resource, attribute, word, other string
 	time                             bool   // there are more zeros than 0
 	removed                          bool   // left out, it goes back to its Default; else the router keeps the value
+	recorded                         bool   // as removed, where the provider knows that the line was there
 	notShown                         bool   // RouterOS leaves it out of the reply after a 0, so the state keeps the 0: word is 0
 	cleared                          bool   // left out, the router has no value any more
 	found                            string // the value of a new router, where the 0 is another one: the last step writes it
@@ -35,12 +36,12 @@ type zeroWordGroup struct {
 var zeroWordGroups = []zeroWordGroup{
 	{name: "routeros", words: []zeroWord{
 		{resource: "routeros_interface_bonding", attribute: "arp_timeout", word: "auto", other: "10s", time: true},
-		{resource: "routeros_interface_bridge", attribute: "arp_timeout", word: "auto", other: "10s", time: true},
-		{resource: "routeros_interface_eoip", attribute: "arp_timeout", word: "auto", other: "10s", time: true},
-		{resource: "routeros_interface_macvlan", attribute: "arp_timeout", word: "auto", other: "10s", time: true},
-		{resource: "routeros_interface_vlan", attribute: "arp_timeout", word: "auto", other: "10s", time: true},
+		{resource: "routeros_interface_bridge", attribute: "arp_timeout", word: "auto", other: "10s", time: true, recorded: true},
+		{resource: "routeros_interface_eoip", attribute: "arp_timeout", word: "auto", other: "10s", time: true, recorded: true},
+		{resource: "routeros_interface_macvlan", attribute: "arp_timeout", word: "auto", other: "10s", time: true, recorded: true},
+		{resource: "routeros_interface_vlan", attribute: "arp_timeout", word: "auto", other: "10s", time: true, recorded: true},
 		{resource: "routeros_interface_vrrp", attribute: "arp_timeout", word: "auto", other: "10s", time: true},
-		{resource: "routeros_interface_vxlan", attribute: "arp_timeout", word: "auto", other: "10s", time: true},
+		{resource: "routeros_interface_vxlan", attribute: "arp_timeout", word: "auto", other: "10s", time: true, recorded: true},
 		{resource: "routeros_ip_dhcp_relay", attribute: "delay_threshold", word: "none", other: "10s", time: true},
 		{resource: "routeros_ip_hotspot", attribute: "login_timeout", word: "none", other: "10s", time: true},
 		{resource: "routeros_ip_hotspot_user_profile", attribute: "idle_timeout", word: "none", other: "10s", time: true},
@@ -215,7 +216,7 @@ func (g zeroWordGroup) steps() []resource.TestStep {
 			switch {
 			case z.cleared:
 				return ""
-			case z.removed:
+			case z.removed || z.recorded:
 				return z.word
 			}
 			return z.other

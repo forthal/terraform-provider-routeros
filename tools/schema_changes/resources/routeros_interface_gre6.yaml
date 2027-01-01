@@ -1,0 +1,97 @@
+resource: routeros_interface_gre6
+menu: /interface/gre6
+docs: https://help.mikrotik.com/docs/display/ROS/GRE
+existing: true
+replaced:
+  name: RouterOS renames the interface in place, but the provider has always replaced it.
+secrets: {}
+removal:
+  old: [dscp]
+  hidden: [clamp_tcp_mss, dont_fragment, ipsec_secret, local_address]
+harmless:
+  local_address: It is the address of the router. Who may be on the other end depends on remote_address.
+left_out:
+  current_remote_address: Nobody has asked for it.
+example: |
+  resource "routeros_interface_gre6" "gre_hq" {
+    name           = "gre-hq-ipv6"
+    remote_address = "2a02::2"
+    disabled       = true
+  }
+setup:
+  set:
+    remote-address: 2001:db8::1
+  other:
+    local-address: 2001:db8::3
+    mtu: "1400"
+    remote-address: 2001:db8::2
+not_shown:
+  dscp: RouterOS takes it and shows none (7.24.8, 7.25.3 and 7.26rc4).
+test:
+  values:
+    clamp_tcp_mss:
+      - true
+      - false
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    dont_fragment:
+      - "no"
+      - inherit
+    dscp: ["10", "20"]
+    ipsec_secret:
+      - lifecycle-Test-1
+      - lifecycle-Test-2
+    keepalive: ["20s,5", "1m,6"]
+    local_address:
+      - '2001:db8::1'
+      - '2001:db8::2'
+    mtu:
+      - auto
+      - "1400"
+    name:
+      - lifecycle
+      - lifecycle-changed
+    remote_address:
+      - '2001:db8::1'
+      - '2001:db8::2'
+  spelled:
+    keepalive: {as: "60s,6", why: RouterOS writes it in minutes.}
+  replaced:
+    name: The schema has it so.
+attributes:
+  actual_mtu:
+    use: PropActualMtuRo
+  clamp_tcp_mss:
+    description: Controls whether to change MSS size for received TCP SYN packets. When enabled, a router will change the MSS size for received TCP SYN packets if the current MSS size exceeds the tunnel interface MTU (taking into account the TCP/IP overhead). The received encapsulated packet will still contain the original MSS, and only after decapsulation the MSS is changed.
+  dont_fragment:
+    use: PropDontFragmentRw
+  dscp:
+    description: Set dscp value in GRE header to a fixed value '0..63' or 'inherit' from dscp value taken from tunnelled traffic.
+    words: open
+    default: inherit
+    own:
+      - {kind: old, set: ValidateDiagFunc, to: PropDscpRw.ValidateDiagFunc, why: The shared definition has it.}
+  ipsec_secret:
+    description: When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key and policy (by default phase2 uses sha1/aes128cbc).
+  keepalive:
+    use: PropKeepaliveRw
+  l2mtu:
+    use: PropL2MtuRo
+    absent: No dump shows it, and the resource keeps what older releases of the provider had.
+  local_address:
+    use: PropLocalAddressRw
+  mtu:
+    use: PropMtuRw()
+  name:
+    description: |-
+      Changing the name of this resource will force it to be recreated.
+      	> The links of other configuration properties to this resource may be lost!
+      	> Changing the name of the resource outside of a Terraform will result in a loss of control integrity for that resource!
+  remote_address:
+    type: String
+    own:
+      - {kind: old, set: Schema, to: propGre6RemoteAddressRw, why: An address of IPv6 or a DNS name.}

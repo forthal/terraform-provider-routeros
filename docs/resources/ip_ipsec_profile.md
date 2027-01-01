@@ -21,21 +21,23 @@ resource "routeros_ip_ipsec_profile" "test" {
 
 ### Optional
 
-- `dh_group` (Set of String) Diffie-Hellman group (cipher strength).
-- `dpd_interval` (String) Dead peer detection interval. If set to disable-dpd, dead peer detection will not be used.
-- `dpd_maximum_failures` (Number) Maximum count of failures until peer is considered to be dead. Applicable if DPD is enabled.
-- `enc_algorithm` (Set of String) List of encryption algorithms that will be used by the peer.
-- `hash_algorithm` (String) Hashing algorithm. SHA (Secure Hash Algorithm) is stronger, but slower. MD5 uses 128-bit key, sha1-160bit key.
+- `dh_group` (Set of String) Diffie-Hellman group (cipher strength). Removing the line changes nothing on the router.
+- `dpd_interval` (String) Dead peer detection interval. If set to disable-dpd, dead peer detection will not be used. Removing the line changes nothing on the router.
+- `dpd_maximum_failures` (Number) Maximum count of failures until peer is considered to be dead. Applicable if DPD is enabled. Removing the line changes nothing on the router.
+- `enc_algorithm` (Set of String) List of encryption algorithms that will be used by the peer. Removing the line changes nothing on the router.
+- `hash_algorithm` (String) Hashing algorithm. SHA (Secure Hash Algorithm) is stronger, but slower. MD5 uses 128-bit key, sha1-160bit key. Removing the line changes nothing on the router.
 - `lifebytes` (Number) Phase 1 lifebytes is used only as administrative value which is added to proposal. Used in cases if remote peer requires specific lifebytes value to establish phase 1.
-- `lifetime` (String) Phase 1 lifetime: specifies how long the SA will be valid.
-- `nat_traversal` (Boolean) Use Linux NAT-T mechanism to solve IPsec incompatibility with NAT routers between IPsec peers. This can only be used with ESP protocol (AH is not supported by design, as it signs the complete packet, including the IP header, which is changed by NAT, rendering AH signature invalid). The method encapsulates IPsec ESP traffic into UDP streams in order to overcome some minor issues that made ESP incompatible with NAT.
-- `ppk` (String) RouterOS `ppk` setting of the profile.
-- `prf_algorithm` (String)
+- `lifetime` (String) Phase 1 lifetime: specifies how long the SA will be valid. Removing the line changes nothing on the router.
+- `nat_traversal` (Boolean) Use Linux NAT-T mechanism to solve IPsec incompatibility with NAT routers between IPsec peers. This can only be used with ESP protocol (AH is not supported by design, as it signs the complete packet, including the IP header, which is changed by NAT, rendering AH signature invalid). The method encapsulates IPsec ESP traffic into UDP streams in order to overcome some minor issues that made ESP incompatible with NAT. Removing the line changes nothing on the router.
+- `ppk` (String) RouterOS `ppk` setting of the profile. Removing the line changes nothing on the router.
+- `prf_algorithm` (String) Removing the line sets it back to `auto`.
 - `proposal_check` (String) Phase 2 lifetime check logic:
   * claim - take shortest of proposed and configured lifetimes and notify initiator about it
   * exact - require lifetimes to be the same
   * obey - accept whatever is sent by an initiator
   * strict - if the proposed lifetime is longer than the default then reject the proposal otherwise accept a proposed lifetime.
+
+  Removing the line changes nothing on the router.
 
 ### Read-Only
 

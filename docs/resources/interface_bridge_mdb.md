@@ -32,7 +32,7 @@ resource "routeros_interface_bridge_mdb" "tv" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `vid` (Number) VLAN of the entry, for a bridge with `vlan_filtering`. Without it the entry is for every VLAN of the ports.
 
 ### Read-Only

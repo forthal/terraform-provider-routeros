@@ -18,24 +18,26 @@ resource "routeros_capsman_access_list" "test_rule" {
 ### Optional
 
 - `action` (String) An action to take when a client matches.
-- `allow_signal_out_of_range` (String) An option that permits the client's signal to be out of the range always or for some time interval.
+- `allow_signal_out_of_range` (String) An option that permits the client's signal to be out of the range always or for some time interval. Removing the line changes nothing on the router.
 - `ap_tx_limit` (Number) Transmission speed limit in the direction of the client..
 - `client_to_client_forwarding` (Boolean) An option that specifies whether to allow forwarding data between clients connected to the same interface.
 - `client_tx_limit` (Number) Transmission speed limit in the direction of the access point.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `interface` (String) Interface name to compare with an interface to which the client actually connects to.
 - `mac_address` (String) MAC address of the client.
 - `mac_address_mask` (String) MAC address mask to apply when comparing clients' addresses.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `private_passphrase` (String, Sensitive) PSK passphrase for the client if some PSK authentication algorithm is used.
 - `radius_accounting` (Boolean) An option that specifies if RADIUS traffic accounting should be used in case of RADIUS authentication of the client.
-- `signal_range` (String) The range in which the client signal must fall.
+- `signal_range` (String) The range in which the client signal must fall. Removing the line sets it back to `-120..120`.
 - `ssid_regexp` (String) The regular expression to compare the actual SSID the client connects to.
-- `time` (String) Time of the day and days of the week when the rule is applicable.
-- `vlan_id` (Number) VLAN ID to use if vlan-mode enables use of VLAN tagging.
+- `time` (String) Time of the day and days of the week when the rule is applicable. Removing the line sets it back to `0s-1d,sun,mon,tue,wed,thu,fri,sat`.
+- `vlan_id` (Number) VLAN ID to use if vlan-mode enables use of VLAN tagging. Removing the line changes nothing on the router.
 - `vlan_mode` (String) VLAN tagging mode specifies if traffic coming from a client should get tagged and untagged when it goes back to the client.
 
 ### Read-Only

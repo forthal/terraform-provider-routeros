@@ -23,16 +23,16 @@ resource "routeros_ppp_profile" "test" {
 - `address_list` (Set of String) Address lists to which the address ppp assigned (on server) or received (on client) is added.
 - `bridge` (String) Name of the bridge interface to which ppp interface will be added as a slave port. Both  tunnel endpoints (server and client) must be in bridge in order to make  this work, see more details on the BCP bridging manual.
 - `bridge_horizon` (Number) Used  split-horizon value for the dynamically created bridge port. Can be  used to prevent bridging loops and isolate traffic. Set the same value  for a group of ports, to prevent them from sending data to ports with  the same horizon value.
-- `bridge_learning` (String) Changes MAC learning behavior on the dynamically created bridge port: yes - enables MAC learning no - disables MAC learning default - derive this value from the interface default profile; same as yes if this is the interface default profile.
+- `bridge_learning` (String) Changes MAC learning behavior on the dynamically created bridge port: yes - enables MAC learning no - disables MAC learning default - derive this value from the interface default profile; same as yes if this is the interface default profile. Removing the line sets it back to `default`.
 - `bridge_path_cost` (Number) Used  path cost for the dynamically created bridge port, used by STP/RSTP to  determine the best path, used by MSTP to determine the best path between  regions. This property has no effect when a bridge protocol-mode is set to none.
-- `bridge_port_priority` (String) Used  priority for the dynamically created bridge port, used by STP/RSTP to  determine the root port, used by MSTP to determine root port between  regions. This property has no effect when a bridge protocol-mode is set  to none.
-- `change_tcp_mss` (String) Modifies connection MSS settings (applies only for IPv4): yes - adjust connection MSS value no - do not adjust connection MSS value default - derive this value from the interface default profile; same as no if this is the interface default profile.
+- `bridge_port_priority` (String) Used  priority for the dynamically created bridge port, used by STP/RSTP to  determine the root port, used by MSTP to determine root port between  regions. This property has no effect when a bridge protocol-mode is set  to none. Removing the line changes nothing on the router.
+- `change_tcp_mss` (String) Modifies connection MSS settings (applies only for IPv4): yes - adjust connection MSS value no - do not adjust connection MSS value default - derive this value from the interface default profile; same as no if this is the interface default profile. Removing the line sets it back to `default`.
 - `comment` (String)
-- `dhcpv6_lease_time` (String) Lease time can be set starting from 7.20ab202, by default time is set to 1d.
+- `dhcpv6_lease_time` (String) Lease time can be set starting from 7.20ab202, by default time is set to 1d. Removing the line changes nothing on the router.
 - `dhcpv6_pd_pool` (String) Name of the IPv6 pool which will be used by dynamically created DHCPv6-PD server when client connects. [Read more >>](https://wiki.mikrotik.com/wiki/Manual:IPv6_PD_over_PPP)
 - `dhcpv6_use_radius` (Boolean) pecifies value for `use-radius` option selected for dynamically generated DHCPv6 PD servers.
 - `dns_server` (List of String) IP addresses of the DNS servers supplied to ppp clients, in order of use.
-- `idle_timeout` (String) Specifies  the amount of time after which the link will be terminated if there are  no activity present. Timeout is not set by default.
+- `idle_timeout` (String) Specifies  the amount of time after which the link will be terminated if there are  no activity present. Timeout is not set by default. Removing the line changes nothing on the router.
 - `incoming_filter` (String) Firewall  chain name for incoming packets. Specified chain gets control for each  packet coming from the client. The ppp chain should be manually added  and rules with action=jump jump-target=ppp should be added to other  relevant chains in order for this feature to work. For more information  look at the examples section.
 - `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with rate-limit parameter set.
 - `interface_list` (String) Interface list name.
@@ -45,7 +45,7 @@ resource "routeros_ppp_profile" "test" {
   * caller-id
   * called-id
   * interface.
-- `only_one` (String) Defines whether a user is allowed to have more than one ppp session at a time yes - a user is not allowed to have more than one ppp session at a time no - the user is allowed to have more than one ppp session at a time default - derive this value from the interface default profile; same as no if this is the interface default profile.
+- `only_one` (String) Defines whether a user is allowed to have more than one ppp session at a time yes - a user is not allowed to have more than one ppp session at a time no - the user is allowed to have more than one ppp session at a time default - derive this value from the interface default profile; same as no if this is the interface default profile. Removing the line sets it back to `default`.
 - `outgoing_filter` (String) Firewall  chain name for outgoing packets. The specified chain gets control for  each packet going to the client. The PPP chain should be manually added  and rules with action=jump jump-target=ppp should be added to other  relevant chains in order for this feature to work. For more information  look at the Examples section.
 - `parent_queue` (String) Name of parent simple queue.
 - `queue_type` (String) Queue types. A single value is the first of the two, and the second is `default-small` then.
@@ -53,12 +53,12 @@ resource "routeros_ppp_profile" "test" {
 - `remote_address` (String) Tunnel address or name of the pool from which address is assigned to remote ppp interface.
 - `remote_ipv6_prefix_pool` (String) Assign prefix from IPv6 pool to the client and install corresponding IPv6 route.
 - `remote_ipv6_prefix_reuse` (Boolean) If `remote-ipv6-prefix-pool` is specified and includes single `/64`prefix, then prefix can be used only for a single PPP client for RADVD configuration. When this option is set to value `yes`, the same prefix can be reused between all the clients using this PPP profile.
-- `session_timeout` (String) Maximum time the connection can stay up. By default no time limit is set.
-- `use_compression` (String) Specifies whether to use data compression or not. yes - enable data compression no - disable data compression default - derive this value from the interface default profile; same as no if this is the interface default profile This setting does not affect OVPN tunnels.
-- `use_encryption` (String) Specifies whether to use data encryption or not. yes - enable data encryption no - disable data encryption default - derive this value from the interface default profile; same as no if this is the interface default profile required - explicitly requires encryption This setting does not work on OVPN and SSTP tunnels.
-- `use_ipv6` (String) Specifies whether to allow IPv6. By default is enabled if IPv6 package is installed. yes - enable IPv6 support no - disable IPv6 support default - derive this value from the interface default profile; same as no if this is the interface default profile required - explicitly requires IPv6 support.
-- `use_mpls` (String) Specifies whether to allow MPLS over PPP. yes - enable MPLS support no - disable MPLS support default - derive this value from the interface default profile; same as no if this is the interface default profile required - explicitly requires MPLS support.
-- `use_upnp` (String) Specifies whether to allow UPnP.
+- `session_timeout` (String) Maximum time the connection can stay up. By default no time limit is set. Removing the line changes nothing on the router.
+- `use_compression` (String) Specifies whether to use data compression or not. yes - enable data compression no - disable data compression default - derive this value from the interface default profile; same as no if this is the interface default profile This setting does not affect OVPN tunnels. Removing the line sets it back to `default`.
+- `use_encryption` (String) Specifies whether to use data encryption or not. yes - enable data encryption no - disable data encryption default - derive this value from the interface default profile; same as no if this is the interface default profile required - explicitly requires encryption This setting does not work on OVPN and SSTP tunnels. Removing the line sets it back to `default`.
+- `use_ipv6` (String) Specifies whether to allow IPv6. By default is enabled if IPv6 package is installed. yes - enable IPv6 support no - disable IPv6 support default - derive this value from the interface default profile; same as no if this is the interface default profile required - explicitly requires IPv6 support. Removing the line sets it back to `default`.
+- `use_mpls` (String) Specifies whether to allow MPLS over PPP. yes - enable MPLS support no - disable MPLS support default - derive this value from the interface default profile; same as no if this is the interface default profile required - explicitly requires MPLS support. Removing the line sets it back to `default`.
+- `use_upnp` (String) Specifies whether to allow UPnP. Removing the line sets it back to `default`.
 - `wins_server` (List of String) IP addresses of the WINS servers supplied to Windows clients, in order of use.
 
 ### Read-Only

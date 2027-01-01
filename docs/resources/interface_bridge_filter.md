@@ -75,7 +75,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `arp_src_address` (String) ARP source IP address. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length.
 - `arp_src_mac_address` (String) ARP source MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dst_address` (String) Destination IP address (only if MAC protocol is set to IP). A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`.
 - `dst_mac_address` (String) Destination MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `dst_port` (String) List of destination port numbers or port number ranges.
@@ -91,17 +91,19 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `log_prefix` (String) Adds specified text at the beginning of every log message. Applicable if action=log or log=yes configured.
 - `mac_protocol` (String) Ethernet payload type (MAC-level protocol). To match protocol type for VLAN encapsulated frames (0x8100 or 0x88a8), a vlan-encap property should be used.
 - `new_packet_mark` (String) Sets a new packet-mark value.
-- `new_priority` (String) Sets a new priority for a packet. This can be the VLAN, WMM or MPLS EXP priority. A number from 0 to 7 or `from-ingress`.
+- `new_priority` (String) Sets a new priority for a packet. This can be the VLAN, WMM or MPLS EXP priority. A number from 0 to 7 or `from-ingress`. Removing the line changes nothing on the router.
 - `out_bridge` (String) Bridge interface through which the packet going out.
 - `out_bridge_list` (String) Set of bridge interfaces defined in interface list. Works the same as out-bridge.
 - `out_interface` (String) Interface the packet has entered the router.
 - `out_interface_list` (String) Set of interfaces defined in interface list. Works the same as out-interface.
 - `packet_mark` (String) Match packets with a certain packet mark.
 - `packet_type` (String) Match packets with a certain packet mark.
-- `passthrough` (Boolean) Whether to let the packet to pass further (like action passthrough) into the filter or not (property only valid some actions). Its removal from the configuration sets it to `true`. RouterOS ignores `false` for `mark-packet` (seen on 7.24 to 7.26): the packet goes on to the next rule. It does not show the value there, but keeps it for a later action. An import of such a rule does not have the value either: write `passthrough = true` before you change the action, or a `no` that was set by hand takes effect. To end the chain for the packet, add a rule with the action `accept` after this one that matches the same packets, for example by the new `packet_mark`.
+- `passthrough` (Boolean) Whether to let the packet to pass further (like action passthrough) into the filter or not (property only valid some actions). Its removal from the configuration sets it to `true`. RouterOS ignores `false` for `mark-packet` (seen on 7.24 to 7.26): the packet goes on to the next rule. It does not show the value there, but keeps it for a later action. An import of such a rule does not have the value either: write `passthrough = true` before you change the action, or a `no` that was set by hand takes effect. To end the chain for the packet, add a rule with the action `accept` after this one that matches the same packets, for example by the new `packet_mark`. Removing the line sets it back to `true`.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `src_address` (String) Source IP address (only if MAC protocol is set to IP). A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`.
 - `src_mac_address` (String) Source MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `src_port` (String) List of source port numbers or port number ranges.

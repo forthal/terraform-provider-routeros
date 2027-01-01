@@ -11,15 +11,30 @@ the resource stays? The plan tells:
 | The plan shows | What the apply does |
 |---|---|
 | `- comment = "lan" -> null` | It clears the attribute: the router has what a new item has |
+| `~ vlan_filtering = true -> false`<br>`~ arp = "disabled" -> "enabled"` | It sets the attribute to what a new item has |
 | `~ enabled = true -> false` | It turns the service off, and the plan warns. See [Services](#services) |
+| `- ipsec_secret = (sensitive value) -> null` of a tunnel<br>`- use_ipsec = true -> null` of an L2TP client<br>`- password = (sensitive value) -> null` of a file sync | It turns the encryption off, and the plan warns. See [Tunnels](#tunnels) |
 | `~ log = true -> false` | It turns the logging of a firewall rule off |
 | `~ distance = 5 -> 1` | It sets the attribute to the default of the provider |
-| `# forces replacement` | It deletes the object, and creates it again without the attribute |
+| `# forces replacement` | It deletes the object, and creates it again without the attribute, or with the default of the provider |
 | An error | Nothing: RouterOS cannot clear the attribute. The error says what to do |
 | `No changes` | Nothing: the router keeps the value. Set the attribute to what you want instead of removing it |
 
-`No changes` is still the most common one, `disabled` among them. The releases
-to come move more attributes to the others, and their release notes say which.
+The description of an attribute says what happens without its line:
+
+| The description says | Then |
+|---|---|
+| "Removing the line sets it back to …" | This value comes back, of a new item or of the provider |
+| "Removing the line gives an error in the plan", for some only "while" another attribute has a certain value | Nothing changes on the router |
+| "Removing the line deletes the object and creates it again without the attribute.", or "with" the default of the provider | The plan replaces the resource |
+| "Removing the line turns … off, and the plan warns." | See [Services](#services) and [Tunnels](#tunnels) |
+| "Removing the line changes nothing on the router." | The plan says `No changes` |
+| Nothing about it | The attribute goes back to what means none: no value, `false` or `0` |
+
+The attributes in a nested block have no such sentence. Many attributes still have the one
+about `No changes`, `disabled` among them: nobody has measured yet what brings back the
+state of a new item, or the resource has not moved to the new rule. The releases to come
+move more of them, and their release notes say which.
 
 What you never had in the configuration stays on the router as it is, with the
 exceptions in
@@ -27,6 +42,59 @@ exceptions in
 defaults of the provider, nested blocks, `blackhole` of a route, `inner_auths`
 and `outer_auths` of a User Manager group, and the
 [first apply after an import](../index.md#the-first-apply-after-an-import-or-an-update-of-the-provider).
+
+For some attributes the provider has to know that the line was there. It writes
+that down with each apply that changes the resource, since release 2.24. If nobody
+has changed the resource since the update of the provider, or since an import, the
+plan shows no change for them. So write the value that you want in such a resource
+instead of removing the line. A yes or no that somebody has switched on the router
+since the last apply stays, too. So does the value of an attribute in
+`ignore_changes` that the provider has never written.
+
+~> **Did you remove such a line with release 2.24?** That release wrote down that the
+line was there, and still said `No changes` when it was gone. So the first plan
+after the update sets the attribute back, although you changed nothing since. Read
+that plan before you apply it. Where the value has to stay, put the line back. But if an
+apply of 2.24 has changed the resource after the line was gone, the plan shows nothing and
+the value stays: write the value that you want.
+
+If an apply ends with an error, maybe the router has taken the change, and only its answer
+is missing. The next refresh sees that, except for a secret: write that line again, or the
+value that you want, before you remove it.
+
+RouterOS can refuse the value of a new item, too, and then the apply ends with its error:
+`mtu` of `routeros_interface_macvlan` goes back to 1500, which is too much for an
+interface with a smaller MTU. Write a value that fits.
+
+After a router has gone back to an older release of RouterOS, the plan does not set back
+what this release does not have.
+
+## Lines that protect
+
+These lines protect the router or its clients, and a new item does not have them. When
+one goes, the router can let more in, or through, than before. Look for them in the plan,
+above all in the first one after the update to release 3.0.0. A line with a value in the
+table protects only with that value.
+
+| Resource | Lines |
+|---|---|
+| `routeros_bridge`<br>`routeros_interface_bridge` | `arp`, `dhcpv6_snooping`, `fast_forward = false`, `igmp_snooping`, `ra_guard`, `vlan_filtering` |
+| `routeros_bridge_port`<br>`routeros_interface_bridge_port` | `bpdu_guard`, `broadcast_flood = false`, `frame_types`, `hw = false`, `learn`, `mvrp_registrar_state`, `pvid`, `restricted_role`, `restricted_tcn`, `tag_stacking`, `unknown_multicast_flood = false`, `unknown_unicast_flood = false` |
+| `routeros_container_mounts` | `mode` |
+| `routeros_gre`<br>`routeros_interface_gre`<br>`routeros_interface_ipip`<br>`routeros_ipip` | `allow_fast_path = false`, `ipsec_secret` |
+| `routeros_interface_6to4`<br>`routeros_interface_gre6` | `ipsec_secret` |
+| `routeros_interface_eoip` | `allow_fast_path = false`, `arp`, `ipsec_secret` |
+| `routeros_interface_macvlan`<br>`routeros_interface_vlan`<br>`routeros_vlan` | `arp` |
+| `routeros_interface_vxlan` | `allow_fast_path = false`, `arp`, `hw = false`, `learning = false` |
+| `routeros_ip_firewall_connection_tracking` | `loose_tcp_tracking = false` |
+| `routeros_ip_neighbor_discovery_settings` | `discover_interface_list`, `mode`, `protocol` |
+| `routeros_ip_settings` | `ip_forward = false`, `rp_filter`, `tcp_syncookies` |
+| `routeros_ipv6_settings` | `accept_redirects`, `accept_router_advertisements`, `accept_router_advertisements_on`, `disable_link_local_address`, `forward = false` |
+| `routeros_tool_netwatch` | `check_certificate` |
+
+Of these, the plan warns only for `ipsec_secret`. See [Tunnels](#tunnels). Lines that the
+plan has always shown as removed, such as the matchers of a firewall rule, are not in the
+table.
 
 ## Services
 
@@ -86,6 +154,40 @@ resource "routeros_interface_l2tp_server" "vpn" {
   enabled = true
 }
 ```
+
+## Tunnels
+
+Without the line `ipsec_secret`, the apply takes the secret off the router. **The
+tunnel stays up and goes on without encryption**, unless an IPsec policy of your own
+covers it. The plan warns:
+
+```
+Warning: The GRE tunnel branch of router.example loses its encryption: ipsec_secret was removed from this routeros_interface_gre
+```
+
+The same goes for `ipsec_secret = ""`, as from a variable that is empty. The plan shows both
+in the same way, and the warning then says `ipsec_secret is empty in this …`. For a value
+that is known only in the apply, the warning comes during the apply.
+
+This is so for `routeros_interface_6to4`, `routeros_interface_eoip`,
+`routeros_interface_eoipv6`, `routeros_interface_gre`, `routeros_interface_gre6` and
+`routeros_interface_ipip`. Safe Mode does not undo it. To keep the tunnel encrypted, put
+the line back. For a tainted tunnel the same happens, but without the warning.
+
+RouterOS encrypts `routeros_interface_eoip`, `routeros_interface_gre` and
+`routeros_interface_ipip` only with `allow_fast_path = false`. If you remove that line and
+keep `ipsec_secret`, the plan is an error and nothing changes.
+
+If you removed `allow_fast_path = false` with release 2.24, the first plan after the update
+is that error, although you changed nothing since. Put the line back.
+
+Two more lines turn encryption on, and the plan warns in the same way when they go:
+
+- `use_ipsec = true` of `routeros_interface_l2tp_client`. The apply turns IPsec off. If the
+  server takes that, the tunnel goes on with only the encryption of its PPP profile, or
+  with none.
+- `password` of `routeros_file_sync`, also when it is `""`. RouterOS encrypts a sync only
+  with a password.
 
 ## What Safe Mode covers
 

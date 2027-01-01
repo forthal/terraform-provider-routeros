@@ -122,6 +122,33 @@ func TestGenerateProtection(t *testing.T) {
 	}
 }
 
+// An attribute that a removed line sets back needs a decision, whatever other menus have.
+func TestGenerateResetProtection(t *testing.T) {
+	f := testFacts(t)
+	b, err := os.ReadFile(filepath.Join("resources", "routeros_interface_gre.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := readOwnPart("routeros_interface_gre", b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.generate(own); err != nil {
+		t.Fatal(err)
+	}
+	for name, why := range own.Harmless {
+		delete(own.Harmless, name)
+		if _, err := f.generate(own); err == nil || !strings.Contains(err.Error(), "gap: "+name+": a removed line sets it back") {
+			t.Errorf("%s without a decision: %v", name, err)
+		}
+		own.Harmless[name] = why
+	}
+	own.Harmless["ipsec_secret"] = "A test."
+	if _, err := f.generate(own); err == nil || !strings.Contains(err.Error(), "harmless: ipsec_secret is protective here") {
+		t.Errorf("harmless for a secret: %v", err)
+	}
+}
+
 // Without an answer from RouterOS about an address the generator stops, for IPv4 and where the
 // standard has a comparison, too, unless the own part has both the comparison and the check.
 func TestGenerateAddressWithoutAnswer(t *testing.T) {
@@ -736,6 +763,28 @@ test:
 	for _, name := range tests {
 		if !strings.Contains(string(out), "--- PASS: "+name+" ") {
 			t.Errorf("%s has not passed:\n%s", name, out)
+		}
+	}
+}
+
+// The numbers of a list are numbers (ADR-0005), with the limits of RouterOS.
+func TestListOfNumbers(t *testing.T) {
+	f := testFacts(t)
+	for _, tt := range []struct{ menu, arg, order, kind, elem string }{
+		{"/interface/wifi/configuration", "chains", "nothing", "Set", "&schema.Schema{Type: schema.TypeInt, ValidateFunc: validation.IntBetween(0, 7)}"},
+		{"/interface/wifi/interworking", "operational-classes", "matters", "List", "&schema.Schema{Type: schema.TypeInt, ValidateFunc: ValidationInt(0, 4294967295)}"},
+		{"/interface/wifi/interworking", "domain-names", "matters", "List", "ListElem()"},
+	} {
+		name := snake(tt.arg)
+		own := &ownPart{Resource: "routeros_test", Menu: tt.menu, Attributes: map[string]ownAttribute{name: {Description: "A test.", List: new(true), Order: tt.order}}}
+		info, _ := f.info(tt.menu)
+		a, _ := f.argument(own, info, name, tt.arg, "", false) // what else it asks for does not matter here
+		got := map[string]string{}
+		for _, x := range a.fields {
+			got[x.name] = x.value
+		}
+		if a.kind != tt.kind || got["Elem"] != tt.elem || got["ValidateFunc"] != "" {
+			t.Errorf("%s %s: %s of %s, ValidateFunc %q, want %s of %s", tt.menu, tt.arg, a.kind, got["Elem"], got["ValidateFunc"], tt.kind, tt.elem)
 		}
 	}
 }

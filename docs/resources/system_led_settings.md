@@ -13,7 +13,7 @@ resource "routeros_system_led_settings" "settings" {
 
 ### Optional
 
-- `all_leds_off` (String) An option to set when all LEDs should be turned off. Possible values: `after-1h`, `after-1min`, `immediate`, `never`.
+- `all_leds_off` (String) An option to set when all LEDs should be turned off. Possible values: `after-1h`, `after-1min`, `immediate`, `never`. Removing the line changes nothing on the router.
 
 ### Read-Only
 

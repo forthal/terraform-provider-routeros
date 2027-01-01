@@ -28,7 +28,7 @@ resource "routeros_wifi_security" "security1" {
 - `connect_priority` (String) An option to determine how a connection is handled if the MAC address of the client device is the same as that of another active connection to another AP.
 - `dh_groups` (Set of Number) Identifiers of elliptic curve cryptography groups to use in SAE (WPA3) authentication.
 - `disable_pmkid` (Boolean) An option to disable inclusion of a PMKID in EAPOL frames.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `eap_accounting` (Boolean) An option to send accounting information to RADIUS server for EAP-authenticated peers.
 - `eap_anonymous_identity` (String) An option to specify anonymous identity for EAP outer authentication.
 - `eap_certificate_mode` (String) A policy for handling the TLS certificate of the RADIUS server.
@@ -38,14 +38,14 @@ resource "routeros_wifi_security" "security1" {
 - `eap_username` (String) Username to use when the chosen EAP method requires one.
 - `encryption` (Set of String) A list of ciphers to support for encrypting unicast traffic.
 - `ft` (Boolean) An option to enable 802.11r fast BSS transitions (roaming).
-- `ft_mobility_domain` (String) The fast BSS transition mobility domain ID.
+- `ft_mobility_domain` (String) The fast BSS transition mobility domain ID. Removing the line changes nothing on the router.
 - `ft_nas_identifier` (String) Fast BSS transition PMK-R0 key holder identifier: any text of 2 to 96 bytes.
 - `ft_over_ds` (Boolean) An option to enable fast BSS transitions over DS (distributed system).
 - `ft_preserve_vlanid` (Boolean) An option to preserve VLAN ID when roaming.
-- `ft_r0_key_lifetime` (String) The lifetime of the fast BSS transition PMK-R0 encryption key.
-- `ft_reassociation_deadline` (String) Fast BSS transition reassociation deadline.
+- `ft_r0_key_lifetime` (String) The lifetime of the fast BSS transition PMK-R0 encryption key. Removing the line changes nothing on the router.
+- `ft_reassociation_deadline` (String) Fast BSS transition reassociation deadline. Removing the line changes nothing on the router.
 - `group_encryption` (String) A cipher to use for encrypting multicast traffic.
-- `group_key_update` (String) The interval at which the group temporal key (key for encrypting broadcast traffic) is renewed.
+- `group_key_update` (String) The interval at which the group temporal key (key for encrypting broadcast traffic) is renewed. Removing the line changes nothing on the router.
 - `management_encryption` (String) A cipher to use for encrypting protected management frames.
 - `management_protection` (String) An option to enable 802.11w management frame protection.
 - `multi_passphrase_group` (String) Name of `/interface/wifi/security/multi-passphrase/` group that will be used. Only a single group can be defined under the security profile.

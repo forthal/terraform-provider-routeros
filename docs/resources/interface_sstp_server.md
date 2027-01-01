@@ -15,19 +15,19 @@ resource "routeros_interface_sstp_server" "server" {
 
 ### Optional
 
-- `authentication` (Set of String) Authentication algorithm.
-- `certificate` (String) Name of the certificate in use.
-- `ciphers` (Set of String) Allowed ciphers.
-- `default_profile` (String) Default profile to use.
+- `authentication` (Set of String) Authentication algorithm. Removing the line changes nothing on the router.
+- `certificate` (String) Name of the certificate in use. Removing the line changes nothing on the router.
+- `ciphers` (Set of String) Allowed ciphers. Removing the line changes nothing on the router.
+- `default_profile` (String) Default profile to use. Removing the line changes nothing on the router.
 - `enabled` (Boolean) Enables/disables service.
-- `keepalive_timeout` (String) Sets keepalive timeout in seconds.
-- `max_mru` (Number) Maximum Receive Unit.
-- `max_mtu` (Number) Maximum Transmission Unit.
-- `mrru` (String) Maximum packet size that can be received on the link. If a packet is bigger than tunnel MTU, it will be split into multiple packets, allowing full size IP or Ethernet packets to be sent over the tunnel.
-- `pfs` (String) Specifies which TLS authentication to use. With pfs=yes, TLS will use ECDHE-RSA- and DHE-RSA-. For maximum security setting pfs=required will use only ECDHE. `true`, `false` or `required`.
-- `port` (String) Sets port used.
-- `tls_version` (String) Specifies which TLS versions to allow.
-- `verify_client_certificate` (Boolean) SSTP server will verify client certificate.
+- `keepalive_timeout` (String) Sets keepalive timeout in seconds. Removing the line changes nothing on the router.
+- `max_mru` (Number) Maximum Receive Unit. Removing the line changes nothing on the router.
+- `max_mtu` (Number) Maximum Transmission Unit. Removing the line changes nothing on the router.
+- `mrru` (String) Maximum packet size that can be received on the link. If a packet is bigger than tunnel MTU, it will be split into multiple packets, allowing full size IP or Ethernet packets to be sent over the tunnel. Removing the line changes nothing on the router.
+- `pfs` (String) Specifies which TLS authentication to use. With pfs=yes, TLS will use ECDHE-RSA- and DHE-RSA-. For maximum security setting pfs=required will use only ECDHE. `true`, `false` or `required`. Removing the line changes nothing on the router.
+- `port` (String) Sets port used. Removing the line changes nothing on the router.
+- `tls_version` (String) Specifies which TLS versions to allow. Removing the line changes nothing on the router.
+- `verify_client_certificate` (Boolean) SSTP server will verify client certificate. Removing the line changes nothing on the router.
 
 ### Read-Only
 

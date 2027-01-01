@@ -31,23 +31,23 @@ resource "routeros_ipv6_dhcp_client" "client" {
 
 ### Optional
 
-- `accept_prefix_without_address` (Boolean)
+- `accept_prefix_without_address` (Boolean) Removing the line changes nothing on the router.
 - `add_default_route` (Boolean) Whether to add default IPv6 route after a client connects.
-- `allow_reconfigure` (Boolean) Allow reconfigure messages.
-- `check_gateway` (String) Method on how to check gateway reachability.
+- `allow_reconfigure` (Boolean) Allow reconfigure messages. Removing the line changes nothing on the router.
+- `check_gateway` (String) Method on how to check gateway reachability. Removing the line changes nothing on the router.
 - `comment` (String)
-- `custom_duid` (String) DUID to send instead of the generated one, in hex, for example `0x0003000102aabbccddee`. Overrides `use_interface_duid`. Set `""` to clear it; leaving the attribute out does not change it on the router.
-- `custom_iana_id` (String) Allow to specify custom IANA ID.
-- `custom_iapd_id` (String) Allow to specify custom IAPD ID.
-- `default_route_distance` (Number) Distance of default route. Applicable if add-default-route is set to yes.
-- `default_route_tables` (Set of String) List of routing tables to which default route must be added. Table name can be proceeded with ":x" where x would be the distance for the route to be installed with.
-- `dhcp_options` (Set of String) Options that are sent to the DHCP server.
-- `disabled` (Boolean)
-- `pool_name` (String) Name of the IPv6 pool in which received IPv6 prefix will be added
+- `custom_duid` (String) DUID to send instead of the generated one, in hex, for example `0x0003000102aabbccddee`. Overrides `use_interface_duid`. Set `""` to clear it; leaving the attribute out does not change it on the router. Removing the line changes nothing on the router.
+- `custom_iana_id` (String) Allow to specify custom IANA ID. Removing the line changes nothing on the router.
+- `custom_iapd_id` (String) Allow to specify custom IAPD ID. Removing the line changes nothing on the router.
+- `default_route_distance` (Number) Distance of default route. Applicable if add-default-route is set to yes. Removing the line changes nothing on the router.
+- `default_route_tables` (Set of String) List of routing tables to which default route must be added. Table name can be proceeded with ":x" where x would be the distance for the route to be installed with. Removing the line changes nothing on the router.
+- `dhcp_options` (Set of String) Options that are sent to the DHCP server. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `pool_name` (String) Name of the IPv6 pool in which received IPv6 prefix will be added. Removing the line gives an error in the plan while `request` is `prefix`.
 - `pool_prefix_length` (Number) Prefix length parameter that will be set for IPv6 pool in which received IPv6 prefix is added. Prefix length must be greater than the length of the received prefix, otherwise, prefix-length will be set to received prefix length + 8 bits.
-- `prefix_address_lists` (Set of String) Names of the firewall address lists to which received prefix will be added.
-- `prefix_hint` (String) Include a preferred prefix length.
-- `rapid_commit` (Boolean) Enable DHCP rapid commit (fast address assignment)
+- `prefix_address_lists` (Set of String) Names of the firewall address lists to which received prefix will be added. Removing the line changes nothing on the router.
+- `prefix_hint` (String) Include a preferred prefix length. Removing the line changes nothing on the router.
+- `rapid_commit` (Boolean) Enable DHCP rapid commit (fast address assignment). Removing the line sets it back to `true`.
 - `script` (String) Run this script on the DHCP-client status change. Available variables:
   * pd-valid - if the prefix is acquired by the client;
   * pd-prefix - the prefix acquired by the client if any;
@@ -55,8 +55,8 @@ resource "routeros_ipv6_dhcp_client" "client" {
   * na-address - the address acquired by the client if any.
   * options - array of received options (only ROSv7)
 - `use_interface_duid` (Boolean) Specifies the MAC address of the specified interface as the DHCPv6 client DUID.
-- `use_peer_dns` (Boolean) Whether to accept the DNS settings advertised by the IPv6 DHCP Server.
-- `validate_server_duid` (Boolean) Whether to validate the DUID of the IPv6 DHCP Server.
+- `use_peer_dns` (Boolean) Whether to accept the DNS settings advertised by the IPv6 DHCP Server. Removing the line sets it back to `true`.
+- `validate_server_duid` (Boolean) Whether to validate the DUID of the IPv6 DHCP Server. Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -101,7 +101,11 @@ func loadSources(dir string, overlay ...map[string]string) (*sources, error) {
 			for _, e := range list.Elts {
 				if kv, ok := e.(*ast.KeyValueExpr); ok {
 					name, _ := strconv.Unquote(s.source(kv.Key, nil))
-					s.resources[name] = strings.TrimSuffix(s.source(kv.Value, nil), "()")
+					function := kv.Value
+					if call, ok := function.(*ast.CallExpr); ok { // also with arguments: ResourceMoveItems(func…)
+						function = call.Fun
+					}
+					s.resources[name] = s.source(function, nil)
 					s.order = append(s.order, name)
 				}
 			}

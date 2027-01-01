@@ -11,7 +11,7 @@ import (
 
 const testInterfaceBridgePortAddress = "routeros_interface_bridge_port.test_port"
 
-func TestAccInterfaceBridgePortTest_basic(t *testing.T) {
+func TestAccInterfaceBridgePortTest_pathCost(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{

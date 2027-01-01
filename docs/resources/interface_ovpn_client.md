@@ -27,23 +27,23 @@ resource "routeros_interface_ovpn_client" "office" {
 
 ### Optional
 
-- `add_default_route` (Boolean) Whether to add OVPN remote address as a default route.
-- `auth` (String) Authentication methods that the server will accept.
-- `certificate` (String) Name of the client certificate.
-- `cipher` (String) Allowed ciphers.
+- `add_default_route` (Boolean) Whether to add OVPN remote address as a default route. Removing the line changes nothing on the router.
+- `auth` (String) Authentication methods that the server will accept. Removing the line changes nothing on the router.
+- `certificate` (String) Name of the client certificate. Removing the line changes nothing on the router.
+- `cipher` (String) Allowed ciphers. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
-- `mac_address` (String) Mac address of OVPN interface. Will be automatically generated if not specified.
-- `max_mtu` (Number) Maximum Transmission Unit. Max packet size that the OVPN interface will be able to send without packet fragmentation.
-- `mode` (String) Layer3 or layer2 tunnel mode (alternatively tun, tap)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `mac_address` (String) Mac address of OVPN interface. Will be automatically generated if not specified. Removing the line changes nothing on the router.
+- `max_mtu` (Number) Maximum Transmission Unit. Max packet size that the OVPN interface will be able to send without packet fragmentation. Removing the line changes nothing on the router.
+- `mode` (String) Layer3 or layer2 tunnel mode (alternatively tun, tap). Removing the line changes nothing on the router.
 - `password` (String, Sensitive) Password used for authentication.
-- `port` (Number) Port to connect to.
-- `profile` (String) Specifies which PPP profile configuration will be used when establishing the tunnel.
-- `protocol` (String) Indicates the protocol to use when connecting with the remote endpoint.
-- `route_nopull` (Boolean) Specifies whether to allow the OVPN server to add routes to the OVPN client instance routing table.
-- `tls_version` (String) Specifies which TLS versions to allow.
-- `use_peer_dns` (String) Whether to add DNS servers provided by the OVPN server to IP/DNS configuration. `true`, `false` or `exclusively`.
-- `verify_server_certificate` (Boolean) Checks the certificates CN or SAN against the "connect-to" parameter. The IP or hostname must be present in the server's certificate.
+- `port` (Number) Port to connect to. Removing the line changes nothing on the router.
+- `profile` (String) Specifies which PPP profile configuration will be used when establishing the tunnel. Removing the line changes nothing on the router.
+- `protocol` (String) Indicates the protocol to use when connecting with the remote endpoint. Removing the line changes nothing on the router.
+- `route_nopull` (Boolean) Specifies whether to allow the OVPN server to add routes to the OVPN client instance routing table. Removing the line changes nothing on the router.
+- `tls_version` (String) Specifies which TLS versions to allow. Removing the line changes nothing on the router.
+- `use_peer_dns` (String) Whether to add DNS servers provided by the OVPN server to IP/DNS configuration. `true`, `false` or `exclusively`. Removing the line changes nothing on the router.
+- `verify_server_certificate` (Boolean) Checks the certificates CN or SAN against the "connect-to" parameter. The IP or hostname must be present in the server's certificate. Removing the line changes nothing on the router.
 
 ### Read-Only
 

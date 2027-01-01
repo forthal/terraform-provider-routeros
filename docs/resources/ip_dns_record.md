@@ -76,24 +76,24 @@ resource "routeros_dns_record" "txt_record" {
 
 ### Optional
 
-- `address` (String) The A record to be returend from the DNS hostname.
+- `address` (String) The A record to be returend from the DNS hostname. Removing the line gives an error in the plan while `type` is not set or `A` or `AAAA`.
 - `address_list` (String) Name of the Firewall address list to which address must be dynamically added when some request matches the entry.
-- `cname` (String) Alias name for a domain name.
+- `cname` (String) Alias name for a domain name. Removing the line gives an error in the plan while `type` is `CNAME`.
 - `comment` (String)
-- `disabled` (Boolean)
-- `forward_to` (String) The IP address of a domain name server to which a particular DNS request must be forwarded.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `forward_to` (String) The IP address of a domain name server to which a particular DNS request must be forwarded. Removing the line gives an error in the plan while `type` is `FWD`.
 - `match_subdomain` (Boolean) Whether the record will match requests for subdomains.
-- `mx_exchange` (String) The domain name of the MX server.
-- `mx_preference` (Number) Preference of the particular MX record.
-- `name` (String) The name of the DNS hostname to be created.
-- `ns` (String) Name of the authoritative domain name server for the particular record.
-- `regexp` (String) DNS regexp. Regexp entries are case sensitive, but since DNS requests are not case sensitive, RouterOS converts DNS names to lowercase, you should write regex only with lowercase letters.
-- `srv_port` (Number) The TCP or UDP port on which the service is to be found.
-- `srv_priority` (Number) Priority of the particular SRV record.
-- `srv_target` (String) The canonical hostname of the machine providing the service ends in a dot.
-- `srv_weight` (String) Weight of the particular SRC record.
+- `mx_exchange` (String) The domain name of the MX server. Removing the line gives an error in the plan while `type` is `MX`.
+- `mx_preference` (Number) Preference of the particular MX record. Removing the line changes nothing on the router.
+- `name` (String) The name of the DNS hostname to be created. Removing the line gives an error in the plan while `regexp` is not set.
+- `ns` (String) Name of the authoritative domain name server for the particular record. Removing the line gives an error in the plan while `type` is `NS`.
+- `regexp` (String) DNS regexp. Regexp entries are case sensitive, but since DNS requests are not case sensitive, RouterOS converts DNS names to lowercase, you should write regex only with lowercase letters. Removing the line gives an error in the plan while `name` is not set.
+- `srv_port` (Number) The TCP or UDP port on which the service is to be found. Removing the line changes nothing on the router.
+- `srv_priority` (Number) Priority of the particular SRV record. Removing the line changes nothing on the router.
+- `srv_target` (String) The canonical hostname of the machine providing the service ends in a dot. Removing the line gives an error in the plan while `type` is `SRV`.
+- `srv_weight` (String) Weight of the particular SRC record. Removing the line changes nothing on the router.
 - `text` (String) Textual information about the domain name.
-- `ttl` (String) The ttl of the DNS record.
+- `ttl` (String) The ttl of the DNS record. Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -19,21 +19,21 @@ resource "routeros_radius" "user_manager" {
 ### Optional
 
 - `accounting_backup` (Boolean) An option whether the configuration is for the backup RADIUS server.
-- `accounting_port` (Number) RADIUS server port used for accounting.
-- `authentication_port` (Number) RADIUS server port used for authentication.
+- `accounting_port` (Number) RADIUS server port used for accounting. Removing the line sets it back to `1813`.
+- `authentication_port` (Number) RADIUS server port used for authentication. Removing the line sets it back to `1812`.
 - `called_id` (String) RADIUS calling station identifier.
 - `certificate` (String) Certificate to use for communication with RADIUS Server with RadSec enabled.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `domain` (String) Microsoft Windows domain of client passed to RADIUS servers that require domain validation.
-- `protocol` (String) An option specifies the protocol to use when communicating with the RADIUS Server.
-- `radsec_timeout` (String) Timeout after which the request should be resent over RadSec protocol.
+- `protocol` (String) An option specifies the protocol to use when communicating with the RADIUS Server. Removing the line sets it back to `udp`.
+- `radsec_timeout` (String) Timeout after which the request should be resent over RadSec protocol. Removing the line changes nothing on the router.
 - `realm` (String) Explicitly stated realm (user domain), so the users do not have to provide proper ISP domain name in the user name.
-- `require_message_auth` (String) An option whether to require `Message-Authenticator` in received Access-Accept/Challenge/Reject messages.
+- `require_message_auth` (String) An option whether to require `Message-Authenticator` in received Access-Accept/Challenge/Reject messages. Removing the line changes nothing on the router.
 - `secret` (String, Sensitive) The shared secret to access the RADIUS server.
 - `service` (Set of String) A set of router services that will use the RADIUS server. Possible values: `hotspot`, `login`, `ppp`, `wireless`, `dhcp`, `ipsec`, `dot1x`.
 - `src_address` (String) Source IPv4/IPv6 address of the packets sent to the RADIUS server.
-- `timeout` (String) A timeout, after which the request should be resent.
+- `timeout` (String) A timeout, after which the request should be resent. Removing the line changes nothing on the router.
 
 ### Read-Only
 

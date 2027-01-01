@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
 )
 
 // What an update sends to clear an attribute of a generated resource. The dumps
@@ -25,9 +27,10 @@ type clearRule struct {
 	way        string // unset, empty, or the value to send; next to unset, for the releases before unsetSince
 	measured   bool   // the way, or that nothing clears it; or else the own part says so
 	never      bool
-	unmeasured bool   // the probe has tried, and the plan refuses the removal
-	value      string // of the measurement
-	refill     string // what RouterOS makes of an empty list, when that is no empty list
+	unmeasured bool    // the probe has tried, and the plan refuses the removal
+	value      string  // of the measurement
+	refill     string  // what RouterOS makes of an empty list, when that is no empty list
+	newValue   *string // of a removal that no plan shows by itself: what a new item has, "-" for not reported
 }
 
 // meansNothing are the values that say there is none. That a removal brings one of them back is no news.
@@ -47,10 +50,13 @@ func (c clearRule) backTo(kind string) string {
 	case "Bool":
 		v = "true"
 	case "List", "Set":
-		if v = strconv.Quote(v); !strings.ContainsFunc(c.way, func(r rune) bool { return r < '0' || r > '9' }) {
-			v = c.way
+		items := strings.Split(v, ",")
+		for i, item := range items {
+			if strings.ContainsFunc(item, func(r rune) bool { return r < '0' || r > '9' }) {
+				items[i] = strconv.Quote(item)
+			}
 		}
-		v = "[" + v + "]"
+		v = "[" + strings.Join(items, ", ") + "]"
 	}
 	return " Removing the line sets it back to `" + v + "`."
 }
@@ -114,6 +120,24 @@ func (f *facts) clearedBy(menu, arg string) clearBehavior {
 		}
 	}
 	return out
+}
+
+// shownSince is the first release that shows the argument on the item of the probe, where an older one took it and showed
+// nothing. Before that release, nobody can see whether something clears it.
+func (f *facts) shownSince(menu, arg string) string {
+	older := false
+	for _, v := range slices.Sorted(maps.Keys(f.cleared)) {
+		b, ok := f.cleared[v][menu+" "+arg]
+		switch {
+		case ok && b.Obs == clearUnknown && strings.Contains(b.Why, "nothing shows it"):
+			older = true
+		case ok && b.Obs != clearUnknown && older:
+			return minorOf(v)
+		case ok && b.Obs != clearUnknown:
+			return ""
+		}
+	}
+	return ""
 }
 
 // offersUnset tells whether RouterOS offers to unset an argument, and the first
@@ -246,6 +270,136 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 	return rule, nil
 }
 
+// newItemValue is what a new item has for an argument, "-" where RouterOS does not report it. ok: every measurement
+// agrees, and sending it, or an unset, brings it back. The provider plans it for an attribute whose removal it hides
+// when the configuration had the attribute (routeros/provider_removed_lines.go).
+func (f *facts) newItemValue(menu, arg string) (value string, ok bool) {
+	for _, v := range slices.Sorted(maps.Keys(f.cleared)) {
+		b, measured := f.cleared[v][menu+" "+arg]
+		if !measured || b.Obs == clearUnknown {
+			continue
+		}
+		if b.Obs != clearDone {
+			return "", false
+		}
+		for _, now := range b.New {
+			if ok && now != value || reNoItem.MatchString(now) { // *1 is another item on another router.
+				return "", false
+			}
+			value, ok = now, true
+		}
+		way := value
+		switch value {
+		case "-":
+			way = "unset"
+		case "":
+			way = "empty"
+		case "true":
+			way = "yes"
+		case "false":
+			way = "no"
+		}
+		if !slices.Contains(b.Ways, way) && !slices.Contains(b.Ways, value) {
+			return "", false
+		}
+	}
+	return value, ok
+}
+
+// notMeasuredOn is a release that has the argument and no line about what clears it, not even that the probe could not tell.
+func (f *facts) notMeasuredOn(menu, arg string) string {
+	for _, v := range slices.Sorted(maps.Keys(f.cleared)) {
+		if _, measured := f.cleared[v][menu+" "+arg]; measured {
+			continue
+		}
+		for dump := range f.syntax { // Maybe of another release candidate.
+			if minorOf(dump) == minorOf(v) && !strings.Contains(dump, "-") && slices.Contains(f.argsOf(dump, menu), arg) {
+				return v
+			}
+		}
+	}
+	return ""
+}
+
+// ownSteps are the attributes that ADR-0003, decision 8, treats apart: a removed line of these turns something on or off.
+// A text with one of the names is none: enabled of the connection tracking goes back to auto as any other.
+var ownSteps = []string{"disabled", "enabled", "log"}
+
+// resets sets the rule of the attributes of a resource whose removal no plan shows by itself, where the probe
+// has measured what a new item has. keep in the own part leaves one as it is.
+func (f *facts) resets(own *ownPart, attributes []genAttribute) error {
+	for i := range attributes {
+		a := &attributes[i]
+		v, ok := f.newItemValue(own.Menu, a.arg)
+		missing := ""
+		if routeros.Protects(own.Menu, a.name) || routeros.ProtectsOff(own.Menu, a.name) {
+			missing = f.notMeasuredOn(own.Menu, a.arg)
+		}
+		if !ok && missing == "" {
+			continue
+		}
+		_, helper, shared := strings.Cut(a.helper, ": ")
+		of := map[string]string{}
+		if shared { // PropMtuRw() is Computed inside.
+			src, err := f.source()
+			if err != nil {
+				return err
+			}
+			if of = src.fieldsIn(helper); len(of) == 0 {
+				return fmt.Errorf("%s: %s: nobody can read what %s is", own.Resource, a.name, helper)
+			}
+		}
+		value := func(name string) string {
+			if j := slices.IndexFunc(a.fields, func(f field) bool { return f.name == name }); j >= 0 {
+				return a.fields[j].value
+			}
+			return of[name]
+		}
+		unclear := ""
+		is := func(name string) bool {
+			v := value(name)
+			if v != "" && v != "true" && v != "false" {
+				unclear = name
+			}
+			return v == "true"
+		}
+		if !a.settable() || a.required() || slices.Contains(ownSteps, a.name) && value("Type") != "schema.TypeString" || slices.Contains(own.Removal["keep"], a.name) ||
+			value("Default") != "" || is("ForceNew") {
+			continue
+		}
+		if unclear != "" {
+			return fmt.Errorf("%s: %s: nobody can read whether %s is %s", own.Resource, a.name, helper, unclear)
+		}
+		compare := value("DiffSuppressFunc")
+		if shared {
+			compare = helper // It can be anywhere in there.
+		}
+		hides := false
+		if compare != "" {
+			var err error
+			if hides, err = f.hidesRemoval(compare); err != nil {
+				return fmt.Errorf("%s: %s: %w", own.Resource, a.name, err)
+			}
+		}
+		if missing != "" && (hides || is("Computed")) {
+			return fmt.Errorf("%s: gap: %s protects, and nobody has measured on RouterOS %s what a new item has (make schema-probe NAME=probe MENU=%s); "+
+				"or keep in removal", own.Resource, a.name, missing, own.Menu)
+		}
+		if computed := is("Computed"); !ok || !hides && !computed || computed && v == "-" { // The SDK removes no Computed one.
+			continue
+		}
+		if v == "-" {
+			rule, err := f.clearRuleOf(own.Menu, a.arg, nil, "")
+			if err != nil {
+				return fmt.Errorf("%s: %s: %w", own.Resource, a.name, err)
+			}
+			a.clear = rule
+		}
+		a.clear.newValue = &v
+	}
+	return nil
+}
+
 // sampleItem is an item that add takes: with the first sample of what it needs,
 // or what the setup of the own part has.
 func (f *facts) sampleItem(own *ownPart, info menuInfo) (map[string]string, error) {
@@ -338,6 +492,13 @@ func (f *facts) clearLine(own *ownPart, a genAttribute) (string, error) {
 	}
 	escape := func(v string) string { return strings.ReplaceAll(v, " ", "%20") }
 	line := a.arg + "=" + escape(v)
+	for _, arg := range slices.Sorted(maps.Keys(own.Test.NextTo[a.name])) {
+		value := own.Test.NextTo[a.name][arg]
+		if c, ok := rules[snake(arg)]; ok && !c.allows(value, disabled) {
+			return "", fmt.Errorf("test.next_to: %s: careful does not allow %s=%s: %s", a.name, arg, value, c.Why)
+		}
+		line += " " + arg + "=" + escape(value)
+	}
 	if s, ok := samplesFor(f.samples, menu, a.arg); ok {
 		for _, kv := range s.with {
 			if c, ok := rules[snake(kv[0])]; ok && !c.allows(kv[1], disabled) {

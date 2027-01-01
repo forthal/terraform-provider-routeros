@@ -97,6 +97,8 @@ type ownPart struct {
 
 	// Example is the text of examples/resources/<resource>/resource.tf.
 	Example string `yaml:"example"`
+	// ImportBy is the attribute that the example of the import finds the item by, instead of name.
+	ImportBy string `yaml:"import_by"`
 	// Needs is what a router needs for the tests, where a CHR lacks it.
 	Needs ownNeeds `yaml:"needs"`
 	// Setup is what the probe and the tests need to add an item.
@@ -455,8 +457,8 @@ func (f *facts) argsOf(version, menu string) []string {
 }
 
 // arguments lists the arguments of a menu, with the first release that has one
-// the first release with the menu lacks. That a real router has one more does not
-// tell since when.
+// the first release with the menu lacks. That a real router has one more, or has one in a
+// release before that, does not tell since when.
 func (f *facts) arguments(menu string) map[string]string {
 	out := map[string]string{}
 	first := ""
@@ -477,8 +479,7 @@ func (f *facts) arguments(menu string) map[string]string {
 	}
 	for _, v := range syntaxOrder {
 		for _, arg := range f.argsOf(v, menu) {
-			since, known := out[arg]
-			if strings.Contains(v, "-") && (since == minorOf(v) || !known) {
+			if since, ok := out[arg]; strings.Contains(v, "-") && (!ok || since != "" && versionAfter(since, minorOf(v))) {
 				out[arg] = ""
 			}
 		}
@@ -793,7 +794,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 
 	// Every name in the own part has to be an attribute.
 	attributes := map[string]string{} // attribute: argument
-	for arg := range args {
+	for _, arg := range slices.Sorted(maps.Keys(args)) {
 		attributes[own.nameOf(arg)] = arg
 	}
 	read := map[string]string{}
@@ -814,7 +815,8 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		delete(attributes, name)
 		delete(read, name)
 	}
-	for name, arg := range own.Rename {
+	for _, name := range slices.Sorted(maps.Keys(own.Rename)) {
+		arg := own.Rename[name]
 		if attributes[name] != arg && read[name] != arg {
 			wrong("rename: %s has no %s", own.Menu, arg)
 		}
@@ -915,7 +917,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	reasons("not_shown", own.NotShown)
 	reasons("harmless", own.Harmless)
 	reasons("in_use", own.InUse)
-	known("in_use", slices.Collect(maps.Keys(own.InUse))...)
+	known("in_use", slices.Sorted(maps.Keys(own.InUse))...)
 	if len(own.InUse) > 0 && info.has("add") {
 		wrong("in_use: a destroy removes the item of %s first, and with it the reference", own.Menu)
 	}
@@ -959,7 +961,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 				"to have it measured, put such an item into needs of setup, and its name for %s into other of setup", n, why, attributes[n])
 		}
 	}
-	for n := range own.NotShown {
+	for _, n := range slices.Sorted(maps.Keys(own.NotShown)) {
 		switch {
 		case attributes[n] == "":
 			wrong("not_shown: no argument %s", n)
@@ -970,7 +972,8 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			wrong("test.not_reported: %s is in not_shown: remove it here", n)
 		}
 	}
-	for n, a := range own.Attributes {
+	for _, n := range slices.Sorted(maps.Keys(own.Attributes)) {
+		a := own.Attributes[n]
 		switch {
 		case attributes[n] == "" && read[n] == "" && a.Absent == "":
 			wrong("attributes: no release has %s in %s", n, own.Menu)
@@ -1027,7 +1030,11 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			g.attributes = append(g.attributes, a)
 			continue
 		}
-		a, err := f.argument(own, info, name, attributes[name], args[attributes[name]], required[name])
+		since := args[attributes[name]]
+		if since == g.since {
+			since = "" // The whole resource needs that release.
+		}
+		a, err := f.argument(own, info, name, attributes[name], since, required[name])
 		if err != nil {
 			errs = append(errs, err)
 			continue
@@ -1124,6 +1131,23 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			gap("example: %s: %w", a.name, err)
 		}
 	}
+	if err := f.resets(own, g.attributes); err != nil {
+		errs = append(errs, err)
+	}
+	asked := map[string]bool{}
+	harmless := func(name string) bool {
+		asked[name] = true
+		return own.Harmless[name] != ""
+	}
+	var resets []string
+	for _, a := range g.attributes {
+		if a.clear.newValue != nil {
+			resets = append(resets, a.name)
+		}
+	}
+	for _, problem := range routeros.UndecidedResets(own.Menu, resets, harmless) {
+		gap("%s", problem)
+	}
 	if !own.Existing {
 		var clears []string
 		for _, a := range g.attributes {
@@ -1131,18 +1155,14 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 				clears = append(clears, a.name)
 			}
 		}
-		asked := map[string]bool{}
 		_, action := args["action"]
-		for _, problem := range routeros.UndecidedProtection(own.Menu, item && action, clears, func(name string) bool {
-			asked[name] = true
-			return own.Harmless[name] != ""
-		}) {
+		for _, problem := range routeros.UndecidedProtection(own.Menu, item && action, clears, harmless) {
 			gap("%s", problem)
 		}
-		for _, name := range slices.Sorted(maps.Keys(own.Harmless)) {
-			if !asked[name] {
-				wrong("harmless: %s is protective here, or nothing clears it", name)
-			}
+	}
+	for _, name := range slices.Sorted(maps.Keys(own.Harmless)) {
+		if !asked[name] {
+			wrong("harmless: %s is protective here, or nothing clears it", name)
 		}
 	}
 	if len(errs) > 0 {
@@ -1184,8 +1204,8 @@ func (f *facts) missing(menu string, measured bool) []string {
 
 // nameOf is the attribute of an argument.
 func (o *ownPart) nameOf(arg string) string {
-	for name, other := range o.Rename {
-		if other == arg {
+	for _, name := range slices.Sorted(maps.Keys(o.Rename)) {
+		if o.Rename[name] == arg {
 			return name
 		}
 	}
@@ -1267,7 +1287,7 @@ func (f *facts) absent(own *ownPart, name string) (*genAttribute, error) {
 	}
 	out := &genAttribute{name: name, arg: cmp.Or(own.Rename[name], strings.ReplaceAll(name, "_", "-")), since: strings.TrimSuffix(a.Since, "none")}
 	for way, names := range own.Removal {
-		if slices.Contains(names, name) && !slices.Contains([]string{"old", "keep", "unknown"}, way) {
+		if slices.Contains(names, name) && !slices.Contains([]string{"depends", "hidden", "keep", "old", "unknown"}, way) { // They send nothing.
 			out.clear = clearRule{way: strings.TrimPrefix(way, removalOther)}
 			if way == "never" {
 				out.clear = clearRule{never: true}
@@ -1550,26 +1570,18 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 			elem = "SecretListElem()"
 		case mac:
 			elem = "ListElemFunc(validateMac)"
+		case t.onlyInts(): // ADR-0005, decision 1.
+			elem = "&schema.Schema{Type: schema.TypeInt, ValidateFunc: " + intValidation(t.Ints) + "}"
 		}
 	case t.onlyInts():
 		kind = "Int"
-		lo, hi := bounds(t.Ints)
-		switch {
-		case lo == 0 && hi == math.MaxUint16:
-			validate = "Validation64k"
-		case hi > math.MaxInt32:
-			validate = fmt.Sprintf("ValidationInt(%d, %d)", lo, hi)
-		default:
-			validate = fmt.Sprintf("validation.IntBetween(%d, %d)", lo, hi)
-		}
+		validate = intValidation(t.Ints)
 	case t.Time:
 		validate, compare, hides = "ValidationTime", "TimeEqual", true
 		if len(t.Words) > 0 {
 			validate = "ValidationTimeOr(" + quoted() + ")"
 		}
-		if lo, hi, ok := t.timeRange(); ok {
-			validate = fmt.Sprintf("ValidationDurationBetween(%d, %d)", lo, hi)
-		}
+		validate = cmp.Or(t.timeValidation(), validate)
 	case len(t.Ints) > 0 && !t.Other && !t.String && !t.Open:
 		lo, hi := bounds(t.Ints)
 		validate, compare, hides = fmt.Sprintf("ValidationNumber(%d, %d, %s)", lo, hi, quoted()), "HexEqual", true
@@ -1854,6 +1866,18 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		out.values = f.testValues(own.Menu, name, arg, kind, secret, t, syntax)
 	}
 	return out, errors.Join(errs...)
+}
+
+// intValidation is the check of a whole number.
+func intValidation(ranges []intRange) string {
+	switch lo, hi := bounds(ranges); {
+	case lo == 0 && hi == math.MaxUint16:
+		return "Validation64k"
+	case hi > math.MaxInt32:
+		return fmt.Sprintf("ValidationInt(%d, %d)", lo, hi)
+	default:
+		return fmt.Sprintf("validation.IntBetween(%d, %d)", lo, hi)
+	}
 }
 
 func syntaxText(a argSyntax) string {

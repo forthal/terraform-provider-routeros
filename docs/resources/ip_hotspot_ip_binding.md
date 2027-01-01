@@ -18,14 +18,16 @@ resource "routeros_ip_hotspot_ip_binding" "test" {
 
 - `address` (String) The original IP address of the client.
 - `comment` (String)
-- `disabled` (Boolean)
-- `mac_address` (String) MAC address of the client.
-- `server` (String) Name of the HotSpot server. `all` - will be applied to all hotspot servers.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `mac_address` (String) MAC address of the client. Removing the line sets it back to `00:00:00:00:00:00`.
+- `server` (String) Name of the HotSpot server. `all` - will be applied to all hotspot servers. Removing the line changes nothing on the router.
 - `to_address` (String) New IP address of the client, translation occurs on the router (client does not know anything about the translation).
 - `type` (String) Type of the IP-binding action
   * regular - performs One-to-One NAT according to the rule, translates the address to to-address;
   * bypassed - performs the translation, but excludes client from login to the HotSpot;
   * blocked - translation is not performed and packets from a host are dropped.
+
+  Removing the line sets it back to `regular`.
 
 ### Read-Only
 

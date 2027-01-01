@@ -28,53 +28,53 @@ resource "routeros_container" "busybox" {
 
 ### Optional
 
-- `check_certificate` (Boolean) Enables trust chain validation from local certificate store.
+- `check_certificate` (Boolean) Enables trust chain validation from local certificate store. Removing the line changes nothing on the router.
 - `cmd` (String) The main purpose of a CMD is to provide defaults for an executing container. These defaults can include an executable, or they can omit the executable, in which case you must specify an ENTRYPOINT instruction as well.
 - `comment` (String)
-- `cpu_list` (Set of String) CPU cores the container may use, for example `cpu0`.
-- `default_dns` (List of String) DNS servers the container uses when `dns` is not set, in order of use. RouterOS sets them itself and ignores a value written here, so a value shows a change in every plan: use `dns` instead.
-- `devices` (Set of String) Passes through physical device to the container.
+- `cpu_list` (Set of String) CPU cores the container may use, for example `cpu0`. Removing the line changes nothing on the router.
+- `default_dns` (List of String) DNS servers the container uses when `dns` is not set, in order of use. RouterOS sets them itself and ignores a value written here, so a value shows a change in every plan: use `dns` instead. Removing the line changes nothing on the router.
+- `devices` (Set of String) Passes through physical device to the container. Removing the line changes nothing on the router.
 - `dns` (List of String) Custom DNS servers of the container, in order of use.
 - `domain_name` (String) Container NIS domain name
 - `entrypoint` (List of String) The executable to run when starting the container, and its arguments, for example `["/bin/sh", "-c"]`.
-- `env` (Set of String, Sensitive) Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.
+- `env` (Set of String, Sensitive) Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma. Removing the line changes nothing on the router.
 - `envlist` (List of String) Lists of environment variables (configured under `/container/envs`) the container uses, in order.
-- `file` (String) container *tar.gz tarball if the container is imported from a file. A change replaces the container: RouterOS removes the old one, and with it its `root_dir` and whatever the container wrote there, then adds the new one from the new file (a `root_dir` that stays the same is taken again). Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement.
-- `healthcheck_cmd` (String) Command that checks the health of the container.
-- `healthcheck_interval` (String) Interval between health checks.
-- `healthcheck_retries` (Number) Failed health checks after which the container is unhealthy.
-- `healthcheck_start_interval` (String) Interval between health checks during the start period.
-- `healthcheck_start_period` (String) Time after the start during which failed health checks do not count.
-- `healthcheck_timeout` (String) Time after which a health check counts as failed.
+- `file` (String) container *tar.gz tarball if the container is imported from a file. A change replaces the container: RouterOS removes the old one, and with it its `root_dir` and whatever the container wrote there, then adds the new one from the new file (a `root_dir` that stays the same is taken again). Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement. Removing the line deletes the object and creates it again without the attribute.
+- `healthcheck_cmd` (String) Command that checks the health of the container. Removing the line changes nothing on the router.
+- `healthcheck_interval` (String) Interval between health checks. Removing the line changes nothing on the router.
+- `healthcheck_retries` (Number) Failed health checks after which the container is unhealthy. Removing the line changes nothing on the router.
+- `healthcheck_start_interval` (String) Interval between health checks during the start period. Removing the line changes nothing on the router.
+- `healthcheck_start_period` (String) Time after the start during which failed health checks do not count. Removing the line changes nothing on the router.
+- `healthcheck_timeout` (String) Time after which a health check counts as failed. Removing the line changes nothing on the router.
 - `hostname` (String) Container host name
-- `hosts` (List of String) Extra `/etc/hosts` entries of the container, as `name:address`, in order (RouterOS 7.21 and later).
-- `ignore_remote_image_change` (Boolean) Keep the downloaded image when the remote image changes.
+- `hosts` (List of String) Extra `/etc/hosts` entries of the container, as `name:address`, in order (RouterOS 7.21 and later). Removing the line changes nothing on the router.
+- `ignore_remote_image_change` (Boolean) Keep the downloaded image when the remote image changes. Removing the line changes nothing on the router.
 - `labels` (Set of String) Labels of the container (RouterOS 7.26 and later).
-- `layer_dir` (String) Directory of the image layers, instead of the one in `/container/config`. RouterOS reads it back as an absolute path (`usb1/layers` as `/usb1/layers`), which is the same value. RouterOS cannot change it, so another directory replaces the container: RouterOS removes the old one and, with it, its `root_dir` and whatever the container wrote there. Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement. Releases up to 2.14 did not replace the container, so review the first plan after an upgrade from them. A directory that is not known before the apply plans no replacement: if it turns out to be another one, the apply stops with an error (`inconsistent final plan`) that changes nothing on the container, and the next plan shows the replacement. RouterOS leaves the old layer directory behind. Leaving the attribute out, or empty, keeps the container and its directory. A container that was added without `layer_dir` has none of its own: any directory, also the one of `/container/config`, replaces it. Leave the attribute out to keep such a container.
+- `layer_dir` (String) Directory of the image layers, instead of the one in `/container/config`. RouterOS reads it back as an absolute path (`usb1/layers` as `/usb1/layers`), which is the same value. RouterOS cannot change it, so another directory replaces the container: RouterOS removes the old one and, with it, its `root_dir` and whatever the container wrote there. Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement. Releases up to 2.14 did not replace the container, so review the first plan after an upgrade from them. A directory that is not known before the apply plans no replacement: if it turns out to be another one, the apply stops with an error (`inconsistent final plan`) that changes nothing on the container, and the next plan shows the replacement. RouterOS leaves the old layer directory behind. Leaving the attribute out, or empty, keeps the container and its directory. A container that was added without `layer_dir` has none of its own: any directory, also the one of `/container/config`, replaces it. Leave the attribute out to keep such a container. Removing the line changes nothing on the router.
 - `logging` (Boolean) if set to yes, all container-generated output will be shown in the RouterOS log
-- `memory_high` (String) RAM usage limit in bytes for a specific container (string value).
-- `memory_max` (String) Hard memory limit of the container, in bytes, or `unlimited`.
-- `mount` (Set of String) Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later). RouterOS reads each back with its mode: a mount given without one keeps the mode the router has for it (`rw` for a new one) and plans no change, while a mount given with a mode shows any other mode as a change.
+- `memory_high` (String) RAM usage limit in bytes for a specific container (string value). Removing the line changes nothing on the router.
+- `memory_max` (String) Hard memory limit of the container, in bytes, or `unlimited`. Removing the line changes nothing on the router.
+- `mount` (Set of String) Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later). RouterOS reads each back with its mode: a mount given without one keeps the mode the router has for it (`rw` for a new one) and plans no change, while a mount given with a mode shows any other mode as a change. Removing the line changes nothing on the router.
 - `mounts` (List of String) Mount lists (the `name` of `routeros_container_mounts`) the container uses, in order: a mount hides the earlier ones at or below its destination.
-- `name` (String) Name of the container. RouterOS picks one when it is not set.
-- `privileged` (Boolean) Run the container with extended privileges.
-- `remote_image` (String) The container image name to be installed if an external registry is used (configured under /container/config set registry-url=...)
-- `restart_interval` (String) Specify an interval at which Container will be restarted on Container failure.
-- `restart_max_count` (Number) Restarts after which RouterOS stops restarting the container; 0 means no limit.
-- `restart_policy` (String) When RouterOS restarts the container.
-- `root_dir` (String) Used to save container store outside main memory. RouterOS reads it back as an absolute path (`usb1/app/` as `/usb1/app`), which is the same value. A change replaces the container: RouterOS removes the old one and, with it, its root directory and whatever the container wrote there. Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement.
-- `running` (Boolean) Container state.
-- `shell` (List of String) Shell that runs `cmd` and `healthcheck_cmd`, and its arguments, for example `["/bin/sh", "-c"]`.
-- `shm_size` (String) Size of `/dev/shm` in bytes, or `unlimited`.
+- `name` (String) Name of the container. RouterOS picks one when it is not set. Removing the line changes nothing on the router.
+- `privileged` (Boolean) Run the container with extended privileges. Removing the line changes nothing on the router.
+- `remote_image` (String) The container image name to be installed if an external registry is used (configured under /container/config set registry-url=...) Removing the line changes nothing on the router.
+- `restart_interval` (String) Specify an interval at which Container will be restarted on Container failure. Removing the line changes nothing on the router.
+- `restart_max_count` (Number) Restarts after which RouterOS stops restarting the container; 0 means no limit. Removing the line changes nothing on the router.
+- `restart_policy` (String) When RouterOS restarts the container. Removing the line changes nothing on the router.
+- `root_dir` (String) Used to save container store outside main memory. RouterOS reads it back as an absolute path (`usb1/app/` as `/usb1/app`), which is the same value. A change replaces the container: RouterOS removes the old one and, with it, its root directory and whatever the container wrote there. Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement. Removing the line changes nothing on the router.
+- `running` (Boolean) Container state. Removing the line sets it back to `true`.
+- `shell` (List of String) Shell that runs `cmd` and `healthcheck_cmd`, and its arguments, for example `["/bin/sh", "-c"]`. Removing the line changes nothing on the router.
+- `shm_size` (String) Size of `/dev/shm` in bytes, or `unlimited`. Removing the line changes nothing on the router.
 - `start_on_boot` (Boolean) Start the container on boot
-- `stop_on_unhealthy` (Boolean) Stop the container when it becomes unhealthy.
-- `stop_signal` (String) Signal to stop the container.
-- `stop_time` (String) Time to wait after the stop signal before the container is killed.
-- `swap_max` (String) Swap limit of the container, in bytes, or `unlimited`.
+- `stop_on_unhealthy` (Boolean) Stop the container when it becomes unhealthy. Removing the line changes nothing on the router.
+- `stop_signal` (String) Signal to stop the container. Removing the line sets it back to `15-SIGTERM`.
+- `stop_time` (String) Time to wait after the stop signal before the container is killed. Removing the line changes nothing on the router.
+- `swap_max` (String) Swap limit of the container, in bytes, or `unlimited`. Removing the line changes nothing on the router.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
-- `tmpfs` (Set of String) tmpfs mounts of the container, as `dst[:size[:mode]]`, for example `/tmp:64M:01777` (RouterOS takes a mode without a leading 0 as decimal). Leaving the attribute out does not change them on the router: write `[]` to remove them.
+- `tmpfs` (Set of String) tmpfs mounts of the container, as `dst[:size[:mode]]`, for example `/tmp:64M:01777` (RouterOS takes a mode without a leading 0 as decimal). Leaving the attribute out does not change them on the router: write `[]` to remove them. Removing the line changes nothing on the router.
 - `user` (String) Sets the username used
-- `workdir` (String) The working directory for cmd entrypoint
+- `workdir` (String) The working directory for cmd entrypoint. Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -21,25 +21,35 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_disk":                                     ResourceDisk,
 	"routeros_file_rsync_daemon":                        ResourceFileRsyncDaemon,
 	"routeros_file_sync":                                ResourceFileSync,
+	"routeros_interface_6to4":                           ResourceInterface6to4,
+	"routeros_interface_bridge":                         ResourceInterfaceBridge,
 	"routeros_interface_bridge_mdb":                     ResourceInterfaceBridgeMdb,
 	"routeros_interface_bridge_nat":                     ResourceInterfaceBridgeNat,
+	"routeros_interface_bridge_port":                    ResourceInterfaceBridgePort,
 	"routeros_interface_bridge_settings":                ResourceInterfaceBridgeSettings,
 	"routeros_interface_dot1x_client":                   ResourceInterfaceDot1xClient,
+	"routeros_interface_eoip":                           ResourceInterfaceEoip,
 	"routeros_interface_eoipv6":                         ResourceInterfaceEoipv6,
 	"routeros_interface_ethernet_switch_port_isolation": ResourceInterfaceEthernetSwitchPortIsolation,
+	"routeros_interface_gre":                            ResourceInterfaceGre,
+	"routeros_interface_gre6":                           ResourceInterfaceGre6,
+	"routeros_interface_ipip":                           ResourceInterfaceIPIP,
 	"routeros_interface_l2tp_server_binding":            ResourceInterfaceL2tpServerBinding,
 	"routeros_interface_list":                           ResourceInterfaceList,
 	"routeros_interface_list_member":                    ResourceInterfaceListMember,
 	"routeros_interface_lte_settings":                   ResourceInterfaceLteSettings,
 	"routeros_interface_macsec":                         ResourceInterfaceMacsec,
 	"routeros_interface_macsec_profile":                 ResourceInterfaceMacsecProfile,
+	"routeros_interface_macvlan":                        ResourceInterfaceMacVlan,
 	"routeros_interface_ovpn_server":                    ResourceInterfaceOpenVPNServer,
 	"routeros_interface_pppoe_server":                   ResourceInterfacePppoeServer,
 	"routeros_interface_pptp_client":                    ResourceInterfacePptpClient,
 	"routeros_interface_pptp_server":                    ResourceInterfacePptpServer,
 	"routeros_interface_pptp_server_binding":            ResourceInterfacePptpServerBinding,
 	"routeros_interface_sstp_server_binding":            ResourceInterfaceSstpServerBinding,
+	"routeros_interface_vlan":                           ResourceInterfaceVlan,
 	"routeros_interface_vpls":                           ResourceInterfaceVpls,
+	"routeros_interface_vxlan":                          ResourceInterfaceVxlan,
 	"routeros_interface_vxlan_vteps":                    ResourceInterfaceVxlanVteps,
 	"routeros_interface_xfrm":                           ResourceInterfaceXfrm,
 	"routeros_iot_mqtt_brokers":                         ResourceIotMqttBrokers,
@@ -51,6 +61,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_dhcp_server_option":                    ResourceDhcpServerOption,
 	"routeros_ip_dhcp_server_option_sets":               ResourceDhcpServerOptionSets,
 	"routeros_ip_dns_forwarders":                        ResourceIpDnsForwarders,
+	"routeros_ip_firewall_connection_tracking":          ResourceIPConnectionTracking,
 	"routeros_ip_firewall_layer7_protocol":              ResourceIpFirewallLayer7Protocol,
 	"routeros_ip_hotspot_service_port":                  ResourceIpHotspotServicePort,
 	"routeros_ip_ipsec_key":                             ResourceIpIpsecKey,
@@ -60,6 +71,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_kid_control_device":                    ResourceIpKidControlDevice,
 	"routeros_ip_media":                                 ResourceIpMedia,
 	"routeros_ip_media_settings":                        ResourceIpMediaSettings,
+	"routeros_ip_neighbor_discovery_settings":           ResourceIpNeighborDiscoverySettings,
 	"routeros_ip_pool":                                  ResourceIPPool,
 	"routeros_ip_proxy":                                 ResourceIpProxy,
 	"routeros_ip_proxy_access":                          ResourceIpProxyAccess,
@@ -67,6 +79,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_proxy_direct":                          ResourceIpProxyDirect,
 	"routeros_ip_reverse_proxy":                         ResourceIpReverseProxy,
 	"routeros_ip_service_webserver":                     ResourceIpServiceWebserver,
+	"routeros_ip_settings":                              ResourceIpSettings,
 	"routeros_ip_smb_shares":                            ResourceIpSmbShares,
 	"routeros_ip_smb_users":                             ResourceIpSmbUsers,
 	"routeros_ip_socks":                                 ResourceIpSocks,
@@ -74,6 +87,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_socks_users":                           ResourceIpSocksUsers,
 	"routeros_ip_socksify":                              ResourceIpSocksify,
 	"routeros_ip_ssh_known_hosts":                       ResourceIpSshKnownHosts,
+	"routeros_ip_traffic_flow_ipfix":                    ResourceIpTrafficFlowIpfix,
 	"routeros_ip_upnp":                                  ResourceUPNPSettings,
 	"routeros_ip_vrf":                                   ResourceIPVrf,
 	"routeros_ipv6_dhcp_client_option":                  ResourceIPv6DhcpClientOption,
@@ -87,6 +101,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_nd_settings":                         ResourceIpv6NdSettings,
 	"routeros_ipv6_neighbor":                            ResourceIpv6Neighbor,
 	"routeros_ipv6_route":                               ResourceIPv6Route,
+	"routeros_ipv6_settings":                            ResourceIpv6Settings,
 	"routeros_mpls_interface":                           ResourceMplsInterface,
 	"routeros_mpls_ldp":                                 ResourceMplsLdp,
 	"routeros_mpls_ldp_accept_filter":                   ResourceMplsLdpAcceptFilter,
@@ -146,6 +161,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_tool_graphing":                            ResourceToolGraphing,
 	"routeros_tool_mac_server":                          ResourceToolMacServer,
 	"routeros_tool_mac_server_winbox":                   ResourceToolMacServerWinBox,
+	"routeros_tool_netwatch":                            ResourceToolNetwatch,
 	"routeros_tool_sms":                                 ResourceToolSms,
 	"routeros_tool_traffic_monitor":                     ResourceToolTrafficMonitor,
 	"routeros_tr069_client":                             ResourceTr069Client,
@@ -163,10 +179,19 @@ var generatedUnsettableFields = map[string][]string{
 	"/app":                                   {"auto-update"},
 	"/caps-man/channel":                      {"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval", "save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power"},
 	"/disk":                                  {"mount-point-template"},
+	"/interface/6to4":                        {"ipsec-secret", "keepalive"},
+	"/interface/bridge":                      {"dhcp-agent-circuit-id", "dhcp-agent-remote-id", "dhcpv6-agent-circuit-id", "dhcpv6-agent-remote-id"},
 	"/interface/bridge/mdb":                  {"vid"},
 	"/interface/bridge/nat":                  {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/interface/bridge/port":                 {"internal-path-cost", "path-cost"},
+	"/interface/eoip":                        {"ipsec-secret", "keepalive"},
 	"/interface/eoipv6":                      {"ipsec-secret", "keepalive"},
+	"/interface/gre":                         {"ipsec-secret", "keepalive"},
+	"/interface/gre6":                        {"ipsec-secret", "keepalive"},
+	"/interface/ipip":                        {"ipsec-secret", "keepalive"},
+	"/interface/vlan":                        {"forced-mac-address"},
 	"/interface/vpls":                        {"bridge", "bridge-cost", "bridge-horizon", "bridge-pvid", "cisco-static-id", "pw-control-word", "pw-l2mtu", "pw-type", "vpls-id"},
+	"/interface/vxlan":                       {"bridge", "group", "interface", "local-address"},
 	"/interface/wifi/aaa":                    {"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier", "password-format", "username-format"},
 	"/interface/wifi/interworking":           {"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names", "esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability", "network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois", "uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load", "wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load"},
 	"/interface/wifi/network":                {"aaa.called-format", "aaa.calling-format", "aaa.interim-update", "aaa.mac-caching", "aaa.nas-identifier", "aaa.password-format", "aaa.username-format", "beacon-interval", "datapath.batman-adv", "datapath.bridge", "datapath.bridge-cost", "datapath.bridge-horizon", "datapath.client-isolation", "datapath.interface-list", "datapath.openflow-switch", "datapath.traffic-processing", "datapath.vlan-id", "dtim-period", "hide-ssid", "hw-protection-mode", "interworking.3gpp-info", "interworking.3gpp-info-raw", "interworking.authentication-types", "interworking.connection-capabilities", "interworking.domain-names", "interworking.esr", "interworking.hessid", "interworking.hotspot20", "interworking.hotspot20-dgaf", "interworking.internet", "interworking.ipv4-availability", "interworking.ipv6-availability", "interworking.network-type", "interworking.operational-classes", "interworking.operator-names", "interworking.realms", "interworking.realms-raw", "interworking.roaming-ois", "interworking.uesa", "interworking.venue", "interworking.venue-names", "interworking.wan-at-capacity", "interworking.wan-downlink", "interworking.wan-downlink-load", "interworking.wan-measurement-duration", "interworking.wan-status", "interworking.wan-symmetric", "interworking.wan-uplink", "interworking.wan-uplink-load", "labels", "max-clients", "mlo", "mode", "multicast-enhance", "qos-classifier", "security.authentication-types", "security.beacon-protection", "security.connect-group", "security.connect-priority", "security.dh-groups", "security.disable-pmkid", "security.eap-accounting", "security.eap-anonymous-identity", "security.eap-certificate-mode", "security.eap-methods", "security.eap-password", "security.eap-tls-certificate", "security.eap-username", "security.encryption", "security.ft", "security.ft-mobility-domain", "security.ft-nas-identifier", "security.ft-over-ds", "security.ft-preserve-vlanid", "security.ft-r0-key-lifetime", "security.ft-reassociation-deadline", "security.group-encryption", "security.group-key-update", "security.management-encryption", "security.management-protection", "security.multi-passphrase-group", "security.owe-transition-interface", "security.passphrase", "security.sae-anti-clogging-threshold", "security.sae-max-failure-rate", "security.sae-pwe", "security.wps", "ssid", "station-roaming", "steering.2g-probe-delay", "steering.neighbor-group", "steering.rrm", "steering.transition-request-count", "steering.transition-request-period", "steering.transition-threshold", "steering.transition-threshold-time", "steering.transition-time", "steering.wnm"},
@@ -211,6 +236,7 @@ var generatedUnsettableFields = map[string][]string{
 	"/routing/rip/interface-template":        {"interfaces", "key-chain", "mode", "password", "source-addresses", "use-bfd"},
 	"/routing/rpki":                          {"expire-interval", "preference", "refresh-interval", "retry-interval", "vrf"},
 	"/system/script":                         {"policy"},
+	"/tool/netwatch":                         {"accept-icmp-time-exceeded", "certificate", "check-certificate", "dns-server", "down-script", "early-failure-detection", "early-success-detection", "http-codes", "http-host", "http-path", "ignore-initial-down", "ignore-initial-up", "interval", "packet-count", "packet-interval", "packet-size", "port", "record-type", "sni", "src-address", "start-delay", "startup-delay", "test-script", "thr-avg", "thr-fail-count", "thr-http-time", "thr-jitter", "thr-loss-count", "thr-loss-percent", "thr-max", "thr-resolve-time", "thr-stdev", "thr-tcp-conn-time", "timeout", "ttl", "up-script"},
 }
 
 // The lists of the new resources that a new item gets only with a value in them.
@@ -248,6 +274,9 @@ var generatedQuietLists = map[string][]string{
 var generatedUnsettableSince = map[string]map[string]string{}
 
 var generatedUnreportedValues = map[string]map[string][]string{
+	"/interface/gre6": {
+		"dscp": nil,
+	},
 	"/ip/ipsec/policy/group": {
 		"comment": nil,
 	},
@@ -299,8 +328,18 @@ var generatedClearingWays = map[string]map[string][]string{
 		"admin": {"user"},
 		"empty": {"password"},
 	},
+	"/interface/bridge": {
+		"128":  {"mlag-priority"},
+		"no":   {"dhcp-snooping", "dhcpv6-snooping", "ra-guard"},
+		"none": {"mlag-peer-port"},
+		"yes":  {"fast-forward"},
+	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
+	},
+	"/interface/bridge/port": {
+		"no":  {"trusted-arp", "trusted-dhcpv6", "trusted-ipsg", "trusted-ra"},
+		"yes": {"hw", "ingress-filtering"},
 	},
 	"/interface/bridge/settings": {
 		"no":  {"use-ip-firewall", "use-ip-firewall-for-pppoe", "use-ip-firewall-for-vlan"},
@@ -309,6 +348,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/interface/dot1x/client": {
 		"empty": {"anon-identity", "password"},
 		"yes":   {"check-certificate"},
+	},
+	"/interface/eoip": {
+		"no": {"arp-accept"},
 	},
 	"/interface/eoipv6": {
 		"5m":      {"loop-protect-disable-time"},
@@ -335,6 +377,11 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/interface/macsec/profile": {
 		"10": {"server-priority"},
 	},
+	"/interface/macvlan": {
+		"1500":   {"mtu"},
+		"bridge": {"mode"},
+		"no":     {"arp-accept"},
+	},
 	"/interface/pptp-client": {
 		"1450":                     {"max-mru", "max-mtu"},
 		"60":                       {"keepalive-timeout"},
@@ -352,6 +399,14 @@ var generatedClearingWays = map[string]map[string][]string{
 		"mschap1,mschap2":    {"authentication"},
 		"no":                 {"enabled"},
 	},
+	"/interface/vlan": {
+		"1500": {"mtu"},
+		"no":   {"arp-accept", "use-service-tag"},
+	},
+	"/interface/vxlan": {
+		"1500": {"mtu"},
+		"no":   {"arp-accept", "checksum"},
+	},
 	"/ip/dhcp-server/alert": {
 		"empty": {"on-alert", "valid-server"},
 	},
@@ -361,6 +416,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ip/dns/forwarders": {
 		"empty": {"doh-servers"},
 		"yes":   {"verify-doh-cert"},
+	},
+	"/ip/firewall/connection/tracking": {
+		"no": {"liberal-tcp-tracking"},
 	},
 	"/ip/kid-control": {
 		"6h-21h": {"sun"},
@@ -373,6 +431,12 @@ var generatedClearingWays = map[string]map[string][]string{
 		"0.0.0.0":                    {"allowed-ip"},
 		"MikroTik Home Media Server": {"friendly-name"},
 		"empty":                      {"allowed-hostname", "path"},
+	},
+	"/ip/neighbor/discovery-settings": {
+		"auto": {"cdp-version"},
+		"lan":  {"add-dns-entries-suffix"},
+		"no":   {"add-dns-entries", "dying-gasp"},
+		"yes":  {"lldp-med"},
 	},
 	"/ip/pool": {
 		"none": {"next-pool"},
@@ -396,6 +460,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/ip/service/webserver": {
 		"yes": {"acme-plain", "crl-plain", "graphs-plain", "graphs-secure", "index-plain", "index-secure", "scep-plain", "webfig-plain", "webfig-secure"},
+	},
+	"/ip/settings": {
+		"3":  {"ipv4-fragment-time"},
+		"no": {"accept-redirects", "accept-source-route", "icmp-errors-use-inbound-interface-address"},
 	},
 	"/ip/smb/shares": {
 		"empty": {"directory", "invalid-users", "valid-users"},
@@ -423,6 +491,9 @@ var generatedClearingWays = map[string]map[string][]string{
 		"952":     {"port"},
 		"empty":   {"socks5-password", "socks5-user"},
 	},
+	"/ip/traffic-flow/ipfix": {
+		"yes": {"nat-dst-address6", "nat-src-address6"},
+	},
 	"/ip/upnp": {
 		"no":  {"allow-disable-external-interface"},
 		"yes": {"show-dummy-rule"},
@@ -446,6 +517,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ipv6/nd/settings": {
 		"1":     {"router-advertisement-route-distance"},
 		"empty": {"router-advertisement-ignored-options"},
+	},
+	"/ipv6/settings": {
+		"no": {"disable-ipv6"},
 	},
 	"/mpls/settings": {
 		"16-1048575": {"dynamic-label-range"},
@@ -566,6 +640,11 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/file/rsync-daemon": {
 		"no": {"enabled"},
+	},
+	"/interface/bridge": {
+		"0":     {"region-revision"},
+		"empty": {"region-name"},
+		"no":    {"multicast-querier"},
 	},
 	"/interface/bridge/nat": {
 		"no":  {"log"},
@@ -715,11 +794,207 @@ var generatedNeverCleared = map[string]map[string]string{
 	},
 }
 
+// What a new item has, where the plan hides that a line was removed (provider_removed_lines.go).
+var generatedNewValues = map[string]map[string][]string{
+	"/container/mounts": {
+		"rw": {"mode"},
+	},
+	"/interface/6to4": {
+		"-":       {"ipsec-secret", "keepalive"},
+		"0.0.0.0": {"local-address"},
+		"no":      {"dont-fragment"},
+		"true":    {"clamp-tcp-mss"},
+	},
+	"/interface/bridge": {
+		"0x8000":  {"priority"},
+		"128":     {"mlag-priority"},
+		"15s":     {"forward-delay"},
+		"20s":     {"max-message-age"},
+		"5m":      {"ageing-time"},
+		"5s":      {"mlag-heartbeat"},
+		"6":       {"transmit-hold-count"},
+		"auto":    {"arp-timeout", "max-learned-entries"},
+		"enabled": {"arp"},
+		"false":   {"dhcpv6-snooping", "igmp-snooping", "ra-guard", "vlan-filtering"},
+		"long":    {"port-cost-mode"},
+		"none":    {"mlag-peer-port"},
+		"rstp":    {"protocol-mode"},
+		"true":    {"fast-forward"},
+	},
+	"/interface/bridge/port": {
+		"-":                  {"internal-path-cost", "path-cost"},
+		"0x80":               {"priority"},
+		"1":                  {"pvid"},
+		"admit-all":          {"frame-types"},
+		"auto":               {"edge", "learn", "point-to-point"},
+		"false":              {"auto-isolate", "bpdu-guard", "fast-leave", "restricted-role", "restricted-tcn", "tag-stacking", "trusted", "trusted-arp", "trusted-dhcpv6", "trusted-ipsg", "trusted-ra"},
+		"normal":             {"mvrp-registrar-state"},
+		"normal-participant": {"mvrp-applicant-state"},
+		"temporary-query":    {"multicast-router"},
+		"true":               {"broadcast-flood", "hw", "ingress-filtering", "unknown-multicast-flood", "unknown-unicast-flood"},
+	},
+	"/interface/dot1x/client": {
+		"yes": {"check-certificate"},
+	},
+	"/interface/eoip": {
+		"-":       {"ipsec-secret"},
+		"0.0.0.0": {"local-address"},
+		"10s,10":  {"keepalive"},
+		"5m":      {"loop-protect-disable-time"},
+		"5s":      {"loop-protect-send-interval"},
+		"auto":    {"arp-timeout"},
+		"default": {"loop-protect"},
+		"enabled": {"arp"},
+		"false":   {"arp-accept"},
+		"no":      {"dont-fragment"},
+		"true":    {"allow-fast-path", "clamp-tcp-mss"},
+	},
+	"/interface/eoipv6": {
+		"10s,10": {"keepalive"},
+		"auto":   {"arp-timeout"},
+	},
+	"/interface/gre": {
+		"-":       {"ipsec-secret"},
+		"0.0.0.0": {"local-address"},
+		"10s,10":  {"keepalive"},
+		"no":      {"dont-fragment"},
+		"true":    {"allow-fast-path", "clamp-tcp-mss"},
+	},
+	"/interface/gre6": {
+		"-":      {"ipsec-secret"},
+		"10s,10": {"keepalive"},
+		"::":     {"local-address"},
+		"no":     {"dont-fragment"},
+		"true":   {"clamp-tcp-mss"},
+	},
+	"/interface/ipip": {
+		"-":       {"ipsec-secret"},
+		"0.0.0.0": {"local-address"},
+		"10s,10":  {"keepalive"},
+		"no":      {"dont-fragment"},
+		"true":    {"allow-fast-path", "clamp-tcp-mss"},
+	},
+	"/interface/macvlan": {
+		"1500":    {"mtu"},
+		"5m":      {"loop-protect-disable-time"},
+		"5s":      {"loop-protect-send-interval"},
+		"auto":    {"arp-timeout"},
+		"default": {"loop-protect"},
+		"enabled": {"arp"},
+		"false":   {"arp-accept"},
+	},
+	"/interface/vlan": {
+		"1500":    {"mtu"},
+		"5m":      {"loop-protect-disable-time"},
+		"5s":      {"loop-protect-send-interval"},
+		"auto":    {"arp-timeout"},
+		"default": {"loop-protect"},
+		"enabled": {"arp"},
+		"false":   {"arp-accept", "mvrp"},
+	},
+	"/interface/vpls": {
+		"auto": {"arp-timeout"},
+	},
+	"/interface/vxlan": {
+		"1500":    {"mtu"},
+		"4096":    {"max-fdb-size"},
+		"4789":    {"port"},
+		"5m":      {"loop-protect-disable-time"},
+		"5s":      {"loop-protect-send-interval"},
+		"auto":    {"arp-timeout", "dont-fragment"},
+		"default": {"loop-protect"},
+		"enabled": {"arp"},
+		"false":   {"arp-accept"},
+		"none":    {"rem-csum"},
+		"true":    {"allow-fast-path", "hw", "learning"},
+	},
+	"/ip/firewall/connection/tracking": {
+		"10m":  {"generic-timeout"},
+		"10s":  {"icmp-timeout", "tcp-close-timeout", "tcp-close-wait-timeout", "tcp-fin-wait-timeout", "tcp-last-ack-timeout", "tcp-time-wait-timeout"},
+		"1d":   {"tcp-established-timeout"},
+		"30s":  {"udp-timeout"},
+		"3m":   {"udp-stream-timeout"},
+		"5m":   {"tcp-max-retrans-timeout", "tcp-unacked-timeout"},
+		"5s":   {"tcp-syn-received-timeout", "tcp-syn-sent-timeout"},
+		"auto": {"enabled"},
+		"true": {"loose-tcp-tracking"},
+	},
+	"/ip/neighbor/discovery-settings": {
+		"30s":           {"discover-interval"},
+		"auto":          {"cdp-version"},
+		"cdp,lldp,mndp": {"protocol"},
+		"disabled":      {"lldp-med-net-policy-vlan"},
+		"false":         {"add-dns-entries", "dying-gasp", "lldp-mac-phy-config", "lldp-max-frame-size", "lldp-vlan-info"},
+		"lan":           {"add-dns-entries-suffix"},
+		"static":        {"discover-interface-list"},
+		"true":          {"lldp-med"},
+		"tx-and-rx":     {"mode"},
+	},
+	"/ip/settings": {
+		"0x1818":        {"icmp-rate-mask"},
+		"10":            {"icmp-rate-limit"},
+		"3":             {"ipv4-fragment-time"},
+		"30s":           {"arp-timeout"},
+		"false":         {"tcp-syncookies"},
+		"l3":            {"ipv4-multipath-hash-policy"},
+		"no":            {"rp-filter"},
+		"random-offset": {"tcp-timestamps"},
+		"true":          {"allow-fast-path", "ip-forward", "secure-redirects", "send-redirects"},
+	},
+	"/ip/traffic-flow/ipfix": {
+		"false": {"nat-events"},
+		"true":  {"bytes", "dst-address", "dst-address-mask", "dst-mac-address", "dst-port", "first-forwarded", "gateway", "icmp-code", "icmp-type", "igmp-type", "in-interface", "ip-header-length", "ip-total-length", "ipv6-flow-label", "is-multicast", "last-forwarded", "nat-dst-address", "nat-dst-address6", "nat-dst-port", "nat-src-address", "nat-src-address6", "nat-src-port", "out-interface", "packets", "protocol", "src-address", "src-address-mask", "src-mac-address", "src-port", "sys-init-time", "tcp-ack-num", "tcp-flags", "tcp-seq-num", "tcp-window-size", "tos", "ttl", "udp-length"},
+	},
+	"/ipv6/settings": {
+		"30":                         {"stale-neighbor-detect-interval"},
+		"60":                         {"stale-neighbor-timeout"},
+		"all":                        {"accept-router-advertisements-on"},
+		"false":                      {"disable-link-local-address"},
+		"l3":                         {"multipath-hash-policy"},
+		"true":                       {"allow-fast-path", "forward"},
+		"yes-if-forwarding-disabled": {"accept-redirects", "accept-router-advertisements"},
+	},
+	"/system/logging": {
+		"memory": {"action"},
+	},
+	"/tool/graphing": {
+		"300": {"page-refresh"},
+	},
+	"/tool/netwatch": {
+		"-":      {"accept-icmp-time-exceeded", "certificate", "check-certificate", "dns-server", "http-codes", "http-host", "http-path", "ignore-initial-down", "ignore-initial-up", "interval", "packet-count", "packet-interval", "packet-size", "port", "record-type", "sni", "start-delay", "startup-delay", "thr-avg", "thr-fail-count", "thr-http-time", "thr-jitter", "thr-loss-count", "thr-loss-percent", "thr-max", "thr-resolve-time", "thr-stdev", "thr-tcp-conn-time", "timeout"},
+		"simple": {"type"},
+	},
+}
+
 var generatedMinVersions = map[string]map[string]string{
+	"/interface/bridge": {
+		"arp_inspection":                "7.25",
+		"dhcp_snooping_option82_policy": "7.26",
+		"ip_source_guard":               "7.25",
+		"mlag_init_delay":               "7.25",
+		"mlag_lacp_fallback":            "7.25",
+	},
+	"/interface/bridge/port": {
+		"trusted_arp":  "7.25",
+		"trusted_ipsg": "7.26",
+	},
 	"/interface/dot1x/client": {
 		"check_certificate": "7.26",
 	},
+	"/interface/eoip": {
+		"arp_accept": "7.25",
+	},
 	"/interface/eoipv6": {
+		"arp_accept": "7.25",
+	},
+	"/interface/macvlan": {
+		"arp_accept": "7.25",
+	},
+	"/interface/vlan": {
+		"arp_accept":         "7.25",
+		"forced_mac_address": "7.25",
+	},
+	"/interface/vxlan": {
 		"arp_accept": "7.25",
 	},
 	"/interface/wifi/network": {
@@ -773,6 +1048,13 @@ var generatedMinVersions = map[string]map[string]string{
 	"/ip/ipsec/policy/group": {
 		"interface": "7.25",
 	},
+	"/ip/neighbor/discovery-settings": {
+		"cdp_version": "7.26",
+	},
+	"/ip/traffic-flow/ipfix": {
+		"nat_dst_address6": "7.26",
+		"nat_src_address6": "7.26",
+	},
 	"/mpls/ldp": {
 		"tcp_md5_key": "7.26",
 	},
@@ -785,6 +1067,13 @@ var generatedMinVersions = map[string]map[string]string{
 	},
 	"/system/package/update": {
 		"vrf": "7.26",
+	},
+	"/tool/netwatch": {
+		"http_host":        "7.26",
+		"http_path":        "7.26",
+		"sni":              "7.26",
+		"thr_fail_count":   "7.26",
+		"thr_resolve_time": "7.26",
 	},
 	"/tr069-client": {
 		"vrf": "7.26",

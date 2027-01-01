@@ -25,11 +25,11 @@ resource "routeros_wifi_datapath" "datapath1" {
 - `bridge_horizon` (String) Bridge horizon to use when adding as a bridge port.
 - `client_isolation` (Boolean) An option to toggle communication between clients connected to the same AP.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `interface_list` (String) List to which add the interface as a member.
 - `openflow_switch` (String) OpenFlow switch to add the interface to as a port. The router needs the package `openflow`.
-- `traffic_processing` (String)
-- `vlan_id` (String) Default VLAN ID to assign to client devices connecting to this interface.
+- `traffic_processing` (String) Removing the line changes nothing on the router.
+- `vlan_id` (String) Default VLAN ID to assign to client devices connecting to this interface. Removing the line changes nothing on the router.
 
 ### Read-Only
 

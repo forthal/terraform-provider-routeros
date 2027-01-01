@@ -1,5 +1,5 @@
 # routeros_ip_traffic_flow_ipfix (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `bytes`, `dst_address`, `dst_address_mask`, `dst_mac_address`, `dst_port`, `first_forwarded`, `gateway`, `icmp_code`, `icmp_type`, `igmp_type`, `in_interface`, `ip_header_length`, `ip_total_length`, `ipv6_flow_label`, `is_multicast`, `last_forwarded`, `nat_dst_address`, `nat_dst_address6`, `nat_dst_port`, `nat_events`, `nat_src_address`, `nat_src_address6`, `nat_src_port`, `out_interface`, `packets`, `protocol`, `src_address`, `src_address_mask`, `src_mac_address`, `src_port`, `sys_init_time`, `tcp_ack_num`, `tcp_flags`, `tcp_seq_num`, `tcp_window_size`, `tos`, `ttl`, `udp_length`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -14,44 +14,44 @@ resource "routeros_ip_traffic_flow_ipfix" "test" {
 
 ### Optional
 
-- `bytes` (Boolean) Total number of bytes processed in the flow.
-- `dst_address` (Boolean) The destination IP address of the flow.
-- `dst_address_mask` (Boolean) Network mask for the destination address.
-- `dst_mac_address` (Boolean) Destination MAC address.
-- `dst_port` (Boolean) Destination port number.
-- `first_forwarded` (Boolean) Timestamp of the first packet forwarded in a flow.
-- `gateway` (Boolean) IP address of the gateway through which the flow was routed.
-- `icmp_code` (Boolean) ICMP code for error messaging and operational information.
-- `icmp_type` (Boolean) Type of ICMP message, important for diagnostic messages.
-- `igmp_type` (Boolean) Type of Internet Group Management Protocol operation.
-- `in_interface` (Boolean) Interface through which packets of the flow are received.
-- `ip_header_length` (Boolean) Length of the IP header.
-- `ip_total_length` (Boolean) Total length of the IP packet.
-- `ipv6_flow_label` (Boolean) Label field from an IPv6 header, used to classify flows.
-- `is_multicast` (Boolean) Indicates whether the flow is a multicast flow.
-- `last_forwarded` (Boolean) Timestamp of the last packet forwarded in a flow.
-- `nat_dst_address` (Boolean) Translated destination IP address by NAT.
-- `nat_dst_address6` (Boolean) Whether to export the translated IPv6 destination address (RouterOS `nat-dst-address6`, 7.26 and later).
-- `nat_dst_port` (Boolean) Translated destination port number by NAT.
+- `bytes` (Boolean) Total number of bytes processed in the flow. Removing the line sets it back to `true`.
+- `dst_address` (Boolean) The destination IP address of the flow. Removing the line sets it back to `true`.
+- `dst_address_mask` (Boolean) Network mask for the destination address. Removing the line sets it back to `true`.
+- `dst_mac_address` (Boolean) Destination MAC address. Removing the line sets it back to `true`.
+- `dst_port` (Boolean) Destination port number. Removing the line sets it back to `true`.
+- `first_forwarded` (Boolean) Timestamp of the first packet forwarded in a flow. Removing the line sets it back to `true`.
+- `gateway` (Boolean) IP address of the gateway through which the flow was routed. Removing the line sets it back to `true`.
+- `icmp_code` (Boolean) ICMP code for error messaging and operational information. Removing the line sets it back to `true`.
+- `icmp_type` (Boolean) Type of ICMP message, important for diagnostic messages. Removing the line sets it back to `true`.
+- `igmp_type` (Boolean) Type of Internet Group Management Protocol operation. Removing the line sets it back to `true`.
+- `in_interface` (Boolean) Interface through which packets of the flow are received. Removing the line sets it back to `true`.
+- `ip_header_length` (Boolean) Length of the IP header. Removing the line sets it back to `true`.
+- `ip_total_length` (Boolean) Total length of the IP packet. Removing the line sets it back to `true`.
+- `ipv6_flow_label` (Boolean) Label field from an IPv6 header, used to classify flows. Removing the line sets it back to `true`.
+- `is_multicast` (Boolean) Indicates whether the flow is a multicast flow. Removing the line sets it back to `true`.
+- `last_forwarded` (Boolean) Timestamp of the last packet forwarded in a flow. Removing the line sets it back to `true`.
+- `nat_dst_address` (Boolean) Translated destination IP address by NAT. Removing the line sets it back to `true`.
+- `nat_dst_address6` (Boolean) Whether to export the translated IPv6 destination address (RouterOS `nat-dst-address6`). RouterOS 7.26+. Removing the line sets it back to `true`.
+- `nat_dst_port` (Boolean) Translated destination port number by NAT. Removing the line sets it back to `true`.
 - `nat_events` (Boolean) Events related to Network Address Translation for the flow.
-- `nat_src_address` (Boolean) Translated source IP address by NAT.
-- `nat_src_address6` (Boolean) Whether to export the translated IPv6 source address (RouterOS `nat-src-address6`, 7.26 and later).
-- `nat_src_port` (Boolean) Translated source port number by NAT.
-- `out_interface` (Boolean) Interface through which packets of the flow are sent out.
-- `packets` (Boolean) Number of packets processed in the flow.
-- `protocol` (Boolean) Protocol number (e.g., TCP, UDP, ICMP).
-- `src_address` (Boolean) The source IP address of the flow.
-- `src_address_mask` (Boolean) Network mask for the source address, useful in summarizing data.
-- `src_mac_address` (Boolean) Source MAC address.
-- `src_port` (Boolean) Source port number.
-- `sys_init_time` (Boolean) System initialization time, can be used for timing analysis.
-- `tcp_ack_num` (Boolean) Acknowledgment number in a TCP connection.
-- `tcp_flags` (Boolean) Flags from the TCP header (e.g., SYN, ACK).
-- `tcp_seq_num` (Boolean) Sequence number in a TCP connection.
-- `tcp_window_size` (Boolean) Window size in a TCP connection, indicating the scale of received data buffering.
-- `tos` (Boolean) Type of Service field in the IP header, indicating priority and handling of the packet.
-- `ttl` (Boolean) Time To Live for the packet, decremented by each router to prevent infinite loops.
-- `udp_length` (Boolean) Length of the UDP payload.
+- `nat_src_address` (Boolean) Translated source IP address by NAT. Removing the line sets it back to `true`.
+- `nat_src_address6` (Boolean) Whether to export the translated IPv6 source address (RouterOS `nat-src-address6`). RouterOS 7.26+. Removing the line sets it back to `true`.
+- `nat_src_port` (Boolean) Translated source port number by NAT. Removing the line sets it back to `true`.
+- `out_interface` (Boolean) Interface through which packets of the flow are sent out. Removing the line sets it back to `true`.
+- `packets` (Boolean) Number of packets processed in the flow. Removing the line sets it back to `true`.
+- `protocol` (Boolean) Protocol number (e.g., TCP, UDP, ICMP). Removing the line sets it back to `true`.
+- `src_address` (Boolean) The source IP address of the flow. Removing the line sets it back to `true`.
+- `src_address_mask` (Boolean) Network mask for the source address, useful in summarizing data. Removing the line sets it back to `true`.
+- `src_mac_address` (Boolean) Source MAC address. Removing the line sets it back to `true`.
+- `src_port` (Boolean) Source port number. Removing the line sets it back to `true`.
+- `sys_init_time` (Boolean) System initialization time, can be used for timing analysis. Removing the line sets it back to `true`.
+- `tcp_ack_num` (Boolean) Acknowledgment number in a TCP connection. Removing the line sets it back to `true`.
+- `tcp_flags` (Boolean) Flags from the TCP header (e.g., SYN, ACK). Removing the line sets it back to `true`.
+- `tcp_seq_num` (Boolean) Sequence number in a TCP connection. Removing the line sets it back to `true`.
+- `tcp_window_size` (Boolean) Window size in a TCP connection, indicating the scale of received data buffering. Removing the line sets it back to `true`.
+- `tos` (Boolean) Type of Service field in the IP header, indicating priority and handling of the packet. Removing the line sets it back to `true`.
+- `ttl` (Boolean) Time To Live for the packet, decremented by each router to prevent infinite loops. Removing the line sets it back to `true`.
+- `udp_length` (Boolean) Length of the UDP payload. Removing the line sets it back to `true`.
 
 ### Read-Only
 

@@ -117,12 +117,13 @@ func TestNeededBy(t *testing.T) {
 		want            map[string]string
 		err             string
 	}{
-		"another action":    {values: stepValues{"action": {`"accept"`}}},
-		"two targets":       {values: stepValues{"action": {`"jump"`}, "jump_target": {`"a"`, `"b"`}}, want: map[string]string{"jump_target": why}},
-		"one target":        {values: stepValues{"action": {`"jump"`}, "jump_target": {`"a"`}}, fixed: map[string]string{"jump_target": "x"}},
-		"required anyway":   {values: stepValues{"action": {`"jump"`}, "jump_target": {`"a"`, `"b"`}}, required: map[string]string{"jump_target": "x"}, want: map[string]string{"jump_target": "x"}},
-		"no target":         {values: stepValues{"action": {`"jump"`}}, err: "x: here: RouterOS refuses action = jump without jump_target"},
-		"the second action": {values: stepValues{"action": {`"accept"`, `"jump"`}}, err: "without jump_target"},
+		"another action":      {values: stepValues{"action": {`"accept"`}}},
+		"two targets":         {values: stepValues{"action": {`"jump"`}, "jump_target": {`"a"`, `"b"`}}, want: map[string]string{"jump_target": why}},
+		"one target":          {values: stepValues{"action": {`"jump"`}, "jump_target": {`"a"`}}, fixed: map[string]string{"jump_target": "x"}},
+		"required anyway":     {values: stepValues{"action": {`"jump"`}, "jump_target": {`"a"`, `"b"`}}, required: map[string]string{"jump_target": "x"}, want: map[string]string{"jump_target": "x"}},
+		"required, one value": {values: stepValues{"tunnel_id": {"13"}}, fixed: map[string]string{"tunnel_id": "x"}, required: map[string]string{"tunnel_id": "y"}, want: map[string]string{}},
+		"no target":           {values: stepValues{"action": {`"jump"`}}, err: "x: here: RouterOS refuses action = jump without jump_target"},
+		"the second action":   {values: stepValues{"action": {`"accept"`, `"jump"`}}, err: "without jump_target"},
 	} {
 		got, err := o.neededBy("here", tt.values, tt.fixed, tt.required)
 		if tt.err != "" && (err == nil || !strings.Contains(err.Error(), tt.err)) || tt.err == "" && err != nil || !maps.Equal(got, tt.want) {

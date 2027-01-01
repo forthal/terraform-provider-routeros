@@ -305,7 +305,7 @@ func (g *generated) importExample() (*importExample, error) {
 		e.ids = []string{"."}
 		return e, nil
 	}
-	by := cmp.Or(g.own.Adopted.By, "name")
+	by := cmp.Or(g.own.Adopted.By, g.own.ImportBy, "name")
 	i := slices.IndexFunc(g.attributes, func(a genAttribute) bool { return a.name == by })
 	switch value := g.own.exampleValue(by); {
 	case i < 0:
@@ -313,6 +313,9 @@ func (g *generated) importExample() (*importExample, error) {
 		e.notes = append(e.notes, fmt.Sprintf(secretImportNote, by))
 	case value != "": // What the example does not have, such as a name inside of a text, the reader cannot copy.
 		e.ids = append(e.ids, by+"="+value)
+	}
+	if g.own.ImportBy != "" && len(e.ids) < 2 {
+		return nil, fmt.Errorf("import_by: %s is no attribute with a plain text in the example", g.own.ImportBy)
 	}
 	e.sort()
 	return e, nil
@@ -363,7 +366,7 @@ func tables(all []*generated) ([]byte, error) {
 		"// The generated resources, and what they add to the tables of those by hand\n// (withGenerated).\n\n" +
 		"var generatedResources = map[string]func() *schema.Resource{\n")
 	since, measured, assumed, never, minimum := goTable{}, goTable{}, goTable{}, goTable{}, goTable{}
-	unset, unreported := map[string][]string{}, goTable{}
+	unset, unreported, resets := map[string][]string{}, goTable{}, goTable{}
 	for _, g := range all {
 		fmt.Fprintf(&b, "%q: %s,\n", g.own.Resource, g.own.function())
 		menu := g.own.Menu
@@ -382,6 +385,9 @@ func tables(all []*generated) ([]byte, error) {
 					}
 				}
 				unset[menu] = append(unset[menu], strings.ReplaceAll(a.name, "_", "-"))
+			}
+			if a.clear.newValue != nil {
+				resets.add(menu, *a.clear.newValue, a.arg)
 			}
 			if g.own.NotShown[a.name] != "" {
 				unreported.add(menu, a.arg, "nil")
@@ -421,6 +427,8 @@ func tables(all []*generated) ([]byte, error) {
 	b.WriteString("// What the own part says.\n")
 	assumed.write(&b, "generatedAssumedWays", "[]string", false)
 	never.write(&b, "generatedNeverCleared", "string", true)
+	b.WriteString("// What a new item has, where the plan hides that a line was removed (provider_removed_lines.go).\n")
+	resets.write(&b, "generatedNewValues", "[]string", false)
 	minimum.write(&b, "generatedMinVersions", "string", true)
 	return format.Source([]byte(b.String()))
 }
@@ -440,6 +448,7 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 	for _, g := range all {
 		fail := func(err error) { errs = append(errs, fmt.Errorf("%s: %w", g.own.Resource, err)) }
 		var unsetLines, clearLines, unknown []string
+		shown := map[string]string{}
 		var arguments []genAttribute
 		for _, a := range g.attributes {
 			if len(a.within) > 0 {
@@ -478,6 +487,9 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 					way = "as " + d
 				}
 				clearLines = append(clearLines, line+" | "+way)
+				if since := f.shownSince(g.own.Menu, a.arg); since != "" {
+					shown[a.arg] = since
+				}
 			}
 		}
 		if len(unknown) > 0 {
@@ -526,6 +538,9 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 			fmt.Fprintf(&unset, "%q: {\n%s%s},\n", g.own.Menu, body, fields(unsetLines))
 		}
 		if len(clearLines) > 0 {
+			if len(shown) > 0 {
+				body += "shownSince: " + item(shown) + ",\n"
+			}
 			fmt.Fprintf(&cleared, "{path: %q,\n%s%s},\n", g.own.Menu, body, fields(clearLines))
 		}
 	}

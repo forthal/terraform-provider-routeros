@@ -696,3 +696,18 @@ func TestBridgeFirewallAddresses(t *testing.T) {
 		}
 	}
 }
+
+func TestValidationTimeBetween(t *testing.T) {
+	validate := ValidationTimeBetween("100ms", "7101w3d6h28m15s")
+	for v, ok := range map[any]bool{
+		"100ms": true, "0.1s": true, "1": true, "00:01:00": true, "4294967295": true,
+		"99ms": false, "0": false, "4294967296": false, "": false, "soon": false, 5: false,
+	} {
+		if _, errs := validate(v, "interval"); (len(errs) == 0) != ok {
+			t.Errorf("%v: %v, want it to pass: %v", v, errs, ok)
+		}
+	}
+	if _, errs := validate("99ms", "interval"); len(errs) != 1 || errs[0].Error() != `expected interval to be a time from 100ms to 7101w3d6h28m15s, got "99ms"` {
+		t.Errorf("%v", errs)
+	}
+}

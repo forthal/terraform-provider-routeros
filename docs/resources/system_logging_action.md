@@ -23,35 +23,37 @@ resource "routeros_system_logging_action" "disk" {
 
 ### Optional
 
-- `add_topics_string` (Boolean) Whether to add the topics of a message to it as a string, applicable if `remote_log_format = syslog`.
+- `add_topics_string` (Boolean) Whether to add the topics of a message to it as a string, applicable if `remote_log_format = syslog`. Removing the line changes nothing on the router.
 - `bsd_syslog` (Boolean, Deprecated) Whether to use bsd-syslog as defined in RFC 3164.
-- `cef_event_delimiter` (String) Option helps remote syslog to distinguish between individual events within sent batch
-- `check_certificate` (Boolean) Whether to check the certificate of the remote server, applicable if `remote_protocol = tls`.
+- `cef_event_delimiter` (String) Option helps remote syslog to distinguish between individual events within sent batch. Removing the line changes nothing on the router.
+- `check_certificate` (Boolean) Whether to check the certificate of the remote server, applicable if `remote_protocol = tls`. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disk_file_count` (Number) Specifies number of files used to store log messages, applicable only if `action=disk`.
-- `disk_file_name` (String) Name of the file used to store log messages, applicable only if `action=disk`.
-- `disk_lines_per_file` (Number) Specifies maximum size of file in lines, applicable only if `action=disk`.
+- `disk_file_count` (Number) Specifies number of files used to store log messages, applicable only if `action=disk`. Removing the line changes nothing on the router.
+- `disk_file_name` (String) Name of the file used to store log messages, applicable only if `action=disk`. Removing the line changes nothing on the router.
+- `disk_lines_per_file` (Number) Specifies maximum size of file in lines, applicable only if `action=disk`. Removing the line changes nothing on the router.
 - `disk_stop_on_full` (Boolean) Whether to stop to save log messages to disk after the specified disk-lines-per-file and disk-file-count number is reached, applicable only if `action=disk`.
 - `email_cc` (String) Email addresses that get a copy of the logs, applicable only if `action=email`.
 - `email_start_tls` (Boolean) Whether to use tls when sending email, applicable only if `action=email`.
 - `email_to` (String) Email address where logs are sent, applicable only if `action=email`.
-- `memory_lines` (Number) Number of records in local memory buffer, applicable only if `action=memory`.
+- `memory_lines` (Number) Number of records in local memory buffer, applicable only if `action=memory`. Removing the line changes nothing on the router.
 - `memory_stop_on_full` (Boolean) Whether to stop to save log messages in local buffer after the specified memory-lines number is reached.
-- `remember` (Boolean) Whether to keep log messages, which have not yet been displayed in console, applicable if `action=echo`.
-- `remote` (String) Remote logging server's IP/IPv6 address, applicable if `action=remote`.
+- `remember` (Boolean) Whether to keep log messages, which have not yet been displayed in console, applicable if `action=echo`. Removing the line sets it back to `true`.
+- `remote` (String) Remote logging server's IP/IPv6 address, applicable if `action=remote`. Removing the line changes nothing on the router.
 - `remote_log_format` (String) Format for logs to be sent to remote instance:
 
     - **cef** - logs are sent in CEF format;
     - **default** - logs are sent as it is;
     - **syslog** - logs are sent in BSD-syslog format.
-- `remote_port` (Number) Remote logging server's UDP port, applicable if `action=remote`.
-- `remote_protocol` (String) Protocol for remote logging messages.
-- `script` (String) Script (`/system/script`) that gets the log messages, applicable if `target = script`.
-- `src_address` (String) Source address used when sending packets to remote server, applicable if `action=remote`.
-- `syslog_facility` (String) SYSLOG facility, applicable if `action=remote`.
-- `syslog_severity` (String) Severity level indicator defined in RFC 3164, applicable if `action=remote`.
-- `syslog_time_format` (String) SYSLOG time format (`bsd-syslog` or `iso8601`).
-- `vrf` (String) The VRF table this resource operates on.
+
+  Removing the line changes nothing on the router.
+- `remote_port` (Number) Remote logging server's UDP port, applicable if `action=remote`. Removing the line changes nothing on the router.
+- `remote_protocol` (String) Protocol for remote logging messages. Removing the line changes nothing on the router.
+- `script` (String) Script (`/system/script`) that gets the log messages, applicable if `target = script`. Removing the line gives an error in the plan while `target` is `script`.
+- `src_address` (String) Source address used when sending packets to remote server, applicable if `action=remote`. Removing the line changes nothing on the router.
+- `syslog_facility` (String) SYSLOG facility, applicable if `action=remote`. Removing the line changes nothing on the router.
+- `syslog_severity` (String) Severity level indicator defined in RFC 3164, applicable if `action=remote`. Removing the line changes nothing on the router.
+- `syslog_time_format` (String) SYSLOG time format (`bsd-syslog` or `iso8601`). Removing the line changes nothing on the router.
+- `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
 
 ### Read-Only
 

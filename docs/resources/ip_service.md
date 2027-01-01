@@ -55,12 +55,12 @@ resource "routeros_ip_service" "enabled" {
 
 ### Optional
 
-- `address` (Set of String) IP/IPv6 prefixes from which the service is accessible. `[]` removes the restriction, so that the service accepts connections from any address; leaving the attribute out does not change it on the router. RouterOS 7.24 and newer call this property `available-from`; the provider maps `address` to it.
-- `certificate` (String) The name of the certificate used by a particular service. Applicable only for services that depend on certificates ( www-ssl, api-ssl ).
-- `disabled` (Boolean)
-- `max_sessions` (Number) Maximum number of concurrent connections to a particular service. This option is available in RouterOS starting from version 7.16.
-- `tls_version` (String) Specifies which TLS versions to allow by a particular service.
-- `vrf` (String) The VRF table this resource operates on.
+- `address` (Set of String) IP/IPv6 prefixes from which the service is accessible. `[]` removes the restriction, so that the service accepts connections from any address; leaving the attribute out does not change it on the router. RouterOS 7.24 and newer call this property `available-from`; the provider maps `address` to it. Removing the line changes nothing on the router.
+- `certificate` (String) The name of the certificate used by a particular service. Applicable only for services that depend on certificates ( www-ssl, api-ssl ). Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `max_sessions` (Number) Maximum number of concurrent connections to a particular service. This option is available in RouterOS starting from version 7.16. Removing the line changes nothing on the router.
+- `tls_version` (String) Specifies which TLS versions to allow by a particular service. Removing the line changes nothing on the router.
+- `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
 
 ### Read-Only
 

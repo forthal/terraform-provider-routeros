@@ -26,7 +26,7 @@ resource "routeros_routing_filter_rule" "customers" {
 
 - `comment` (String)
 - `communities` (Set of String) The communities, each with its type in front: `rt:` for a route target or `soo:` for a site of origin, and then `as:number` or `address:number`. Other types are one number of 64 bits, which RouterOS shows as a decimal one: `9225060886715039744` for 0x8006000000000000.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `regexp` (String) A regular expression in place of the communities, such as `^rt:65001:`. Filters use it only to match and to remove communities: `append` and `set` take those of `communities`.
 
 ### Read-Only

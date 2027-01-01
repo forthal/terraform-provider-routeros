@@ -25,17 +25,19 @@ resource "routeros_wifi_channel" "channel1" {
 - `afc` (Boolean) Whether to use Automated Frequency Coordination (AFC) in the 6 GHz band. It needs a radio and a country that have it.
 - `band` (String) Frequency band and wireless standard that will be used by the AP.
 - `comment` (String)
-- `deprioritize_unii_3_4` (Boolean) Whether to assign lower priority to channels with a control frequency of 5720 or 5825-5885 MHz. These channels are unsupported by some client devices, making their automatic selection undesirable. Defaults to `yes` in ETSI regulatory domains, elsewhere to `no`.
-- `disabled` (Boolean)
+- `deprioritize_unii_3_4` (Boolean) Whether to assign lower priority to channels with a control frequency of 5720 or 5825-5885 MHz. These channels are unsupported by some client devices, making their automatic selection undesirable. Defaults to `yes` in ETSI regulatory domains, elsewhere to `no`. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `frequency` (List of String) Channel frequency value or range in MHz on which AP or station will operate.
 - `preamble_puncturing` (Boolean) Whether an 802.11be (Wi-Fi 7) access point may leave out a part of a wide channel that is not usable, for example because of radar, and keep the rest. It needs a Wi-Fi 7 radio; the provider is tested without one.
-- `reselect_interval` (String) An option that specifies when the interface should rescan channel availability and select the most appropriate one to use.
+- `reselect_interval` (String) An option that specifies when the interface should rescan channel availability and select the most appropriate one to use. Removing the line changes nothing on the router.
 - `reselect_time` (String) Specifies the clock time when the interface should run "rescan channel availability" and select the most appropriate one to use. Specifying the clock time will allow the system to select this time dynamically and randomly. This helps to avoid a situation when many APs at the same time scan the network, select the same channel, and prefer to use it at the same time. reselect-time uses a background scan. 
 The reselect process will choose the most suitable channel considering the number of networks in the channel, channel usage, and overlap with networks in adjacent channels. It can be used with a list of frequencies defined, or with frequency not set - using all supported frequencies.
 Example:
 
     - 01:00..01:30 → Would set the rescan of channels to run every night, once, randomly, between 01:00 AM to 01:30 AM, system clock time.
     - 14:00..14:30 → Would set the rescan of channels to run every day (after midday), once, randomly between 14:00:00 to 14:30:00 (or 2 PM to 2:30 PM), system clock time.
+
+  Removing the line changes nothing on the router.
 - `secondary_frequency` (List of String) Specifies the second frequency that will be used for 80+80MHz configuration. Set it to `disabled` in order to disable 80+80MHz capability.
 - `skip_dfs_channels` (String) An option to avoid using channels on which channel availability check (listening for the presence of radar signals) is required.
 - `width` (String) Channel width.

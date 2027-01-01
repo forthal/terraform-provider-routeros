@@ -36,10 +36,10 @@ Available data types for value are:
 
 ### Optional
 
-- `address_pool` (String) IP pool, from which to take IP addresses for the clients. If set to static-only, then only the clients that have a static lease (added in lease submenu) will be allowed.
+- `address_pool` (String) IP pool, from which to take IP addresses for the clients. If set to static-only, then only the clients that have a static lease (added in lease submenu) will be allowed. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
-- `option_set` (String) A custom set of DHCP options defined in the Option Sets menu.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `option_set` (String) A custom set of DHCP options defined in the Option Sets menu. Removing the line changes nothing on the router.
 
 ### Read-Only
 

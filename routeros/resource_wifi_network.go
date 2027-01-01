@@ -169,6 +169,7 @@ func ResourceWifiNetwork() *schema.Resource {
 				"RouterOS 7.25+.",
 			Elem: ListElemFunc(validateWifiAccessType),
 		},
+		// Elem (own): The syntax names only the protocol, a number. A port and a status can follow it.
 		"interworking_connection_capabilities": {
 			Type:     schema.TypeList,
 			Optional: true,
@@ -229,7 +230,6 @@ func ResourceWifiNetwork() *schema.Resource {
 			Description:  "What kind of access the network gives. RouterOS 7.25+.",
 			ValidateFunc: validation.StringInSlice([]string{"emergency-only", "personal-device", "private", "private-with-guest", "public-chargeable", "public-free", "test", "wildcard"}, false),
 		},
-		// Elem (own): The numbers of a list are numbers (ADR-0005), and the generator writes text.
 		"interworking_operational_classes": {
 			Type:        schema.TypeList,
 			Optional:    true,

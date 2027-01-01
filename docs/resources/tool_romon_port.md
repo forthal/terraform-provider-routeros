@@ -32,10 +32,10 @@ resource "routeros_tool_romon_port" "all" {
 ### Optional
 
 - `comment` (String)
-- `cost` (Number) Cost of the port, from `0` to `4294967295`. An entry for one interface has priority over the entry for `all`.
-- `disabled` (Boolean)
-- `forbid` (Boolean) Whether the interface is kept out of the RoMON network.
-- `secrets` (List of String, Sensitive) Secrets that hash the RoMON messages on this port, in place of those of `routeros_tool_romon`. The order matters: outgoing messages are hashed with the first secret, incoming messages are accepted with any of them. `[]` removes the secrets, and RoMON then works without authentication; leaving the attribute out does not change them on the router. RouterOS hides them from a user without the policy `sensitive`: a change made on the router is then not detected.
+- `cost` (Number) Cost of the port, from `0` to `4294967295`. An entry for one interface has priority over the entry for `all`. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `forbid` (Boolean) Whether the interface is kept out of the RoMON network. Removing the line changes nothing on the router.
+- `secrets` (List of String, Sensitive) Secrets that hash the RoMON messages on this port, in place of those of `routeros_tool_romon`. The order matters: outgoing messages are hashed with the first secret, incoming messages are accepted with any of them. `[]` removes the secrets, and RoMON then works without authentication; leaving the attribute out does not change them on the router. RouterOS hides them from a user without the policy `sensitive`: a change made on the router is then not detected. Removing the line changes nothing on the router.
 
 ### Read-Only
 

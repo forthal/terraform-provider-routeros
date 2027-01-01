@@ -17,19 +17,19 @@ resource "routeros_ip_dns" "dns-server" {
 
 ### Optional
 
-- `address_list_extra_time` (String)
+- `address_list_extra_time` (String) Removing the line changes nothing on the router.
 - `allow_remote_requests` (Boolean) Specifies whether to allow network requests.
-- `cache_max_ttl` (String) Maximum time-to-live for cache records. In other words, cache records will expire unconditionally after cache-max-ttl time. Shorter TTL received from DNS servers are respected. *Default: 1w*
-- `cache_size` (Number) Specifies the size of DNS cache in KiB (64..4294967295). *Default: 2048*
-- `doh_max_concurrent_queries` (Number) Specifies how many DoH concurrent queries are allowed.
-- `doh_max_server_connections` (Number) Specifies how many concurrent connections to the DoH server are allowed.
-- `doh_timeout` (String) Specifies how long to wait for query response from the DoH server.
-- `max_concurrent_queries` (Number) Specifies how much concurrent queries are allowed. *Default: 100*
-- `max_concurrent_tcp_sessions` (Number) Specifies how much concurrent TCP sessions are allowed. *Default: 20*
-- `max_udp_packet_size` (Number) Maximum size of allowed UDP packet. *Default: 4096*
-- `mdns_repeat_ifaces` (Set of String) An option to enable mDNS repeater on specified interfaces. This option is available in RouterOS starting from version 7.16.
-- `query_server_timeout` (String) Specifies how long to wait for query response from one server. Time can be specified in milliseconds. *Default: 2s*
-- `query_total_timeout` (String) Specifies how long to wait for query response in total. Note that this setting must be configured taking into account query_server_timeout and number of used DNS server. Time can be specified in milliseconds. *Default: 10s*
+- `cache_max_ttl` (String) Maximum time-to-live for cache records. In other words, cache records will expire unconditionally after cache-max-ttl time. Shorter TTL received from DNS servers are respected. *Default: 1w*. Removing the line changes nothing on the router.
+- `cache_size` (Number) Specifies the size of DNS cache in KiB (64..4294967295). *Default: 2048*. Removing the line changes nothing on the router.
+- `doh_max_concurrent_queries` (Number) Specifies how many DoH concurrent queries are allowed. Removing the line changes nothing on the router.
+- `doh_max_server_connections` (Number) Specifies how many concurrent connections to the DoH server are allowed. Removing the line changes nothing on the router.
+- `doh_timeout` (String) Specifies how long to wait for query response from the DoH server. Removing the line changes nothing on the router.
+- `max_concurrent_queries` (Number) Specifies how much concurrent queries are allowed. *Default: 100*. Removing the line changes nothing on the router.
+- `max_concurrent_tcp_sessions` (Number) Specifies how much concurrent TCP sessions are allowed. *Default: 20*. Removing the line changes nothing on the router.
+- `max_udp_packet_size` (Number) Maximum size of allowed UDP packet. *Default: 4096*. Removing the line changes nothing on the router.
+- `mdns_repeat_ifaces` (Set of String) An option to enable mDNS repeater on specified interfaces. This option is available in RouterOS starting from version 7.16. Removing the line changes nothing on the router.
+- `query_server_timeout` (String) Specifies how long to wait for query response from one server. Time can be specified in milliseconds. *Default: 2s*. Removing the line changes nothing on the router.
+- `query_total_timeout` (String) Specifies how long to wait for query response in total. Note that this setting must be configured taking into account query_server_timeout and number of used DNS server. Time can be specified in milliseconds. *Default: 10s*. Removing the line changes nothing on the router.
 - `servers` (List of String) List of DNS server IPv4/IPv6 addresses.
 - `use_doh_server` (String) DNS over HTTPS (DoH) server URL.
 	> Mikrotik strongly suggest not use third-party download links for certificate fetching. 
@@ -37,7 +37,7 @@ resource "routeros_ip_dns" "dns-server" {
 
 	> RouterOS prioritize DoH over DNS server if both are configured on the device.
 - `verify_doh_cert` (Boolean) DoH certificate verification. [See docs](https://wiki.mikrotik.com/wiki/Manual:IP/DNS#DNS_over_HTTPS).
-- `vrf` (String) The VRF table this resource operates on.
+- `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
 
 ### Read-Only
 

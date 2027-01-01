@@ -35,7 +35,7 @@ resource "routeros_routing_rip_interface_template" "lan" {
 ### Optional
 
 - `cost` (Number) What is added to the metric of the routes that come in here. Removing the line sets it back to `1`.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `interfaces` (Set of String) The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
 - `key_chain` (String) The `chain` of the keys, `routeros_routing_rip_keys`, that sign the updates with MD5. The neighbors need the same key with the same number.
 - `mode` (String) `passive` takes updates and sends none. `strict` sends them only to the neighbors of `routeros_routing_rip_static_neighbor`, and takes none that come to all. Without it they go to all routers of the network.

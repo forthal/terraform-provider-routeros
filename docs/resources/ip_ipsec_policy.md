@@ -21,22 +21,24 @@ resource "routeros_ip_ipsec_policy" "policy" {
 
 ### Optional
 
-- `action` (String) Specifies what to do with the packet matched by the policy.none - pass the packet unchanged.discard - drop the packet.encrypt - apply transformations specified in this policy and it's SA.
+- `action` (String) Specifies what to do with the packet matched by the policy.none - pass the packet unchanged.discard - drop the packet.encrypt - apply transformations specified in this policy and it's SA. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
-- `dst_address` (String) Destination address to be matched in packets. Applicable when tunnel mode (`tunnel=yes`) or template (`template=yes`) is used.
-- `dst_port` (String) Destination port to be matched in packets. If set to any all ports will be matched.
-- `group` (String) Name of the policy group to which this **template** is assigned.
-- `ipsec_protocols` (String) Specifies what combination of Authentication Header and Encapsulating Security Payload protocols you want to apply to matched traffic.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `dst_address` (String) Destination address to be matched in packets. Applicable when tunnel mode (`tunnel=yes`) or template (`template=yes`) is used. Removing the line changes nothing on the router.
+- `dst_port` (String) Destination port to be matched in packets. If set to any all ports will be matched. Removing the line changes nothing on the router.
+- `group` (String) Name of the policy group to which this **template** is assigned. Removing the line changes nothing on the router.
+- `ipsec_protocols` (String) Specifies what combination of Authentication Header and Encapsulating Security Payload protocols you want to apply to matched traffic. Removing the line changes nothing on the router.
 - `level` (String) Specifies what to do if some of the SAs for this policy cannot be found:
   * use - skip this transform, do not drop the packet, and do not acquire SA from IKE daemon;
   * require - drop the packet and acquire SA;
   * unique - drop the packet and acquire a unique SA that is only used with this particular policy. It is used in setups where multiple clients can sit behind one public IP address (clients behind NAT).
-- `peer` (String) Name of the peer on which the policy applies.
-- `proposal` (String) Name of the proposal template that will be sent by IKE daemon to establish SAs for this policy.
-- `protocol` (String) IP packet protocol to match.
-- `src_address` (String) Source address to be matched in packets. Applicable when tunnel mode (`tunnel=yes`) or template (`template=yes`) is used.
-- `src_port` (String) Source port to be matched in packets. If set to any all ports will be matched.
+
+  Removing the line changes nothing on the router.
+- `peer` (String) Name of the peer on which the policy applies. Removing the line gives an error in the plan.
+- `proposal` (String) Name of the proposal template that will be sent by IKE daemon to establish SAs for this policy. Removing the line changes nothing on the router.
+- `protocol` (String) IP packet protocol to match. Removing the line changes nothing on the router.
+- `src_address` (String) Source address to be matched in packets. Applicable when tunnel mode (`tunnel=yes`) or template (`template=yes`) is used. Removing the line changes nothing on the router.
+- `src_port` (String) Source port to be matched in packets. If set to any all ports will be matched. Removing the line changes nothing on the router.
 - `template` (Boolean) Creates a template and assigns it to a specified policy group.Following parameters are used by template:
   * group - name of the policy group to which this template is assigned;
   * src-address,
@@ -44,7 +46,9 @@ resource "routeros_ip_ipsec_policy" "policy" {
   * protocol - protocol to match, if set to all, then any protocol is accepted;
   * proposal - SA parameters used for this template;
   * level - useful when unique is required in setups with multiple clients behind NAT.
-- `tunnel` (Boolean) Specifies whether to use tunnel mode.
+
+  Removing the line gives an error in the plan.
+- `tunnel` (Boolean) Specifies whether to use tunnel mode. Removing the line changes nothing on the router.
 
 ### Read-Only
 

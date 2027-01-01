@@ -23,7 +23,7 @@ resource "routeros_routing_pimsm_interface_template" "lan" {
 
 ### Optional
 
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `hello_delay` (String) The longest random time before the first hello packet. Removing the line changes nothing on the router.
 - `hello_period` (String) The time between two hello packets. Removing the line sets it back to `30s`.
 - `interfaces` (Set of String) The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
@@ -33,6 +33,8 @@ resource "routeros_routing_pimsm_interface_template" "lan" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `priority` (Number) The router with the highest one speaks for the network. Removing the line sets it back to `1`.
 - `propagation_delay` (String) How long a message takes on the network. Removing the line sets it back to `500ms`.
 - `source_addresses` (Set of String) Addresses of the router on the interfaces that PIM uses.

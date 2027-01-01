@@ -20,12 +20,12 @@ resource "routeros_interface_ethernet_switch_crs_vlan" "test" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `flood` (Boolean) Enables or disables forced VLAN flooding per VLAN. If the feature is enabled, the result of the destination MAC lookup in the UFDB or MFDB is ignored,and the packet is forced to flood in the VLAN.
 - `ingress_mirror` (Boolean) Enable the ingress mirror per VLAN to support the VLAN-based mirror function.
-- `learn` (Boolean) Enables or disables source MAC learning for VLAN.
+- `learn` (Boolean) Enables or disables source MAC learning for VLAN. Removing the line changes nothing on the router.
 - `ports` (Set of String) Member ports of the VLAN.
-- `qos_group` (String) Defined QoS group from QoS group menu.
+- `qos_group` (String) Defined QoS group from QoS group menu. Removing the line changes nothing on the router.
 - `svl` (Boolean) FDB lookup mode for lookup in UFDB and MFDB.
     -  Shared VLAN Learning (svl) - learning/lookup is based on MAC addresses - not on VLAN IDs.
     -  Independent VLAN Learning (ivl) - learning/lookup is based on both MAC addresses and VLAN IDs.

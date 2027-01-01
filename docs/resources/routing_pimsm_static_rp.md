@@ -26,7 +26,7 @@ resource "routeros_routing_pimsm_static_rp" "lan" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

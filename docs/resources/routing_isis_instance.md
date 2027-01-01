@@ -38,9 +38,9 @@ resource "routeros_routing_isis_interface_template" "loopback" {
 ### Optional
 
 - `afi` (Set of String) The address families, `ip` and `ipv6`. The routers of both use the same neighbors.
-- `areas_max` (Number) How many areas the router takes part in at most. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one.
+- `areas_max` (Number) How many areas the router takes part in at most. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one. Removing the line gives an error in the plan.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `in_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that go into the routing table. The router still passes on what it has heard of a route that the chain refuses.
 - `l1_lsp_max_age` (Number) How many seconds the others keep what this router has sent at level 1.
 - `l1_lsp_max_size` (Number) The most bytes of one packet with the links of the router at level 1. An instance that is on takes no less than 1492.
@@ -59,7 +59,7 @@ resource "routeros_routing_isis_interface_template" "loopback" {
 - `l2_out_filter_select` (String) Chain of `routeros_routing_filter_select_rule` that selects the routes for `l2_out_filter_chain`.
 - `l2_redistribute` (Set of String) The kinds of routes to advertise at level 2 next to those of IS-IS, such as `static`. With `connected` these are the networks of **all** interfaces, also the one to the internet: choose them with `l2_out_filter_chain`.
 - `metric_type` (String) The form of the metrics in what the router sends: `old` for the short ones, `wide` for the long ones, or `both`, which RouterOS uses without it.
-- `vrf` (String) Name of the VRF that the instance runs in. RouterOS has `main` without it, and cannot clear it: write `main` to go back.
+- `vrf` (String) Name of the VRF that the instance runs in. RouterOS has `main` without it, and cannot clear it: write `main` to go back. Removing the line gives an error in the plan.
 
 ### Read-Only
 

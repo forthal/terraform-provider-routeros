@@ -26,10 +26,10 @@ resource "routeros_ip_firewall_service_port" "disabled" {
 
 ### Optional
 
-- `disabled` (Boolean)
-- `ports` (Set of Number) Ports the helper watches. `[]` removes them; leaving the attribute out does not change them on the router.
-- `sip_direct_media` (Boolean) Whether the media of a SIP call may go directly between the two ends, not through the router. Only for `sip`.
-- `sip_timeout` (String) Timeout of SIP connections. Only for `sip`.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `ports` (Set of Number) Ports the helper watches. `[]` removes them; leaving the attribute out does not change them on the router. Removing the line changes nothing on the router.
+- `sip_direct_media` (Boolean) Whether the media of a SIP call may go directly between the two ends, not through the router. Only for `sip`. Removing the line changes nothing on the router.
+- `sip_timeout` (String) Timeout of SIP connections. Only for `sip`. Removing the line changes nothing on the router.
 
 ### Read-Only
 

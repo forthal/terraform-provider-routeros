@@ -22,14 +22,16 @@ resource "routeros_queue_type" "test" {
 
 ### Optional
 
-- `bfifo_limit` (Number) Maximum number of bytes that the BFIFO queue can hold. Applies if `kind` is `bfifo`.
-- `cake_ack_filter` (String)
-- `cake_atm` (String) Compensates for ATM cell framing, which is normally found on ADSL links. `cake_overhead_scheme` sets it, and wins over it.
+- `bfifo_limit` (Number) Maximum number of bytes that the BFIFO queue can hold. Applies if `kind` is `bfifo`. Removing the line changes nothing on the router.
+- `cake_ack_filter` (String) Removing the line changes nothing on the router.
+- `cake_atm` (String) Compensates for ATM cell framing, which is normally found on ADSL links. `cake_overhead_scheme` sets it, and wins over it. Removing the line changes nothing on the router.
 - `cake_autorate_ingress` (Boolean) Automatic capacity estimation based on traffic arriving at this qdisc. This is most likely to be useful with cellular links, which tend to change quality randomly.  The Bandwidth Limit parameter can be used in conjunction to specify an initial estimate. The shaper will periodically be set to a bandwidth slightly below the estimated rate.  This estimator cannot estimate the bandwidth of links downstream of itself.
-- `cake_bandwidth` (Number) Sets the shaper bandwidth.
+- `cake_bandwidth` (Number) Sets the shaper bandwidth. Removing the line changes nothing on the router.
 - `cake_diffserv` (String) CAKE can divide traffic into `tins` based on the Diffserv field:
   * `diffserv4` Provides a general-purpose Diffserv implementation with four tins: Bulk (CS1), 6.25% threshold, generally low priority. Best Effort (general), 100% threshold. Video (AF4x, AF3x, CS3, AF2x, CS2, TOS4, TOS1), 50% threshold. Voice (CS7, CS6, EF, VA, CS5, CS4), 25% threshold.
   * `diffserv3` (default) Provides a simple, general-purpose Diffserv implementation with three tins: Bulk (CS1), 6.25% threshold, generally low priority. Best Effort (general), 100% threshold. Voice (CS7, CS6, EF, VA, TOS4), 25% threshold, reduced Codel interval.
+
+  Removing the line changes nothing on the router.
 - `cake_flowmode` (String) * `flowblind` - Disables flow isolation; all traffic passes through a single queue for each tin.
   * `srchost` - Flows are defined only by source address.
   * `dsthost` Flows are defined only by destination address.
@@ -40,12 +42,14 @@ resource "routeros_queue_type" "test" {
   * `triple-isolate` - Flows are defined by the 5-tuple, and fairness is applied over source *and* destination addresses intelligently (ie. not merely by host-pairs), and also over individual flows.
   * `nat` Instructs Cake to perform a NAT lookup before applying flow- isolation rules, to determine the true addresses and port numbers of the packet, to improve fairness between hosts `inside` the NAT. This has no practical effect in `flowblind` or `flows` modes, or if NAT is performed on a different host.
   * `nonat` (default) The cake will not perform a NAT lookup. Flow isolation will be performed using the addresses and port numbers directly visible to the interface Cake is attached to.
+
+  Removing the line changes nothing on the router.
 - `cake_memlimit` (Number) Limit the memory consumed by Cake to LIMIT bytes. By default, the limit is calculated based on the bandwidth and RTT settings.
-- `cake_mpu` (Number) Rounds each packet (including overhead) up to a minimum length BYTES. `cake_overhead_scheme` may set it, and wins over it.
+- `cake_mpu` (Number) Rounds each packet (including overhead) up to a minimum length BYTES. `cake_overhead_scheme` may set it, and wins over it. Removing the line changes nothing on the router.
 - `cake_nat` (Boolean) Instructs Cake to perform a NAT lookup before applying a flow-isolation rule.
-- `cake_overhead` (Number) Adds BYTES to the size of each packet. BYTES may be negative.
+- `cake_overhead` (Number) Adds BYTES to the size of each packet. BYTES may be negative. Removing the line changes nothing on the router.
 - `cake_overhead_scheme` (String) Sets `cake_atm`, `cake_mpu` and `cake_overhead` for a kind of link: `bridged-llcsnap`, `bridged-ptm`, `bridged-vcmux`, `conservative` (`convervative` in RouterOS 7.24, which has the word with this misspelling), `docsis`, `ether-vlan`, `ethernet`, `ipoa-llcsnap`, `ipoa-vcmux`, `pppoa-llc`, `pppoa-vcmux`, `pppoe-llcsnap`, `pppoe-ptm`, `pppoe-vcmux`, `raw` or `via-ethernet`. `""` is the same as leaving it out: no scheme.
-- `cake_rtt` (String) Manually specify an RTT. Default 100ms is suitable for most Internet traffic. `cake_rtt_scheme` sets it, and wins over it. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
+- `cake_rtt` (String) Manually specify an RTT. Default 100ms is suitable for most Internet traffic. `cake_rtt_scheme` sets it, and wins over it. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`. Removing the line changes nothing on the router.
 - `cake_rtt_scheme` (String) * `datacentre` - For extremely high-performance 10GigE+ networks only. Equivalent to `RTT 100us`.
   * `lan` - For pure Ethernet (not Wi-Fi) networks, at home or in the office. Don't use this when shaping for an Internet access link. Equivalent to `RTT 1ms`.
   * `metro` - For traffic mostly within a single city. Equivalent to `RTT 10ms`. regional For traffic mostly within a European-sized country. Equivalent to `RTT 30ms`.
@@ -53,40 +57,42 @@ resource "routeros_queue_type" "test" {
   * `oceanic` - For Internet traffic with generally above-average latency, such as that suffered by Australasian residents. Equivalent to `RTT 300ms`.
   * `satellite` - For traffic via geostationary satellites. Equivalent to `RTT 1000ms`.
   * `interplanetary` - So named because Jupiter is about 1 light-hour from Earth. Use this to (almost) completely disable AQM actions. Equivalent to `RTT 3600s`.
+
+  Removing the line changes nothing on the router.
 - `cake_wash` (Boolean) Apply the wash option to clear all extra DiffServ (but not ECN bits), after priority queuing has taken place.
-- `codel_ce_threshold` (String) Marks packets above a configured threshold with ECN. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
+- `codel_ce_threshold` (String) Marks packets above a configured threshold with ECN. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`. Removing the line changes nothing on the router.
 - `codel_ecn` (Boolean) An option is used to mark packets instead of dropping them.
-- `codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
-- `codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped.
-- `codel_target` (String) Represents an acceptable minimum persistent queue delay. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
-- `fq_codel_ce_threshold` (String) Marks packets above a configured threshold with ECN. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
-- `fq_codel_ecn` (Boolean) An option is used to mark packets instead of dropping them. RouterOS turns it on for a new queue type.
-- `fq_codel_flows` (Number) A number of flows into which the incoming packets are classified.
-- `fq_codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
-- `fq_codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped.
-- `fq_codel_memlimit` (Number) A total number of bytes that can be queued in this FQ-CoDel instance. Will be enforced from the fq-codel-limit parameter.
-- `fq_codel_quantum` (Number) A number of bytes used as 'deficit' in the fair queuing algorithm. Default (1514 bytes) corresponds to the Ethernet MTU plus the hardware header length of 14 bytes.
-- `fq_codel_target` (String) Represents an acceptable minimum persistent queue delay. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
-- `mq_pfifo_limit` (Number) Multi-queue PFIFO limit.
-- `pcq_burst_rate` (Number) Maximal upload/download data rate which can be reached while the burst for substream is allowed.
-- `pcq_burst_threshold` (Number) This is value of burst on/off switch.
-- `pcq_burst_time` (String) Period of time, in seconds, over which the average data rate is calculated. (This is NOT the time of actual burst).
-- `pcq_classifier` (Set of String) Selection of sub-stream identifiers.
-- `pcq_dst_address6_mask` (Number) Size of IPV6 network that will be used as dst-address sub-stream identifier.
-- `pcq_dst_address_mask` (String) Size of IPv4 network that will be used as dst-address sub-stream identifier. A number from 0 to 32 or a netmask (`255.255.255.0`).
-- `pcq_limit` (Number) Queue size of a single sub-stream (in kilobytes).
-- `pcq_rate` (Number) Maximal available data rate of each sub-steam.
-- `pcq_src_address6_mask` (Number) Size of IPV6 network that will be used as src-address sub-stream identifier.
-- `pcq_src_address_mask` (String) Size of IPv4 network that will be used as src-address sub-stream identifier. A number from 0 to 32 or a netmask (`255.255.255.0`).
-- `pcq_total_limit` (Number) Max amount of bytes queued (in kilobytes) for all sub-streams per PCQ instance. Note that each queue tree entry has its own PCQ instance.
-- `pfifo_limit` (Number) Maximum number of packets that the PFIFO queue can hold. Applies if `kind` is `pfifo`.
-- `red_avg_packet` (Number) Used by RED for average queue size calculations (for packet to byte translation).
-- `red_burst` (Number) Number of packets allowed for bursts of packets when there are no packets in the queue.
-- `red_limit` (Number) RED queue limit in packets.
-- `red_max_threshold` (Number) The average queue size at which packet marking probability is the highest.
-- `red_min_threshold` (Number) Average queue size in bytes.
-- `sfq_allot` (Number) Amount of data in bytes that can be sent in one round-robin round.
-- `sfq_perturb` (Number) How often hash function must be refreshed.
+- `codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`. Removing the line changes nothing on the router.
+- `codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped. Removing the line changes nothing on the router.
+- `codel_target` (String) Represents an acceptable minimum persistent queue delay. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`. Removing the line changes nothing on the router.
+- `fq_codel_ce_threshold` (String) Marks packets above a configured threshold with ECN. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`. Removing the line changes nothing on the router.
+- `fq_codel_ecn` (Boolean) An option is used to mark packets instead of dropping them. RouterOS turns it on for a new queue type. Removing the line changes nothing on the router.
+- `fq_codel_flows` (Number) A number of flows into which the incoming packets are classified. Removing the line changes nothing on the router.
+- `fq_codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`. Removing the line changes nothing on the router.
+- `fq_codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped. Removing the line changes nothing on the router.
+- `fq_codel_memlimit` (Number) A total number of bytes that can be queued in this FQ-CoDel instance. Will be enforced from the fq-codel-limit parameter. Removing the line changes nothing on the router.
+- `fq_codel_quantum` (Number) A number of bytes used as 'deficit' in the fair queuing algorithm. Default (1514 bytes) corresponds to the Ethernet MTU plus the hardware header length of 14 bytes. Removing the line changes nothing on the router.
+- `fq_codel_target` (String) Represents an acceptable minimum persistent queue delay. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`. Removing the line changes nothing on the router.
+- `mq_pfifo_limit` (Number) Multi-queue PFIFO limit. Removing the line changes nothing on the router.
+- `pcq_burst_rate` (Number) Maximal upload/download data rate which can be reached while the burst for substream is allowed. Removing the line changes nothing on the router.
+- `pcq_burst_threshold` (Number) This is value of burst on/off switch. Removing the line changes nothing on the router.
+- `pcq_burst_time` (String) Period of time, in seconds, over which the average data rate is calculated. (This is NOT the time of actual burst). Removing the line changes nothing on the router.
+- `pcq_classifier` (Set of String) Selection of sub-stream identifiers. Removing the line changes nothing on the router.
+- `pcq_dst_address6_mask` (Number) Size of IPV6 network that will be used as dst-address sub-stream identifier. Removing the line changes nothing on the router.
+- `pcq_dst_address_mask` (String) Size of IPv4 network that will be used as dst-address sub-stream identifier. A number from 0 to 32 or a netmask (`255.255.255.0`). Removing the line changes nothing on the router.
+- `pcq_limit` (Number) Queue size of a single sub-stream (in kilobytes). Removing the line changes nothing on the router.
+- `pcq_rate` (Number) Maximal available data rate of each sub-steam. Removing the line changes nothing on the router.
+- `pcq_src_address6_mask` (Number) Size of IPV6 network that will be used as src-address sub-stream identifier. Removing the line changes nothing on the router.
+- `pcq_src_address_mask` (String) Size of IPv4 network that will be used as src-address sub-stream identifier. A number from 0 to 32 or a netmask (`255.255.255.0`). Removing the line changes nothing on the router.
+- `pcq_total_limit` (Number) Max amount of bytes queued (in kilobytes) for all sub-streams per PCQ instance. Note that each queue tree entry has its own PCQ instance. Removing the line changes nothing on the router.
+- `pfifo_limit` (Number) Maximum number of packets that the PFIFO queue can hold. Applies if `kind` is `pfifo`. Removing the line changes nothing on the router.
+- `red_avg_packet` (Number) Used by RED for average queue size calculations (for packet to byte translation). Removing the line changes nothing on the router.
+- `red_burst` (Number) Number of packets allowed for bursts of packets when there are no packets in the queue. Removing the line changes nothing on the router.
+- `red_limit` (Number) RED queue limit in packets. Removing the line changes nothing on the router.
+- `red_max_threshold` (Number) The average queue size at which packet marking probability is the highest. Removing the line changes nothing on the router.
+- `red_min_threshold` (Number) Average queue size in bytes. Removing the line changes nothing on the router.
+- `sfq_allot` (Number) Amount of data in bytes that can be sent in one round-robin round. Removing the line changes nothing on the router.
+- `sfq_perturb` (Number) How often hash function must be refreshed. Removing the line changes nothing on the router.
 
 ### Read-Only
 

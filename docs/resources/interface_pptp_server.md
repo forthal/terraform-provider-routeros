@@ -16,7 +16,7 @@ resource "routeros_interface_pptp_server" "server" {
 
 ### Optional
 
-- `authentication` (Set of String) The ways to log in that the server accepts: `pap`, `chap`, `mschap1` and `mschap2`. With `pap` the password goes over the network as it is, and only `mschap2` and `mschap1` allow encryption. Removing the line sets it back to `["mschap1,mschap2"]`.
+- `authentication` (Set of String) The ways to log in that the server accepts: `pap`, `chap`, `mschap1` and `mschap2`. With `pap` the password goes over the network as it is, and only `mschap2` and `mschap1` allow encryption. Removing the line sets it back to `["mschap1", "mschap2"]`.
 - `default_profile` (String) The PPP profile of the users that name no other one. Whether a tunnel is encrypted stands there. RouterOS removes an item of `/ppp/profile` that is in use here, and this then names nothing: write another value and apply that before you remove the item, also before a `terraform destroy` of both. Removing the line sets it back to `default-encryption`.
 - `enabled` (Boolean) Run the server. A line that is removed from the configuration turns it off.
 - `keepalive_timeout` (String) After how many seconds without a packet the server asks whether the client is there, or `disabled`. Removing the line sets it back to `30`.

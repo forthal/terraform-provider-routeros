@@ -70,7 +70,7 @@ func ResourceTr069Client() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "The time between two connections to the server. Removing the line sets it back to `1d`.",
-			ValidateFunc:     ValidationTime,
+			ValidateFunc:     ValidationTimeBetween("1s", "7101w3d6h28m15s"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"provisioning_code": {

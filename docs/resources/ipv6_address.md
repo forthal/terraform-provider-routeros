@@ -19,14 +19,14 @@ resource "routeros_ipv6_address" "ipv6_address" {
 
 ### Optional
 
-- `address` (String) IPv6 address. Using the eui_64 and from_pool options can transform the original address! [See docs](https://wiki.mikrotik.com/wiki/Manual:IPv6/Address#Properties)
-- `advertise` (Boolean) Whether to enable stateless address configuration. The prefix of that address is automatically advertised to hosts using ICMPv6 protocol. The option is set by default for addresses with prefix length 64.
-- `auto_link_local` (Boolean) If newly created address is manual link-local address this setting allows to override dynamically created IPv6 link-local address.
+- `address` (String) IPv6 address. Using the eui_64 and from_pool options can transform the original address! [See docs](https://wiki.mikrotik.com/wiki/Manual:IPv6/Address#Properties). Removing the line changes nothing on the router.
+- `advertise` (Boolean) Whether to enable stateless address configuration. The prefix of that address is automatically advertised to hosts using ICMPv6 protocol. The option is set by default for addresses with prefix length 64. Removing the line sets it back to `true` for a prefix length of 64, and to `false` for another.
+- `auto_link_local` (Boolean) If newly created address is manual link-local address this setting allows to override dynamically created IPv6 link-local address. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `eui_64` (Boolean) Whether to calculate EUI-64 address and use it as last 64 bits of the IPv6 address.
 - `from_pool` (String) Name of the pool from which prefix will be taken to construct IPv6 address taking last part of the address from address property.
-- `from_pool_policy` (String) How the prefix is taken from `from_pool`: `recommended` (the default) uses the requested subnet ID or, if it is taken, a free one; `strict` fails if the requested subnet ID is taken; `without-acquire` leaves the requested subnet ID available to other subsystems. Removing the attribute keeps the policy on the router: set `recommended` to go back to the default.
+- `from_pool_policy` (String) How the prefix is taken from `from_pool`: `recommended` (the default) uses the requested subnet ID or, if it is taken, a free one; `strict` fails if the requested subnet ID is taken; `without-acquire` leaves the requested subnet ID available to other subsystems. Removing the attribute keeps the policy on the router: set `recommended` to go back to the default. Removing the line changes nothing on the router.
 - `no_dad` (Boolean) If set indicates that address is anycast address and Duplicate Address Detection should not be performed.
 
 ### Read-Only

@@ -1,0 +1,133 @@
+resource: routeros_interface_macvlan
+menu: /interface/macvlan
+function: ResourceInterfaceMacVlan
+docs: https://help.mikrotik.com/docs/display/ROS/MACVLAN
+existing: true
+replaced:
+  name: RouterOS renames the interface in place, but the provider has always replaced it.
+secrets: {}
+removal:
+  hidden: [arp, loop_protect]
+  keep: [mac_address]
+  old: [interface]
+example: |-
+  resource "routeros_interface_macvlan" "test" {
+    interface = "ether1"
+    name      = "macvlan1"
+    disabled  = false
+  }
+setup:
+  needs:
+    - menu: /interface/bridge
+      set:
+        name: lifecycle-a
+    - menu: /interface/bridge
+      set:
+        name: lifecycle-b
+  set:
+    interface: lifecycle-a
+  other:
+    interface: lifecycle-b
+    mode: private
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    arp:
+      - enabled
+      - disabled
+    arp_accept:
+      - false
+      - true
+    arp_timeout:
+      - 1m
+      - 2m
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    interface:
+      - {ref: routeros_interface_bridge.a.name, is: lifecycle-a}
+      - {ref: routeros_interface_bridge.b.name, is: lifecycle-b}
+    loop_protect:
+      - off
+      - on
+    loop_protect_disable_time:
+      - 1m
+      - 2m
+    loop_protect_send_interval:
+      - 10s
+      - 20s
+    mac_address:
+      - '02:00:00:00:01:01'
+      - '02:00:00:00:01:02'
+    mode:
+      - bridge
+      - private
+    mtu:
+      - "68"
+      - "69"
+    name:
+      - lifecycle
+      - lifecycle-changed
+  replaced:
+    name: The schema has it so.
+attributes:
+  arp:
+    description: |-
+      Address Resolution Protocol mode:
+        * disabled - the interface will not use ARP
+        * enabled - the interface will use ARP
+        * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
+        * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
+        * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
+    words: closed
+  arp_accept:
+    use: PropArpAcceptRw
+  arp_timeout:
+    use: PropArpTimeoutRw
+  interface:
+    use: PropInterfaceRw
+  l2mtu:
+    description: Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).
+    read_only: Int
+  loop_protect:
+    use: PropLoopProtectRw
+  loop_protect_disable_time:
+    use: PropLoopProtectDisableTimeRw
+  loop_protect_send_interval:
+    use: PropLoopProtectSendIntervalRw
+  loop_protect_status:
+    description: Loop protect status.
+    read_only: String
+  mac_address:
+    use: |-
+      PropMacAddressRw(
+      			`Static MAC address of the interface. A randomly generated MAC address will be assigned when not specified.`,
+      			false,
+      		)
+  mode:
+    description: |-
+      Sets MACVLAN interface mode:
+        *	private - does not allow communication between MACVLAN instances on the same parent interface.
+        * bridge - allows communication between MACVLAN instances on the same parent interface.
+    words: closed
+    default: bridge
+    own:
+      - {kind: old, set: ValidateFunc, to: 'validation.StringInSlice([]string{"private", "bridge"}, true)', why: The resource has always taken the words in any case.}
+  mtu:
+    use: PropMtuRw(mtuOfParent)
+  name:
+    description: |-
+      Changing the name of this resource will force it to be recreated.
+      	> The links of other configuration properties to this resource may be lost!
+      	> Changing the name of the resource outside of a Terraform will result in a loss of control integrity for that resource!

@@ -13,12 +13,12 @@ resource "routeros_user_manager_settings" "settings" {
 
 ### Optional
 
-- `accounting_port` (Number) Port to listen for RADIUS accounting requests.
-- `authentication_port` (Number) Port to listen for RADIUS authentication requests.
+- `accounting_port` (Number) Port to listen for RADIUS accounting requests. Removing the line sets it back to `1813`.
+- `authentication_port` (Number) Port to listen for RADIUS authentication requests. Removing the line sets it back to `1812`.
 - `certificate` (String) Certificate for use in EAP TLS-type authentication methods.
 - `enabled` (Boolean) An option whether the User Manager functionality is enabled.
-- `radsec_certificate` (String) Certificate for RADIUS over TLS (RadSec), or `none`.
-- `require_message_auth` (String) An option whether to require `Message-Authenticator` in received Access-Accept/Challenge/Reject messages.
+- `radsec_certificate` (String) Certificate for RADIUS over TLS (RadSec), or `none`. Removing the line changes nothing on the router.
+- `require_message_auth` (String) An option whether to require `Message-Authenticator` in received Access-Accept/Challenge/Reject messages. Removing the line changes nothing on the router.
 - `use_profiles` (Boolean) An option whether to use Profiles and Limitations. When set to `false`, only User configuration is required to run User Manager.
 
 ### Read-Only

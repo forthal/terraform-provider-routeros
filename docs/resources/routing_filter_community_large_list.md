@@ -26,7 +26,7 @@ resource "routeros_routing_filter_rule" "customers" {
 
 - `comment` (String)
 - `communities` (Set of String) The communities, each as three numbers up to 4294967295, such as `65551:0:100`. The first one is the AS that gives the other two their meaning.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `regexp` (String) A regular expression in place of the communities, such as `^65001:1:`. Filters use it only to match and to remove communities: `append` and `set` take those of `communities`.
 
 ### Read-Only

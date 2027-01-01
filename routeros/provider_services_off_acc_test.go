@@ -206,7 +206,7 @@ func TestAccNewOpenVPNServerIsOff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer closeClient()
+	t.Cleanup(closeClient) // After the cleanup of testAdd, which needs the client.
 	const path = "/interface/ovpn-server/server"
 	for name, item := range map[string]MikrotikItem{
 		"only a name":        {"name": "service-off-a"},

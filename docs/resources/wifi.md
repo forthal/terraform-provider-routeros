@@ -43,29 +43,31 @@ resource "routeros_wifi" "wifi2" {
 
 ### Optional
 
-- `aaa` (Map of String) AAA inline settings.
+- `aaa` (Map of String) AAA inline settings. Removing the line changes nothing on the router.
 - `arp` (String) Address Resolution Protocol mode:
   * disabled - the interface will not use ARP
   * enabled - the interface will use ARP
   * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
   * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
   * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
-- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
-- `channel` (Map of String) Channel inline settings.
+
+  Removing the line changes nothing on the router.
+- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line changes nothing on the router.
+- `channel` (Map of String) Channel inline settings. Removing the line changes nothing on the router.
 - `comment` (String)
-- `configuration` (Map of String) Configuration inline settings.
-- `datapath` (Map of String) Datapath inline settings.
-- `disable_running_check` (Boolean) An option to set the running property to true if it is not disabled.
-- `disabled` (Boolean)
-- `interworking` (Map of String) Interworking inline settings.
-- `l2mtu` (Number) Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).
-- `mac_address` (String) MAC address (BSSID) to use for the interface.
-- `master_interface` (String) The corresponding master interface of the virtual one.
+- `configuration` (Map of String) Configuration inline settings. Removing the line changes nothing on the router.
+- `datapath` (Map of String) Datapath inline settings. Removing the line changes nothing on the router.
+- `disable_running_check` (Boolean) An option to set the running property to true if it is not disabled. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `interworking` (Map of String) Interworking inline settings. Removing the line changes nothing on the router.
+- `l2mtu` (Number) Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards). Removing the line changes nothing on the router.
+- `mac_address` (String) MAC address (BSSID) to use for the interface. Removing the line changes nothing on the router.
+- `master_interface` (String) The corresponding master interface of the virtual one. Removing the line gives an error in the plan.
 - `mld_interface` (String) Name of the MLD interface (Wi-Fi 7 multi-link) that this interface is a link of: one with `mld_name`. Both need the same SSID and the same security settings. The provider is tested without a Wi-Fi 7 radio.
-- `mld_name` (String) Makes the interface an MLD interface (Wi-Fi 7 multi-link), with this name of the multi-link device. Other interfaces become its links with `mld_interface`. Such an interface has no `master_interface`. RouterOS cannot clear it, and an interface needs it or a `master_interface`: to make it a virtual access point, write `master_interface` in place of this line and run `terraform taint` for the resource first. Otherwise remove the resource. The provider is tested without a Wi-Fi 7 radio.
-- `mtu` (Number) Layer3 maximum transmission unit
-- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_wifi_security` and only its name here (`config`).
-- `steering` (Map of String) Steering inline settings.
+- `mld_name` (String) Makes the interface an MLD interface (Wi-Fi 7 multi-link), with this name of the multi-link device. Other interfaces become its links with `mld_interface`. Such an interface has no `master_interface`. RouterOS cannot clear it, and an interface needs it or a `master_interface`: to make it a virtual access point, write `master_interface` in place of this line and run `terraform taint` for the resource first. Otherwise remove the resource. The provider is tested without a Wi-Fi 7 radio. Removing the line gives an error in the plan.
+- `mtu` (Number) Layer3 maximum transmission unit. Removing the line changes nothing on the router.
+- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_wifi_security` and only its name here (`config`). Removing the line changes nothing on the router.
+- `steering` (Map of String) Steering inline settings. Removing the line changes nothing on the router.
 
 ### Read-Only
 

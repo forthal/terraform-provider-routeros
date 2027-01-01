@@ -25,7 +25,7 @@ func ResourceRoutingSettings() *schema.Resource {
 			Optional: true,
 			Description: "The time between two pings to a gateway, from `100ms` to `10m`. Removing the line sets it back " +
 				"to `10s`.",
-			ValidateFunc:     ValidationTime,
+			ValidateFunc:     ValidationTimeBetween("100ms", "10m"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		// DiffSuppressFunc (own): A line that is removed brings back the default.
@@ -34,7 +34,7 @@ func ResourceRoutingSettings() *schema.Resource {
 			Optional: true,
 			Description: "How long the router waits for the answer of a gateway, from `1ms` to `1s`. Removing the line " +
 				"sets it back to `1s`.",
-			ValidateFunc:     ValidationTime,
+			ValidateFunc:     ValidationTimeBetween("1ms", "1s"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"connected_in_chain": {
@@ -60,8 +60,8 @@ func ResourceRoutingSettings() *schema.Resource {
 			Description: "In which order the router decides which table a packet takes: `mangle` by the routing mark, " +
 				"`vrf-lookup`, `vrf-unreach`, `local`, `user` by the rules in `/routing/rule`, and `main`. " +
 				"RouterOS wants all of them except `user`, and `main` at the end. Without `user` the rules in " +
-				"`/routing/rule` do nothing. Removing the line sets it back to " +
-				"`[\"mangle,vrf-lookup,vrf-unreach,local,user,main\"]`.",
+				"`/routing/rule` do nothing. Removing the line sets it back to `[\"mangle\", \"vrf-lookup\", " +
+				"\"vrf-unreach\", \"local\", \"user\", \"main\"]`.",
 			Elem: ListElem(),
 		},
 		"single_process": {

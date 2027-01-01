@@ -1,5 +1,5 @@
 # routeros_interface_vlan (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `arp`, `arp_accept`, `arp_timeout`, `loop_protect`, `loop_protect_disable_time`, `loop_protect_send_interval`, `mtu`, `mvrp`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -29,18 +29,20 @@ resource "routeros_interface_vlan" "interface_vlan" {
   * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
   * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
   * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
+
+  Removing the line sets it back to `enabled`.
 - `arp_accept` (Boolean) RouterOS `arp-accept` setting of the interface. RouterOS 7.25+.
-- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
+- `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line sets it back to `auto`.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `forced_mac_address` (String) Static MAC address of the VLAN interface, instead of the MAC address of its parent interface. RouterOS 7.25+.
-- `l3_hw_offloading` (Boolean) Layer 3 hardware offloading of the VLAN interface, on switch chips that support it (for example CRS3xx). RouterOS reports it only on such devices.
-- `loop_protect` (String)
-- `loop_protect_disable_time` (String)
-- `loop_protect_send_interval` (String)
-- `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation
+- `l3_hw_offloading` (Boolean) Layer 3 hardware offloading of the VLAN interface, on switch chips that support it (for example CRS3xx). RouterOS reports it only on such devices. Removing the line changes nothing on the router.
+- `loop_protect` (String) Removing the line sets it back to `default`.
+- `loop_protect_disable_time` (String) Removing the line sets it back to `5m`.
+- `loop_protect_send_interval` (String) Removing the line sets it back to `5s`.
+- `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. A larger one, as for jumbo frames, goes back to 1500, too, when its line is removed. Removing the line sets it back to `1500`.
 - `mvrp` (Boolean) Specifies whether this VLAN should declare its attributes through Multiple VLAN Registration Protocol (MVRP) as an applicant (available since RouterOS 7.15). It can be used to register the VLAN with connected bridges that support MVRP. This property only has an effect when use-service-tag is disabled.
-- `use_service_tag` (Boolean)
+- `use_service_tag` (Boolean) Use the tag of 802.1ad (0x88a8) instead of the one of 802.1Q (0x8100).
 
 ### Read-Only
 

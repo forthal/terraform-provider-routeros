@@ -332,3 +332,17 @@ func TestProbeWritesEachMenu(t *testing.T) {
 		t.Errorf("want %v, got %v, %v and %d menus", want, a, c, len(got.menus))
 	}
 }
+
+// What RouterOS takes only in one write with another argument has it in the line, unless the item could not have that one.
+func TestClearLineNextTo(t *testing.T) {
+	f := testFacts(t)
+	own := &ownPart{Resource: "routeros_x", Menu: "/interface/vxlan", Test: ownTest{NextTo: map[string]map[string]string{"group": {"interface": "a b", "ttl": "5"}}}}
+	a := genAttribute{name: "group", arg: "group", clear: clearRule{value: "239.0.0.2"}}
+	if line, err := f.clearLine(own, a); line != "group=239.0.0.2 interface=a%20b ttl=5" || err != nil {
+		t.Errorf("got %q %v", line, err)
+	}
+	own.Careful = map[string]ownCareful{"interface": {Only: []string{"c"}, Why: "A test."}}
+	if line, err := f.clearLine(own, a); err == nil || !strings.Contains(err.Error(), "careful does not allow interface=a b") {
+		t.Errorf("not safe: got %q %v", line, err)
+	}
+}

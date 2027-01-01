@@ -9,7 +9,7 @@ import (
 const testInterfaceBridgeAddress = "routeros_interface_bridge.test_bridge"
 const testInterfaceBridgeAddressWithSpace = "routeros_interface_bridge.test_bridge_w_space"
 
-func TestAccInterfaceBridgeTest_basic(t *testing.T) {
+func TestAccInterfaceBridgeTest_spaceInName(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{

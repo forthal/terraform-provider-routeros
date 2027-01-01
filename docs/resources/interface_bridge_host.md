@@ -23,8 +23,8 @@ resource "routeros_interface_bridge_host" "printer" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
-- `vid` (Number) VLAN ID the entry is for, from 1 to 4094. It has an effect only on a bridge with `vlan_filtering = true`. Removing it from the configuration does not change it on the router; replace the resource for an entry without one.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `vid` (Number) VLAN ID the entry is for, from 1 to 4094. It has an effect only on a bridge with `vlan_filtering = true`. Removing it from the configuration does not change it on the router; replace the resource for an entry without one. Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -28,27 +28,27 @@ resource "routeros_interface_sstp_client" "office" {
 
 ### Optional
 
-- `add_default_route` (Boolean) Whether to add L2TP remote address as a default route.
-- `add_sni` (Boolean) Enables/disables service.
-- `authentication` (Set of String) Authentication algorithm.
-- `certificate` (String) Name of the certificate in use.
-- `ciphers` (Set of String) Allowed ciphers.
+- `add_default_route` (Boolean) Whether to add L2TP remote address as a default route. Removing the line changes nothing on the router.
+- `add_sni` (Boolean) Enables/disables service. Removing the line changes nothing on the router.
+- `authentication` (Set of String) Authentication algorithm. Removing the line changes nothing on the router.
+- `certificate` (String) Name of the certificate in use. Removing the line changes nothing on the router.
+- `ciphers` (Set of String) Allowed ciphers. Removing the line changes nothing on the router.
 - `comment` (String)
-- `default_route_distance` (String) Sets distance value applied to auto created default route, if add-default-route is also selected.
-- `dial_on_demand` (Boolean) Connects only when outbound traffic is generated. If selected, then route with gateway address from 10.112.112.0/24 network will be added while connection is not established.
-- `disabled` (Boolean)
-- `http_proxy` (String) Proxy address field.
-- `keepalive_timeout` (String) Sets keepalive timeout in seconds.
-- `max_mru` (Number) Maximum Receive Unit.
-- `max_mtu` (Number) Maximum Transmission Unit.
-- `mrru` (String) Maximum packet size that can be received on the link. If a packet is bigger than tunnel MTU, it will be split into multiple packets, allowing full size IP or Ethernet packets to be sent over the tunnel.
-- `pfs` (String) Specifies which TLS authentication to use. With pfs=yes, TLS will use ECDHE-RSA- and DHE-RSA-. For maximum security setting pfs=required will use only ECDHE. `true`, `false` or `required`.
-- `port` (String) Sets port used.
-- `profile` (String) Specifies which PPP profile configuration will be used when establishing the tunnel.
-- `proxy_port` (String) Sets proxy port.
-- `tls_version` (String) Specifies which TLS versions to allow.
-- `verify_server_address_from_certificate` (Boolean) SSTP client will verify server address in certificate.
-- `verify_server_certificate` (Boolean) SSTP client will verify server certificate.
+- `default_route_distance` (String) Sets distance value applied to auto created default route, if add-default-route is also selected. Removing the line changes nothing on the router.
+- `dial_on_demand` (Boolean) Connects only when outbound traffic is generated. If selected, then route with gateway address from 10.112.112.0/24 network will be added while connection is not established. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `http_proxy` (String) Proxy address field. Removing the line changes nothing on the router.
+- `keepalive_timeout` (String) Sets keepalive timeout in seconds. Removing the line changes nothing on the router.
+- `max_mru` (Number) Maximum Receive Unit. Removing the line changes nothing on the router.
+- `max_mtu` (Number) Maximum Transmission Unit. Removing the line changes nothing on the router.
+- `mrru` (String) Maximum packet size that can be received on the link. If a packet is bigger than tunnel MTU, it will be split into multiple packets, allowing full size IP or Ethernet packets to be sent over the tunnel. Removing the line changes nothing on the router.
+- `pfs` (String) Specifies which TLS authentication to use. With pfs=yes, TLS will use ECDHE-RSA- and DHE-RSA-. For maximum security setting pfs=required will use only ECDHE. `true`, `false` or `required`. Removing the line changes nothing on the router.
+- `port` (String) Sets port used. Removing the line changes nothing on the router.
+- `profile` (String) Specifies which PPP profile configuration will be used when establishing the tunnel. Removing the line changes nothing on the router.
+- `proxy_port` (String) Sets proxy port. Removing the line changes nothing on the router.
+- `tls_version` (String) Specifies which TLS versions to allow. Removing the line changes nothing on the router.
+- `verify_server_address_from_certificate` (Boolean) SSTP client will verify server address in certificate. Removing the line changes nothing on the router.
+- `verify_server_certificate` (Boolean) SSTP client will verify server certificate. Removing the line changes nothing on the router.
 
 ### Read-Only
 

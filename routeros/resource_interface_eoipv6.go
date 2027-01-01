@@ -100,7 +100,7 @@ func ResourceInterfaceEoipv6() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "How often the router sends a frame that finds a loop. Removing the line sets it back to `5s`.",
-			ValidateFunc:     ValidationTime,
+			ValidateFunc:     ValidationTimeBetween("1s", "7101w3d6h28m15s"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"loop_protect_status": {
@@ -140,9 +140,7 @@ func ResourceInterfaceEoipv6() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "An Ethernet tunnel over IPv6 to another router. The tunnel itself does not encrypt: without " +
-			"`ipsec_secret` everybody on the way can read and change the traffic. A removal of `keepalive` " +
-			"or `arp_timeout` from the configuration changes nothing on the router: write the value that " +
-			"you want.",
+			"`ipsec_secret` everybody on the way can read and change the traffic.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

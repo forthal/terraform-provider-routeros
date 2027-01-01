@@ -21,11 +21,13 @@ resource "routeros_mpls_ldp_advertise_filter" "rest" {
 
 - `advertise` (Boolean) Whether to send to the neighbors the labels that the rule matches. Without it the rule refuses them, too.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `neighbor` (String) The neighbor, an address or a network. Without it the rule is for all.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `prefix` (String) The network that the label is for. By the manual of RouterOS the rule is also for the smaller networks inside it: with `10.255.255.0/24` for `10.255.255.1/32`, too. Without it the rule is for all.
 - `vrf` (String) Name of a VRF, or `any`.
 

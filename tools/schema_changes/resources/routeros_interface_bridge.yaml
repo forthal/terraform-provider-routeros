@@ -1,0 +1,451 @@
+resource: routeros_interface_bridge
+menu: /interface/bridge
+docs: https://wiki.mikrotik.com/wiki/Manual:Interface/Bridge
+existing: true
+replaced:
+  name: RouterOS renames a bridge in place, but the provider has always replaced it.
+secrets: {}
+removal:
+  0: [region_revision]
+  empty: [region_name]
+  hidden: [ageing_time, arp, auto_mac, ether_type, forward_delay, forward_reserved_addresses, frame_types, igmp_snooping, igmp_version, ingress_filtering, last_member_interval, last_member_query_count, max_hops, max_learned_entries, max_message_age, membership_interval, mlag_heartbeat, mlag_init_delay, mld_version, mtu, mvrp, port_cost_mode, priority, protocol_mode, pvid, querier_interval, query_interval, query_response_interval, startup_query_count, startup_query_interval, transmit_hold_count, vlan_filtering]
+  no: [multicast_querier]
+  old: [admin_mac, arp_inspection, dhcp_snooping_option82_policy, ip_source_guard, mlag_lacp_fallback, multicast_router, querier_uses_bridge_address]
+harmless:
+  ageing_time: It says for how long the bridge keeps an address that it has learned.
+  forward_delay: It is about how the bridges find a way without a loop, and not about who may use it.
+  max_learned_entries: With auto the bridge has a limit, too, by the memory of the router.
+  max_message_age: It is about how the bridges find a way without a loop, and not about who may use it.
+  mlag_heartbeat: It is about the two bridges of an MLAG.
+  mlag_peer_port: Without it the bridge is in no MLAG, and lets in no more.
+  mlag_priority: It is about the two bridges of an MLAG.
+  port_cost_mode: It is about how the bridges find a way without a loop, and not about who may use it.
+  priority: It is about how the bridges find a way without a loop, and not about who may use it.
+  protocol_mode: It is about how the bridges find a way without a loop, and not about who may use it.
+  transmit_hold_count: It is about how the bridges find a way without a loop, and not about who may use it.
+left_out:
+  dhcp_snooping_vlan_ids: New in the release candidates of 7.26, and the probe has not measured yet what clears it.
+  last_member_query_interval: The resource has it as last_member_interval, which the provider translates.
+meta:
+  - {kind: own, set: MetaSkipFields, to: 'PropSkipFields("dhcp_snooping_vlan_ids")', why: RouterOS 7.26 shows it next to `dhcp_snooping`. Without this line each plan would warn.}
+  - {kind: old, set: MetaSetUnsetFields, to: 'PropSetUnsetFields("dhcp_agent_circuit_id", "dhcp_agent_remote_id", "dhcpv6_agent_circuit_id", "dhcpv6_agent_remote_id")', why: An empty text unsets them.}
+example: |
+  resource "routeros_interface_bridge" "bridge" {
+    name           = "bridge"
+    vlan_filtering = true
+  }
+  # MLAG (RouterOS 7.22 and later).
+  resource "routeros_interface_bridge" "mlag_bridge" {
+    name           = "bridge1"
+    vlan_filtering = true
+    mlag_peer_port = "stack-link"
+    mlag_heartbeat = "5s"
+    mlag_priority  = 100
+  }
+setup:
+  other:
+    igmp-snooping: "yes"
+    protocol-mode: mstp
+    vlan-filtering: "yes"
+test:
+  values:
+    ageing_time:
+      - 6m
+      - 7m
+    arp:
+      - enabled
+      - disabled
+    arp_timeout:
+      - 1m
+      - 2m
+    comment:
+      - lifecycle
+      - lifecycle changed
+    dhcp_agent_circuit_id:
+      - circuit-1
+      - circuit-2
+    dhcp_agent_remote_id:
+      - remote-1
+      - remote-2
+    dhcp_snooping:
+      - false
+      - true
+    dhcpv6_agent_circuit_id:
+      - circuit-1
+      - circuit-2
+    dhcpv6_agent_remote_id:
+      - remote-1
+      - remote-2
+    dhcpv6_snooping:
+      - false
+      - true
+    disabled:
+      - false
+      - true
+    fast_forward:
+      - true
+      - false
+    forward_delay:
+      - 10s
+      - 12s
+    igmp_snooping:
+      - false
+      - true
+    max_learned_entries:
+      - auto
+      - unlimited
+    max_message_age:
+      - 15s
+      - 18s
+    mlag_heartbeat:
+      - 8s
+      - 9s
+    mlag_init_delay:
+      - 2m
+      - 3m
+    mlag_lacp_fallback:
+      - false
+      - true
+    mlag_peer_port:
+      - ether2
+      - ether3
+    mlag_priority:
+      - 1
+      - 2
+    mtu:
+      - auto
+      - "1400"
+    name:
+      - lifecycle
+      - lifecycle-changed
+    port_cost_mode:
+      - long
+      - short
+    priority:
+      - "0x0000"
+      - "0x1000"
+    protocol_mode:
+      - rstp
+      - stp
+    ra_guard:
+      - false
+      - true
+    transmit_hold_count:
+      - 5
+      - 7
+    vlan_filtering:
+      - false
+      - true
+  untested:
+    admin_mac: RouterOS takes `auto_mac = false` only together with it. TestAccMacAddressForms has both.
+    auto_mac: RouterOS takes `false` only together with `admin_mac`. TestAccMacAddressForms has both.
+  replaced:
+    name: The schema has ForceNew, although RouterOS can rename a bridge.
+  apart:
+    - why: These need `protocol_mode = mstp` and `vlan_filtering = yes`.
+      with:
+        protocol_mode: mstp
+        vlan_filtering: true
+      values:
+        region_name:
+          - lifecycle
+          - lifecycle-changed
+        region_revision:
+          - 5
+          - 6
+        max_hops:
+          - 10
+          - 11
+    - why: RouterOS shows these only with `vlan_filtering`.
+      with:
+        vlan_filtering: true
+      values:
+        ether_type:
+          - "0x8100"
+          - "0x88a8"
+        frame_types:
+          - admit-all
+          - admit-only-untagged-and-priority-tagged
+        ingress_filtering:
+          - false
+          - true
+        mvrp:
+          - false
+          - true
+        pvid:
+          - 35
+          - 36
+    - why: RouterOS shows these only with `igmp_snooping`, and some only with `multicast_querier`, too.
+      with:
+        igmp_snooping: true
+        multicast_querier: true
+      values:
+        igmp_version:
+          - 2
+          - 3
+        last_member_interval:
+          - 2s
+          - 3s
+        last_member_query_count:
+          - 3
+          - 4
+        membership_interval:
+          - 5m
+          - 6m
+        mld_version:
+          - 1
+          - 2
+        multicast_router:
+          - disabled
+          - permanent
+        querier_interval:
+          - 5m
+          - 6m
+        querier_uses_bridge_address:
+          - false
+          - true
+        query_interval:
+          - 1m
+          - 2m
+        query_response_interval:
+          - 5s
+          - 6s
+        startup_query_count:
+          - 3
+          - 4
+        startup_query_interval:
+          - 20s
+          - 25s
+    - why: RouterOS shows it only with `igmp_snooping`.
+      with:
+        igmp_snooping: true
+      values:
+        multicast_querier:
+          - false
+          - true
+    - why: RouterOS shows these only with `dhcp_snooping`.
+      with:
+        dhcp_snooping: true
+      values:
+        arp_inspection:
+          - false
+          - true
+        dhcp_snooping_option82_policy:
+          - drop
+          - keep
+        ip_source_guard:
+          - false
+          - true
+    - why: RouterOS forwards these frames only without STP.
+      with:
+        protocol_mode: none
+      values:
+        forward_reserved_addresses:
+          - false
+          - true
+attributes:
+  actual_mtu:
+    use: PropActualMtuRo
+  admin_mac:
+    description: Static MAC address of the bridge. This property only has effect when auto-mac is set to no.
+    habits: [computed, unchecked, uncompared]
+  ageing_time:
+    description: How long a host's information will be kept in the bridge database.
+    habits: [unchecked]
+  arp:
+    description: |-
+      Address Resolution Protocol mode:
+        * disabled - the interface will not use ARP
+        * enabled - the interface will use ARP
+        * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
+        * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
+        * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
+    words: closed
+  arp_inspection:
+    description: Drops ARP packets whose sender does not match a DHCP snooping lease or a static entry. Takes effect only when `dhcp_snooping` is enabled.
+    since: "7.25"
+    habits: [computed]
+  arp_timeout:
+    use: PropArpTimeoutRw
+  auto_mac:
+    description: Automatically select one MAC address of bridge ports as a bridge MAC address, bridge MAC will be chosen from the first added bridge port. After a device reboot, the bridge MAC can change depending on the port-number.
+  dhcp_agent_circuit_id:
+    description: DHCP Option 82 Agent Circuit ID added to DHCP packets. Takes effect only when `dhcp_snooping` is enabled.
+  dhcp_agent_remote_id:
+    description: DHCP Option 82 Agent Remote ID added to DHCP packets. Takes effect only when `dhcp_snooping` is enabled.
+  dhcp_snooping:
+    description: Enables DHCP snooping on the bridge, which drops the answers of DHCP servers behind ports that are not trusted.
+  dhcp_snooping_option82_policy:
+    description: 'What DHCP snooping does with DHCP packets that already carry Option 82: `drop` them, `keep` the option or `replace` it. Takes effect only when `dhcp_snooping` is enabled.'
+    words: closed
+    habits: [computed]
+  dhcpv6_agent_circuit_id:
+    description: DHCPv6 relay agent Interface-ID (circuit ID) added to DHCPv6 packets. Takes effect only when `dhcpv6_snooping` is enabled.
+  dhcpv6_agent_remote_id:
+    description: DHCPv6 relay agent Remote-ID added to DHCPv6 packets. Takes effect only when `dhcpv6_snooping` is enabled.
+  dhcpv6_snooping:
+    description: Enables DHCPv6 snooping on the bridge.
+    habits: [computed]
+  ether_type:
+    description: This property only has effect when vlan-filtering is set to yes.
+    words: closed
+  fast_forward:
+    description: Forwards packets faster in a bridge with two ports, without the bridge filter.
+    habits: [computed]
+  forward_delay:
+    description: Time which is spent during the initialization phase of the bridge interface (i.e., after router startup or enabling the interface) in listening/learning state before the bridge will start functioning normally.
+    habits: [unchecked]
+  forward_reserved_addresses:
+    description: An option whether to forward IEEE reserved multicast MAC addresses that are in the `01:80:C2:00:00:0x` range. This option is available in RouterOS starting from version 7.16.
+  frame_types:
+    description: Specifies allowed frame types on a bridge port. This property only has effect when vlan-filtering is set to yes.
+    words: closed
+  igmp_snooping:
+    description: Enables multicast group and port learning to prevent multicast traffic from flooding all interfaces in a bridge.
+  igmp_version:
+    description: Selects the IGMP version in which IGMP general membership queries will be generated. This property only has effect when igmp-snooping is set to yes.
+    habits: [computed]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping"}', why: It only works together with that attribute.}
+      - {kind: old, set: Type, to: schema.TypeInt, why: A number in the resource since its first release.}
+      - {kind: old, set: ValidateFunc, to: 'validation.IntInSlice([]int{2, 3})', why: The check that the resource has always had.}
+  ingress_filtering:
+    description: Enables or disables VLAN ingress filtering, which checks if the ingress port is a member of the received VLAN ID in the bridge VLAN table. Should be used with frame-types to specify if the ingress traffic should be tagged or untagged. This property only has effect when vlan-filtering is set to yes.
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"vlan_filtering"}', why: It only works together with that attribute.}
+  ip_source_guard:
+    description: Drops IP packets whose source does not match a DHCP snooping lease or a static entry. Takes effect only when `dhcp_snooping` is enabled.
+    since: "7.25"
+    habits: [computed]
+  l2mtu:
+    description: Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).
+    read_only: Int
+  last_member_interval:
+    description: If a port has fast-leave set to no and a bridge port receives a IGMP Leave message, then a IGMP Snooping enabled bridge will send a IGMP query to make sure that no devices has subscribed to a certain multicast stream on a bridge port.
+    habits: [computed, unchecked]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping"}', why: It only works together with that attribute.}
+  last_member_query_count:
+    description: How many times should last-member-interval pass until a IGMP Snooping bridge will stop forwarding a certain multicast stream. This property only has effect when igmp-snooping is set to yes.
+    habits: [computed, unchecked]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping"}', why: It only works together with that attribute.}
+  mac_address:
+    description: Current mac address.
+    read_only: String
+  managed:
+    description: Read-only `managed` flag RouterOS reports for the bridge.
+    read_only: Bool
+  max_hops:
+    description: Bridge count which BPDU can pass in a MSTP enabled network in the same region before BPDU is being ignored. This property only has effect when protocol-mode is set to mstp.
+    habits: [computed]
+  max_learned_entries:
+    description: An option to set the maximum number of learned hosts for the bridge interface. This option is available in RouterOS starting from version 7.16.
+    habits: [unchecked]
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: AlwaysPresentNotUserProvided, why: The state has what the router reports.}
+  max_message_age:
+    description: 'Changes the Max Age value in BPDU packets, which is transmitted by the root bridge. This property only has effect when protocol-mode is set to stp or rstp. Value: 6s..40s'
+    habits: [unchecked]
+  membership_interval:
+    description: Amount of time after an entry in the Multicast Database (MDB) is removed if a IGMP membership report is not received on a certain port. This property only has effect when igmp-snooping is set to yes.
+    habits: [computed, unchecked]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping"}', why: It only works together with that attribute.}
+  mlag_heartbeat:
+    description: MLAG heartbeat interval (`none` or 1s..10s).
+    habits: [computed, unchecked]
+  mlag_init_delay:
+    description: MLAG initialization delay (1m..1h).
+    since: "7.25"
+    habits: [computed, unchecked]
+  mlag_lacp_fallback:
+    description: RouterOS `mlag-lacp-fallback` setting of the bridge.
+    since: "7.25"
+    habits: [computed]
+  mlag_peer_port:
+    description: Interface used as the MLAG peer port (`none` when unused).
+    habits: [computed]
+  mlag_priority:
+    description: MLAG priority (0..128).
+    habits: [computed]
+  mld_version:
+    description: Selects the MLD version. Version 2 adds support for source-specific multicast. This property only has effect when RouterOS IPv6 package is enabled and igmp-snooping is set to yes.
+    habits: [computed]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping"}', why: It only works together with that attribute.}
+      - {kind: old, set: Type, to: schema.TypeInt, why: A number in the resource since its first release.}
+      - {kind: old, set: ValidateFunc, to: 'validation.IntInSlice([]int{1, 2})', why: The check that the resource has always had.}
+  mtu:
+    description: The default bridge MTU value without any bridge ports added is 1500. The MTU value can be set manually, but it cannot exceed the bridge L2MTU or the lowest bridge port L2MTU. If a new bridge port is added with L2MTU which is smaller than the actual-mtu of the bridge (set by the mtu property), then manually set value will be ignored and the bridge will act as if mtu=auto is set.
+    words: open
+  multicast_querier:
+    description: Multicast querier generates IGMP general membership queries to which all IGMP capable devices respond with an IGMP membership report, usually a PIM (multicast) router or IGMP proxy generates these queries. This property only has an effect when igmp-snooping is set to yes. Additionally, the igmp-snooping should be disabled/enabled after changing multicast-querier property.
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping"}', why: It only works together with that attribute.}
+  multicast_router:
+    description: A multicast router port is a port where a multicast router or querier is connected. On this port, unregistered multicast streams and IGMP/MLD membership reports will be sent. This setting changes the state of the multicast router for a bridge interface itself. This property can be used to send IGMP/MLD membership reports and multicast traffic to the bridge interface for further multicast routing or proxying. This property only has an effect when igmp-snooping is set to yes.
+    words: closed
+    habits: [computed]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping"}', why: It only works together with that attribute.}
+  mvrp:
+    description: Enables MVRP for bridge (available since RouterOS 7.15). It ensures that the MAC address 01:80:C2:00:00:21 is trapped and not forwarded, the vlan-filtering must be enabled.
+  name:
+    description: |-
+      Changing the name of this resource will force it to be recreated.
+      	> The links of other configuration properties to this resource may be lost!
+      	> Changing the name of the resource outside of a Terraform will result in a loss of control integrity for that resource!
+  port_cost_mode:
+    description: An option that changes the port path cost and internal path cost mode for bridged ports, utilizing automatic values based on interface speed.
+    words: closed
+  priority:
+    description: Bridge priority, used by STP to determine root bridge, used by MSTP to determine CIST and IST regional root bridge. This property has no effect when protocol-mode is set to none.
+    words: open
+  protocol_mode:
+    description: Select Spanning tree protocol (STP) or Rapid spanning tree protocol (RSTP) to ensure a loop-free topology for any bridged LAN.
+    words: closed
+  pvid:
+    description: Port VLAN ID (pvid) specifies which VLAN the untagged ingress traffic is assigned to. It applies e.g. to frames sent from bridge IP and destined to a bridge port. This property only has effect when vlan-filtering is set to yes.
+  querier_interval:
+    description: Used to change the interval how often a bridge checks if it is the active multicast querier. This property only has effect when igmp-snooping and multicast-querier is set to yes.
+    habits: [computed, unchecked]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping", "multicast_querier"}', why: It only works together with that attribute.}
+  querier_uses_bridge_address:
+    description: RouterOS `querier-uses-bridge-address` setting of the bridge.
+    habits: [computed]
+  query_interval:
+    description: Used to change the interval how often IGMP general membership queries are sent out. This property only has effect when igmp-snooping and multicast-querier is set to yes.
+    habits: [computed, unchecked]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping", "multicast_querier"}', why: It only works together with that attribute.}
+  query_response_interval:
+    description: Interval in which a IGMP capable device must reply to a IGMP query with a IGMP membership report. This property only has effect when igmp-snooping and multicast-querier is set to yes.
+    habits: [computed, unchecked]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping", "multicast_querier"}', why: It only works together with that attribute.}
+  ra_guard:
+    description: Enables IPv6 Router Advertisement guard on the bridge.
+    habits: [computed]
+  region_name:
+    description: MSTP region name. This property only has effect when protocol-mode is set to mstp.
+  region_revision:
+    description: MSTP configuration revision number. This property only has effect when protocol-mode is set to mstp.
+  startup_query_count:
+    description: Specifies how many times must startup-query-interval pass until the bridge starts sending out IGMP general membership queries periodically. This property only has effect when igmp-snooping and multicast-querier is set to yes.
+    habits: [computed, unchecked]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping", "multicast_querier"}', why: It only works together with that attribute.}
+  startup_query_interval:
+    description: Used to change the amount of time after a bridge starts sending out IGMP general membership queries after the bridge is enabled. This property only has effect when igmp-snooping and multicast-querier is set to yes.
+    habits: [computed, unchecked]
+    own:
+      - {kind: old, set: RequiredWith, to: '[]string{"igmp_snooping", "multicast_querier"}', why: It only works together with that attribute.}
+  transmit_hold_count:
+    description: The Transmit Hold Count used by the Port Transmit state machine to limit transmission rate.
+  vlan_filtering:
+    description: Globally enables or disables VLAN functionality for bridge.
+extra:
+  - {kind: old, set: SchemaVersion, to: "1", why: States of older versions are upgraded.}
+  - {kind: old, set: StateUpgraders, to: resourceInterfaceBridgeStateUpgraders(resSchema), why: States of older versions are upgraded.}

@@ -22,8 +22,8 @@ resource "routeros_ip_nat_pmp_interfaces" "test" {
 
 ### Optional
 
-- `disabled` (Boolean)
-- `forced_ip` (String) Allow specifying what public IP to use if the external interface has more than one IP available.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `forced_ip` (String) Allow specifying what public IP to use if the external interface has more than one IP available. Removing the line changes nothing on the router.
 
 ### Read-Only
 

@@ -525,3 +525,37 @@ func TestFilterChainFault(t *testing.T) {
 		t.Errorf("inactive: %q", got)
 	}
 }
+
+// A removed disabled leaves the rule as it is. The apply has no value for it then, and the check must not take the rule
+// for one that is on.
+func TestFilterChainRemovedDisabled(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	config := func(more string) string {
+		return testFilterRule("rest", `"a"`, "accept", "") + testFilterRule("off", `"a"`, "jump nowhere", more)
+	}
+	c := newTestChains(t)
+	c.want(config("  disabled = true\n"), "apply -auto-approve", "2 added")
+	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
+	stays := func(want ...string) {
+		t.Helper()
+		if got := c.rules(); !slices.Equal(got, want) {
+			t.Errorf("the router has the rules %q, want %q", got, want)
+		}
+	}
+	c.want(config(""), "plan", "No changes")
+	c.want(config("  comment = \"x\"\n"), "apply -auto-approve", "1 changed")
+	stays("a: accept", "off a: jump nowhere")
+	c.want(strings.Replace(config("  comment = \"x\"\n"), "nowhere", "elsewhere", 1), "apply -auto-approve", "1 changed")
+	stays("a: accept", "off a: jump elsewhere")
+	c.want(config("  disabled = false\n"), "!apply -auto-approve", "after this change the rule")
+	stays("a: accept", "off a: jump elsewhere")
+
+	// The last rule that accepts a route, which is on, keeps its value, too.
+	c = newTestChains(t)
+	c.want(testFilterRule("rest", `"a"`, "accept", "  disabled = false\n"), "apply -auto-approve", "1 added")
+	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
+	c.want(testFilterRule("rest", `"a"`, "accept", "  comment = \"x\"\n"), "apply -auto-approve", "1 changed")
+	stays("a: accept")
+}

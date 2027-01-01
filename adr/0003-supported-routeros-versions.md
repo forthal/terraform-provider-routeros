@@ -214,15 +214,16 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
      names them, as `input.filter`.
    - *Not changed:* attributes whose removal the provider hides
      (`AlwaysPresentNotUserProvided` and the like) and `Computed` ones keep the
-     value of the router, and those with a `Default` are set to it.
+     value of the router, and those with a `Default` are set to it, unless a
+     `DiffSuppressFunc` hides the removal of those, too (26 on 2026-12-31).
    *Amended 2026-12-26:* `log` of the firewall rules that hide its removal is an
    exception. The plan shows `true -> false` when a `log = true` was in the
    configuration and is removed. The reason: the rule went on logging, and the
    plan said that nothing changed. The state keeps the value of the router, as for
    the others, and the private data has the name of the attribute if the last
    apply turned it on, or found it on, with `true` in the configuration
-   (`offWhenRemoved` in `routeros/provider_left_out_attributes.go`). A `false` is
-   not recorded, an apply that ended with an error keeps the name from before, and a
+   (`offWhenRemoved` in `routeros/provider_left_out_attributes.go`). A `false` was
+   not recorded until the amendment below, and changes nothing here: an apply that ended with an error keeps the name from before, and a
    refresh that finds the log off removes it. So a `log` that was turned on by hand
    stays on, and the first plan after an update changes nothing. One case is left:
    if a `log = true` goes off and somebody turns it on by hand, and no apply has
@@ -244,6 +245,21 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
       another one: a removed line does not change what somebody has switched by hand.
       Any other attribute stays recorded, as it does for the attributes whose removal
       the plan shows today. No plan changes with this step.
+
+      What the configuration has next to `ignore_changes` is not written, so an apply
+      does not record it, unless it is the value of the router anyway. A record from
+      before stays: the line was applied once. Not told apart is a map of which
+      `ignore_changes` names only one key: the whole map is not recorded then.
+      Nor is a line removed that has only got another name, as with
+      `always_allow_password_login` and `password_authentication` of `/ip/ssh`: with
+      one of its `ConflictsWith` in the configuration, an attribute is not reset.
+
+      When a release shows the removal of an attribute that the one before hid, or the
+      other way round, the record moves along with the first refresh (`carried`). But
+      such a release makes a state no record when it has a value of that attribute that
+      nobody configured: the first apply then clears it, with the warning. None of the
+      attributes has moved so far. So one that moves to the generator stays hidden, and
+      gets its value from step 3.
    2. *`enabled` of the services* (`services` in `routeros/provider_services_off.go`). A
       removed `enabled = true` turns the service off. The bandwidth test server is an
       exception: it is on in a new router, so that a removed line would turn it on. It
@@ -260,19 +276,55 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
       do not have.
    3. *What has a measured way to clear it*, menu by menu, when the resource moves to the
       generator (ADR-0007). What has none stays on the router and the plan says nothing,
-      as today. The page of the resource says so.
+      as today. The description of each attribute says which value comes back, or that a
+      removed line changes nothing. The generator takes the value from the measurements
+      (`generatedNewValues`): what RouterOS reported for a new item on every release, and
+      only if sending it, or an unset, brought it back. The state goes on to have the
+      value of the router. A `Computed` attribute that a new item does not report stays,
+      as the SDK cannot remove one.
+
+      *Amended 2027-01-01, after a review:* the sentence is there for every attribute outside
+      of blocks, also where the plan showed the removal before: the default of the provider,
+      what clears it, an error or a replacement. Without one, the attribute goes back to
+      what means none. The provider writes it only into the answer about its schema
+      (`describeRemovals`), as a plan or an apply does not need it. The value is not sent to a
+      release that does not have the attribute, as after a downgrade. And an apply that got
+      no answer writes down what it wanted to write (`unreadKey`): the next refresh sees
+      whether the router took it, and corrects the record. A secret is not written down.
+      Terraform asks for the schema before the provider knows the release of the router, so
+      that the sentences are those for the names of the oldest supported release, and a test
+      plans the removal of every such attribute against its sentence on each release.
    4. *`disabled`*, everywhere, last and in a release of its own: an item without the
       line is on, so that a removed `disabled = true` turns on a rule or an account.
 
-   The plan is there to be read, so only two kinds get a warning, too: a service that
-   goes off, and an item that goes on, because its line was removed. It names the
+   The plan is there to be read, so only three kinds get a warning, too: a service that
+   goes off, an item that goes on, and a connection that goes on without encryption
+   (`encryptions`), because its line was removed or has an empty text now. The third came on
+   2027-01-01, and the empty text after a review on the same day: such a tunnel
+   works as before, so nobody notices that its traffic can be read, and Terraform hides
+   the value of a secret in the plan. It is for the attributes that turn encryption on
+   alone: `ipsec_secret` of most tunnels, `use_ipsec` of an L2TP client and
+   `password` of a file sync, and for no other secret. The warning names the
    resource and the attribute, and the line that keeps things as they are. Terraform shows
    one of several warnings with the same summary, and in 1.17 without a hint of the
    others. So the summary has the host of the router, for one module with several of them.
    What stays merged is two routers behind one host name and the usual ports, and a
    `hosturl` that is not known in the plan; the lines of the plan show each resource. An
-   `enabled` that is known only in the apply warns there. The pages of these resources
-   recommend `safe_mode` (ADR-0006), and say what it does not cover.
+   `enabled` or a secret that is known only in the apply warns there. The pages of the services
+   recommend `safe_mode` (ADR-0006), and say what it does not cover. Those of the tunnels,
+   the L2TP client and the file sync do not: a connection without encryption goes on, so
+   Safe Mode undoes nothing.
+
+   What RouterOS would refuse after a removed line is an error in the plan, as in the
+   other cases: `allow_fast_path` goes back to `true`, which RouterOS does not take next
+   to an `ipsec_secret`.
+
+   Each attribute that a removed line sets back needs a decision: it protects
+   (`protectiveAttributes`, `protectiveFalses`), or it does not, and why (`neverProtects`,
+   or `harmless` in the own part). The generator stops without one, and a test looks at
+   every resource. It also stops when the probe has no line about one that protects on a release
+   that has it, not even that it could not tell. Before, such a line stayed hidden, and
+   nobody noticed.
 
    The price is that of `log`: only an apply that changes the resource records anything.
    Who updates the provider and removes a line of a resource that nobody changed since,

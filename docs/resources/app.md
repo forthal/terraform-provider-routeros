@@ -45,7 +45,7 @@ resource "routeros_app" "editor" {
 ### Optional
 
 - `auto_update` (Boolean) Look for a new image when the app starts after a restart of the router. Without it `auto_update` of `routeros_app_settings` counts.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `environment` (Set of String, Sensitive) Environment variables, as `container:NAME=value`, with a container of the YAML text. An empty name of the container stands for all of them. They are written before the app is turned on. A change restarts an app that is on, and keeps its data.
 - `network` (String) `internal` for a network of its own behind NAT, `lan` for `lan_bridge` of `routeros_app_settings`, `default` for the one in the YAML text, or the name of a bridge. Removing the line sets it back to `default`.
 - `network_outgoing_access` (Boolean) The app can open connections to the outside. `false` adds a rule to `/ip/firewall/mangle` that drops them. Removing the line sets it back to `true`.

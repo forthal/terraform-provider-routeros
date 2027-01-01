@@ -37,25 +37,25 @@ resource "routeros_routing_ospf_interface" "vlink" {
 
 ### Optional
 
-- `address` (String) Address of the OSPF interface: an IP address, an interface, or both (`fe80::1%ether1`). An empty string removes the value.
-- `auth` (String) Authentication of the OSPF messages: `simple`, `md5`, `sha1`, `sha256`, `sha384` or `sha512`. An empty string removes the value.
-- `auth_id` (Number) ID of the key, used with MD5 and SHA authentication.
-- `auth_key` (String, Sensitive) Key of the authentication, the same on all routers of the network segment. RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the attribute out does not change the key on the router. An empty string removes the value.
+- `address` (String) Address of the OSPF interface: an IP address, an interface, or both (`fe80::1%ether1`). An empty string removes the value. Removing the line changes nothing on the router.
+- `auth` (String) Authentication of the OSPF messages: `simple`, `md5`, `sha1`, `sha256`, `sha384` or `sha512`. An empty string removes the value. Removing the line changes nothing on the router.
+- `auth_id` (Number) ID of the key, used with MD5 and SHA authentication. Removing the line changes nothing on the router.
+- `auth_key` (String, Sensitive) Key of the authentication, the same on all routers of the network segment. RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the attribute out does not change the key on the router. An empty string removes the value. Removing the line changes nothing on the router.
 - `comment` (String)
-- `cost` (Number) Cost of the interface as a link state metric.
-- `dead_interval` (String) Time without HELLO messages after which a neighbor is declared dead.
-- `disabled` (Boolean)
-- `hello_interval` (String) Time between the HELLO messages the router sends.
-- `instance_id` (Number) Instance ID of OSPFv3.
-- `interface` (String) Interface OSPF runs on. An empty string removes the value.
-- `passive` (Boolean) Whether the router neither sends nor receives OSPF messages on the interface.
-- `priority` (Number) Priority of the router in the election of the designated router.
-- `retransmit_interval` (String) Time after which a lost link state advertisement is sent again.
-- `transmit_delay` (String) Estimated time to send a link state update on the interface.
-- `type` (String) Network type of the interface: `broadcast`, `nbma`, `ptmp`, `ptmp-broadcast`, `ptp`, `ptp-unnumbered` or `virtual-link`.
-- `use_bfd` (Boolean) Whether to use BFD to detect the loss of a neighbor faster.
-- `vlink_neighbor_id` (String) Router ID of the neighbor at the other end of the virtual link. An empty string removes the value.
-- `vlink_transit_area` (String) Area, other than the backbone, that both routers of the virtual link belong to. An empty string removes the value.
+- `cost` (Number) Cost of the interface as a link state metric. Removing the line changes nothing on the router.
+- `dead_interval` (String) Time without HELLO messages after which a neighbor is declared dead. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `hello_interval` (String) Time between the HELLO messages the router sends. Removing the line changes nothing on the router.
+- `instance_id` (Number) Instance ID of OSPFv3. Removing the line changes nothing on the router.
+- `interface` (String) Interface OSPF runs on. An empty string removes the value. Removing the line changes nothing on the router.
+- `passive` (Boolean) Whether the router neither sends nor receives OSPF messages on the interface. Removing the line changes nothing on the router.
+- `priority` (Number) Priority of the router in the election of the designated router. Removing the line changes nothing on the router.
+- `retransmit_interval` (String) Time after which a lost link state advertisement is sent again. Removing the line changes nothing on the router.
+- `transmit_delay` (String) Estimated time to send a link state update on the interface. Removing the line changes nothing on the router.
+- `type` (String) Network type of the interface: `broadcast`, `nbma`, `ptmp`, `ptmp-broadcast`, `ptp`, `ptp-unnumbered` or `virtual-link`. Removing the line changes nothing on the router.
+- `use_bfd` (Boolean) Whether to use BFD to detect the loss of a neighbor faster. Removing the line changes nothing on the router.
+- `vlink_neighbor_id` (String) Router ID of the neighbor at the other end of the virtual link. An empty string removes the value. Removing the line changes nothing on the router.
+- `vlink_transit_area` (String) Area, other than the backbone, that both routers of the virtual link belong to. An empty string removes the value. Removing the line changes nothing on the router.
 
 ### Read-Only
 

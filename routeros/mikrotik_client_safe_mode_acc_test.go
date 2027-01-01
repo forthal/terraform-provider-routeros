@@ -100,6 +100,30 @@ func waitSafeMode(t *testing.T, c Client, n int, timeout time.Duration) {
 	}
 }
 
+// trackConnections has the router track connections until the end of the test. Without a firewall rule it does not
+// (enabled=auto). If the tracking begins together with a rule that drops new connections, a session that was open before
+// is a new one, too, and the rule cuts it off (ADR-0006).
+func trackConnections(t *testing.T, rest Client) {
+	t.Helper()
+	rule := MikrotikItem{"chain": "input", "action": "passthrough", "comment": safeModeMark}
+	if _, err := CreateItem(t.Context(), rule, "/ip/firewall/filter", rest); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { removeSafeModeItems(t, rest) })
+	for start := time.Now(); ; time.Sleep(50 * time.Millisecond) {
+		items, err := ReadItems(nil, "/ip/firewall/connection/tracking", rest)
+		if err != nil || len(*items) == 0 {
+			t.Fatal(items, err)
+		}
+		if BoolFromMikrotikJSON((*items)[0]["active-ipv4"]) {
+			return
+		}
+		if time.Since(start) > 30*time.Second {
+			t.Fatalf("the router does not track connections: %v", (*items)[0])
+		}
+	}
+}
+
 // checkSafeModeFree fails if somebody holds Safe Mode, or a job of it is left.
 func checkSafeModeFree(t *testing.T, c *safeModeClient) {
 	t.Helper()
@@ -800,6 +824,7 @@ func TestAccSafeModeOfRouterOS(t *testing.T) {
 
 	// The check would pass too early if a rule took longer to work.
 	t.Run("delay of a rule", func(t *testing.T) {
+		trackConnections(t, rest) // The undo goes over the session that adds the rule.
 		var slowest time.Duration // the last connection that the rule let through
 		for i := range 4 {
 			s := open(t)

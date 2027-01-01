@@ -19,8 +19,8 @@ resource "routeros_system_note" "test" {
 
 ### Optional
 
-- `show_at_cli_login` (Boolean) Whether to show system note before telnet login prompt.
-- `show_at_login` (Boolean) Whether to show system note on each login.
+- `show_at_cli_login` (Boolean) Whether to show system note before telnet login prompt. Removing the line changes nothing on the router.
+- `show_at_login` (Boolean) Whether to show system note on each login. Removing the line changes nothing on the router.
 
 ### Read-Only
 

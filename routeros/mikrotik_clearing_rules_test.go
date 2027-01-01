@@ -20,9 +20,7 @@ func itemValues(item MikrotikItem) func(field string) (string, []string) {
 
 // fromExport are the entries of clearingWays without a line in clearedMenus: the
 // export of a router leaves the value out, so it is the default.
-var fromExport = map[string][]string{
-	"/ipv6/settings": {"disable-ipv6"}, // A yes takes the IPv6 addresses of the router away.
-}
+var fromExport = map[string][]string{}
 
 // fromTraffic are more of them: a new item does not report the field, and with
 // the value it does the same as without. The test that shows it is in the comment.
@@ -30,6 +28,19 @@ var fromTraffic = map[string][]string{
 	"/interface/bridge/filter": {"passthrough"}, // TestAccBridgeFilterPassthrough
 	// 7.26 converts them, and reports only what it made of them.
 	"/user-manager/user/group": {"inner-auths", "outer-auths"}, // TestAccUserManagerUserGroupTest_innerOuterAuths
+}
+
+// The own parts of the generator have words for what sends nothing, and a way of these tables is a value that is sent.
+func TestClearingWaysAreValues(t *testing.T) {
+	for _, table := range []map[string]map[string][]string{clearingWays, assumedWays} {
+		for path, ways := range table {
+			for _, word := range []string{"depends", "hidden", "keep", "never", "old", "unknown"} {
+				if fields := ways[word]; fields != nil {
+					t.Errorf("%s: %q would be sent to clear %v", path, word, fields)
+				}
+			}
+		}
+	}
 }
 
 // clearingWays, neededWith and neverCleared say the same as what the routers did.
@@ -105,7 +116,9 @@ func TestClearingRules(t *testing.T) {
 		}
 	})
 	each(assumedWays, func(path, field string) {
-		if slices.Contains(measured[path], field) {
+		// What an own part of the generator says by hand stays here: clearingWays has only what the probe found.
+		byHand := slices.Contains(generatedAssumedWays[path][seen[path+" "+field]], field)
+		if slices.Contains(measured[path], field) && !byHand {
 			t.Errorf("%s %s: it was measured, so it belongs in clearingWays", path, field)
 		}
 	})

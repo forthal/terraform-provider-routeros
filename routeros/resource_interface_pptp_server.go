@@ -18,7 +18,7 @@ func ResourceInterfacePptpServer() *schema.Resource {
 			Optional: true,
 			Description: "The ways to log in that the server accepts: `pap`, `chap`, `mschap1` and `mschap2`. With `pap` " +
 				"the password goes over the network as it is, and only `mschap2` and `mschap1` allow " +
-				"encryption. Removing the line sets it back to `[\"mschap1,mschap2\"]`.",
+				"encryption. Removing the line sets it back to `[\"mschap1\", \"mschap2\"]`.",
 			Elem: ListElem("chap", "mschap1", "mschap2", "pap"),
 		},
 		"default_profile": {

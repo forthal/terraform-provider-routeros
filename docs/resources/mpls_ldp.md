@@ -34,7 +34,7 @@ resource "routeros_mpls_ldp" "signed" {
 
 - `afi` (Set of String) The address families, `ip` and `ipv6`, that the instance has labels for.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `distribute_for_default` (Boolean) The manual of RouterOS says little about it. By its name it says whether the neighbors get a label for the default route.
 - `hop_limit` (Number) The most hops of a path that `loop_detect` takes.
 - `loop_detect` (Boolean) Whether to look for loops. All routers of the network need it. The manual has it only for networks without a TTL, such as ATM.

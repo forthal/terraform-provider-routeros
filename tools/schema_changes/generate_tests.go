@@ -46,6 +46,9 @@ type ownTest struct {
 
 	// Apart are values that cannot be in one item with the others: a test each.
 	Apart []ownApart `yaml:"apart"`
+	// NextTo are the arguments that RouterOS takes one only together with, in the same write, for the
+	// test of what clears it. The probe sets with= of samples.txt before it, which RouterOS refuses then.
+	NextTo map[string]map[string]string `yaml:"next_to"`
 
 	Before       []ownCall `yaml:"before"`
 	BeforeImport []ownStep `yaml:"before_import"`
@@ -326,10 +329,31 @@ func (f *facts) testPlan(g *generated) (map[string]testPair, []apartTest, error)
 		case !same && pair.fixed != "":
 			fail("test: %s is fixed and has two values", name)
 		}
+		if o.Needs.Hardware == "" && f.onlyOnHardware(o.Menu, a.arg) {
+			fail("gap: test.untested: %s: only a real router has it, and the tests run on virtual ones", name)
+		}
 		plan[name] = pair
 	}
 	alone, err := f.aloneValues(g, plan)
 	return plan, alone, errors.Join(append(errs, err, g.sameFamily("test", plan))...)
+}
+
+// onlyOnHardware tells whether a real router has the argument and no virtual one, in a
+// menu that the virtual ones have, too.
+func (f *facts) onlyOnHardware(menu, arg string) bool {
+	menuThere, real := false, false
+	for release, args := range f.args {
+		has := slices.Contains(args[menu], arg)
+		switch _, name, _ := strings.Cut(release, "-"); {
+		case hardwareBoards[name] != "":
+			real = real || has
+		case has:
+			return false
+		default:
+			menuThere = menuThere || len(args[menu]) > 0
+		}
+	}
+	return menuThere && real
 }
 
 // hasValues tells whether one of the tests sets the attribute.
@@ -664,6 +688,7 @@ var neededWith = []struct{ name, value, needs string }{{"action", "jump", "jump_
 // neededBy adds to required what a value of this test needs next to it.
 func (o *ownPart) neededBy(where string, values stepValues, fixed, required map[string]string) (map[string]string, error) {
 	out := maps.Clone(required)
+	maps.DeleteFunc(out, func(name, _ string) bool { return fixed[name] != "" }) // It is in every step anyway.
 	for _, n := range neededWith {
 		if !slices.Contains(values[n.name], strconv.Quote(n.value)) {
 			continue

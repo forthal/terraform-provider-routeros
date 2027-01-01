@@ -373,7 +373,7 @@ func TestClearOfRouter(t *testing.T) {
 	}
 	p := &prober{r: routerFunc(func(...string) ([]map[string]string, map[string]string, error) { return nil, nil, errors.New("none") })}
 	for _, tt := range [][3]string{{"/ip/traffic-flow", "cache-entries", "256k"}, {"/ip/settings", "max-neighbor-entries", "16384"},
-		{"/ipv6/settings", "max-neighbor-entries", "16384"}} {
+		{"/ip/settings", "ipv4-high-fragment-thresh", "4194304"}, {"/ipv6/settings", "max-neighbor-entries", "16384"}} {
 		if why := p.ofRouter(context.Background(), tt[0], tt[1], tt[2]); !strings.Contains(why, "memory") {
 			t.Errorf("%s %s: %q", tt[0], tt[1], why)
 		}

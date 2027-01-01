@@ -20,9 +20,9 @@ resource "routeros_ip_hotspot_walled_garden_ip" "test" {
 
 ### Optional
 
-- `action` (String) Action to perform, when packet matches the rule allow - allow access to the web-page without authorization deny - the authorization is required to access the web-page reject - the authorization is required to access the resource, ICMP reject message will be sent to client, when packet will match the rule.
+- `action` (String) Action to perform, when packet matches the rule allow - allow access to the web-page without authorization deny - the authorization is required to access the web-page reject - the authorization is required to access the resource, ICMP reject message will be sent to client, when packet will match the rule. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dst_address` (String) Destination IP address, IP address of the WEB-server. Ignored if dst-host is already specified.
 - `dst_address_list` (String) Destination IP address list. Ignored if dst-host is already specified.
 - `dst_host` (String) Domain name of the destination web-server. When this parameter is specified dynamic entry is added to Walled Garden.

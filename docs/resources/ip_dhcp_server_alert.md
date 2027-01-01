@@ -23,7 +23,7 @@ resource "routeros_ip_dhcp_server_alert" "lan" {
 
 - `alert_timeout` (String) How long the router remembers a server it found before it raises the alert again; `none` for ever. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `on_alert` (String) Script to run when an unknown DHCP server answers.
 - `valid_server` (Set of String) MAC addresses of the DHCP servers that are allowed and raise no alert.
 

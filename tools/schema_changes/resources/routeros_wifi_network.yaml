@@ -266,6 +266,8 @@ attributes:
     description: "IP protocols and ports that are open, each as `protocol:port:status`, such as `6:443:open`."
     order: matters
     since: "7.25"
+    own:
+      - {kind: own, set: Elem, to: "ListElem()", why: "The syntax names only the protocol, a number. A port and a status can follow it."}
   interworking_domain_names:
     description: "Domain names of the operator of the hotspot."
     order: matters
@@ -301,8 +303,6 @@ attributes:
     description: "Numbers of the operating classes of the other bands of the network."
     order: matters
     since: "7.25"
-    own:
-      - {kind: own, set: Elem, to: "&schema.Schema{Type: schema.TypeInt, ValidateFunc: ValidationInt(0, 4294967295)}", why: "The numbers of a list are numbers (ADR-0005), and the generator writes text."}
   interworking_operator_names:
     description: "Names of the operator, each with a language code after a colon, such as `Operator:eng`."
     order: matters

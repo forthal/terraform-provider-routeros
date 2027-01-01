@@ -13,12 +13,12 @@ resource "routeros_tool_graphing_queue" "test" {
 
 ### Optional
 
-- `allow_address` (String) IP address range from which is allowed to access graphing information.
-- `allow_target` (Boolean) Whether to allow access to graphs from queue's target-address.
+- `allow_address` (String) IP address range from which is allowed to access graphing information. Removing the line changes nothing on the router.
+- `allow_target` (Boolean) Whether to allow access to graphs from queue's target-address. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean)
-- `simple_queue` (String) Defines which queues will be monitored. all means that all queues on router will be monitored, as when it is left out.
-- `store_on_disk` (Boolean) Defines whether to store collected information on system drive.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `simple_queue` (String) Defines which queues will be monitored. all means that all queues on router will be monitored, as when it is left out. Removing the line changes nothing on the router.
+- `store_on_disk` (Boolean) Defines whether to store collected information on system drive. Removing the line changes nothing on the router.
 
 ### Read-Only
 

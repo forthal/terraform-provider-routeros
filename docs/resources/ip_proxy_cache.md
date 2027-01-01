@@ -32,7 +32,7 @@ resource "routeros_move_items" "proxy_cache" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dst_address` (String) Address of the server, which the proxy has looked up: an IPv4 address, network or range, or an IPv6 network. With `!` in front, all others.
 - `dst_host` (String) Name of the server in the request. It has to match as a whole, with `*` for any text and `?` for one character; a `:` in front makes it a regular expression. With `!` in front, all others.
 - `dst_port` (String) Port of the server, a range, or several with a comma, such as `80,8000-8999`. With `!` in front, all others.
@@ -42,6 +42,8 @@ resource "routeros_move_items" "proxy_cache" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `src_address` (String) Address of the client: an IPv4 address, network or range, or an IPv6 network. With `!` in front, all others.
 
 ### Read-Only

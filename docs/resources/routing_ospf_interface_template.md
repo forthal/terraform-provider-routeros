@@ -31,20 +31,20 @@ resource "routeros_routing_ospf_interface_template" "test_routing_ospf_interface
 - `auth_id` (Number) The key id is used to calculate message digest (used when MD5 or SHA authentication is enabled).
 - `auth_key` (String, Sensitive) The authentication key to be used, should match on all the neighbors of the network segment (available since RouterOS 7.x).
 - `comment` (String)
-- `cost` (Number) Interface cost expressed as link state metric.
-- `dead_interval` (String) Specifies the interval after which a neighbor is declared dead.
-- `disabled` (Boolean)
-- `hello_interval` (String) The interval between HELLO packets that the router sends out this interface.
+- `cost` (Number) Interface cost expressed as link state metric. Removing the line sets it back to `1`.
+- `dead_interval` (String) Specifies the interval after which a neighbor is declared dead. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `hello_interval` (String) The interval between HELLO packets that the router sends out this interface. Removing the line changes nothing on the router.
 - `instance_id` (Number) Interface cost expressed as link state metric.
 - `interfaces` (Set of String) Interfaces to match.
 - `networks` (Set of String) The network prefixes associated with the area.
 - `passive` (Boolean) If enabled, then do not send or receive OSPF traffic on the matching interfaces. <em>The correct value of this attribute may not be displayed in Winbox. Please check the parameters in the console!</em>
 - `prefix_list` (String) Name of the address list containing networks that should be advertised to the v3 interface.
-- `priority` (Number) Router's priority. Used to determine the designated router in a broadcast network.
-- `retransmit_interval` (String) Time interval the lost link state advertisement will be resent.
-- `transmit_delay` (String) Link-state transmit delay is the estimated time it takes to transmit a link-state update packet on the interface.
-- `type` (String) The OSPF network type on this interface.
-- `use_bfd` (Boolean) Whether to use the BFD protocol for faster connection state detection.
+- `priority` (Number) Router's priority. Used to determine the designated router in a broadcast network. Removing the line sets it back to `128`.
+- `retransmit_interval` (String) Time interval the lost link state advertisement will be resent. Removing the line changes nothing on the router.
+- `transmit_delay` (String) Link-state transmit delay is the estimated time it takes to transmit a link-state update packet on the interface. Removing the line changes nothing on the router.
+- `type` (String) The OSPF network type on this interface. Removing the line sets it back to `broadcast`.
+- `use_bfd` (Boolean) Whether to use the BFD protocol for faster connection state detection. Removing the line changes nothing on the router.
 
 ### Read-Only
 

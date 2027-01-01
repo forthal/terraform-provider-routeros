@@ -51,7 +51,7 @@ func ResourceCertificateScepServerRa() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "How long a request of a device can take, `5m` or more. Removing the line sets it back to `1h`.",
-			ValidateFunc:     ValidationTime,
+			ValidateFunc:     ValidationTimeBetween("5m", "7101w3d6h28m15s"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"server_url": {

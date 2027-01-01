@@ -19,7 +19,7 @@ resource "routeros_wifi_steering" "steering1" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `neighbor_group` (List of String) Neighbor group of potential roaming candidates.
 - `probe_delay_2g` (Boolean) Whether an access point in the 2.4 GHz band leaves the first probe requests of a client with a strong signal without an answer, if its neighbor group has one in the 5 GHz band. In RouterOS the name is `2g-probe-delay`, and Terraform takes no name that begins with a digit.
 - `rrm` (Boolean) An option to enable sending 802.11k neighbor reports.

@@ -32,10 +32,10 @@ resource "routeros_routing_ospf_area_range" "test" {
 
 ### Optional
 
-- `advertise` (Boolean) Whether to create a summary LSA and advertise it to the adjacent areas.
+- `advertise` (Boolean) Whether to create a summary LSA and advertise it to the adjacent areas. Removing the line changes nothing on the router.
 - `comment` (String)
 - `cost` (Number) The cost of the summary LSA this range will createdefault - use the largest cost of all routes used (i.e. routes that fall within this range).
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 
 ### Read-Only
 

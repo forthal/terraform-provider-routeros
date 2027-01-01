@@ -29,31 +29,7 @@ var minVersionAttributes = withGenerated(map[string]map[string]string{
 	"/interface/bonding": {
 		"lacp_strict": "7.26",
 	},
-	"/interface/bridge": {
-		"arp_inspection":                "7.25",
-		"dhcp_snooping_option82_policy": "7.26",
-		"ip_source_guard":               "7.25",
-		"mlag_init_delay":               "7.25",
-		"mlag_lacp_fallback":            "7.25",
-	},
-	"/interface/bridge/port": {
-		"trusted_arp":  "7.25",
-		"trusted_ipsg": "7.26",
-	},
-	"/interface/eoip": {
-		"arp_accept": "7.25",
-	},
 	"/interface/ethernet": {
-		"arp_accept": "7.25",
-	},
-	"/interface/macvlan": {
-		"arp_accept": "7.25",
-	},
-	"/interface/vlan": {
-		"arp_accept":         "7.25",
-		"forced_mac_address": "7.25",
-	},
-	"/interface/vxlan": {
 		"arp_accept": "7.25",
 	},
 	"/interface/wifi/datapath": {
@@ -65,19 +41,12 @@ var minVersionAttributes = withGenerated(map[string]map[string]string{
 	"/ip/dhcp-server": {
 		"ipv6_only_preferred": "7.25",
 	},
-	"/ip/neighbor/discovery-settings": {
-		"cdp_version": "7.26",
-	},
 	"/ip/ssh": {
 		"known_hosts_trusted_subnets": "7.25",
 		"known_hosts_validation":      "7.25",
 	},
 	"/ip/tftp/settings": {
 		"vrf": "7.25",
-	},
-	"/ip/traffic-flow/ipfix": {
-		"nat_dst_address6": "7.26",
-		"nat_src_address6": "7.26",
 	},
 	"/ipv6/dhcp-server": {
 		"add_dns_entries":        "7.25",
@@ -101,13 +70,6 @@ var minVersionAttributes = withGenerated(map[string]map[string]string{
 	},
 	"/tool/e-mail": {
 		"tls_version": "7.26",
-	},
-	"/tool/netwatch": {
-		"http_host":        "7.26",
-		"http_path":        "7.26",
-		"sni":              "7.26",
-		"thr_fail_count":   "7.26",
-		"thr_resolve_time": "7.26",
 	},
 	"/user-manager/user/group": {
 		"allowed_auth_methods": "7.26",
@@ -138,6 +100,11 @@ func skipNewerAttribute(d *schema.ResourceData, name, min string) bool {
 	if !d.HasChange(name) {
 		return true
 	}
+	return routerLacks(min)
+}
+
+// routerLacks tells whether the router is older than min, where the provider has asked it.
+func routerLacks(min string) bool {
 	atLeast, err := routerOSVersionAtLeast(min)
 	return err == nil && !atLeast && !routerOSVersionSet // an unknown version: RouterOS decides
 }

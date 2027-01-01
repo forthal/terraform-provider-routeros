@@ -33,7 +33,7 @@ resource "routeros_routing_bgp_evpn" "test" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `export` (Block List, Max: 1) A group of parameters associated with the route export. Leaving the block out of the configuration clears its fields on the router. (see [below for nested schema](#nestedblock--export))
 - `import` (Block List, Max: 1) A group of parameters associated with the route import. Leaving the block out of the configuration clears its fields on the router. (see [below for nested schema](#nestedblock--import))
 - `rd` (String) Specifies the value that gets attached to route so that receiving routers can distinguish advertisements that may otherwise look the same. Used to distinguish between tenants using overlapping IP ranges. Also can be used to simplify convergence and redundancy within Virtual Network. RDs form MLAG pairs should be unique, too.

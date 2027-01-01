@@ -251,26 +251,10 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			workdir=/tmp
 		`,
 	},
-	"/interface/6to4": {
-		item: MikrotikItem{"name": "t047", "remote-address": "192.0.2.1", "disabled": "yes"},
-		fields: `
-			ipsec-secret=none
-			keepalive=10s
-		`,
-	},
 	"/interface/bonding": {
 		item: MikrotikItem{"name": "t047", "slaves": "ether3,ether4", "disabled": "yes"},
 		fields: `
 			forced-mac-address=02:00:00:00:01:01
-		`,
-	},
-	"/interface/bridge": {
-		item: MikrotikItem{"name": "t047"},
-		fields: `
-			dhcp-agent-circuit-id=none
-			dhcp-agent-remote-id=none
-			dhcpv6-agent-circuit-id=none
-			dhcpv6-agent-remote-id=none
 		`,
 	},
 	"/interface/bridge/filter": {
@@ -332,13 +316,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"bridge": "t047m", "identifier": "1", "vlan-mapping": "10"},
 	},
-	"/interface/bridge/port": {
-		item: MikrotikItem{"bridge": "bridge", "interface": "ether4", "disabled": "yes"},
-		fields: `
-			internal-path-cost=1
-			path-cost=1
-		`,
-	},
 	"/interface/bridge/port/mst-override": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "t047m", "protocol-mode": "mstp", "vlan-filtering": "yes"}},
@@ -362,34 +339,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			server-fail-vlan-id=1
 		`,
 	},
-	"/interface/eoip": {
-		item: MikrotikItem{"name": "t047", "remote-address": "192.0.2.1", "tunnel-id": "47", "allow-fast-path": "no", "disabled": "yes"},
-		fields: `
-			ipsec-secret=none
-			keepalive=10s
-		`,
-	},
-	"/interface/gre": {
-		item: MikrotikItem{"name": "t047", "remote-address": "192.0.2.1", "allow-fast-path": "no", "disabled": "yes"},
-		fields: `
-			ipsec-secret=none
-			keepalive=10s
-		`,
-	},
-	"/interface/gre6": {
-		item: MikrotikItem{"name": "t047", "remote-address": "2001:db8::1", "disabled": "yes"},
-		fields: `
-			ipsec-secret=none
-			keepalive=10s
-		`,
-	},
-	"/interface/ipip": {
-		item: MikrotikItem{"name": "t047", "remote-address": "192.0.2.1", "allow-fast-path": "no", "disabled": "yes"},
-		fields: `
-			ipsec-secret=none
-			keepalive=10s
-		`,
-	},
 	"/interface/ipipv6": {
 		item: MikrotikItem{"name": "t047", "remote-address": "2001:db8::1", "disabled": "yes"},
 		fields: `
@@ -408,9 +357,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	},
 	"/interface/lte/apn": {
 		item: MikrotikItem{"name": "t047", "apn": "t"},
-	},
-	"/interface/macvlan": {
-		item: MikrotikItem{"name": "t047", "interface": "ether4", "disabled": "yes"},
 	},
 	"/interface/ovpn-client": {
 		item: MikrotikItem{"name": "t047", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},
@@ -433,23 +379,8 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/interface/veth": {
 		item: MikrotikItem{"name": "t047", "address": "192.0.2.9/24"},
 	},
-	"/interface/vlan": {
-		item: MikrotikItem{"name": "t047", "vlan-id": "47", "interface": "ether4", "disabled": "yes"},
-		fields: `
-			forced-mac-address=02:00:00:00:01:01
-		`,
-	},
 	"/interface/vrrp": {
 		item: MikrotikItem{"name": "t047", "interface": "ether4", "vrid": "47", "disabled": "yes"},
-	},
-	"/interface/vxlan": {
-		item: MikrotikItem{"name": "t047", "vni": "4711", "disabled": "yes"},
-		fields: `
-			bridge=bridge
-			group=239.0.0.1 interface=ether4
-			interface=ether4 group=239.0.0.1
-			local-address=192.0.2.1
-		`,
 	},
 	"/interface/wifi": {
 		needs: []unsettableNeed{
@@ -1042,47 +973,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	},
 	"/system/scheduler": {
 		item: MikrotikItem{"name": "t047", "on-event": "#", "disabled": "yes"},
-	},
-	"/tool/netwatch": {
-		item: MikrotikItem{"host": "192.0.2.1", "type": "simple", "disabled": "yes"},
-		fields: `
-			accept-icmp-time-exceeded=yes
-			certificate=none
-			check-certificate=yes
-			dns-server=192.0.2.53 type=dns host=example.com
-			down-script=none
-			early-failure-detection=yes
-			early-success-detection=yes
-			http-codes=200
-			http-host=example.com
-			http-path=/a
-			ignore-initial-down=yes
-			ignore-initial-up=yes
-			interval=1m
-			packet-count=1
-			packet-interval=1m
-			packet-size=65535
-			port=1
-			record-type=A
-			sni=example.com
-			src-address=192.0.2.5
-			start-delay=1m
-			startup-delay=0s
-			test-script=none
-			thr-avg=1m
-			thr-fail-count=1
-			thr-http-time=1m
-			thr-jitter=1m
-			thr-loss-count=1
-			thr-loss-percent=1
-			thr-max=1m
-			thr-resolve-time=1m
-			thr-stdev=1m
-			thr-tcp-conn-time=0
-			timeout=1
-			ttl=1
-			up-script=none
-		`,
 	},
 	"/tool/romon/port": {
 		item: MikrotikItem{"interface": "ether4", "disabled": "yes"},

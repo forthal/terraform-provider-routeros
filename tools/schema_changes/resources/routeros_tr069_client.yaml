@@ -8,6 +8,7 @@ description: >-
   package `tr069-client`.
 secrets: {}
 harmless:
+  check_certificate: A removed line sets it to yes, the strictest of its values.
   password: It is what the router sends to the server, and nobody comes in with it.
   vrf: It says which way the router takes to the server, and opens nothing.
 needs: {package: tr069-client}

@@ -16,7 +16,7 @@ resource "routeros_system_ntp_client" "test" {
 ### Optional
 
 - `enabled` (Boolean) Enable NTP client.
-- `mode` (String) Mode that the NTP client will operate in
+- `mode` (String) Mode that the NTP client will operate in. Removing the line changes nothing on the router.
 - `servers` (Set of String) The list of NTP servers. It is possible to add static entries.The following formats are accepted:
   * FQDN ("Resolved Address" will appear in the "Servers"- window in an appropriate column if the address is resolved) or IP address can be used. If DHCP-Client property `use-peer-ntp=yes` - the dynamic entries advertised by DHCP
   * ipv4
@@ -24,7 +24,9 @@ resource "routeros_system_ntp_client" "test" {
   * ipv6
   * ipv6@vrf
   * ipv6-linklocal%interface
-- `vrf` (String) The VRF table this resource operates on.
+
+  Removing the line changes nothing on the router.
+- `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
 
 ### Read-Only
 

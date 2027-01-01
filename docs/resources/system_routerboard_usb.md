@@ -13,8 +13,8 @@ resource "routeros_system_routerboard_usb" "settings" {
 
 ### Optional
 
-- `type` (String) An option to set the type of the USB port. Possible value: `auto`, `mini-PCIe`, `USB-type-A`.
-- `usb_mode` (String) An option to set the USB port mode. Possible values: `automatic`, `force-host`.
+- `type` (String) An option to set the type of the USB port. Possible value: `auto`, `mini-PCIe`, `USB-type-A`. Removing the line changes nothing on the router.
+- `usb_mode` (String) An option to set the USB port mode. Possible values: `automatic`, `force-host`. Removing the line changes nothing on the router.
 
 ### Read-Only
 

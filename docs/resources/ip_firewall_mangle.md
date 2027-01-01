@@ -26,7 +26,7 @@ resource "routeros_ip_firewall_mangle" "rule" {
 ### Optional
 
 - `address_list` (String) Name of the address list to be used. Applicable if action is add-dst-to-address-list or add-src-to-address-list.
-- `address_list_timeout` (String) Time interval after which the address will be removed from the address list specified by address-list parameter. Used in conjunction with add-dst-to-address-list or add-src-to-address-list actions.
+- `address_list_timeout` (String) Time interval after which the address will be removed from the address list specified by address-list parameter. Used in conjunction with add-dst-to-address-list or add-src-to-address-list actions. Removing the line sets it back to `none-dynamic`.
 - `comment` (String)
 - `connection_bytes` (String) Matches packets only if a given amount of bytes has been transfered through the particular connection.
 - `connection_limit` (String) Matches connections per address or address block after given value is reached. Should be used together with connection-state=new and/or with tcp-flags=syn because matcher is very resource intensive.
@@ -36,7 +36,7 @@ resource "routeros_ip_firewall_mangle" "rule" {
 - `connection_state` (Set of String) Interprets the connection tracking analysis data for a particular packet. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `connection_type` (String) Matches packets from related connections based on information from their connection tracking helpers.
 - `content` (String) Match packets that contain specified text.
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dscp` (String) Matches DSCP IP header field.
 - `dst_address` (String) Matches packets which destination is equal to specified IP or falls into specified IP range.
 - `dst_address_list` (String) Matches destination address of a packet against user-defined address list.
@@ -59,16 +59,18 @@ resource "routeros_ip_firewall_mangle" "rule" {
 - `log` (Boolean) Add a message to the system log.
 - `log_prefix` (String) Adds specified text at the beginning of every log message. Applicable if action=log or log=yes configured.
 - `new_connection_mark` (String) Sets a new connection-mark value.
-- `new_dscp` (String) Sets a new DSCP value for a packet. A number from 0 to 63, `from-priority` or `from-priority-to-high-3-bits`.
+- `new_dscp` (String) Sets a new DSCP value for a packet. A number from 0 to 63, `from-priority` or `from-priority-to-high-3-bits`. Removing the line changes nothing on the router.
 - `new_mss` (String) Sets a new MSS for a packet.
   * clamp-to-pmtu feature sets (DF) bit in the IP header to dynamically discover the PMTU of a path.
   * Host sends all datagrams on that path with the DF bit set until receives ICMP.
   * Destination Unreachable messages with a code meaning `fragmentation needed and DF set`.
   * Upon receipt of such a message, the source host reduces its assumed PMTU for the path.
+
+  Removing the line gives an error in the plan while `action` is `change-mss`.
 - `new_packet_mark` (String) Sets a new packet-mark value.
-- `new_priority` (String) Sets a new priority for a packet. This can be the VLAN, WMM, DSCP or MPLS EXP priority. This property can also be used to set an internal priority.
-- `new_routing_mark` (String) Sets a new routing-mark value.
-- `new_ttl` (String) Sets a new TTL for a packet.
+- `new_priority` (String) Sets a new priority for a packet. This can be the VLAN, WMM, DSCP or MPLS EXP priority. This property can also be used to set an internal priority. Removing the line gives an error in the plan while `action` is `set-priority`.
+- `new_routing_mark` (String) Sets a new routing-mark value. Removing the line gives an error in the plan while `action` is `mark-routing`.
+- `new_ttl` (String) Sets a new TTL for a packet. Removing the line gives an error in the plan while `action` is `change-ttl`.
 - `nth` (String) Matches every nth packet: nth=2,1 rule will match every first packet of 2, hence, 50% of all the traffic that is matched by the rule
 - `out_bridge_port` (String) Actual interface the packet is leaving the router if the outgoing interface is a bridge. Works only if use-ip-firewall is enabled in bridge settings.
 - `out_bridge_port_list` (String) Set of interfaces defined in interface list. Works the same as out-bridge-port.
@@ -76,16 +78,18 @@ resource "routeros_ip_firewall_mangle" "rule" {
 - `out_interface_list` (String) Set of interfaces defined in interface list. Works the same as out-interface.
 - `packet_mark` (String) Matches packets marked via mangle facility with particular packet mark. If no-mark is set, the rule will match any unmarked packet.
 - `packet_size` (String) Matches packets of specified size or size range in bytes.
-- `passthrough` (Boolean) Whether to let the packet to pass further (like action passthrough) into the firewall or not (property only valid some actions).
+- `passthrough` (Boolean) Whether to let the packet to pass further (like action passthrough) into the firewall or not (property only valid some actions). Removing the line changes nothing on the router.
 - `per_connection_classifier` (String) PCC matcher allows dividing traffic into equal streams with the ability to keep packets with a specific set of options in one particular stream.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
+
+  Removing the line deletes the object and creates it again without the attribute.
 - `port` (Set of String) Matches if any (source or destination) port matches the specified list of ports or port ranges. Applicable only if protocol is TCP or UDP. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `protocol` (String) Matches particular IP protocol specified by protocol name or number.
 - `psd` (String) Attempts to detect TCP and UDP scans. Parameters are in the following format WeightThreshold, DelayThreshold, LowPortWeight, HighPortWeight.
 - `random` (String) Matches packets randomly with a given probability.
-- `route_dst` (String) Matches packets with a specific gateway.
+- `route_dst` (String) Matches packets with a specific gateway. Removing the line gives an error in the plan while `action` is `route`.
 - `routing_mark` (String) Matches packets marked by mangle facility with particular routing mark.
 - `src_address` (String) Matches packets which source is equal to specified IP or falls into a specified IP range.
 - `src_address_list` (String) Matches source address of a packet against user-defined address list.

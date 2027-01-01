@@ -22,9 +22,9 @@ resource "routeros_ip_arp" "printer" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean)
-- `mac_address` (String) MAC address the IP address is mapped to. RouterOS uses `00:00:00:00:00:00` when it is left out.
-- `published` (Boolean) Static proxy-ARP entry for this IP address: when an ARP query for it is received, the router answers with its own MAC address. The router answers only while it has an active route towards the address.
+- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `mac_address` (String) MAC address the IP address is mapped to. RouterOS uses `00:00:00:00:00:00` when it is left out. Removing the line changes nothing on the router.
+- `published` (Boolean) Static proxy-ARP entry for this IP address: when an ARP query for it is received, the router answers with its own MAC address. The router answers only while it has an active route towards the address. Removing the line changes nothing on the router.
 
 ### Read-Only
 

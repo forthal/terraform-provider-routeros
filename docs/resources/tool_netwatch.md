@@ -1,5 +1,5 @@
 # routeros_tool_netwatch (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `accept_icmp_time_exceeded`, `certificate`, `check_certificate`, `dns_server`, `http_codes`, `http_host`, `http_path`, `ignore_initial_down`, `ignore_initial_up`, `interval`, `packet_count`, `packet_interval`, `packet_size`, `port`, `record_type`, `sni`, `start_delay`, `startup_delay`, `thr_avg`, `thr_fail_count`, `thr_http_time`, `thr_jitter`, `thr_loss_count`, `thr_loss_percent`, `thr_max`, `thr_resolve_time`, `thr_stdev`, `thr_tcp_conn_time`, `timeout`, `type`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -28,27 +28,27 @@ resource "routeros_tool_netwatch" "test" {
 ### Optional
 
 - `accept_icmp_time_exceeded` (Boolean) If the ICMP `time exceeded` message should be considered a valid response.
-- `certificate` (String) Certificate from the local store to verify the host with (`https-get` probes). Set `""` to unset it; leaving the attribute out does not change it on the router.
+- `certificate` (String) Certificate from the local store to verify the host with (`https-get` probes).
 - `check_certificate` (Boolean) Whether to validate the host's trust chain against the local certificate store (`https-get` probes).
 - `comment` (String)
-- `disabled` (Boolean)
+- `disabled` (Boolean) Removing the line changes nothing on the router.
 - `dns_server` (String) The DNS server that the probe should send its requests to, if not specified it will use the value from `/ip dns`.
 - `down_script` (String) Script to execute on the event of probe state change `OK` --> `fail`.
 - `early_failure_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `down`.
 - `early_success_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `up`.
 - `http_codes` (Set of String) HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).
-- `http_host` (String) RouterOS `http-host` setting of `http-get` and `https-get` probes. Leaving the attribute out does not change it on the router. RouterOS 7.26+.
-- `http_path` (String) RouterOS `http-path` setting of `http-get` and `https-get` probes, up to 2048 characters. Leaving the attribute out does not change it on the router. RouterOS 7.26+.
+- `http_host` (String) RouterOS `http-host` setting of `http-get` and `https-get` probes. RouterOS 7.26+.
+- `http_path` (String) RouterOS `http-path` setting of `http-get` and `https-get` probes, up to 2048 characters. RouterOS 7.26+.
 - `ignore_initial_down` (Boolean) Whether to skip `down_script` when the probe state changes from unknown to down, for example after the probe is enabled or after a reboot.
 - `ignore_initial_up` (Boolean) Whether to skip `up_script` when the probe state changes from unknown to up, for example after the probe is enabled or after a reboot.
 - `interval` (String) The time interval between probe tests.
-- `name` (String) Task name.
+- `name` (String) Task name. Removing the line changes nothing on the router.
 - `packet_count` (Number) Total count of ICMP packets to send out within a single test.
 - `packet_interval` (String) The time between ICMP-request packet send.
 - `packet_size` (Number) The total size of the IP ICMP packet.
 - `port` (Number) TCP port (for both tcp-conn and http-get probes)
 - `record_type` (String) Record type that will be used for DNS probe.
-- `sni` (String) RouterOS `sni` setting (TLS server name) of `https-get` probes. Leaving the attribute out does not change it on the router. RouterOS 7.26+.
+- `sni` (String) RouterOS `sni` setting (TLS server name) of `https-get` probes. RouterOS 7.26+.
 - `src_address` (String) Source IP address which the Netwatch will try to use in order to reach the host. If address is not present, then the host will be considered as `down`.
 - `start_delay` (String) Time to wait before starting probe (on add, enable, or system start).
 - `startup_delay` (String) Time to wait until starting Netwatch probe after system startup.
@@ -72,6 +72,8 @@ resource "routeros_tool_netwatch" "test" {
   *  https-get - do an HTTPS Get request and test for a range of correct replies
   *  dns - do a DNS query for `host` against `dns_server`, using `record_type`
   *  simple - simplified ICMP probe, with fewer options than **ICMP** type, used for backward compatibility with the older Netwatch version
+
+  Removing the line sets it back to `simple`.
 - `up_script` (String) Script to execute on the event of probe state change `fail` --> `OK`.
 
 ### Read-Only
@@ -92,7 +94,7 @@ The command does the same:
 terraform import routeros_tool_netwatch.test "name=watch-google-pdns"
 #Or with the ID of RouterOS, which can be found via API or the terminal
 #The command for the terminal is -> :put [/tool/netwatch get [print show-ids]]
-terraform import routeros_tool_netwatch.test "*3"
+terraform import routeros_tool_netwatch.test "*1"
 ```
 
 The import fails if the ID fits no item, or more than one.

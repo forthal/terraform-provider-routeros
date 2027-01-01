@@ -13,9 +13,13 @@ func ResourceRoutingFilterRule() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"chain": {
-			Type:        schema.TypeString,
-			Required:    true,
-			Description: "Chain name.",
+			Type:     schema.TypeString,
+			Required: true,
+			Description: "Chain name. **While `routeros_routing_settings` names the chain**, a rule that is on cannot go " +
+				"to another chain, and the last rule that accepts a route cannot be turned off, removed or " +
+				"replaced: the router could no longer be reached. For another name add the new rules next to " +
+				"the old ones, name the new chain there, and apply that. Then remove the old rules in a second " +
+				"apply.",
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -31,13 +35,17 @@ func ResourceRoutingFilterRule() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
-		DeleteContext: DefaultDelete(resSchema),
+		// UpdateContext (own): The same.
+		UpdateContext: updateFilterRule(resSchema),
+		// DeleteContext (own): The same.
+		DeleteContext: deleteFilterRule(resSchema),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
 		Schema: resSchema,
+		// CustomizeDiff (own): A chain that /routing/settings uses refuses every route without a rule that accepts one, and the router is gone. Terraform changes the rules before the settings.
+		CustomizeDiff: filterRuleDiff,
 	}
 }

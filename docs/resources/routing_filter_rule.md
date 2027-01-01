@@ -16,7 +16,7 @@ resource "routeros_routing_filter_rule" "test" {
 
 ### Required
 
-- `chain` (String) Chain name.
+- `chain` (String) Chain name. **While `routeros_routing_settings` names the chain**, a rule that is on cannot go to another chain, and the last rule that accepts a route cannot be turned off, removed or replaced: the router could no longer be reached. For another name add the new rules next to the old ones, name the new chain there, and apply that. Then remove the old rules in a second apply.
 - `rule` (String) Filter rule.
 
 ### Optional

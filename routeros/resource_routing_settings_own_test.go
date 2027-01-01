@@ -2,13 +2,16 @@ package routeros
 
 import (
 	"context"
+	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // A chain without an enabled rule refuses every route, and the router is gone.
@@ -23,6 +26,8 @@ func TestWithFilterChains(t *testing.T) {
 		{"no value of disabled", MikrotikItem{"chain": "a"}, "a", ""},
 		{"a disabled rule", MikrotikItem{"chain": "a", "disabled": "true"}, "a", `the chain "a" has no enabled rule`},
 		{"another chain", MikrotikItem{"chain": "b"}, "a", `the chain "a" has no enabled rule`},
+		{"a rule that RouterOS cannot use", MikrotikItem{"chain": "a", "rule": "jump b", "inactive": "true"}, "a", `cannot use a rule of the chain "a"`},
+		{"one that is off and inactive", MikrotikItem{"chain": "a", "disabled": "true", "inactive": "true"}, "a", `the chain "a" has no enabled rule`},
 		{"no rule", nil, "a", `the chain "a" has no enabled rule`},
 		{"no chain", nil, "", ""},
 	} {
@@ -38,6 +43,56 @@ func TestWithFilterChains(t *testing.T) {
 				t.Errorf("%s, %s: wrote %v, says %v", tt.name, attribute, wrote, diags)
 			}
 		}
+	}
+}
+
+// What the plan and the apply refuse while a chain is in use, and the way to another name in two applies. The chain only has
+// the dynamic routes: the router answers in any case.
+func TestAccRoutingFilterChainInUse(t *testing.T) {
+	rule := func(name, chain, more string) string {
+		return testFilterRule(name, `"`+chain+`"`, "accept", more)
+	}
+	settings := func(name string) string {
+		return testRoutingSettings("  dynamic_in_chain = routeros_routing_filter_rule." + name + ".chain")
+	}
+	uses := func(chain string) resource.TestCheckFunc {
+		return func(*terraform.State) error {
+			c, done, err := testRouterClient()
+			if err != nil {
+				return err
+			}
+			defer done()
+			if got, err := usesOfFilterChain(chain, c); err != nil || !slices.Equal(got, []string{"dynamic_in_chain"}) {
+				return fmt.Errorf("the chain %s is used by %q: %v", chain, got, err)
+			}
+			return nil
+		}
+	}
+	const broken = "lifecycle-broken"
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			testWithUsed(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/filter/rule", "routeros_routing_filter_rule"),
+				Steps: []resource.TestStep{
+					{Config: providerConfig + rule("a", "lifecycle-a", "") + settings("a"), Check: uses("lifecycle-a")},
+					{Config: providerConfig + rule("a", "lifecycle-b", "") + settings("a"), ExpectError: regexp.MustCompile(`this\s+rule\s+cannot\s+go\s+to\s+the\s+chain`)},
+					{Config: providerConfig + rule("a", "lifecycle-a", "  disabled = true\n") + settings("a"), ExpectError: regexp.MustCompile(`cannot\s+be\s+turned\s+off`)},
+					{Config: providerConfig + rule("a", "lifecycle-a", "") + rule("b", "lifecycle-b", "") + settings("b"), Check: uses("lifecycle-b")},
+					{Config: providerConfig + rule("b", "lifecycle-b", "") + settings("b"), Check: uses("lifecycle-b")},
+					{
+						Config: providerConfig + rule("b", "lifecycle-b", "") + testFilterRule("c", `"`+broken+`"`, "jump lifecycle-missing", "") +
+							testFilterRule("d", "routeros_routing_filter_rule.c.chain", "accept", "") + settings("d"),
+						ExpectError: regexp.MustCompile(`cannot\s+use\s+a\s+rule\s+of\s+the\s+chain`),
+					},
+					{Config: providerConfig + rule("b", "lifecycle-b", "") + settings("b"), Check: uses("lifecycle-b")},
+				},
+			})
+		})
 	}
 }
 

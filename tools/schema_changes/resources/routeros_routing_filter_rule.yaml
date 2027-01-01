@@ -5,6 +5,10 @@ existing: true
 replaced: {}
 secrets: {}
 ordered: false
+extra:
+  - {kind: own, set: CustomizeDiff, to: filterRuleDiff, why: "A chain that /routing/settings uses refuses every route without a rule that accepts one, and the router is gone. Terraform changes the rules before the settings."}
+  - {kind: own, set: UpdateContext, to: updateFilterRule(resSchema), why: "The same."}
+  - {kind: own, set: DeleteContext, to: deleteFilterRule(resSchema), why: "The same."}
 example: |-
   resource "routeros_routing_filter_rule" "test" {
     chain    = "testChain"
@@ -35,7 +39,11 @@ test:
       - reject
 attributes:
   chain:
-    description: Chain name.
+    description: >-
+      Chain name. **While `routeros_routing_settings` names the chain**, a rule that is on cannot go to another chain, and the
+      last rule that accepts a route cannot be turned off, removed or replaced: the router could no longer be reached. For
+      another name add the new rules next to the old ones, name the new chain there, and apply that. Then remove the old
+      rules in a second apply.
   rule:
     description: Filter rule.
     list: false

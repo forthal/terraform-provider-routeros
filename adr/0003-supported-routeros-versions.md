@@ -294,8 +294,23 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
       Terraform asks for the schema before the provider knows the release of the router, so
       that the sentences are those for the names of the oldest supported release, and a test
       plans the removal of every such attribute against its sentence on each release.
+
+      *Amended 2027-01-01, after the second review:*
+      - RouterOS cannot make an entry of an address list permanent again: it refuses an
+        empty `timeout`, also in a new entry, ignores an unset, and keeps the entry dynamic
+        with `0s`. So a removed `timeout` replaces the entry (`replacedWithout`). The address
+        is not in the list between the two commands. An empty text in the configuration is
+        the same as no line there, and is never sent: otherwise the create would fail after
+        the old entry is gone.
+      - A removed line with an empty text or list plans nothing when a new item has no
+        value there either: there is nothing to set back.
+      - The record is not only what the last apply had (step 1). A line that was removed
+        while the router ran a release without the attribute stays in it, so that the plan
+        sets the value back once the router is on the newer release again.
    4. *`disabled`*, everywhere, last and in a release of its own: an item without the
       line is on, so that a removed `disabled = true` turns on a rule or an account.
+      One does so already: the plan has always shown the removal of `disabled` of
+      `routeros_routing_id`, and the apply clears it.
 
    The plan is there to be read, so only three kinds get a warning, too: a service that
    goes off, an item that goes on, and a connection that goes on without encryption

@@ -36,7 +36,7 @@ terraform {
     routeros = {
       # was: source = "terraform-routeros/routeros"
       source  = "forthal/routeros"
-      version = "~> 2.0"
+      version = "~> 3.0"
     }
   }
 }
@@ -48,19 +48,23 @@ module of yours has its own `required_providers`, change it there too.
 ### Which version to pin
 
 The fork starts at 2.0.0, so that it never collides with the 1.x versions
-of the upstream provider. Use `version = "~> 2.0"`: it takes every 2.x
-release, and no 3.0. From 3.0 on, only a new major version asks for a change
-in your configuration. In the 2.x line minor releases did too (an attribute
-that became a list where RouterOS takes one, for example). The release notes say
-what to change, under "BREAKING CHANGES". Read them before you upgrade; for
-2.8 there is a guide, [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8).
+of the upstream provider. Use `version = "~> 3.0"`: it takes every 3.x
+release, and no 4.0. Only a new major version asks for a change in your
+configuration. In the 2.x line minor releases did too (an attribute that became
+a list where RouterOS takes one, for example). `~> 2.0` stays on the last 2.x
+release, which gets no more fixes.
+
+The release notes say what to change, under "BREAKING CHANGES". Read them before
+you upgrade. From 3.0 on, a line that you remove from a resource sets many more
+attributes back on the router: see [Removing a line](removing_a_line.md). For 2.8
+there is a guide, too, [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8).
 The published versions are on the
 [Registry page](https://registry.terraform.io/providers/forthal/routeros/latest).
 
-Prereleases built from the `devel` branch (`2.x.y-devel.N`) are published
+Prereleases built from the `devel` branch (`3.x.y-devel.N`) are published
 too, for testing a fix before it is released. Terraform installs a
 prerelease only when the version is pinned exactly, for example
-`version = "2.1.0-devel.1"`; `~> 2.0` and `>=` constraints never select one.
+`version = "3.1.0-devel.1"`; `~> 3.0` and `>=` constraints never select one.
 
 ## 3. Move the state to the fork
 

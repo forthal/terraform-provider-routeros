@@ -172,7 +172,7 @@ func TestAppReplaced(t *testing.T) {
 	a.apply(a.config("One", fmt.Sprintf(environment, 2))).does("update " + appOfTest).quiet()
 	a.has(first, "One", "web:ONE=2")
 	a.planFails(a.config("Two", one+"  lifecycle {\n    prevent_destroy = true\n  }\n")).byTerraform()
-	a.plan(a.config("Two", one)).does("replace "+appOfTest).because(appOfTest, "cannot_update").warns(appOfTest, appReplaced, "the directory apps/t055 on", "prevent_destroy").omits(appDestroyed)
+	a.plan(a.config("Two", one)).does("replace "+appOfTest).because(appOfTest, "cannot_update").forcedBy(appOfTest, "yaml").warns(appOfTest, appReplaced, "the directory apps/t055 on", "prevent_destroy").omits(appDestroyed)
 	a.apply(a.config("Two", one)).does("delete "+appOfTest, "create "+appOfTest).warns(appOfTest, appReplaced)
 	a.has("", "Two", "web:ONE=1")
 	if a.id() == first {

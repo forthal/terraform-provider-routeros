@@ -264,7 +264,9 @@ func TestNoSecretAfterNoAnswer(t *testing.T) {
 	f.mu.Lock()
 	f.refuses = map[string]string{"ipsec-secret=a-secret": "no answer"}
 	f.mu.Unlock()
-	tf.applyFails(config("ipsec_secret = \"a-secret\"\n  dont_fragment = \"inherit\"")).refuses(test, "no answer")
+	both := config("ipsec_secret = \"a-secret\"\n  dont_fragment = \"inherit\"")
+	tf.plan(both).changes(test, planned{"ipsec_secret": {nil, "a-secret"}, "dont_fragment": {nil, "inherit"}})
+	tf.applyFails(both).refuses(test, "no answer")
 	b, err := os.ReadFile(tf.stateFile())
 	if err != nil {
 		t.Fatal(err)
@@ -692,7 +694,7 @@ func TestEmptyTimeoutIsNoTimeout(t *testing.T) {
 		// It had a timeout.
 		tf.updates(config(`timeout = "1h"`), test, planned{"timeout": {nil, "1h"}, "comment": {"b", nil}})
 		onRouter("1h", "")
-		tf.plan(config(empty)).does("replace "+test).because(test, "cannot_update").includes(test, planned{"timeout": {"1h", nil}})
+		tf.plan(config(empty)).does("replace "+test).because(test, "cannot_update").forcedBy(test, "timeout").includes(test, planned{"timeout": {"1h", nil}})
 		tf.apply(config(empty)).does("create "+test, "delete "+test)
 		onRouter("", "")
 		tf.plan(config(empty)).does()

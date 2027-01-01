@@ -73,10 +73,14 @@ func testPinSentOnce(t *testing.T, l lifecycle, head, attribute, other, transpor
 	tf := newTerraformCLI(t).hiding(one, two, three)
 	apply := func(why, pin string, n int, fails bool, want ...string) {
 		t.Helper()
+		config := fmt.Sprintf("resource %q \"test\" {\n%s%s = %q\n%s = %d\n}\n", l.resource, head, attribute, pin, other, n)
+		if !fails {
+			tf.plan(config) // Only a plan has the values, and so a PIN that Terraform would show.
+		}
 		f.mu.Lock()
 		pins = nil
 		f.mu.Unlock()
-		tf.runApply(fmt.Sprintf("resource %q \"test\" {\n%s%s = %q\n%s = %d\n}\n", l.resource, head, attribute, pin, other, n), fails, nil)
+		tf.runApply(config, fails, nil)
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		f.down = false

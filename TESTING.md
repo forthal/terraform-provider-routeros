@@ -432,11 +432,13 @@ tf.applyFails(wrong).refuses(test, "cannot be removed")
 - `changes` compares all attributes that a plan changes in a resource, and
   `includes` only the named ones. An apply does not say the values: `updates`
   plans first.
+- `forcedBy` compares the attributes for which a plan replaces a resource.
 - `warns` and `refuses` want exactly one warning or one error, with our text in
   its summary or its detail. `split`, `about` and `errors` are for a command
   that says more, and `quiet` for one that says nothing.
 - `hiding` fails the test when Terraform says the secret, or when a plan has it
-  in an attribute that is not sensitive.
+  in an attribute that is not sensitive. An apply says no values, only messages:
+  such a test needs a plan as well.
 - What only Terraform refuses, such as `prevent_destroy`, has one error without
   a text of ours. The test also shows that the plan works without that line.
 - Where terraform-plugin-testing is enough (`plancheck`, `ExpectError`), use that.

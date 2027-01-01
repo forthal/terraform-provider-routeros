@@ -54,7 +54,8 @@ func (tf terraformCLI) with(server func() tfprotov5.ProviderServer) terraformCLI
 }
 
 // hiding fails the test when what Terraform says has one of the secrets, or a plan has it in an attribute that is not
-// sensitive. The JSON of a plan has every secret as it is, and marks it: Terraform shows those as (sensitive value).
+// sensitive. The JSON of a plan has every secret as it is, and marks it: Terraform shows those as (sensitive value). An
+// apply says no values, so a test needs a plan as well.
 func (tf terraformCLI) hiding(secrets ...string) terraformCLI {
 	tf.t.Helper()
 	for _, secret := range secrets {
@@ -144,18 +145,46 @@ func (tf terraformCLI) stateFile() string {
 	return filepath.Join(tf.exec.WorkingDir(), "terraform.tfstate")
 }
 
-// imports runs terraform import, which has no -json: only that it works counts.
+// imports runs terraform import, which has no -json: only that it works counts, and that it says no secret.
 func (tf terraformCLI) imports(config, address, id string) {
 	tf.t.Helper()
 	tf.write(config)
-	tf.serve(tf.server, func(ctx context.Context, at *tfexec.ReattachOption) { tf.works(tf.exec.Import(ctx, address, id, at)) })
+	tf.serve(tf.server, func(ctx context.Context, at *tfexec.ReattachOption) {
+		tf.t.Helper()
+		tf.listen(func() error { return tf.exec.Import(ctx, address, id, at) })
+	})
 }
 
 // These change only the file of the state, without the provider.
-func (tf terraformCLI) stateRm(address string)  { tf.works(tf.exec.StateRm(tf.t.Context(), address)) }
+func (tf terraformCLI) stateRm(address string) {
+	tf.t.Helper()
+	tf.listen(func() error { return tf.exec.StateRm(tf.t.Context(), address) })
+}
 func (tf terraformCLI) stateMv(from, to string) { tf.works(tf.exec.StateMv(tf.t.Context(), from, to)) }
 func (tf terraformCLI) taint(address string)    { tf.works(tf.exec.Taint(tf.t.Context(), address)) }
 func (tf terraformCLI) untaint(address string)  { tf.works(tf.exec.Untaint(tf.t.Context(), address)) }
+
+// listen runs a command without -json, which has to work, and looks only for the secrets in its output.
+func (tf terraformCLI) listen(command func() error) {
+	tf.t.Helper()
+	var out, errs bytes.Buffer // Two, as each has a goroutine that writes.
+	tf.exec.SetStdout(&out)
+	tf.exec.SetStderr(&errs)
+	defer tf.exec.SetStdout(nil)
+	defer tf.exec.SetStderr(nil)
+	err := command()
+	tf.saysNoSecret(out.String() + errs.String())
+	tf.works(err)
+}
+
+func (tf terraformCLI) saysNoSecret(out string) {
+	tf.t.Helper()
+	for _, secret := range tf.secrets {
+		if strings.Contains(out, secret) {
+			tf.t.Errorf("Terraform says the secret %s:\n%s", secret, out)
+		}
+	}
+}
 
 func (tf terraformCLI) works(err error) {
 	tf.t.Helper()
@@ -233,12 +262,8 @@ func (tf terraformCLI) run(config string, fails bool, command func(context.Conte
 	if (err != nil) != fails {
 		tf.t.Fatalf("terraform: %v\n%s", err, out.String())
 	}
-	for _, secret := range tf.secrets {
-		if strings.Contains(out.String()+fmt.Sprint(err), secret) {
-			tf.t.Errorf("Terraform says the secret %s:\n%s", secret, out.String())
-		}
-	}
-	return newTerraformResult(tf.t, out.Bytes())
+	tf.saysNoSecret(out.String() + fmt.Sprint(err))
+	return newTerraformResult(tf.t, out.Bytes(), !fails)
 }
 
 // serve runs the provider for a command. There is nothing to init.
@@ -277,7 +302,7 @@ func (tf terraformCLI) serve(server func() tfprotov5.ProviderServer, command fun
 // done. why has the reasons that Terraform gives for some of them, and drift what has changed on the router. plan has the
 // values of a plan that worked. It asks Terraform again, so most tests only look at did and said.
 type terraformResult struct {
-	t          *testing.T
+	t          testing.TB
 	said       []tfjson.Diagnostic
 	did, drift map[string]tfjson.Actions
 	why        map[string]string
@@ -285,10 +310,13 @@ type terraformResult struct {
 	refresh    bool
 }
 
-func newTerraformResult(t *testing.T, out []byte) terraformResult {
+// newTerraformResult reads the messages of a command. One that worked ends with a summary, whose numbers have to be those of
+// the actions: otherwise a later Terraform says them in another way, and no test would see what it does.
+func newTerraformResult(t testing.TB, out []byte, worked bool) terraformResult {
 	t.Helper()
 	r := terraformResult{t: t, drift: map[string]tfjson.Actions{}, why: map[string]string{}}
 	plans, applied, apply := map[string]tfjson.Actions{}, map[string]tfjson.Actions{}, false
+	var summary *actionCounts
 	for line := range bytes.Lines(out) {
 		message, err := tfjson.UnmarshalLogMessage(line)
 		if err != nil {
@@ -314,7 +342,10 @@ func newTerraformResult(t *testing.T, out []byte) terraformResult {
 				Resource struct{ Addr string }
 				Action   tfjson.Action
 			}
-			Changes struct{ Operation string }
+			Changes struct {
+				Operation string
+				actionCounts
+			}
 		}
 		if err := json.Unmarshal(line, &m); err != nil {
 			t.Fatalf("%v in %s", err, line)
@@ -333,13 +364,41 @@ func newTerraformResult(t *testing.T, out []byte) terraformResult {
 		case "apply_complete":
 			applied[m.Hook.Resource.Addr] = append(applied[m.Hook.Resource.Addr], m.Hook.Action)
 		case "change_summary":
-			apply = apply || m.Changes.Operation != "plan"
+			apply, summary = apply || m.Changes.Operation != "plan", &m.Changes.actionCounts
 		}
 	}
 	if r.did = plans; apply {
 		r.did = applied
 	}
+	if !worked {
+		return r
+	}
+	if got := countActions(r.did); summary == nil || *summary != got {
+		t.Fatalf("the summary of Terraform is %+v, and its messages have %+v:\n%s", summary, got, out)
+	}
 	return r
+}
+
+// actionCounts are the numbers in the summary of Terraform. A replacement is an add and a remove.
+type actionCounts struct{ Add, Change, Remove int }
+
+func countActions(did map[string]tfjson.Actions) (n actionCounts) {
+	for _, actions := range did {
+		for _, action := range actions {
+			switch action {
+			case tfjson.ActionCreate:
+				n.Add++
+			case tfjson.ActionUpdate:
+				n.Change++
+			case tfjson.ActionDelete:
+				n.Remove++
+			case "replace":
+				n.Add++
+				n.Remove++
+			}
+		}
+	}
+	return n
 }
 
 // does compares all actions, such as "update routeros_ip_upnp.test". Without one nothing changes.
@@ -362,8 +421,27 @@ func (r terraformResult) does(want ...string) terraformResult {
 // because compares the reason that Terraform gives for an action of a plan, such as "tainted".
 func (r terraformResult) because(address, want string) terraformResult {
 	r.t.Helper()
-	if got := r.why[address]; got != want {
-		r.t.Errorf("the reason for %s is %q, want %q", address, got, want)
+	if got, ok := r.why[address]; !ok || got != want {
+		r.t.Errorf("the reason for %s is %q (in the plan: %t), want %q", address, got, ok, want)
+	}
+	return r
+}
+
+// forcedBy compares the attributes for which a plan replaces a resource.
+func (r terraformResult) forcedBy(address string, want ...string) terraformResult {
+	r.t.Helper()
+	got := []string{}
+	for _, path := range r.change(address).ReplacePaths {
+		steps, _ := path.([]any)
+		names := []string{}
+		for _, step := range steps {
+			names = append(names, fmt.Sprint(step))
+		}
+		got = append(got, strings.Join(names, "."))
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, slices.Sorted(slices.Values(want))) {
+		r.t.Errorf("the plan replaces %s for %q, want %q", address, got, want)
 	}
 	return r
 }
@@ -390,7 +468,12 @@ func (r terraformResult) changes(address string, want planned) terraformResult {
 func (r terraformResult) includes(address string, want planned) terraformResult {
 	r.t.Helper()
 	got := r.changed(address)
+	before, after := sidesOf(r.change(address))
 	for name, change := range want {
+		_, had := before[name]
+		if _, has := after[name]; !had && !has {
+			r.t.Fatalf("%s has no attribute %s", address, name)
+		}
 		if !sameChange(got[name], change) {
 			r.t.Errorf("the plan changes %s of %s from %v to %v, want %v to %v", name, address, got[name].before, got[name].after, change.before, change.after)
 		}
@@ -402,37 +485,87 @@ func sameChange(a, b attributeChange) bool {
 	return asJSON(a.before) == asJSON(b.before) && asJSON(a.after) == asJSON(b.after)
 }
 
-func (r terraformResult) changed(address string) planned {
+// change is what a plan has of a resource, also of one that stays as it is.
+func (r terraformResult) change(address string) *tfjson.Change {
 	r.t.Helper()
 	if r.plan == nil {
 		r.t.Fatal("only a plan that worked has values")
 	}
-	got, all := planned{}, r.plan().ResourceChanges
+	all := r.plan().ResourceChanges
 	if r.refresh {
 		all = r.plan().ResourceDrift
 	}
-	for _, c := range all {
-		if c.Address != address {
-			continue
-		}
-		before, _ := c.Change.Before.(map[string]any)
-		after, _ := c.Change.After.(map[string]any)
-		unknown, _ := c.Change.AfterUnknown.(map[string]any)
-		after = maps.Clone(after)
-		for name, v := range unknown {
-			if v == true {
-				after[name] = unknownValue
+	i := slices.IndexFunc(all, func(c *tfjson.ResourceChange) bool { return c.Address == address })
+	if i < 0 {
+		r.t.Fatalf("the plan has no %s", address)
+	}
+	return all[i].Change
+}
+
+// sidesOf has the attributes before and after a change, with unknownValue where Terraform does not know one.
+func sidesOf(c *tfjson.Change) (before, after map[string]any) {
+	before, _ = c.Before.(map[string]any)
+	after, _ = withUnknown(c.After, c.AfterUnknown).(map[string]any)
+	return before, after
+}
+
+// withUnknown puts unknownValue into a value wherever unknown has a true, which can be deep in a block.
+func withUnknown(v, unknown any) any {
+	if unknown == true {
+		return unknownValue
+	}
+	if !hasUnknown(unknown) {
+		return v
+	}
+	switch unknown := unknown.(type) {
+	case map[string]any:
+		old, _ := v.(map[string]any)
+		all := map[string]any{}
+		maps.Copy(all, old)
+		for name, u := range unknown {
+			if hasUnknown(u) {
+				all[name] = withUnknown(old[name], u)
 			}
 		}
-		for name := range maps.Keys(before) {
-			if change := (attributeChange{before[name], after[name]}); asJSON(change.before) != asJSON(change.after) {
-				got[name] = change
+		return all
+	case []any:
+		old, _ := v.([]any)
+		all := slices.Clone(old)
+		for i, u := range unknown {
+			if i >= len(all) {
+				all = append(all, nil)
 			}
+			all[i] = withUnknown(all[i], u)
 		}
-		for name, v := range after {
-			if _, ok := before[name]; !ok && v != nil {
-				got[name] = attributeChange{nil, v}
-			}
+		return all
+	}
+	return v
+}
+
+func hasUnknown(unknown any) bool {
+	switch unknown := unknown.(type) {
+	case bool:
+		return unknown
+	case map[string]any:
+		return slices.ContainsFunc(slices.Collect(maps.Values(unknown)), hasUnknown)
+	case []any:
+		return slices.ContainsFunc(unknown, hasUnknown)
+	}
+	return false
+}
+
+func (r terraformResult) changed(address string) planned {
+	r.t.Helper()
+	got := planned{}
+	before, after := sidesOf(r.change(address))
+	for name := range before {
+		if change := (attributeChange{before[name], after[name]}); !sameChange(change, attributeChange{before[name], before[name]}) {
+			got[name] = change
+		}
+	}
+	for name, v := range after {
+		if _, ok := before[name]; !ok && v != nil {
+			got[name] = attributeChange{nil, v}
 		}
 	}
 	return got
@@ -503,6 +636,10 @@ func (r terraformResult) omits(texts ...string) terraformResult {
 
 // about leaves only the warnings and errors about one resource, where several are right.
 func (r terraformResult) about(address string) terraformResult {
+	r.t.Helper()
+	if _, ok := r.why[address]; !ok && !slices.ContainsFunc(r.said, func(d tfjson.Diagnostic) bool { return d.Address == address }) {
+		r.t.Fatalf("Terraform says nothing of %s, and does nothing with it", address)
+	}
 	r.said = slices.DeleteFunc(slices.Clone(r.said), func(d tfjson.Diagnostic) bool { return d.Address != address })
 	return r
 }
@@ -534,7 +671,7 @@ func saidText(said tfjson.Diagnostic, text string) bool {
 	})
 }
 
-// shownSecret is the path of the first value with the secret that is not marked as sensitive.
+// shownSecret is the path of the first value, or key of a map, with the secret that is not marked as sensitive.
 func shownSecret(v, sensitive any, secret string) string {
 	if sensitive == true {
 		return ""
@@ -544,9 +681,14 @@ func shownSecret(v, sensitive any, secret string) string {
 		if strings.Contains(v, secret) {
 			return " "
 		}
+	case json.Number:
+		return shownSecret(v.String(), nil, secret)
 	case map[string]any:
 		marks, _ := sensitive.(map[string]any)
 		for _, name := range slices.Sorted(maps.Keys(v)) {
+			if strings.Contains(name, secret) {
+				return ", in a key"
+			}
 			if at := shownSecret(v[name], marks[name], secret); at != "" {
 				return "." + name + at
 			}

@@ -138,27 +138,27 @@ func TestFastPathNextToIpsec(t *testing.T) {
 			config := func(lines ...string) string {
 				return fmt.Sprintf("resource %q \"test\" {\n  %s\n}\n", name, strings.Join(append(lines, tunnelArguments(path)), "\n  "))
 			}
-			tf, test := newTerraformCLI(t).hiding("lifecycle-Test"), name+".test"
+			tf, test := newTerraformCLI(t).hiding("lifecycle-Test", "by-hand"), name+".test"
 			tf.planFails(config(secret)).refuses(test, refused, "allow_fast_path = false") // A new tunnel has it on.
 			tf.planFails(config(secret, on)).refuses(test, refused).omits("Without a line")
 			tf.apply(config(secret, off)).does("create " + test)
 			tf.planFails(config(secret)).refuses(test, refused, "Without a line")
 			tf.planFails(config(secret, on)).refuses(test, refused)
-			tf.plan(config(on)).does("update " + test)
+			tf.plan(config(on)).does("update " + test).omits(refused)
 			tf.plan(config()).changes(test, planned{"allow_fast_path": {false, true}, "ipsec_secret": {"lifecycle-Test-1", nil}})
 			tf.apply(config()).does("update "+test).warns(test, "loses its encryption") // Both lines go.
 			tf.planFails(config(secret)).refuses(test, refused)
 			f.mu.Lock()
 			f.menus[path][0]["allow-fast-path"] = "no"
 			f.mu.Unlock()
-			tf.plan(config(secret)).does("update " + test) // Off by hand, and never in the configuration since: it stays.
+			tf.plan(config(secret)).does("update " + test).omits(refused) // Off by hand, and never in the configuration since: it stays.
 
 			// A secret that only the router has goes with "", as there is no line to remove. And one that is known only in
 			// the apply is no error before.
 			f.mu.Lock()
 			f.menus[path][0]["ipsec-secret"] = "by-hand"
 			f.mu.Unlock()
-			tf.hiding("by-hand").planFails(config(on)).refuses(test, refused, "write ipsec_secret = \"\"").omits("remove ipsec_secret")
+			tf.planFails(config(on)).refuses(test, refused, "write ipsec_secret = \"\"").omits("remove ipsec_secret")
 			tf.apply(config(on, `ipsec_secret = ""`)).does("update " + test)
 			later := config(on, "ipsec_secret = terraform_data.later.output") + "resource \"terraform_data\" \"later\" {\n  input = \"known-later\"\n}\n"
 			tf.plan(later).does("create terraform_data.later", "update "+test).quiet().

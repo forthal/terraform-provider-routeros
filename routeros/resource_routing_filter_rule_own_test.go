@@ -135,6 +135,13 @@ func TestFilterChainLastOfTwo(t *testing.T) {
 			c.setting(MikrotikItem{"connected-in-chain": "a"})
 			c.plan(change)
 			failed := c.applyFails(change)
+			by := []string{ruleOf + "one", ruleOf + "two"} // Whichever comes last.
+			if change == "" {
+				by = []string{""} // For a delete, Terraform names no resource.
+			}
+			if len(failed.said) == 0 || !slices.Contains(by, failed.said[0].Address) {
+				t.Fatalf("Terraform says %q, want an error about one of %q", failed.summaries(), by)
+			}
 			failed.refuses(failed.said[0].Address, "connected_in_chain in /routing/settings uses", "no rule that is on accepts a route there")
 			if on := slices.DeleteFunc(c.rules(), func(r string) bool { return strings.HasPrefix(r, "off ") }); len(on) != 1 {
 				t.Errorf("the router has the rules %q, want one that is on", c.rules())

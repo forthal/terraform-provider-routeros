@@ -89,7 +89,8 @@ func ResourceInterfaceVxlan() *schema.Resource {
 			ValidateFunc:     validation.StringInSlice([]string{"auto", "disabled", "enabled", "inherit"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		// ValidateFunc (old): The check that the resource has always had.
+		// ValidateFunc (own): RouterOS takes only the address of a multicast group.
+		// DiffSuppressFunc (own): RouterOS shows an IPv6 address in its short form.
 		"group": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -98,7 +99,8 @@ func ResourceInterfaceVxlan() *schema.Resource {
 				"The interface will use IGMP or MLD to join the specified multicast group, make sure to add the " +
 				"necessary PIM and IGMP/MDL configuration. When this property is set, the vteps-ip-version " +
 				"automatically gets updated to the used multicast IP version.",
-			ValidateFunc: validation.StringInSlice([]string{"IPv4", "IPv6"}, false),
+			ValidateFunc:     validateMulticast,
+			DiffSuppressFunc: ipTextEqual,
 		},
 		"hw": {
 			Type:             schema.TypeBool,

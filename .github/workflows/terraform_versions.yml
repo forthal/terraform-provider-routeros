@@ -21,6 +21,9 @@ on:
       - '.github/workflows/terraform_versions.yml'
       - '!**/*.md'
   workflow_dispatch:
+  push:
+    branches:
+      - 'test/run-terraform-versions-b'
 
 permissions:
   contents: read

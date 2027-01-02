@@ -715,11 +715,13 @@ func (l leftOutTest) plan(state, config map[string]cty.Value, private []byte) *t
 }
 
 func (l leftOutTest) computed(name string) bool {
-	return name == "id" || testAccProvider.ResourcesMap[l.name].Schema[name].Computed
+	attr := testAccProvider.ResourcesMap[l.name].Schema[name] // nil for a write-only twin
+	return name == "id" || attr != nil && attr.Computed
 }
 
 func newLeftOutTest(t *testing.T, name string) leftOutTest {
-	return leftOutTest{t, providerServer(testAccProvider), name, testAccProvider.ResourcesMap[name].CoreConfigSchema().ImpliedType()}
+	server := providerServer(testAccProvider) // Its schemas have the write-only twins.
+	return leftOutTest{t, server, name, server.(*leftOutServer).provider.ResourcesMap[name].CoreConfigSchema().ImpliedType()}
 }
 
 func diagText(diags []*tfprotov5.Diagnostic) string {

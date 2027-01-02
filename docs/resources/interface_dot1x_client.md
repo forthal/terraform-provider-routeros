@@ -21,12 +21,16 @@ resource "routeros_interface_dot1x_client" "ether2" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `anon_identity` (String) Identity for outer layer EAP authentication. Used only with `eap-ttls` and `eap-peap` methods. If not set, the value from the identity parameter will be used for outer layer EAP authentication.
 - `certificate` (String) Name of a certificate. Required when the `eap-tls` method is used.
 - `check_certificate` (String) Whether to validate the certificate of the authentication server: `yes`, `no` or `yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a new client. RouterOS 7.26+. Removing the line sets it back to `yes`.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `password` (String, Sensitive) Cleartext password for the supplicant.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 
 ### Read-Only
 

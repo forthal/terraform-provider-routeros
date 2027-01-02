@@ -26,9 +26,13 @@ resource "routeros_ip_smb_users" "backup" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `comment` (String)
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `default` or `dynamic` says so.
 - `password` (String, Sensitive) Password to log in with. Set one, or RouterOS has an empty password for the user.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 - `read_only` (Boolean) The user can read files and not change them, whatever the share allows. The manual has `true` as the default, and RouterOS has `false`.
 
 ### Read-Only

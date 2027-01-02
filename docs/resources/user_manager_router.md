@@ -20,11 +20,15 @@ resource "routeros_user_manager_router" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `coa_port` (Number) Port number of CoA (Change of Authorization) communication. Removing the line sets it back to `3799`.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `protocol` (String) How the RADIUS client connects: `udp`, or `radsec` (RADIUS over TLS). To go back to the default, write `udp`. Removing the line changes nothing on the router.
 - `shared_secret` (String, Sensitive) The shared secret to secure communication.
+- `shared_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `shared_secret` for a secret that Terraform keeps neither in the state nor in a plan. Needs `shared_secret_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `shared_secret_wo_version` (Number) A number of your choice, from 1 on. Another number sends `shared_secret_wo` to the router again: change it together with the secret. Removing both lines clears `shared_secret` on the router, and the plan warns.
 
 ### Read-Only
 

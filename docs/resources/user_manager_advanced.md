@@ -14,13 +14,21 @@ resource "routeros_user_manager_advanced" "settings" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `paypal_allow` (Boolean) An option whether to enable PayPal functionality for User Manager.
 - `paypal_currency` (String) The currency related to price setting in which users will be billed. Removing the line sets it back to `USD`.
 - `paypal_password` (String, Sensitive) The password of the PayPal API account.
+- `paypal_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `paypal_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `paypal_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `paypal_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `paypal_password_wo` to the router again: change it together with the secret. Removing both lines clears `paypal_password` on the router, and the plan warns.
 - `paypal_signature` (String, Sensitive) The signature of the PayPal API account.
+- `paypal_signature_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `paypal_signature` for a secret that Terraform keeps neither in the state nor in a plan. Needs `paypal_signature_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `paypal_signature_wo_version` (Number) A number of your choice, from 1 on. Another number sends `paypal_signature_wo` to the router again: change it together with the secret. Removing both lines clears `paypal_signature` on the router, and the plan warns.
 - `paypal_use_sandbox` (Boolean) An option whether to use PayPal's sandbox environment for testing purposes.
 - `paypal_user` (String) The username of the PayPal API account.
 - `web_private_password` (String, Sensitive) The password for accessing `/um/PRIVATE/` section over HTTP.
+- `web_private_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `web_private_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `web_private_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `web_private_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `web_private_password_wo` to the router again: change it together with the secret. Removing both lines clears `web_private_password` on the router, and the plan warns.
 - `web_private_username` (String) The username for accessing `/um/PRIVATE/` section over HTTP.
 
 ### Read-Only

@@ -21,6 +21,8 @@ resource "routeros_interface_vrrp" "interface_vrrp" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `arp` (String) Address Resolution Protocol mode:
   * disabled - the interface will not use ARP
   * enabled - the interface will use ARP
@@ -42,6 +44,8 @@ resource "routeros_interface_vrrp" "interface_vrrp" {
 - `on_fail` (String) Script to execute when the node fails.
 - `on_master` (String) Script to execute when the node is switched to master state.
 - `password` (String, Sensitive) Password required for authentication. Can be ignored if authentication is not used.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 - `preemption_mode` (Boolean) Whether the master node always has the priority. When set to `no` the backup node will not be elected to be a master until the current master fails, even if the backup node has higher priority than the current master. This setting is ignored if the owner router becomes available. Removing the line changes nothing on the router.
 - `priority` (Number) Priority of VRRP node used in Master election algorithm. A higher number means higher priority. `255` is reserved for the router that owns VR IP and `0` is reserved for the Master router to indicate that it is releasing responsibility. Removing the line changes nothing on the router.
 - `remote_address` (String) Specifies the remote address of the other VRRP router for syncing connection tracking. If not set, the system autodetects the remote address via VRRP. The remote address is used only if `sync_connection_tracking = true`.Sync connection tracking uses UDP port 8275.

@@ -27,6 +27,8 @@ resource "routeros_interface_ovpn_client" "office" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `add_default_route` (Boolean) Whether to add OVPN remote address as a default route. Removing the line changes nothing on the router.
 - `auth` (String) Authentication methods that the server will accept. Removing the line changes nothing on the router.
 - `certificate` (String) Name of the client certificate. Removing the line changes nothing on the router.
@@ -37,6 +39,8 @@ resource "routeros_interface_ovpn_client" "office" {
 - `max_mtu` (Number) Maximum Transmission Unit. Max packet size that the OVPN interface will be able to send without packet fragmentation. Removing the line changes nothing on the router.
 - `mode` (String) Layer3 or layer2 tunnel mode (alternatively tun, tap). Removing the line changes nothing on the router.
 - `password` (String, Sensitive) Password used for authentication.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 - `port` (Number) Port to connect to. Removing the line changes nothing on the router.
 - `profile` (String) Specifies which PPP profile configuration will be used when establishing the tunnel. Removing the line changes nothing on the router.
 - `protocol` (String) Indicates the protocol to use when connecting with the remote endpoint. Removing the line changes nothing on the router.

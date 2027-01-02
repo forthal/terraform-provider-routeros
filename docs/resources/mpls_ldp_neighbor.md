@@ -32,10 +32,14 @@ resource "routeros_mpls_ldp_neighbor" "signed" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `comment` (String)
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `send_targeted` (Boolean) Whether to send hello packets to the address itself, which a neighbor behind other routers needs.
 - `tcp_md5_key` (String, Sensitive) The key that signs the connection to this neighbor with MD5, at most 80 characters, in place of the one of `routeros_mpls_ldp`. The neighbor needs the same one. A change ends the connection. RouterOS 7.26+.
+- `tcp_md5_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `tcp_md5_key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `tcp_md5_key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `tcp_md5_key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `tcp_md5_key_wo` to the router again: change it together with the secret. Removing both lines clears `tcp_md5_key` on the router, and the plan warns.
 
 ### Read-Only
 

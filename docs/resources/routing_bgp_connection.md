@@ -38,6 +38,8 @@ resource "routeros_routing_bgp_connection" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `add_path_out` (String, Deprecated) Whether to advertise additional paths: `all` sends `output.add_path = "ip,ipv6"`, `none` an empty `output.add_path`. RouterOS 7.22 replaced it with `output.add_path`. Removing the line changes nothing on the router.
 - `address_families` (Set of String) Address families about which this peer will exchange routing information (RouterOS uses `ip` when none is set). The remote peer must support (they usually do) BGP capabilities optional parameter to negotiate any other families than IP. Leaving the attribute out does not change them on the router. Removing the line changes nothing on the router.
 - `as` (String) 32-bit BGP autonomous system number. Value can be entered in AS-Plain and AS-Dot formats (`65546` or `1.10`). RouterOS takes a confederation (`43/34`) for `as` of `routeros_routing_bgp_instance` and not here. Left out, a new connection takes the number of its template in `templates`, or without one that of its `instance`, and follows a change of it. When only that number changes, the state shows the new one after the next refresh. A connection that was given a number of its own keeps it when `as` is removed. Removing the line changes nothing on the router.
@@ -60,6 +62,8 @@ resource "routeros_routing_bgp_connection" "test" {
 - `routing_table` (String) Name of the routing table, to install routes in. Removing the line changes nothing on the router.
 - `save_to` (String) Filename to be used to save BGP protocol-specific packet content (Exported PDU) into pcap file. This method allows much simpler peer-specific packet capturing for debugging purposes. Pcap files in this format can also be loaded to create virtual BGP peers to recreate conditions that happened at the time when packet capture was running.
 - `tcp_md5_key` (String, Sensitive) The key used to authenticate the connection with TCP MD5 signature as described in RFC 2385. If not specified, authentication is not used.
+- `tcp_md5_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `tcp_md5_key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `tcp_md5_key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `tcp_md5_key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `tcp_md5_key_wo` to the router again: change it together with the secret. Removing both lines clears `tcp_md5_key` on the router, and the plan warns.
 - `templates` (Set of String) List of the template names, to inherit parameters from. Useful for dynamic BGP peers.
 - `use_bfd` (Boolean) Whether to use the BFD protocol for faster connection state detection.
 - `vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.

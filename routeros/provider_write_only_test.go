@@ -415,7 +415,7 @@ func TestWriteOnlySecretOldTerraform(t *testing.T) {
 func TestWriteOnlySchemas(t *testing.T) {
 	p := Provider()
 	p.ConfigureContextFunc = func(context.Context, *schema.ResourceData) (any, diag.Diagnostics) { return "client", nil }
-	first, second := providerServer(p).(*leftOutServer), serverWith(p, map[string][]string{"routeros_ppp_secret": {"password"}, "routeros_ip_socks_users": {"password"}}).(*leftOutServer)
+	first, second := providerServer(p).(*leftOutServer), serverWith(p, writeOnlyTable).(*leftOutServer)
 	for _, s := range []*leftOutServer{first, second} {
 		if err := s.provider.InternalValidate(); err != nil {
 			t.Error(err)
@@ -628,6 +628,38 @@ func TestWriteOnlySecretAnswerLost(t *testing.T) {
 	r.nowhere()
 }
 
+// A user without a password, whose first one failed next to something else: nobody knows whether the router has it, so the removal
+// is refused as for any password, and the error says the way out. That way changes nothing on the router.
+func TestWriteOnlySecretFirstOneFailed(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	const test, menu, one = "routeros_system_user.test", "/user", "First-Secret-1"
+	r := newWriteOnlyRun(t, writeOnlyTable, one)
+	config := func(lines string) string {
+		return ephemeralSecret + "resource \"routeros_system_user\" \"test\" {\n  name = \"a\"\n  group = \"read\"\n  " + lines + "\n}\n"
+	}
+	r.secret(one).apply(config("")).does("create " + test)
+	r.f.refuses["address=192.0.2.0/24"] = "invalid value"
+	r.applyFails(config("address = [\"192.0.2.0/24\"]\n  password_wo = var.secret\n  password_wo_version = 1")).errors().refuses(test, "invalid value")
+	clear(r.f.refuses)
+	r.state(test, map[string]any{"password": nil, "password_wo_version": 0})
+	r.planFails(config("")).errors().refuses(test, "password cannot be removed from the configuration", "An apply with password_wo has failed before",
+		"take the resource out of the state (terraform state rm) and import it again")
+	id := r.resource(test).AttributeValues["id"].(string)
+	r.stateRm(test)
+	r.f.broken = func(method, path string, _ MikrotikItem) bool {
+		if method != "GET" && path == menu {
+			t.Errorf("%s %s after the failed apply", method, path)
+		}
+		return false
+	}
+	r.imports(config(""), test, id)
+	r.plan(config("")).does().quiet()
+	r.f.broken = nil
+	r.nowhere()
+}
+
 // Each check for a secret sees that the router has the one of a twin, also where nothing sends it again.
 func TestWriteOnlySecretIsThere(t *testing.T) {
 	if !testInFakeProcess(t) {
@@ -694,7 +726,10 @@ func TestWriteOnlySecretIsThere(t *testing.T) {
 	user := "name = \"a\"\n  group = \"read\""
 	r.apply(config("routeros_system_user", user+twin("password", "1"))).does("create " + test)
 	r.apply(config("routeros_system_user", user+twin("password", "1")+"\n  comment = \"b\"")).does("update " + test)
-	r.planFails(config("routeros_system_user", user+"\n  comment = \"b\"")).errors().refuses(test, "password cannot be removed from the configuration")
+	refused := r.planFails(config("routeros_system_user", user+"\n  comment = \"b\"")).errors().refuses(test, "password cannot be removed from the configuration")
+	if strings.Contains(refused.said[0].Detail, "has failed before") {
+		t.Errorf("no apply has failed: %s", refused.said[0].Detail)
+	}
 	r.stateRm(test)
 
 	test = "routeros_interface_pppoe_client.test"

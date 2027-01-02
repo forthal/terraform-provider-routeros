@@ -22,12 +22,16 @@ resource "routeros_ip_socks_users" "admin" {
 ### Required
 
 - `name` (String) Name to log in with, up to 255 characters.
-- `password` (String, Sensitive) Password to log in with, up to 255 characters.
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `only_one` (Boolean) The setting `only-one` of RouterOS, which its manual does not explain; by its name, one login of the user at a time.
+- `password` (String, Sensitive) Password to log in with, up to 255 characters. Removing the line gives an error in the plan.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines gives an error in the plan.
 - `rate_limit` (String) Limit for the traffic of the user in bits per second, such as `64k`, or `64k/32k` with one for each direction. A single value is for both. The manual does not say which direction is the first. Leave it out for no limit: a `0` is refused, also for one direction.
 
 ### Read-Only

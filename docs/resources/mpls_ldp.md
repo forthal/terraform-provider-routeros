@@ -34,6 +34,8 @@ resource "routeros_mpls_ldp" "signed" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `afi` (Set of String) The address families, `ip` and `ipv6`, that the instance has labels for.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
@@ -44,6 +46,8 @@ resource "routeros_mpls_ldp" "signed" {
 - `path_vector_limit` (Number) The most routers in the path that `loop_detect` takes.
 - `preferred_afi` (String) The address family, `ip` or `ipv6`, of the connection to a neighbor that has both.
 - `tcp_md5_key` (String, Sensitive) The key that signs the connections to all neighbors with MD5, at most 80 characters. The neighbors need the same one. The key of a `routeros_mpls_ldp_neighbor` goes before it. A change starts the instance again. RouterOS 7.26+.
+- `tcp_md5_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `tcp_md5_key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `tcp_md5_key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `tcp_md5_key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `tcp_md5_key_wo` to the router again: change it together with the secret. Removing both lines clears `tcp_md5_key` on the router, and the plan warns.
 - `transport_addresses` (List of String) The addresses that the router opens its connections from, and tells the neighbors. An address of a loopback interface stays when a link goes down.
 - `use_explicit_null` (Boolean) Whether the neighbors keep a label, the explicit null, on the packets for the own networks of the router. Without it they take the label off, and its EXP bits with it. A change needs a restart of the instance.
 - `vrf` (String) Name of the VRF that the instance runs in.

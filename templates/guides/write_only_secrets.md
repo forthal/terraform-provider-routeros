@@ -8,7 +8,9 @@ Terraform saves each value of a configuration in its state, also a password, and
 | `password_wo` | **no** | the secret, sent to the router as `password` |
 | `password_wo_version` | yes | a number of your choice: another number sends `password_wo` again |
 
-So far `routeros_ppp_secret` has them. The other secrets follow.
+The page of each resource lists its pairs: most secrets have one, such as `password` of `routeros_system_user`, `passphrase` of `routeros_wifi_security`, `secret` of `routeros_ip_ipsec_identity` and of `routeros_radius`. [Some have none](#secrets-without-a-pair).
+
+Where a resource needs its secret, such as `password` of `routeros_ip_socks_users`, it needs exactly one of the two: `password` or `password_wo`.
 
 Write-only attributes need Terraform 1.11 or OpenTofu 1.11, or newer. With an older one a configuration with `password_wo` is an error, and everything else works as before.
 
@@ -39,7 +41,7 @@ password_wo         = var.ppp_password # another value
 password_wo_version = 2                # was 1
 ```
 
-The plan shows only the number, and the apply sends the secret. **Without another number nothing is sent, and no plan says so:** Terraform has no old secret to compare with. A change of something else, such as `comment`, does not send it either. A new item always gets it, also one that replaces another.
+The plan shows only the number, and the apply sends the secret. **Without another number nothing is sent, and no plan says so:** Terraform has no old secret to compare with. A change of something else, such as `comment`, does not send it either. A new item always gets it, also one that replaces another. So does another LTE interface, if you change `name` of `routeros_interface_lte`, which selects the modem.
 
 If the apply fails, nobody knows which secret the router has: it can have taken the new one before the connection broke. The state then has the number `0`, and the next apply sends what the configuration has, whichever number that is.
 
@@ -87,7 +89,55 @@ To keep it out of the state from the beginning, import with a login without the 
 
 Remove both lines. That does the same as removing the line of `password` ([Removing a line](removing_a_line.md)): for `routeros_ppp_secret` the apply clears the password. The plan shows only the number with `-> null`, so a warning says what goes.
 
+Where the provider does not clear the secret, the plan is an error, as it is without a pair: a `routeros_system_user` keeps its password, as anybody could log in without one.
+
+If the **first** apply with `password_wo` failed, the state has the number `0`, and nobody knows whether the router has the secret. The plan then refuses the removal for such a user, too, also if it never had a password. Either apply again with the two lines, or take the resource out of the state (`terraform state rm`) and import it again without them. That changes nothing on the router.
+
 An empty `password_wo` is an error: most often something is missing where the secret comes from.
+
+## Where a secret can still be
+
+- **In a data source** such as `routeros_api_command`: Terraform saves what RouterOS answers in the state.
+- **In another resource that repeats it:** `name` of `routeros_snmp_community` is the password of SNMP v1 and v2c, and `trap_community` of `routeros_snmp` is that name.
+
+## Secrets without a pair
+
+These are in the state, as before, so protect it.
+
+| Resource | Secret |
+|---|---|
+| `routeros_app` | `environment`, `yaml` |
+| `routeros_capsman_configuration` | `security` |
+| `routeros_capsman_interface` | `security` |
+| `routeros_container` | `env` |
+| `routeros_file` | `contents` |
+| `routeros_interface_ipipv6` | `ipsec_secret` |
+| `routeros_interface_l2tp_ether` | `ipsec_secret`, `peer_cookie`, `send_cookie` |
+| `routeros_interface_l2tp_server` | `ipsec_secret` |
+| `routeros_interface_lte_apn` | `password` |
+| `routeros_interface_macsec` | `cak` |
+| `routeros_interface_w60g` | `password` |
+| `routeros_interface_wireguard` | `private_key` |
+| `routeros_interface_wireguard_peer` | `preshared_key`, `private_key` |
+| `routeros_interface_wireless` | `nv2_sync_secret` |
+| `routeros_interface_wireless_security_profiles` | `supplicant_identity` |
+| `routeros_ip_hotspot_user` | `otp_secret` |
+| `routeros_ip_ipsec_key_psk` | `key` |
+| `routeros_ip_ipsec_peer` | `ppk_secret` |
+| `routeros_routing_ospf_interface` | `auth_key` |
+| `routeros_snmp` | `trap_community` |
+| `routeros_system_certificate` | `import.cert_file_content`, `import.key_file_content`, `import.passphrase`, `sign_via_scep.challenge_password` |
+| `routeros_system_keymat_provider` | `hkdf_secret` |
+| `routeros_system_user_sshkeys` | `key` |
+| `routeros_tool_romon` | `secrets` |
+| `routeros_tool_romon_port` | `secrets` |
+| `routeros_user_manager_user` | `attributes` |
+| `routeros_user_manager_user_group` | `attributes` |
+| `routeros_wifi` | `security` |
+| `routeros_wifi_configuration` | `security` |
+| `routeros_wireguard` | `private_key` |
+| `routeros_wireguard_peer` | `preshared_key`, `private_key` |
+| `routeros_zerotier` | `identity` |
 
 ## After an update of the provider
 

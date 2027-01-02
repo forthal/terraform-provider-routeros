@@ -42,6 +42,8 @@ resource "routeros_wifi_network" "guests" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `aaa_called_format` (String) Format of the `Called-Station-Id` RADIUS attribute. RouterOS 7.25+.
 - `aaa_calling_format` (String) Format of the `Calling-Station-Id` RADIUS attribute. RouterOS 7.25+.
 - `aaa_interim_update` (String) Time between the interim updates with the traffic of a client that go to the RADIUS server, at least `1s`, or `disabled`. RouterOS 7.25+.
@@ -110,6 +112,8 @@ resource "routeros_wifi_network" "guests" {
 - `security_eap_certificate_mode` (String) How to check the certificate of the RADIUS server.
 - `security_eap_methods` (Set of String) EAP methods to use.
 - `security_eap_password` (String, Sensitive) Password for the EAP methods that need one.
+- `security_eap_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `security_eap_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `security_eap_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `security_eap_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `security_eap_password_wo` to the router again: change it together with the secret. Removing both lines clears `security_eap_password` on the router, and the plan warns.
 - `security_eap_tls_certificate` (String) Certificate in the store of the router for the EAP methods that need one.
 - `security_eap_username` (String) User name for the EAP methods that need one.
 - `security_encryption` (Set of String) Ciphers for the frames to one client.
@@ -127,6 +131,8 @@ resource "routeros_wifi_network" "guests" {
 - `security_multi_passphrase_group` (String) Group of `routeros_wifi_security_multi_passphrase` with the passphrases of the clients.
 - `security_owe_transition_interface` (String) Interface with the open network that belongs to this one with OWE, or `auto`.
 - `security_passphrase` (String, Sensitive) Passphrase of the network, for the authentication types with a pre-shared key.
+- `security_passphrase_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `security_passphrase` for a secret that Terraform keeps neither in the state nor in a plan. Needs `security_passphrase_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `security_passphrase_wo_version` (Number) A number of your choice, from 1 on. Another number sends `security_passphrase_wo` to the router again: change it together with the secret. Removing both lines clears `security_passphrase` on the router, and the plan warns.
 - `security_sae_anti_clogging_threshold` (String) From how many WPA3 authentications at the same time the access point asks for a proof of the address, against floods. Or `disabled`.
 - `security_sae_max_failure_rate` (String) How many failed WPA3 authentications in a minute stop new ones, or `disabled`.
 - `security_sae_pwe` (String) How to derive the WPA3 password element.

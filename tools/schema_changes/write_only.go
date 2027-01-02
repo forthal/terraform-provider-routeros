@@ -2,13 +2,11 @@ package main
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"go/format"
 	"maps"
 	"os"
 	"slices"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -21,40 +19,24 @@ import (
 // no resource and no own part has one.
 const writeOnlyFile = "routeros/provider_write_only_table.go"
 
-// writeOnlyFirst are the resources whose secrets have twins so far. The others follow when the
-// first one has proved the way, and then this list goes.
-var writeOnlyFirst = []string{"routeros_ppp_secret"}
-
-// writeOnlySecrets returns the secrets with a twin by resource, and a line for each of the others with the reason. In
-// one of writeOnlyFirst a secret that a twin cannot stand in for yet is an error: see writeOnlyProblem.
-func writeOnlySecrets(resources map[string]*schema.Resource, only []string) (secrets map[string][]string, without []string, err error) {
+// writeOnlySecrets returns the secrets with a twin by resource, and those without one with the reason.
+func writeOnlySecrets(resources map[string]*schema.Resource) (secrets map[string][]string, without [][2]string) {
 	secrets = map[string][]string{}
-	var errs []error
 	for _, resource := range slices.Sorted(maps.Keys(resources)) {
-		s, first := resources[resource].Schema, slices.Contains(only, resource)
+		s := resources[resource].Schema
 		for _, name := range sentSecrets(s, "") {
 			why := "it is inside a block, where the SDK has no write-only attributes"
 			if s[name] != nil {
 				why = writeOnlyProblem(s, name)
 			}
-			switch {
-			case first && why != "":
-				errs = append(errs, fmt.Errorf("%s.%s can have no write-only twin: %s", resource, name, why))
-			case first:
+			if why == "" {
 				secrets[resource] = append(secrets[resource], name)
-			case why == "":
-				without = append(without, fmt.Sprintf("%s.%s: not yet, writeOnlyFirst does not have the resource", resource, name))
-			default:
-				without = append(without, fmt.Sprintf("%s.%s: %s", resource, name, why))
+			} else {
+				without = append(without, [2]string{resource + "." + name, why})
 			}
 		}
 	}
-	for _, resource := range only {
-		if len(secrets[resource]) == 0 && len(errs) == 0 {
-			errs = append(errs, fmt.Errorf("%s has no secret, and writeOnlyFirst has it", resource))
-		}
-	}
-	return secrets, without, errors.Join(errs...)
+	return secrets, without
 }
 
 // sentSecrets returns the secrets that the provider sends, sorted, and those in blocks as import.passphrase. RouterOS
@@ -72,7 +54,7 @@ func sentSecrets(s map[string]*schema.Schema, in string) (names []string) {
 	return names
 }
 
-// writeOnlyProblem says why a secret needs more than the provider does for a twin today, or "".
+// writeOnlyProblem says why a twin cannot stand in for a secret, or "".
 func writeOnlyProblem(s map[string]*schema.Schema, name string) string {
 	a := s[name]
 	switch {
@@ -112,14 +94,14 @@ func writeOnlySource(secrets map[string][]string) ([]byte, error) {
 }
 
 func writeOnlyCmd() error {
-	secrets, without, err := writeOnlySecrets(routeros.Provider().ResourcesMap, writeOnlyFirst)
-	if err != nil {
-		return err
-	}
+	secrets, without := writeOnlySecrets(routeros.Provider().ResourcesMap)
 	src, err := writeOnlySource(secrets)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("%d secrets that the provider sends have no write-only twin:\n%s\n", len(without), strings.Join(without, "\n"))
+	fmt.Printf("%d secrets that the provider sends have no write-only twin:\n", len(without))
+	for _, secret := range without {
+		fmt.Printf("%s: %s\n", secret[0], secret[1])
+	}
 	return os.WriteFile(writeOnlyFile, src, 0o644)
 }

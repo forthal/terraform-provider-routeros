@@ -38,6 +38,8 @@ resource "routeros_disk" "backup" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `comment` (String)
 - `compress` (Boolean) Compress what is written. Only a disk with btrfs can do it, and RouterOS says so for the others in `.about`.
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
@@ -63,24 +65,34 @@ resource "routeros_disk" "backup" {
 - `nvme_tcp_host_name` (String) The name with which the router asks, for `nvme-tcp`. Removing the line sets it back to `MikroTik`.
 - `nvme_tcp_nqn` (String) Name of the disk there (NQN), for `nvme-tcp`.
 - `nvme_tcp_password` (String, Sensitive) Password there, for `nvme-tcp`.
+- `nvme_tcp_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `nvme_tcp_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `nvme_tcp_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `nvme_tcp_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `nvme_tcp_password_wo` to the router again: change it together with the secret. Removing both lines clears `nvme_tcp_password` on the router, and the plan warns.
 - `nvme_tcp_port` (Number) TCP port there, for `nvme-tcp`. Removing the line sets it back to `4420`.
 - `nvme_tcp_server_allow_host_name` (String) The only name that can use the disk of `nvme_tcp_export`. A machine can call itself anything, so it needs `nvme_tcp_server_password`, too.
 - `nvme_tcp_server_nqn` (String) Name of this disk (NQN) for `nvme_tcp_export`. Without it RouterOS makes one of `slot`. Only together with `nvme_tcp_export` can it be removed. RouterOS keeps the name then, and uses it again when `nvme_tcp_export` comes back without one. Removing the line gives an error in the plan while `nvme_tcp_export` is `true`.
 - `nvme_tcp_server_password` (String, Sensitive) Password for `nvme_tcp_export`. RouterOS takes one only with `nvme_tcp_server_allow_host_name`. Disks with the same name there need the same password.
+- `nvme_tcp_server_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `nvme_tcp_server_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `nvme_tcp_server_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `nvme_tcp_server_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `nvme_tcp_server_password_wo` to the router again: change it together with the secret. Removing both lines clears `nvme_tcp_server_password` on the router, and the plan warns.
 - `nvme_tcp_server_port` (Number) TCP port for `nvme_tcp_export`. Removing the line sets it back to `4420`.
 - `ramdisk_size` (Number) The size in bytes, for `ramdisk`, a multiple of 16384. Removing the line sets it back to `10485760`.
 - `slot` (String) The name of the disk, which other menus use for it. Without it RouterOS chooses one. Removing the line changes nothing on the router.
 - `smb_address` (String) IPv4 address of the server, for `smb`. Removing the line sets it back to `127.0.0.1`.
 - `smb_encryption` (Boolean) Encrypt the connection to the server, for `smb`.
 - `smb_password` (String, Sensitive) Password of the user there, for `smb`.
+- `smb_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `smb_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `smb_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `smb_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `smb_password_wo` to the router again: change it together with the secret. Removing both lines clears `smb_password` on the router, and the plan warns.
 - `smb_server_encryption` (Boolean) Refuse connections to `smb_sharing` that are not encrypted.
 - `smb_server_password` (String, Sensitive) Password of `smb_server_user`.
+- `smb_server_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `smb_server_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `smb_server_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `smb_server_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `smb_server_password_wo` to the router again: change it together with the secret. Removing both lines clears `smb_server_password` on the router, and the plan warns.
 - `smb_server_user` (String) The user for `smb_sharing`. **`guest` without a password lets everybody in who reaches the server.** Removing the line sets it back to `guest`.
 - `smb_share` (String) Name of the share on the server, for `smb`.
 - `smb_sharing` (Boolean) Let other machines use the files over SMB. The server is `/ip/smb`. **Without `smb_server_user` the user is `guest`, who has no password: everybody who reaches the server gets in.**
 - `smb_user` (String) The user there, for `smb`. Removing the line sets it back to `guest`.
 - `sshfs_address` (String) IP address or name of the server, for `sshfs`. Removing the line sets it back to `127.0.0.1`.
 - `sshfs_password` (String, Sensitive) Password of the user there, for `sshfs`.
+- `sshfs_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `sshfs_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `sshfs_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `sshfs_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `sshfs_password_wo` to the router again: change it together with the secret. Removing both lines clears `sshfs_password` on the router, and the plan warns.
 - `sshfs_path` (String) The folder on the server, for `sshfs`.
 - `sshfs_port` (Number) TCP port of the server, for `sshfs`. Removing the line sets it back to `22`.
 - `sshfs_user` (String) The user on the server, for `sshfs`. Removing the line sets it back to `admin`.

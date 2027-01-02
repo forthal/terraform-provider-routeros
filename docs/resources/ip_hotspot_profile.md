@@ -19,6 +19,8 @@ resource "routeros_ip_hotspot_profile" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `dns_name` (String) DNS name of the HotSpot server (it appears as the location of the login page). This name will automatically be added as a static DNS entry in the DNS cache. Name can affect if Hotspot is automatically detected by client device. For example, iOS devices may not detect Hotspot that has a name which includes `.local`.
 - `hotspot_address` (String) IP address of HotSpot service. Removing the line changes nothing on the router.
 - `html_directory` (String) Directory name in which HotSpot HTML pages are stored (by default hotspot directory). It is possible to specify different directory with modified HTML pages. To change HotSpot login page, connect to the router with FTP and download hotspot directory contents. v6.31 and older software builds: For devices where `flash` directory is present, hotspot html directory must be stored there and path must be typed in as follows: `/(hotspot_dir)`. This must be done in this order as hotspot sees `flash` directory as root location. v6.32 and newer software builds: full path must be typed in html-directory field, including `/flash/(hotspot_dir)`. Removing the line changes nothing on the router.
@@ -38,6 +40,8 @@ resource "routeros_ip_hotspot_profile" "test" {
   Removing the line changes nothing on the router.
 - `mac_auth_mode` (String) Allows to control User-Name and User-Password RADIUS attributes when using MAC authentication. Removing the line changes nothing on the router.
 - `mac_auth_password` (String, Sensitive) Used together with MAC authentication, field used to specify password for the users to be authenticated by their MAC addresses. The following option is required, when specific RADIUS server rejects authentication for the clients with blank password.
+- `mac_auth_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `mac_auth_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `mac_auth_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `mac_auth_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `mac_auth_password_wo` to the router again: change it together with the secret. Removing both lines clears `mac_auth_password` on the router, and the plan warns.
 - `nas_port_type` (String) `NAS-Port-Type` value to be sent to RADIUS server, `NAS-Port-Type` values are described in the RADIUS RFC 2865. This optional value attribute indicates the type of the physical port of the HotSpot server. Removing the line changes nothing on the router.
 - `radius_accounting` (Boolean) Send RADIUS server accounting information for each user, when yes is used. Removing the line changes nothing on the router.
 - `radius_default_domain` (String) Default domain to use for RADIUS requests. Allows to use separate RADIUS server per `/ip hotspot profile`. If used, same domain name should be specified under `/radius domain` value.

@@ -15,6 +15,8 @@ resource "routeros_interface_wireless_access_list" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `allow_signal_out_of_range` (String) Option which permits client's signal to be out of the range always or for some time interval. Removing the line changes nothing on the router.
 - `ap_tx_limit` (Number) Limit rate of data transmission to this client. Value 0 means no limit. Value is in bits per second.
 - `authentication` (Boolean) No - Client association will always fail.yes - Use authentication procedure that is specified in the security-profile of the interface. Removing the line changes nothing on the router.
@@ -26,9 +28,15 @@ resource "routeros_interface_wireless_access_list" "test" {
 - `interface` (String) Rules with interface=any are used for any wireless interface and the `interface = all` defines interface-list `all` name. To make rule that applies only to one wireless interface, specify that interface as a value of this property. Removing the line changes nothing on the router.
 - `mac_address` (String) Rule matches client with the specified MAC address. Value 00:00:00:00:00:00 matches always. Removing the line changes nothing on the router.
 - `management_protection_key` (String, Sensitive) Management protection shared secret.
+- `management_protection_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `management_protection_key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `management_protection_key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `management_protection_key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `management_protection_key_wo` to the router again: change it together with the secret. Removing both lines clears `management_protection_key` on the router, and the plan warns.
 - `private_algo` (String) Only for `WEP` modes. Removing the line changes nothing on the router.
 - `private_key` (String, Sensitive) Only for `WEP` modes (HEX).
+- `private_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `private_key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `private_key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `private_key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `private_key_wo` to the router again: change it together with the secret. Removing both lines clears `private_key` on the router, and the plan warns.
 - `private_pre_shared_key` (String, Sensitive) Used in `WPA PSK` mode.
+- `private_pre_shared_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `private_pre_shared_key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `private_pre_shared_key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `private_pre_shared_key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `private_pre_shared_key_wo` to the router again: change it together with the secret. Removing both lines clears `private_pre_shared_key` on the router, and the plan warns.
 - `signal_range` (String) Rule matches if signal strength of the station is within the range.If signal strength of the station will go out of the range that is specified in the rule, access point will disconnect that station. Removing the line changes nothing on the router.
 - `time` (String) Rule will match only during specified time.Station will be disconnected after specified time ends. Both start and end time is expressed as time since midnight, 00:00. Rule will match only during specified days of the week. Ex: "3h3m-5h,mon,tue,wed,thu,fri"
 - `vlan_id` (Number) VLAN ID to use if doing VLAN tagging. Removing the line changes nothing on the router.

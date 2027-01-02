@@ -45,8 +45,13 @@ const (
 	shimKey = "_new_extra_shim"
 )
 
+// itemChosenBy are the menus where an attribute selects the item of the router in place, without a new
+// resource: another item has not got the secret yet, whatever the version is. So has dropUnchanged.
+var itemChosenBy = map[string]string{"/interface/lte": KeyName}
+
 // writeOnlyResource are the secrets of a resource that have a twin.
 type writeOnlyResource struct {
+	chosenBy  string // of itemChosenBy
 	stateType cty.Type
 	secrets   []string // sorted
 	// copies are what RouterOS makes of a secret, such as default_credentials of an app. Nobody
@@ -81,7 +86,7 @@ func withWriteOnly(p *schema.Provider, table map[string][]string) (*schema.Provi
 			}
 		}
 		served.ResourcesMap[resource] = &with
-		added[resource] = writeOnlyResource{with.CoreConfigSchema().ImpliedType(), secrets, copies}
+		added[resource] = writeOnlyResource{itemChosenBy[GetMetadata(r.Schema).Path], with.CoreConfigSchema().ImpliedType(), secrets, copies}
 	}
 	if p.ConfigureContextFunc != nil {
 		served.ConfigureContextFunc = func(ctx context.Context, d *schema.ResourceData) (any, diag.Diagnostics) {
@@ -210,7 +215,7 @@ func (w writeOnlyResource) values(prior, config cty.Value) (out writeOnlyValues)
 				out.sent = append(out.sent, name)
 			}
 			continue
-		case managed && same && !version.IsNull(): // Also with ignore_changes for it.
+		case managed && same && !version.IsNull() && (value.IsNull() || !w.otherItem(prior, config)): // Also with ignore_changes for it.
 			value = placeholder
 		case !value.IsNull():
 			out.sent = append(out.sent, name)
@@ -228,10 +233,20 @@ func (w writeOnlyResource) values(prior, config cty.Value) (out writeOnlyValues)
 	return out
 }
 
+// otherItem tells whether the change is for another item of the router than the state.
+func (w writeOnlyResource) otherItem(prior, config cty.Value) bool {
+	return w.chosenBy != "" && !prior.GetAttr(w.chosenBy).RawEquals(config.GetAttr(w.chosenBy))
+}
+
 // managed tells whether the router has the secret of a twin: the state has its version, and not
 // the secret. It can have both, with ignore_changes for the version and the secret itself after that.
 func (w writeOnlyResource) managed(state cty.Value, name string) bool {
 	return !state.IsNull() && !state.GetAttr(name+writeOnlyVersionSuffix).IsNull() && state.GetAttr(name).IsNull()
+}
+
+// unsure tells whether the last apply with the twin has failed.
+func (w writeOnlyResource) unsure(state cty.Value, name string) bool {
+	return !state.IsNull() && state.GetAttr(name+writeOnlyVersionSuffix).RawEquals(cty.NumberIntVal(writeOnlyUnsure))
 }
 
 // taken returns what takes the secrets that come from twins out of a plan or a state. by, the configuration or the state
@@ -492,6 +507,11 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 		for _, d := range resp.Diagnostics { // The configuration had other lines than clearing.explain knows.
 			d.Detail = strings.ReplaceAll(d.Detail, "the line of "+name+" back into the resource, as it was before",
 				fmt.Sprintf("the lines of %[1]s_wo and %[1]s_wo_version back into the resource, as they were before", name))
+			if w.unsure(prior, name) && d.Severity == tfprotov5.DiagnosticSeverityError && strings.Contains(d.Summary+d.Detail, name) {
+				d.Detail += fmt.Sprintf("\n\nAn apply with %[1]s_wo has failed before, so nobody knows whether the router has it: %[1]s_wo_version is "+
+					"%[2]d in the state. If you do not want it any more, take the resource out of the state (terraform state rm) and import it "+
+					"again, without the two lines. That changes nothing on the router.", name, writeOnlyUnsure)
+			}
 		}
 	}
 	return resp, err

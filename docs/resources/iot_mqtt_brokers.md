@@ -30,12 +30,16 @@ resource "routeros_iot_mqtt_brokers" "home" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `auto_connect` (Boolean) Connect, and connect again when the connection is lost.
 - `certificate` (String) Name of the certificate that the router shows the server, or `none`.
 - `client_id` (String) The name of the router on the server. Two clients with one name throw each other out, so each router needs its own. Without one it is `MT`.
 - `keep_alive` (Number) After how many seconds the router shows the server that it is still there. Removing the line sets it back to `60`.
 - `parallel_scripts_limit` (String) How many scripts of the subscriptions run at the same time, from 3 to 1000, or `off` for no limit. Above it a message starts no script. Removing the line sets it back to `3`.
 - `password` (String, Sensitive) The password of the user.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 - `port` (Number) TCP port of the server. `ssl` does not change it, and such a server mostly has 8883. Removing the line sets it back to `1883`.
 - `ssl` (Boolean) Connect with TLS. Without it everybody on the way can read the messages and the password. The router has to have the certificate of the authority of the server.
 - `username` (String) The user on the server.

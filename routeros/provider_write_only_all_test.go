@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	ctyjson "github.com/hashicorp/go-cty/cty/json"
 	"github.com/hashicorp/go-cty/cty/msgpack"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -205,21 +206,8 @@ type writeOnlyCase struct {
 	needs    map[string]cty.Value
 }
 
-// Every resource with a secret, also those with functions of their own: no answer has a byte of a secret, and no request
-// has the placeholder, or anything for a secret that stays. That is so, too, for a login from which RouterOS hides them.
-func TestWriteOnlySecretsOfAllResources(t *testing.T) {
-	if !testInFakeProcess(t) {
-		return
-	}
-	server, f := writeOnlyTestServer(t, allWriteOnly)
-	f.version = "7.26" // The newest one has all fields.
-	RouterOSVersion = f.version
-	var requests []string
-	f.broken = func(method, path string, item MikrotikItem) bool {
-		b, _ := json.Marshal(item)
-		requests = append(requests, method+" "+path+" "+string(b))
-		return false
-	}
+// writeOnlyCases are all resources of a server with a secret.
+func writeOnlyCases(server *leftOutServer) []writeOnlyCase {
 	text, on, off := cty.StringVal, cty.True, map[string]cty.Value{KeyAllowFastPath: cty.False}
 	needs := map[string]map[string]cty.Value{
 		"routeros_interface_gre": off, "routeros_gre": off, "routeros_interface_eoip": off, "routeros_interface_ipip": off, "routeros_ipip": off,
@@ -236,6 +224,37 @@ func TestWriteOnlySecretsOfAllResources(t *testing.T) {
 			cases = append(cases, writeOnlyCase{resource, w.secrets, needs[resource]})
 		}
 	}
+	return cases
+}
+
+// required are values for what the resource cannot be without, but for the secrets.
+func (c writeOnlyCase) required(s map[string]*schema.Schema, ty cty.Type) map[string]cty.Value {
+	values := map[string]cty.Value{}
+	for name, attr := range s {
+		if attr.Required {
+			values[name] = valueFor(ty.AttributeType(name), "a")
+		}
+	}
+	maps.Copy(values, c.needs)
+	return values
+}
+
+// Every resource with a secret, also those with functions of their own: no answer has a byte of a secret, and no request
+// has the placeholder, or anything for a secret that stays. That is so, too, for a login from which RouterOS hides them.
+func TestWriteOnlySecretsOfAllResources(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	server, f := writeOnlyTestServer(t, allWriteOnly)
+	f.version = "7.26" // The newest one has all fields.
+	RouterOSVersion = f.version
+	var requests []string
+	f.broken = func(method, path string, item MikrotikItem) bool {
+		b, _ := json.Marshal(item)
+		requests = append(requests, method+" "+path+" "+string(b))
+		return false
+	}
+	text, cases := cty.StringVal, writeOnlyCases(server)
 	for _, c := range cases {
 		t.Run(c.resource+"/"+c.secrets[0], func(t *testing.T) {
 			w := newWriteOnlyServer(t, server, f, c.resource)
@@ -246,13 +265,7 @@ func TestWriteOnlySecretsOfAllResources(t *testing.T) {
 				f.settings[path], f.menus[path] = true, []MikrotikItem{maps.Clone(item)}
 			}
 			item := func() MikrotikItem { return f.menus[path][len(f.menus[path])-1] }
-			values := map[string]cty.Value{}
-			for name, attr := range s {
-				if attr.Required {
-					values[name] = valueFor(w.ty.AttributeType(name), "a")
-				}
-			}
-			maps.Copy(values, c.needs)
+			values := c.required(s, w.ty)
 			fields := map[string]string{} // of the router, by secret
 			use := func(version int64) {
 				w.secrets = nil
@@ -364,95 +377,130 @@ var (
 	writeOnlyNoOther = []string{"routeros_file", "routeros_ip_ipsec_key_psk", "routeros_system_user_sshkeys"}
 )
 
-// Each state of the secret, each way to ignore changes, and each way the item has come to be. In no case a plan or a state has
+// Each state of the secret, each way to ignore changes, and each way the item has come to be, for each kind of secret. In no case a plan or a state has
 // the secret (writeOnlyServer.clean), and the router gets it only with a version that the plan has shown.
 func TestWriteOnlySecretIgnoredInEachState(t *testing.T) {
 	if !testInFakeProcess(t) {
 		return
 	}
-	const menu, old, first, next = "/ppp/secret", "in-the-state", "First-Secret-1", "Second-Secret-2"
+	const refused = "password cannot be removed from the configuration"
+	const old, first, next = "in-the-state", "First-Secret-1", "Second-Secret-2"
 	const password, twin, version = "password", "password_wo", "password_wo_version"
 	ignored := map[string][]string{"nothing": nil, "the version": {version}, "the twin": {twin}, "both": {twin, version},
 		"the secret": {password}, "the secret and the twin": {password, twin}, "the secret and the version": {password, version}, "all": {password, twin, version}}
 	server, f := writeOnlyTestServer(t, allWriteOnly)
-	for _, item := range []string{"with a password", "without one", "imported"} {
-		for _, before := range []int64{-1, 1, writeOnlyUnsure} { // -1 is no version.
-			for what, ignore := range ignored {
-				t.Run(fmt.Sprintf("%s/%d/%s", item, before, what), func(t *testing.T) {
-					f.menus[menu] = nil
-					w := newWriteOnlyServer(t, server, f, "routeros_ppp_secret")
-					w.secrets = []string{first, next}
-					values := map[string]cty.Value{"name": cty.StringVal("a")}
-					had := old
-					switch item {
-					case "without one":
-						had = ""
-						fallthrough
-					case "with a password":
-						if had != "" {
-							values[password] = cty.StringVal(had)
+	text := cty.StringVal
+	for _, kind := range []struct {
+		resource, menu string
+		values         map[string]cty.Value
+		other          string // what changes, too
+		always         bool   // never without a password
+		settings       bool   // nothing to import: the item is always there
+		// both is what the plan or the apply says by the item, where both lines are ignored, if it is not that the twin would not be
+		// sent: a plan already refuses to remove a secret that nothing clears, and leaves one that it does not know of.
+		both map[string]string
+	}{
+		{"routeros_ppp_secret", "/ppp/secret", map[string]cty.Value{"name": text("a")}, "comment", false, false, nil},
+		{"routeros_ip_socks_users", "/ip/socks/users", map[string]cty.Value{"name": text("a")}, "comment", true, false, map[string]string{"with a password": refused, "imported": ""}},
+		{"routeros_system_user", "/user", map[string]cty.Value{"name": text("a"), "group": text("read")}, "comment", false, false, map[string]string{"with a password": refused}},
+		{"routeros_tool_email", "/tool/e-mail", nil, "from", false, true, nil},
+	} {
+		menu := kind.menu
+		for _, item := range []string{"with a password", "without one", "imported"} {
+			if item == "without one" && kind.always || item == "imported" && kind.settings {
+				continue
+			}
+			for _, before := range []int64{-1, 1, writeOnlyUnsure} { // -1 is no version.
+				for what, ignore := range ignored {
+					t.Run(fmt.Sprintf("%s/%s/%d/%s", kind.resource, item, before, what), func(t *testing.T) {
+						f.menus[menu] = nil
+						if kind.settings {
+							f.settings[menu], f.menus[menu] = true, []MikrotikItem{{}}
 						}
-						if err := w.apply(w.config(values)); err != "" {
-							t.Fatal(err)
+						w := newWriteOnlyServer(t, server, f, kind.resource)
+						w.secrets = []string{first, next}
+						values := maps.Clone(kind.values)
+						if values == nil {
+							values = map[string]cty.Value{}
 						}
-					case "imported":
-						f.menus[menu] = []MikrotikItem{{".id": "*7", "name": "a", password: had}}
-						w.state = withValues(cty.ObjectVal(nullAttributes(w.ty)), map[string]cty.Value{"id": cty.StringVal("*7")})
-						w.refresh()
-					}
-					delete(values, password)
-					inState := had
-					if before >= 0 {
-						inState = ""
-						values[twin], values[version] = cty.StringVal(first), cty.NumberIntVal(1)
-						if before == writeOnlyUnsure {
-							f.refuses[password+"="+first] = "refused"
+						had := old
+						switch item {
+						case "without one":
+							had = ""
+							fallthrough
+						case "with a password":
+							if had != "" {
+								values[password] = cty.StringVal(had)
+							}
+							if err := w.apply(w.config(values)); err != "" {
+								t.Fatal(err)
+							}
+						case "imported":
+							f.menus[menu] = []MikrotikItem{{".id": "*7", "name": "a", "group": "read", password: had}}
+							w.state = withValues(cty.ObjectVal(nullAttributes(w.ty)), map[string]cty.Value{"id": cty.StringVal("*7")})
+							w.refresh()
 						}
-						if err := w.apply(w.config(values)); (err != "") != (before == writeOnlyUnsure) {
-							t.Fatal(err)
+						delete(values, password)
+						inState := had
+						if before >= 0 {
+							inState = ""
+							values[twin], values[version] = cty.StringVal(first), cty.NumberIntVal(1)
+							if before == writeOnlyUnsure {
+								f.refuses[password+"="+first] = "refused"
+							}
+							if err := w.apply(w.config(values)); (err != "") != (before == writeOnlyUnsure) {
+								t.Fatal(err)
+							}
+							clear(f.refuses)
+							if before != writeOnlyUnsure {
+								had = first
+							}
 						}
-						clear(f.refuses)
-						if before != writeOnlyUnsure {
-							had = first
-						}
-					}
 
-					values[twin], values[version], values["comment"] = cty.StringVal(next), cty.NumberIntVal(2), cty.StringVal("b")
-					err := w.apply(w.config(values), ignore...)
-					noVersion, noTwin := slices.Contains(ignore, version), slices.Contains(ignore, twin)
-					onRouter, now := next, int64(2)
-					switch {
-					case noVersion && !noTwin && before < 0:
-						if !strings.Contains(err, "ignore_changes has password_wo_version") {
-							t.Errorf("the plan says %q", err)
+						values[twin], values[version], values[kind.other] = cty.StringVal(next), cty.NumberIntVal(2), cty.StringVal("b")
+						err := w.apply(w.config(values), ignore...)
+						noVersion, noTwin := slices.Contains(ignore, version), slices.Contains(ignore, twin)
+						onRouter, now := next, int64(2)
+						switch {
+						case noVersion && !noTwin && before < 0:
+							if !strings.Contains(err, "ignore_changes has password_wo_version") {
+								t.Errorf("the plan says %q", err)
+							}
+							onRouter, now, err = had, before, ""
+						case noVersion && before < 0 && slices.Contains(ignore, password):
+							onRouter, now = had, before
+						case noVersion && before < 0: // The configuration of this plan has no secret at all, and the old one would go.
+							want := "password_wo would not be sent"
+							if says, ok := kind.both[item]; ok {
+								want = says
+							}
+							if had == "" {
+								want = ""
+							}
+							if (err != "") != (want != "") || !strings.Contains(err, want) || strings.Contains(err, "has failed before") {
+								t.Errorf("says %q, want %q", err, want)
+							}
+							onRouter, now, err = had, before, ""
+						case noVersion:
+							onRouter, now = had, before
+						default:
+							inState = ""
 						}
-						onRouter, now, err = had, before, ""
-					case noVersion && before < 0 && slices.Contains(ignore, password):
-						onRouter, now = had, before
-					case noVersion && before < 0: // The configuration of this plan has no secret at all, and the old one would go.
-						if (had != "") != strings.Contains(err, "password_wo would not be sent") {
-							t.Errorf("the apply says %q", err)
+						if err != "" {
+							t.Fatal(err)
 						}
-						onRouter, now, err = had, before, ""
-					case noVersion:
-						onRouter, now = had, before
-					default:
-						inState = ""
-					}
-					if err != "" {
-						t.Fatal(err)
-					}
-					if got := f.menus[menu][0][password]; got != onRouter {
-						t.Errorf("the router has %q, want %q", got, onRouter)
-					}
-					got := ""
-					if v := w.state.GetAttr(password); !v.IsNull() {
-						got = v.AsString()
-					}
-					if got != inState || w.version(password) != now {
-						t.Errorf("the state has %q and version %d, want %q and %d", got, w.version(password), inState, now)
-					}
-				})
+						if got := f.menus[menu][0][password]; got != onRouter {
+							t.Errorf("the router has %q, want %q", got, onRouter)
+						}
+						got := ""
+						if v := w.state.GetAttr(password); !v.IsNull() {
+							got = v.AsString()
+						}
+						if got != inState || w.version(password) != now {
+							t.Errorf("the state has %q and version %d, want %q and %d", got, w.version(password), inState, now)
+						}
+					})
+				}
 			}
 		}
 	}
@@ -547,5 +595,145 @@ func TestWriteOnlySecretWouldBeSaved(t *testing.T) {
 			w.state, w.private = w.decode(now.NewState), now.Private
 			config = withValues(config, map[string]cty.Value{"key_wo_version": cty.NumberIntVal(2)})
 		}
+	}
+}
+
+// The state of a release without the twins, and a configuration with the secret itself: nothing changes. Each of these resources
+// that 2.24.0 has is there with the same attributes, types and schema version. Its states have no private data about the
+// configuration, and those of 3.0.0 do.
+func TestWriteOnlyStateOfAnOlderRelease(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	server, f := writeOnlyTestServer(t, func(*schema.Provider) map[string][]string { return writeOnlyTable })
+	older := serverWith(Provider(), nil).(*leftOutServer)
+	older.provider.SetMeta(server.provider.Meta())
+	f.version, RouterOSVersion = "7.26", "7.26"
+	for _, c := range writeOnlyCases(server) {
+		for _, release := range []string{"2.24", "3.0"} {
+			for _, hidden := range []bool{false, true} { // From a login without the policy sensitive.
+				t.Run(fmt.Sprintf("%s/%s/%s/%v", c.resource, c.secrets[0], release, hidden), func(t *testing.T) {
+					s := older.provider.ResourcesMap[c.resource].Schema
+					path := s[MetaResourcePath].Default.(string)
+					f.menus[path] = nil
+					if item, ok := writeOnlySettings[path]; ok {
+						f.settings[path], f.menus[path] = true, []MikrotikItem{maps.Clone(item)}
+					}
+					before := newWriteOnlyServer(t, older, f, c.resource)
+					before.ty = older.provider.ResourcesMap[c.resource].CoreConfigSchema().ImpliedType()
+					before.state = cty.NullVal(before.ty)
+					values := c.required(s, before.ty)
+					for _, name := range c.secrets {
+						values[name] = cty.StringVal("In-the-state-of-" + name)
+					}
+					if err := before.apply(before.config(values)); err != "" {
+						t.Fatal(err)
+					}
+					if hidden {
+						item := f.menus[path][len(f.menus[path])-1]
+						for field, v := range item {
+							if strings.HasPrefix(v, "In-the-state-of-") {
+								item[field] = hiddenSecret
+							}
+						}
+					}
+					before.refresh()
+					state, err := ctyjson.Marshal(before.state, before.ty)
+					if err != nil {
+						t.Fatal(err)
+					}
+
+					now := newWriteOnlyServer(t, server, f, c.resource)
+					upgraded, err := server.UpgradeResourceState(t.Context(), &tfprotov5.UpgradeResourceStateRequest{TypeName: c.resource,
+						Version: int64(older.provider.ResourcesMap[c.resource].SchemaVersion), RawState: &tfprotov5.RawState{JSON: state}})
+					if err != nil || hasError(upgraded.Diagnostics) {
+						t.Fatal(err, diagText(upgraded.Diagnostics))
+					}
+					now.state = now.decode(upgraded.UpgradedState)
+					if release == "3.0" {
+						now.private = before.private
+					}
+					now.refresh()
+					config := now.config(values)
+					for _, newer := range []bool{false, true} { // Terraform older than 1.11, and a newer one.
+						says := func(w *writeOnlyServer, config cty.Value) string {
+							t.Helper()
+							resp, err := w.server.ValidateResourceTypeConfig(t.Context(), &tfprotov5.ValidateResourceTypeConfigRequest{TypeName: c.resource,
+								Config: w.encode(config), ClientCapabilities: &tfprotov5.ValidateResourceTypeConfigClientCapabilities{WriteOnlyAttributesAllowed: newer}})
+							if err != nil {
+								t.Fatal(err)
+							}
+							return diagText(resp.Diagnostics)
+						}
+						// Some values of this test are not valid, in both.
+						if got, want := says(now, config), says(before, before.config(values)); got != want {
+							t.Errorf("the configuration: %q, and was %q", got, want)
+						}
+						unknown := maps.Clone(values)
+						for _, name := range c.secrets {
+							unknown[name] = cty.UnknownVal(cty.String)
+						}
+						if got, want := says(now, now.config(unknown)), says(before, before.config(unknown)); got != want {
+							t.Errorf("a secret from another resource: %q, and was %q", got, want)
+						}
+					}
+					plan := now.plan(config)
+					if len(plan.Diagnostics) > 0 || !now.decode(plan.PlannedState).RawEquals(now.state) {
+						t.Errorf("the plan: %s\n%#v\n%#v", diagText(plan.Diagnostics), now.decode(plan.PlannedState), now.state)
+					}
+					for _, name := range c.secrets {
+						if !now.state.GetAttr(name).RawEquals(before.state.GetAttr(name)) || now.version(name) != -1 {
+							t.Errorf("%s is %#v with the version %d, and was %#v", name, now.state.GetAttr(name), now.version(name), before.state.GetAttr(name))
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+// A secret that is there, and another item of the router: the name of an LTE interface selects it. The other modem gets the
+// PIN with the same version, too, and no other change sends it: three wrong ones lock a SIM card.
+func TestWriteOnlySecretOfAnotherItem(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	const path, pin = "/interface/lte", "Pin-of-the-card"
+	server, f := writeOnlyTestServer(t, func(*schema.Provider) map[string][]string { return writeOnlyTable })
+	f.settings[path], f.menus[path] = true, []MikrotikItem{{".id": "*1", "name": "lte1"}, {".id": "*2", "name": "lte2"}}
+	w := newWriteOnlyServer(t, server, f, "routeros_interface_lte")
+	w.secrets = []string{pin}
+	values := map[string]cty.Value{"name": cty.StringVal("lte1"), "pin_wo": cty.StringVal(pin), "pin_wo_version": cty.NumberIntVal(1)}
+	sent := 0
+	f.broken = func(_, _ string, item MikrotikItem) bool {
+		if _, ok := item["pin"]; ok {
+			sent++
+		}
+		return false
+	}
+	apply := func(what string, want int, ignored ...string) {
+		t.Helper()
+		sent = 0
+		if err := w.apply(w.config(values), ignored...); err != "" {
+			t.Fatalf("%s: %s", what, err)
+		}
+		w.refresh()
+		if sent != want || w.version("pin") != 1 {
+			t.Errorf("%s: the PIN was sent %d times, want %d, and the version is %d", what, sent, want, w.version("pin"))
+		}
+	}
+	apply("the create", 1)
+	values["comment"] = cty.StringVal("b")
+	apply("another comment", 0)
+	values["name"] = cty.StringVal("lte2")
+	apply("another name", 1)
+	if got := f.menus[path][1]["pin"]; got != pin {
+		t.Errorf("the other modem has the PIN %q", got)
+	}
+	values["name"] = cty.StringVal("lte1")
+	delete(f.menus[path][0], "pin")
+	apply("another name, and the twin ignored", 1, "pin_wo")
+	if got := f.menus[path][0]["pin"]; got != pin {
+		t.Errorf("the first modem has the PIN %q", got)
 	}
 }

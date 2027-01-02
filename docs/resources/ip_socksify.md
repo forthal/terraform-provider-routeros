@@ -28,11 +28,15 @@ resource "routeros_ip_socksify" "upstream" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `comment` (String) RouterOS takes a comment here and does not show it: Terraform cannot see a change of it on the router, and an import does not have it.
 - `connection_timeout` (Number) How many seconds to wait for the server and for the destination, up to 3000; 0 for no limit. Removing the line sets it back to `60`.
 - `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `port` (Number) The TCP port of the router that the firewall rule sends the connections to. Removing the line sets it back to `952`.
 - `socks5_password` (String, Sensitive) Password for the SOCKS5 server. SOCKS5 sends it as it is, so everybody on the way can read it.
+- `socks5_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `socks5_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `socks5_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `socks5_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `socks5_password_wo` to the router again: change it together with the secret. Removing both lines clears `socks5_password` on the router, and the plan warns.
 - `socks5_port` (Number) TCP port of the SOCKS5 server. Removing the line sets it back to `1080`.
 - `socks5_server` (String) IPv4 address of the SOCKS5 server.
 - `socks5_user` (String) User name for the SOCKS5 server.

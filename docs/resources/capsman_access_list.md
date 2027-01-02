@@ -17,6 +17,8 @@ resource "routeros_capsman_access_list" "test_rule" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `action` (String) An action to take when a client matches.
 - `allow_signal_out_of_range` (String) An option that permits the client's signal to be out of the range always or for some time interval. Removing the line changes nothing on the router.
 - `ap_tx_limit` (Number) Transmission speed limit in the direction of the client..
@@ -33,6 +35,8 @@ resource "routeros_capsman_access_list" "test_rule" {
 
   Removing the line deletes the object and creates it again without the attribute.
 - `private_passphrase` (String, Sensitive) PSK passphrase for the client if some PSK authentication algorithm is used.
+- `private_passphrase_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `private_passphrase` for a secret that Terraform keeps neither in the state nor in a plan. Needs `private_passphrase_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `private_passphrase_wo_version` (Number) A number of your choice, from 1 on. Another number sends `private_passphrase_wo` to the router again: change it together with the secret. Removing both lines clears `private_passphrase` on the router, and the plan warns.
 - `radius_accounting` (Boolean) An option that specifies if RADIUS traffic accounting should be used in case of RADIUS authentication of the client.
 - `signal_range` (String) The range in which the client signal must fall. Removing the line sets it back to `-120..120`.
 - `ssid_regexp` (String) The regular expression to compare the actual SSID the client connects to.

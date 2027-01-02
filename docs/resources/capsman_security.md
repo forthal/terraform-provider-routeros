@@ -30,6 +30,8 @@ resource "routeros_capsman_security" "test_security" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `authentication_types` (Set of String) Specify the type of Authentication from wpa-psk, wpa2-psk, wpa-eap or wpa2-eap.
 - `comment` (String)
 - `disable_pmkid` (Boolean) Whether to include PMKID into the EAPOL frame sent out by the Access Point. Disabling PMKID can cause compatibility issues with devices that use the PMKID to connect to an Access Point.
@@ -39,6 +41,8 @@ resource "routeros_capsman_security" "test_security" {
 - `group_encryption` (String) Access Point advertises one of these ciphers, multiple values can be selected. Access Point uses it to encrypt all broadcast and multicast frames. Client attempts connection only to Access Points that use one of the specified group ciphers.
 - `group_key_update` (String) Controls how often Access Point updates the group key. This key is used to encrypt all broadcast and multicast frames. property only has effect for Access Points. (30s..1h). Removing the line changes nothing on the router.
 - `passphrase` (String, Sensitive) WPA or WPA2 pre-shared key.
+- `passphrase_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `passphrase` for a secret that Terraform keeps neither in the state nor in a plan. Needs `passphrase_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `passphrase_wo_version` (Number) A number of your choice, from 1 on. Another number sends `passphrase_wo` to the router again: change it together with the secret. Removing both lines clears `passphrase` on the router, and the plan warns.
 - `tls_certificate` (String) Access Point always needs a certificate when security.tls-mode is set to value other than no-certificates. Removing the line gives an error in the plan.
 - `tls_mode` (String) This property has effect only when security.eap-methods contains eap-tls. Removing the line gives an error in the plan.
 

@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -16,18 +17,37 @@ import (
 
 // The table of the provider is what make generate writes.
 func TestWriteOnlyTable(t *testing.T) {
-	secrets, without, err := writeOnlySecrets(routeros.Provider().ResourcesMap, writeOnlyFirst)
+	secrets, without := writeOnlySecrets(routeros.Provider().ResourcesMap)
+	for name, why := range map[string]string{"routeros_system_certificate.import.key_file_content": "inside a block", "routeros_wifi.security": "no text"} {
+		if !slices.ContainsFunc(without, func(s [2]string) bool { return s[0] == name && strings.Contains(s[1], why) }) {
+			t.Errorf("the list does not have %s, %s", name, why)
+		}
+	}
+	// The guide lists the same ones, by resource.
+	guide, err := os.ReadFile(filepath.Join("..", "..", "templates", "guides", "write_only_secrets.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := strings.Join(without, "\n")
-	for _, line := range []string{"routeros_system_certificate.import.key_file_content: it is inside a block", "routeros_wifi.security: it is no text", "routeros_radius.secret: not yet"} {
-		if !strings.Contains(lines, line) {
-			t.Errorf("the list has no %q", line)
-		}
+	listed, names := regexp.MustCompile("(?m)^\\| `(routeros_\\w+)` \\| (.*) \\|$").FindAllStringSubmatch(string(guide), -1), map[string][]string{}
+	for _, secret := range without {
+		resource, name, _ := strings.Cut(secret[0], ".")
+		names[resource] = append(names[resource], "`"+name+"`")
 	}
-	if len(secrets)+len(without) != 121 { // ADR-0005 has the number.
-		t.Errorf("the provider sends %d secrets", len(secrets)+len(without))
+	for _, row := range listed {
+		if row[2] != strings.Join(names[row[1]], ", ") {
+			t.Errorf("the guide has %s without a pair for %s, want %s", row[2], row[1], names[row[1]])
+		}
+		delete(names, row[1])
+	}
+	if len(names) > 0 {
+		t.Errorf("the guide does not say that these have no pair: %v", names)
+	}
+	with := 0
+	for _, names := range secrets {
+		with += len(names)
+	}
+	if with != 81 || len(without) != 40 { // ADR-0005 has the numbers.
+		t.Errorf("%d secrets have a twin, and %d have none", with, len(without))
 	}
 	want, err := writeOnlySource(secrets)
 	if err != nil {
@@ -50,12 +70,12 @@ func TestWriteOnlySecrets(t *testing.T) {
 		s[routeros.MetaResourcePath] = routeros.PropResourcePath("/x")
 		return map[string]*schema.Resource{"it": {Schema: s}, "other": {Schema: map[string]*schema.Schema{routeros.MetaResourcePath: routeros.PropResourcePath("/y"), "key": secret(plain)}}}
 	}
-	secrets, without, err := writeOnlySecrets(resource(map[string]*schema.Schema{
+	secrets, without := writeOnlySecrets(resource(map[string]*schema.Schema{
 		"b": secret(plain), "a": secret(func(s *schema.Schema) { s.Required, s.Optional = true, false }),
 		"read": secret(func(s *schema.Schema) { s.Computed, s.Optional = true, false }), "name": {Type: schema.TypeString, Optional: true},
-	}), []string{"it"})
-	if err != nil || len(secrets) != 1 || !slices.Equal(secrets["it"], []string{"a", "b"}) || len(without) != 1 || !strings.HasPrefix(without[0], "other.key: not yet") {
-		t.Errorf("got %v, %v and %v", secrets, without, err)
+	}))
+	if len(secrets) != 2 || !slices.Equal(secrets["it"], []string{"a", "b"}) || !slices.Equal(secrets["other"], []string{"key"}) || len(without) != 0 {
+		t.Errorf("got %v and %v", secrets, without)
 	}
 	for want, s := range map[string]map[string]*schema.Schema{
 		"no text":                    {"a": secret(func(s *schema.Schema) { s.Type = schema.TypeMap })},
@@ -65,10 +85,10 @@ func TestWriteOnlySecrets(t *testing.T) {
 		"inside a block":             {"a": {Type: schema.TypeList, Optional: true, Elem: &schema.Resource{Schema: map[string]*schema.Schema{"b": secret(plain)}}}},
 		"another attribute needs it": {"a": secret(plain), "b": {Type: schema.TypeString, Optional: true, RequiredWith: []string{"a"}}},
 		"into the state":             {"a": secret(func(s *schema.Schema) { s.DiffSuppressFunc = routeros.AlwaysPresentNotUserProvided })},
-		"writeOnlyFirst has it":      {"a": {Type: schema.TypeString, Optional: true}},
 	} {
-		if secrets, _, err := writeOnlySecrets(resource(maps.Clone(s)), []string{"it"}); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("got %v and the error %v, want one with %q", secrets, err, want)
+		secrets, without := writeOnlySecrets(resource(maps.Clone(s)))
+		if len(without) != 1 || !strings.HasPrefix(without[0][0], "it.") || !strings.Contains(without[0][1], want) || slices.Contains(secrets["it"], "a") {
+			t.Errorf("got %v and %v, want none for the secret, with %q", secrets, without, want)
 		}
 	}
 }

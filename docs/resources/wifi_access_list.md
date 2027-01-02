@@ -15,6 +15,8 @@ resource "routeros_wifi_access_list" "radius" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `action` (String) An action to take when a client matches. Removing the line sets it back to `accept`.
 - `allow_signal_out_of_range` (String) An option that permits the client's signal to be out of the range always or for some time interval.
 - `client_isolation` (Boolean) An option that specifies whether to deny forwarding data between clients connected to the same interface.
@@ -26,6 +28,8 @@ resource "routeros_wifi_access_list" "radius" {
 - `mac_address_mask` (String) MAC address mask to apply when comparing clients' addresses.
 - `multi_passphrase_group` (String) Name of a group of `routeros_wifi_security_multi_passphrase`: the matched clients connect with one of its passphrases. A rule takes one group.
 - `passphrase` (String, Sensitive) PSK passphrase for the client if some PSK authentication algorithm is used.
+- `passphrase_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `passphrase` for a secret that Terraform keeps neither in the state nor in a plan. Needs `passphrase_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `passphrase_wo_version` (Number) A number of your choice, from 1 on. Another number sends `passphrase_wo` to the router again: change it together with the secret. Removing both lines clears `passphrase` on the router, and the plan warns.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).

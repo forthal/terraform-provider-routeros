@@ -23,6 +23,8 @@ resource "routeros_interface_l2tp_client" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `add_default_route` (Boolean) Whether to add L2TP remote address as a default route.
 - `allow` (Set of String) Allowed authentication methods. Removing the line changes nothing on the router.
 - `allow_fast_path` (Boolean) Whether to allow FastPath processing. Must be disabled if IPsec tunneling is used. Removing the line changes nothing on the router.
@@ -31,6 +33,8 @@ resource "routeros_interface_l2tp_client" "test" {
 - `dial_on_demand` (Boolean) Connects only when outbound traffic is generated. If selected, then route with gateway address from `10.112.112.0/24` network will be added while connection is not established.
 - `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns.
 - `ipsec_secret` (String, Sensitive) Preshared key used when use-ipsec is enabled.
+- `ipsec_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `ipsec_secret` for a secret that Terraform keeps neither in the state nor in a plan. Needs `ipsec_secret_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `ipsec_secret_wo_version` (Number) A number of your choice, from 1 on. Another number sends `ipsec_secret_wo` to the router again: change it together with the secret. Removing both lines clears `ipsec_secret` on the router, and the plan warns.
 - `keepalive_timeout` (String) Since v6.0rc13, tunnel keepalive timeout in seconds. A number or `disabled`, which RouterOS writes for `0`. Removing the line changes nothing on the router.
 - `l2tp_proto_version` (String) Specify protocol version. Removing the line changes nothing on the router.
 - `l2tpv3_circuit_id` (String) Set the virtual circuit identifier to bind the one end of the L2TPv3 control channel. Removing the line gives an error in the plan while `l2tp_proto_version` is `l2tpv3-ip` or `l2tpv3-udp`.
@@ -40,6 +44,8 @@ resource "routeros_interface_l2tp_client" "test" {
 - `max_mtu` (Number) Maximum Transmission Unit. Max packet size that L2TP interface will be able to send without packet fragmentation. Removing the line changes nothing on the router.
 - `mrru` (String) Maximum packet size that can be received on the link. If a packet is bigger than tunnel MTU, it will be split into multiple packets, allowing full size IP or Ethernet packets to be sent over the tunnel. Removing the line changes nothing on the router.
 - `password` (String, Sensitive) Password used for authentication.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 - `profile` (String) Specifies which PPP profile configuration will be used when establishing the tunnel. Removing the line changes nothing on the router.
 - `random_source_port` (Boolean) Removing the line changes nothing on the router.
 - `src_address` (String) Specify source address.

@@ -24,6 +24,8 @@ resource "routeros_interface_lte" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `allow_roaming` (Boolean) Enable data roaming for connecting to other countries data-providers. Not all LTE modems support this feature. Some modems, that do not fully support this feature, will connect to the network but will not establish an IP data connection with allow-roaming set to no. Removing the line changes nothing on the router.
 - `apn_profiles` (List of String) APN profiles to use for this interface, in order. Removing the line changes nothing on the router.
 - `band` (Set of Number) LTE Frequency band used in communication [LTE Bands and bandwidths](https://en.wikipedia.org/wiki/LTE_frequency_bands#Frequency_bands_and_channel_bandwidths). Removing the line gives an error in the plan.
@@ -35,6 +37,8 @@ resource "routeros_interface_lte" "test" {
 - `nr_band` (Set of Number) 5G NR Frequency band used in communication [5G NR Bands and bandwidths](https://en.wikipedia.org/wiki/5G_NR_frequency_bands). Removing the line gives an error in the plan.
 - `operator` (String) Used to lock the device to a specific operator full PLMN number is used for the lock consisting of MCC+MNC. [PLMN codes](https://en.wikipedia.org/wiki/Public_land_mobile_network). Removing the line changes nothing on the router.
 - `pin` (String, Sensitive) PIN of the SIM card. The provider sends it with the first apply, when it changes and when `name` selects another interface, and not with a change of another attribute. If that apply fails, the next one sends it again, unless the router shows that it has it. After a change of `name` it is always sent again. Three wrong PINs lock the card. It is not known whether RouterOS tries a PIN again that is written again, so correct a wrong one before the next apply. If the user of the provider does not have the policy `sensitive`, the provider does not see a PIN that was changed on the router, and does not write its own again. Removing the line gives an error in the plan.
+- `pin_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `pin` for a secret that Terraform keeps neither in the state nor in a plan. Needs `pin_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `pin_wo_version` (Number) A number of your choice, from 1 on. Another number sends `pin_wo` to the router again: change it together with the secret. Removing both lines gives an error in the plan.
 - `sms_protocol` (String) SMS functionality. `mbim`: uses MBIM driver. `at`: uses AT-Commands. `auto`: selects the appropriate option depending on the modem. Removing the line changes nothing on the router.
 - `sms_read` (Boolean) Removing the line changes nothing on the router.
 

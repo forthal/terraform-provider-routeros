@@ -32,14 +32,20 @@ resource "routeros_tr069_client" "client" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `acs_url` (String) Where the server is, such as `https://acs.example.com/`.
 - `check_certificate` (Boolean) Whether the certificate of the server has to be valid. With `false` the router gives its password, and itself, to everybody who answers in place of the server. Removing the line sets it back to `true`.
 - `client_certificate` (String) Name of the certificate that the router shows the server, or `none`. RouterOS removes an item of `/certificate` that is in use here, and this then names nothing: write another value and apply that before you remove the item, also before a `terraform destroy` of both.
 - `connection_request_password` (String, Sensitive) The password with which the server asks the router to connect.
+- `connection_request_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `connection_request_password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `connection_request_password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `connection_request_password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `connection_request_password_wo` to the router again: change it together with the secret. Removing both lines clears `connection_request_password` on the router, and the plan warns.
 - `connection_request_port` (Number) The TCP port for such a request. The firewall has to let the server in. Removing the line sets it back to `7547`.
 - `connection_request_username` (String) The user with which the server asks the router to connect. Without a user and a password the router takes the request from everybody.
 - `enabled` (Boolean) Run the client. A line that is removed from the configuration turns it off.
 - `password` (String, Sensitive) The password of the router on the server.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 - `periodic_inform_enabled` (Boolean) Connect to the server every `periodic_inform_interval`. Removing the line sets it back to `true`.
 - `periodic_inform_interval` (String) The time between two connections to the server. Removing the line sets it back to `1d`.
 - `provisioning_code` (String) Any text for the server, for example to tell groups of routers apart.

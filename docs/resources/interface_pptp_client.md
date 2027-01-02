@@ -31,6 +31,8 @@ resource "routeros_interface_pptp_client" "old_office" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `add_default_route` (Boolean) Add a default route through the tunnel.
 - `allow` (Set of String) The ways to log in that the client accepts: `pap`, `chap`, `mschap1` and `mschap2`. With `pap` the password goes over the network as it is, and only `mschap2` and `mschap1` allow encryption. Removing the line sets it back to `["pap", "chap", "mschap1", "mschap2"]`.
 - `comment` (String)
@@ -42,6 +44,8 @@ resource "routeros_interface_pptp_client" "old_office" {
 - `max_mtu` (Number) The largest packet that the client sends through the tunnel. Removing the line sets it back to `1450`.
 - `mrru` (String) The largest packet that goes through the tunnel in several parts (MLPPP), or `disabled`.
 - `password` (String, Sensitive) The password of the user.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 - `profile` (String) A PPP profile, such as `default` or `default-encryption`. Whether the tunnel is encrypted stands there. Removing the line sets it back to `default-encryption`.
 - `use_peer_dns` (String) Whether the router asks the DNS servers that the server names: `yes`, `no`, or `exclusively` for only those.
 

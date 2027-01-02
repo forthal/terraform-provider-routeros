@@ -23,12 +23,16 @@ resource "routeros_routing_rip_keys" "lan" {
 ### Required
 
 - `chain` (String) Name of the key chain.
-- `key` (String, Sensitive) The key, up to 16 characters.
 - `key_id` (Number) Number of the key. The neighbors need the same key with the same number.
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
+- `key` (String, Sensitive) The key, up to 16 characters. Removing the line gives an error in the plan.
+- `key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `key_wo` to the router again: change it together with the secret. Removing both lines gives an error in the plan.
 - `valid_from` (String) From when on the key is used, such as `2030-01-31 00:00:00`. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one. Removing the line gives an error in the plan.
 - `valid_till` (String) Until when the key is used, in the same form. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one. Removing the line gives an error in the plan.
 

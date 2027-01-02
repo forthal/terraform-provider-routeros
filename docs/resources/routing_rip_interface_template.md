@@ -36,12 +36,16 @@ resource "routeros_routing_rip_interface_template" "lan" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `cost` (Number) What is added to the metric of the routes that come in here. Removing the line sets it back to `1`.
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `interfaces` (Set of String) The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
 - `key_chain` (String) The `chain` of the keys, `routeros_routing_rip_keys`, that sign the updates with MD5. The neighbors need the same key with the same number.
 - `mode` (String) `passive` takes updates and sends none. `strict` sends them only to the neighbors of `routeros_routing_rip_static_neighbor`, and takes none that come to all. Without it they go to all routers of the network.
 - `password` (String, Sensitive) A password for the updates. **Each update has it as plain text**: use `key_chain`, which RouterOS prefers where it has both.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 - `poison_reverse` (Boolean) Whether to advertise the routes of an interface there as unreachable. With `false` they are not advertised there at all. Removing the line sets it back to `true`.
 - `source_addresses` (Set of String) Addresses of the router. The manual of RouterOS has only the name of the argument.
 - `split_horizon` (Boolean) Whether to use split horizon. The manual of RouterOS has only the name of the argument, and no default. Removing the line changes nothing on the router.

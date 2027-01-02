@@ -41,6 +41,8 @@ resource "routeros_interface_wireless" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `adaptive_noise_immunity` (String) This property is only effective for cards based on Atheros chipset. Removing the line changes nothing on the router.
 - `allow_sharedkey` (Boolean) Allow WEP Shared Key clients to connect. Note that no authentication is done for these clients (WEP Shared keys are not compared to anything) - they are just accepted at once (if access list allows that).
 - `ampdu_priorities` (Set of Number) Frame priorities for which AMPDU sending (aggregating frames and sending using block acknowledgment) should get negotiated and used. Using AMPDUs will increase throughput, but may increase latency, therefore, may not be desirable for real-time traffic (voice, video). Due to this, by default AMPDUs are enabled only for best-effort traffic. Removing the line changes nothing on the router.
@@ -110,6 +112,8 @@ List of available channels for each band can be seen in `/interface wireless` in
 - `nv2_mode` (String) Specifies to use dynamic or fixed downlink/uplink ratio. Removing the line changes nothing on the router.
 - `nv2_noise_floor_offset` (String) Removing the line changes nothing on the router.
 - `nv2_preshared_key` (String, Sensitive) Specifies preshared key to be used.
+- `nv2_preshared_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `nv2_preshared_key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `nv2_preshared_key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `nv2_preshared_key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `nv2_preshared_key_wo` to the router again: change it together with the secret. Removing both lines clears `nv2_preshared_key` on the router, and the plan warns.
 - `nv2_qos` (String) Sets the packet priority mechanism, firstly data from high priority queue is sent, then lower queue priority data until 0 queue priority is reached. When link is full with high priority queue data, lower priority data is not sent. Use it very carefully, setting works on APframe-priority - manual setting that can be tuned with Mangle rules.default - default setting where small packets receive priority for best latency. Removing the line changes nothing on the router.
 - `nv2_queue_count` (Number) Specifies how many priority queues are used in Nv2 network. Removing the line changes nothing on the router.
 - `nv2_security` (String) Specifies Nv2 security mode. Removing the line changes nothing on the router.

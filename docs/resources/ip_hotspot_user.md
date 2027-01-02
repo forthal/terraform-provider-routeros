@@ -17,6 +17,8 @@ resource "routeros_ip_hotspot_user" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `address` (String) IP address, when specified client will get the address from the HotSpot one-to-one NAT translations. Address does not restrict HotSpot login only from this address. Removing the line changes nothing on the router.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `default` or `dynamic` says so.
@@ -28,6 +30,8 @@ resource "routeros_ip_hotspot_user" "test" {
 - `mac_address` (String) Client is allowed to login only from the specified MAC-address. If value is 00:00:00:00:00:00, any mac address is allowed. Removing the line changes nothing on the router.
 - `otp_secret` (String, Sensitive) The secret of the one-time password that the user gives in addition to the password, in base32 (capital letters and `2` to `7`). Left out, the user keeps the secret of the router. To remove it, set it to `""`. Removing the line changes nothing on the router.
 - `password` (String, Sensitive) User password.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 - `profile` (String) User profile configured in `/ip hotspot user profile`. Removing the line changes nothing on the router.
 - `routes` (String) Routes added to HotSpot gateway when client is connected. The route format dst-address gateway metric (for example, `192.168.1.0/24 192.168.0.1 1`).
 - `server` (String) HotSpot server's name to which user is allowed login. Removing the line changes nothing on the router.

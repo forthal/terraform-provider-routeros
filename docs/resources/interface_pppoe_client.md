@@ -23,6 +23,8 @@ resource "routeros_interface_pppoe_client" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `ac_name` (String) Access Concentrator name, this may be left blank and the client will connect to any access concentrator on the broadcast domain.
 - `add_default_route` (Boolean) Enable/Disable whether to add default route automatically.
 - `allow` (Set of String) Allowed authentication methods, by default all methods are allowed. Removing the line changes nothing on the router.
@@ -36,6 +38,8 @@ resource "routeros_interface_pppoe_client" "test" {
 - `max_mtu` (String) Maximum Transmission Unit. Removing the line sets it back to `auto`.
 - `mrru` (String) Maximum packet size (512..65535 or disabled) that can be received on the link. If a packet is bigger than tunnel MTU, it will be split into multiple packets, allowing full size IP or Ethernet packets to be sent over the tunnel.
 - `password` (String, Sensitive) Password used to authenticate.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines clears `password` on the router, and the plan warns.
 - `profile` (String) Specifies which PPP profile configuration will be used when establishing the tunnel. Removing the line sets it back to `default`.
 - `service_name` (String) Specifies the service name set on the access concentrator, can be left blank to connect to any PPPoE server.
 - `use_peer_dns` (Boolean) Enable/disable getting DNS settings from the peer.

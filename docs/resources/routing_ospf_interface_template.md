@@ -27,9 +27,13 @@ resource "routeros_routing_ospf_interface_template" "test_routing_ospf_interface
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `auth` (String) Specifies authentication method for OSPF protocol messages.
 - `auth_id` (Number) The key id is used to calculate message digest (used when MD5 or SHA authentication is enabled).
 - `auth_key` (String, Sensitive) The authentication key to be used, should match on all the neighbors of the network segment (available since RouterOS 7.x).
+- `auth_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `auth_key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `auth_key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `auth_key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `auth_key_wo` to the router again: change it together with the secret. Removing both lines clears `auth_key` on the router, and the plan warns.
 - `comment` (String)
 - `cost` (Number) Interface cost expressed as link state metric. Removing the line sets it back to `1`.
 - `dead_interval` (String) Specifies the interval after which a neighbor is declared dead. Removing the line changes nothing on the router.

@@ -23,6 +23,8 @@ resource "routeros_interface_eoip" "eoip_tunnel1" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `allow_fast_path` (Boolean) Whether to allow FastPath processing. Must be disabled if IPsec tunneling is used. Removing the line sets it back to `true`. With `ipsec_secret` in the resource, that is an error in the plan: write `allow_fast_path = false`.
 - `arp` (String) Address Resolution Protocol mode:
   * disabled - the interface will not use ARP
@@ -40,6 +42,8 @@ resource "routeros_interface_eoip" "eoip_tunnel1" {
 - `dont_fragment` (String)
 - `dscp` (String) Set dscp value in GRE header to a fixed value '0..63' or 'inherit' from dscp value taken from tunnelled traffic. Removing the line sets it back to `inherit`.
 - `ipsec_secret` (String, Sensitive) When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key and policy (by default phase2 uses sha1/aes128cbc). Removing the line turns the encryption of the tunnel off, and the plan warns.
+- `ipsec_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `ipsec_secret` for a secret that Terraform keeps neither in the state nor in a plan. Needs `ipsec_secret_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `ipsec_secret_wo_version` (Number) A number of your choice, from 1 on. Another number sends `ipsec_secret_wo` to the router again: change it together with the secret. Removing both lines turns the encryption of the tunnel off, and the plan warns.
 - `keepalive` (String) Tunnel keepalive parameter sets the time interval in which the tunnel running flag will remain even if the remote end of tunnel goes down. If configured time,retries fail, interface running flag is removed. Parameters are written in following format: `KeepaliveInterval,KeepaliveRetries` where `KeepaliveInterval` is time interval and `KeepaliveRetries` - number of retry attempts. `KeepaliveInterval` is integer 0..4294967295. Removing the line sets it back to `10s,10`.
 - `local_address` (String) Source address of the tunnel packets, local on the router.
 - `loop_protect` (String) Removing the line sets it back to `default`.

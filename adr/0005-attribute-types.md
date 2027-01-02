@@ -230,7 +230,7 @@ Where the types can come from:
    `AlwaysPresentNotUserProvided` for configurations from before 7.20),
    fails to plan after the change.
 
-8. *Amended 2027-01-02 (proposed):* **Each secret that the provider sends has a
+8. *Amended and accepted 2027-01-02:* **Each secret that the provider sends has a
    write-only twin** (T-064; the owner: a must, for 3.1.0). The secret itself stays as it
    is, so no configuration has to change. Nor does a state, with one exception: the first plan with
    `-refresh=false` after the update of the provider shows an update without a change, as
@@ -250,6 +250,9 @@ Where the types can come from:
    | a list or a set | 6 | a text as RouterOS takes it, `a,b`: the SDK has no write-only list |
    | the map `security` of WiFi and CAPsMAN | 4 | one for each secret in it, such as `security_passphrase_wo` |
    | in a block of `routeros_system_certificate` | 4 | next to the block, such as `import_key_file_content_wo`: the SDK has none in a set. `import.cert_file_content` gets none: a key belongs into the other one |
+
+   **So far** the first two rows have their twins: 81 secrets in 56 resources. The other 40 follow, or stay without one where it
+   cannot be made safe. The generator has the reason for each (`-write-only`), and the guide for users has the list.
 
    36 of the 121 have a `DiffSuppressFunc` of their own. None matters for a twin, as
    nothing is compared. Each check of a value (`ValidateFunc`) is there for the twin, too.
@@ -287,6 +290,13 @@ Where the types can come from:
    cleared, it stays, or the plan refuses it, as for `password` of `routeros_system_user`.
    The plan shows only the number, so clearing gives a warning. One line alone is an error. An
    empty twin is an error, too: a missing value from a vault would otherwise clear the secret.
+
+   Where the plan refuses the removal, and the last apply with the twin failed (version 0), nobody knows whether the router has the
+   secret, also not for a `routeros_system_user` that had none before. The plan refuses it then, too: letting it pass could leave a
+   password that nobody knows of. The error says the way out, which is to take the resource out of the state and to import it.
+
+   **Another item.** The `name` of an LTE interface selects the item of the router in place. With another name the twin is sent
+   again with the same version, as the other modem has not got it (`itemChosenBy`).
 
    **Older Terraform.** Up to 1.10, and OpenTofu up to 1.10, a configuration with a twin is an
    error when it is checked, so the value is not saved by mistake. All else works as before.
@@ -326,9 +336,6 @@ Where the types can come from:
    **For the next step.**
    - A secret that is also `Computed` stays on the router when both lines go, and a refresh would then read it into the
      state. The generator refuses a twin for it until that is solved. It prints each secret without a twin, with the reason.
-   - A secret whose removal the plan refuses, such as `password` of `routeros_system_user`: when the first apply with a twin
-     fails at another attribute, the state has the version 0, and removing the lines is refused, though the router has no
-     password. Either the removal has to pass where the item had no secret before, or the error has to say the way out.
    - `private_key` of a WireGuard peer: with the same version of its twin and another `public_key` the provider sends only
      `public-key`, and RouterOS then clears the private key (`resource_interface_wireguard_peer.go`). The test of all resources
      does not see that, as its router clears nothing by itself.

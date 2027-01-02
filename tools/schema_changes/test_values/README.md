@@ -2,7 +2,7 @@
 
 The start of the own parts (ADR-0007) of the resources that the provider has already, and how much their tests set today:
 
-- `own/`: one file for each resource with plain functions that has no own part in `../resources/` yet (132), in the format of `../resources/`, with `needs`, `careful`, `setup` and `test`. **This is what the generator reads.**
+- `own/`: one file for each resource with plain functions that has no own part in `../resources/` yet (131), in the format of `../resources/`, with `needs`, `careful`, `setup` and `test`. **This is what the generator reads.**
 - `data/`: what `own/` is made of.
 - a tool that writes `own/`, and one that says which fields the tests with Terraform set, and with how many values.
 

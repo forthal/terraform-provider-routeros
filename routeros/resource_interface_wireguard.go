@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"context"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -17,6 +19,16 @@ import (
     "running": "true"
   }
 */
+
+// wireguardPublicKeyDiff plans the public key as not known yet when the private one changes: RouterOS calculates it. What refers to
+// it would otherwise keep the old one until the next apply.
+func wireguardPublicKeyDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	old, now := d.GetChange("private_key")
+	if d.Id() == "" || d.NewValueKnown("private_key") && (!d.HasChange("private_key") || SameX25519Key(now.(string), old.(string))) {
+		return nil
+	}
+	return d.SetNewComputed("public_key")
+}
 
 // ResourceInterfaceWireguard https://help.mikrotik.com/docs/display/ROS/WireGuard
 func ResourceInterfaceWireguard() *schema.Resource {
@@ -67,8 +79,10 @@ func ResourceInterfaceWireguard() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		// The answer to an update over the API does not have the public key that RouterOS makes.
+		UpdateContext: thenRead(DefaultUpdate(resSchema), DefaultRead(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
+		CustomizeDiff: wireguardPublicKeyDiff,
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},

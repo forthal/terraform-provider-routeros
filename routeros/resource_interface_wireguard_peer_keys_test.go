@@ -369,6 +369,44 @@ func TestWireguardInterfaceEmptyKey(t *testing.T) {
 	}
 }
 
+// The public key is not known in the plan when the private one changes, and only then.
+func TestWireguardInterfacePublicKeyPlanned(t *testing.T) {
+	staticTestSetVersion(t)
+	const same, clamped = "//////////////////////////////////////////8=", "+P///////////////////////////////////////38="
+	for _, name := range []string{"routeros_interface_wireguard", "routeros_wireguard"} {
+		for _, tt := range []struct {
+			old, now string
+			stays    bool
+		}{
+			{otherKey, testKey256, false}, {otherKey, testUnknown, false}, {"", testKey256, false}, {hiddenSecret, testKey256, false}, {testKey256, testKey256, true}, {testKey256, testKey256 + "\n", true},
+			{same, clamped, true}, {testKey256, "", true}, // Left out, it stays.
+		} {
+			config := map[string]string{"name": "wg1", "comment": "b"}
+			if tt.now != "" {
+				config["private_key"] = tt.now
+			}
+			planned := testPlanned(t, name, testPlan(t, name, map[string]string{"id": "*1", "name": "wg1", "private_key": tt.old, "public_key": "old"}, config, nil))
+			if got := planned["public_key"]; got.IsKnown() != tt.stays || tt.stays && got.AsString() != "old" {
+				t.Errorf("%s: from %q to %q: public_key %#v, want that it stays: %v", name, tt.old, tt.now, got, tt.stays)
+			}
+		}
+	}
+}
+
+// The state has the public key of the new private one after the update, over the API, too, where the answer does not have it.
+func TestWireguardInterfacePublicKeyRead(t *testing.T) {
+	staticTestSetVersion(t)
+	for _, transport := range []TransportType{TransportAPI, TransportREST} {
+		c := &staticTestClient{transport: transport, items: []MikrotikItem{{".id": "*1", "name": "wg1", "private-key": testKey256, "public-key": "new"}}}
+		state := &terraformsdk.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1", "name": "wg1", "private_key": otherKey, "public_key": "old"}}
+		after, diags := staticTestApplyTo(t, Provider().ResourcesMap["routeros_interface_wireguard"], state,
+			map[string]cty.Value{"name": cty.StringVal("wg1"), "private_key": cty.StringVal(testKey256)}, c)
+		if got := after.Attributes["public_key"]; diags.HasError() || got != "new" {
+			t.Errorf("%v: public_key %q, %v", transport, got, diags)
+		}
+	}
+}
+
 // What is sent of the private key of an interface, and saved in the state.
 func TestWireguardInterfacePrivateKeyOfFile(t *testing.T) {
 	staticTestSetVersion(t)

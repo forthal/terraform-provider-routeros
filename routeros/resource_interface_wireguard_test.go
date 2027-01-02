@@ -52,6 +52,52 @@ func TestAccInterfaceWireguardTest_basic(t *testing.T) {
 	}
 }
 
+// Another key for the interface: the peer that refers to its public key gets the new one in the same apply.
+func TestAccInterfaceWireguardTest_publicKey(t *testing.T) {
+	config := func(key string) string {
+		return providerConfig + `
+resource "routeros_interface_wireguard" "test_wg_interface" {
+  name        = "test_wg_interface"
+  private_key = "` + key + `"
+}
+
+resource "routeros_interface_wireguard" "other" {
+  name = "test_wg_other"
+}
+
+resource "routeros_interface_wireguard_peer" "other" {
+  interface       = routeros_interface_wireguard.other.name
+  name            = "test_wg_peer"
+  public_key      = routeros_interface_wireguard.test_wg_interface.public_key
+  allowed_address = ["192.0.2.1/32"]
+}
+`
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			steps := []resource.TestStep{}
+			for _, key := range []string{testKey256, otherKey} {
+				steps = append(steps, resource.TestStep{
+					Config: config(key),
+					Check: resource.ComposeTestCheckFunc(
+						testCheckRouterItemAttr(testInterfaceWireguardAddress, "/interface/wireguard", "private-key", key),
+						resource.TestCheckResourceAttrPair("routeros_interface_wireguard_peer.other", "public_key", testInterfaceWireguardAddress, "public_key"),
+					),
+				})
+			}
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/wireguard", "routeros_interface_wireguard"),
+				Steps:                    steps,
+			})
+		})
+	}
+}
+
 func testAccInterfaceWireguardConfig() string {
 	return providerConfig + `
 

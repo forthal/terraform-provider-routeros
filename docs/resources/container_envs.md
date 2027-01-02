@@ -24,8 +24,8 @@ resource "routeros_container_envs" "test_envs" {
 
 - `comment` (String)
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
-- `value` (String, Sensitive) Value of the environment variable. Removing the line gives an error in the plan.
-- `value_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `value` for a secret that Terraform keeps neither in the state nor in a plan. Needs `value_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `value` (String, Sensitive) Value of the environment variable. Exactly one of `value` and `value_wo` is required. Removing the line gives an error in the plan.
+- `value_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `value` for a secret that Terraform keeps neither in the state nor in a plan. Needs `value_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md). Exactly one of `value` and `value_wo` is required.
 - `value_wo_version` (Number) A number of your choice, from 1 on. Another number sends `value_wo` to the router again: change it together with the secret. Removing both lines gives an error in the plan.
 
 ### Read-Only

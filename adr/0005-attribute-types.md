@@ -264,7 +264,8 @@ Where the types can come from:
    **When it is sent.** When the item is new, and when the version is another one than in the
    state. Not with other changes, and not when only the secret is another one. With
    `ignore_changes` for the version, Terraform gives the version of the state to the plan and the one of the
-   configuration to the apply. The apply takes that of the plan, and so does only what was shown.
+   configuration to the apply. The apply takes that of the plan, and so does only what was shown. The same holds for
+   everything else that decides whether a twin is sent: the secret itself, and the `name` of an LTE interface.
    Where the state has no version yet, the plan has a twin without one. That is an error, and it says to take the
    version out of `ignore_changes` for the first apply: nothing in the state would tell later that the secret is managed.
    With the twin and its version both ignored, a plan has neither. Where the secret itself goes from the configuration,
@@ -285,6 +286,9 @@ Where the types can come from:
    **From the secret to its twin.** The plan shows `password -> null` and the version. The apply
    sends the twin and does not clear anything in between. Older states keep the secret, which
    the documentation says.
+
+   **States of older releases.** Seven of the secrets were `Required`, and the private data named only what could be left
+   out. So the state of an older release has such a secret and no record of it. It is a record all the same.
 
    **Removed lines** do what the removal of the secret does (ADR-0003, decision 8): it is
    cleared, it stays, or the plan refuses it, as for `password` of `routeros_system_user`.

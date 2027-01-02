@@ -182,7 +182,7 @@ func serverWith(p *schema.Provider, twins map[string][]string) tfprotov5.Provide
 		}
 		names, hidden := shownWhenLeftOut(known), hiddenWhenLeftOut(known)
 		if len(names) > 0 || len(hidden) > 0 || hasDefault(known) {
-			s.resources[name] = leftOutResource{r.CoreConfigSchema().ImpliedType(), names, hidden, resetsIn(known, hidden), known}
+			s.resources[name] = leftOutResource{r.CoreConfigSchema().ImpliedType(), names, hidden, resetsIn(known, hidden), known, s.writeOnly[name].required}
 		}
 	}
 	return s
@@ -201,6 +201,8 @@ type leftOutResource struct {
 	hidden    []string             // sorted, none of names
 	resets    map[string]cty.Value // some of hidden: what a removed line sets them to
 	schema    map[string]*schema.Schema
+	// required are secrets that had to be in the configuration of a release before their twins (writeOnlyResource).
+	required []string
 }
 
 // The keys in the private data of a resource.
@@ -336,7 +338,8 @@ func withRecord(private []byte, names, firstApply []string) ([]byte, error) {
 // carried returns the private data for a schema that shows the removal of an attribute that it
 // hid in the last apply, or the other way round: the record of it goes to the other key.
 // One that was not in the configuration then has no record there, and with a value in the
-// state that is no record any more (isRecord).
+// state that is no record any more (isRecord). One of r.required was in the configuration, if
+// the state has it: an older release did not name it, as it could not be left out.
 func (r leftOutResource) carried(private []byte, state cty.Value) ([]byte, error) {
 	names, ok := configured(private)
 	if !ok || state.IsNull() {
@@ -360,6 +363,12 @@ func (r leftOutResource) carried(private []byte, state cty.Value) ([]byte, error
 		}
 		return true
 	})
+	for _, name := range r.required {
+		if slices.Contains(r.names, name) && !slices.Contains(names, name) && !state.GetAttr(name).IsNull() {
+			moved = true
+			names = append(names, name)
+		}
+	}
 	if !moved {
 		return private, nil
 	}

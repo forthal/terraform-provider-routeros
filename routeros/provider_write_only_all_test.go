@@ -611,6 +611,26 @@ type oldState struct {
 	Item          MikrotikItem // of the router
 }
 
+// onlyOnRouter has a value for each text and number of a resource that the state does not have and a record leaves out.
+func onlyOnRouter(r leftOutResource, state map[string]json.RawMessage, item MikrotikItem) MikrotikItem {
+	more, fields := MikrotikItem{}, attributeFields(r.schema)
+	for _, name := range r.names {
+		field := fields[name]
+		if _, ok := item[field]; ok || field == "" || state[name] != nil {
+			continue
+		}
+		switch typ := r.schema[name].Type; {
+		case name == "address":
+			more[field] = "0.0.0.0/0"
+		case typ == schema.TypeString:
+			more[field] = "only-on-the-router"
+		case typ == schema.TypeInt:
+			more[field] = "7"
+		}
+	}
+	return more
+}
+
 // The states of older releases, and a configuration with the secret itself: nothing changes.
 func TestWriteOnlyStateOfAnOlderRelease(t *testing.T) {
 	if !testInFakeProcess(t) {
@@ -635,6 +655,9 @@ func TestWriteOnlyStateOfAnOlderRelease(t *testing.T) {
 						r := Provider().ResourcesMap[old.Resource]
 						path := r.Schema[MetaResourcePath].Default.(string)
 						item := maps.Clone(old.Item)
+						if private != "" { // What only the router has is not in the state of a record, and stays: in every attribute whose removal a plan shows.
+							maps.Copy(item, onlyOnRouter(server.resources[old.Resource], old.State, item))
+						}
 						for field, v := range item {
 							if hidden && strings.HasPrefix(v, "In-the-state-of-") {
 								item[field] = hiddenSecret
@@ -662,6 +685,9 @@ func TestWriteOnlyStateOfAnOlderRelease(t *testing.T) {
 							}
 						}
 						plan := w.plan(w.config(values))
+						if got := f.menus[path][0]; !maps.Equal(got, item) {
+							t.Errorf("the router has %v, and had %v", got, item)
+						}
 						if len(plan.Diagnostics) > 0 || len(plan.RequiresReplace) > 0 || !w.decode(plan.PlannedState).RawEquals(w.state) {
 							t.Errorf("the plan: %s\n%#v\n%#v", diagText(plan.Diagnostics), w.decode(plan.PlannedState), w.state)
 						}
@@ -745,5 +771,137 @@ func TestWriteOnlySecretOfAnotherItem(t *testing.T) {
 	apply("another name, and the twin ignored", 1, "pin_wo")
 	if got := f.menus[path][0]["pin"]; got != pin {
 		t.Errorf("the first modem has the PIN %q", got)
+	}
+	// The state keeps lte1 with ignore_changes for the name, whatever the configuration says: each apply is for the same modem.
+	values["name"] = cty.StringVal("lte2")
+	for i, ignored := range [][]string{{"name"}, {"name"}, {"name", "pin_wo"}, {"name", "pin", "pin_wo", "pin_wo_version"}} {
+		values["comment"] = cty.StringVal(fmt.Sprint("ignored ", i))
+		apply(fmt.Sprintf("another comment with %v ignored", ignored), 0, ignored...)
+		if got := f.menus[path][0]["comment"]; got != fmt.Sprint("ignored ", i) {
+			t.Errorf("the first modem has the comment %q", got)
+		}
+	}
+}
+
+// A secret that had to be there in an older release is not in its record. The state is a record all the same: a removal that the router
+// cannot do is refused, and not taken for what an import has brought in.
+func TestWriteOnlyRecordOfAnOlderRelease(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	const path, until = "/routing/rip/keys", "2030-01-01 00:00:00"
+	server, f := writeOnlyTestServer(t, func(*schema.Provider) map[string][]string { return writeOnlyTable })
+	f.menus[path] = []MikrotikItem{{".id": "*1", "chain": "a", "key": "in-the-state", "key-id": "1", "valid-till": until}}
+	text := cty.StringVal
+	values := map[string]cty.Value{"chain": text("a"), "key": text("in-the-state"), "key_id": cty.NumberIntVal(1)}
+	w := newWriteOnlyServer(t, server, f, "routeros_routing_rip_keys")
+	w.state = withValues(w.config(values), map[string]cty.Value{"id": text("*1"), "valid_till": text(until)})
+	w.private = []byte(`{"configured":["valid_till"]}`)
+	for _, refreshed := range []bool{false, true} {
+		if refreshed {
+			w.refresh()
+		}
+		if got := diagText(w.plan(w.config(values)).Diagnostics); !strings.Contains(got, "valid_till cannot be removed from the configuration") {
+			t.Errorf("refreshed %v: the plan says %q", refreshed, got)
+		}
+	}
+	delete(values, "key")
+	values["valid_till"], values["key_wo"], values["key_wo_version"] = text(until), text("First-Secret-1"), cty.NumberIntVal(1)
+	w.secrets = []string{"First-Secret-1"}
+	if err := w.apply(w.config(values)); err != "" {
+		t.Fatal(err)
+	}
+	if names, _ := configured(w.private); !slices.Equal(names, []string{"key", "valid_till"}) {
+		t.Errorf("the record next to the twin has %v", names)
+	}
+}
+
+// The secret is in the state, and the configuration has its twin instead, with ignore_changes for both of its lines: for each secret the
+// plan looks like the removal, and nothing may clear it. An item without a secret loses nothing.
+func TestWriteOnlySecretsOfAllResourcesBothIgnored(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	server, f := writeOnlyTestServer(t, func(*schema.Provider) map[string][]string { return writeOnlyTable })
+	f.version, RouterOSVersion = "7.26", "7.26"
+	n := 0
+	for _, c := range writeOnlyCases(server) {
+		for _, name := range c.secrets {
+			n++
+			for _, had := range []string{"in-the-state", ""} {
+				if had == "" && slices.Contains(server.writeOnly[c.resource].required, name) {
+					continue
+				}
+				t.Run(fmt.Sprintf("%s/%s/%v", c.resource, name, had != ""), func(t *testing.T) {
+					w := newWriteOnlyServer(t, server, f, c.resource)
+					s := Provider().ResourcesMap[c.resource].Schema
+					path := s[MetaResourcePath].Default.(string)
+					f.menus[path] = nil
+					if item, ok := writeOnlySettings[path]; ok {
+						f.settings[path], f.menus[path] = true, []MikrotikItem{maps.Clone(item)}
+					}
+					values := c.required(s, w.ty)
+					if delete(values, name); had != "" {
+						values[name] = cty.StringVal(had)
+					}
+					if err := w.apply(w.config(values)); err != "" {
+						t.Fatal(err)
+					}
+					if had == "" { // As RouterOS shows it for some menus.
+						f.menus[path][len(f.menus[path])-1][attributeFields(s)[name]] = ""
+					}
+					w.refresh()
+					before, state := maps.Clone(f.menus[path][len(f.menus[path])-1]), w.state
+
+					w.secrets = []string{"First-Secret-1"}
+					delete(values, name)
+					values[name+writeOnlySuffix], values[name+writeOnlyVersionSuffix] = cty.StringVal("First-Secret-1"), cty.NumberIntVal(1)
+					if _, ok := s[KeyComment]; ok && had == "" { // Without another change there is no apply.
+						values[KeyComment], before[KeyComment] = cty.StringVal("b"), "b"
+					}
+					err := w.apply(w.config(values), name+writeOnlySuffix, name+writeOnlyVersionSuffix)
+					if refused := strings.Contains(err, name+"_wo would not be sent") || strings.Contains(err, name+" cannot be removed from the configuration"); refused != (had != "") || err != "" && !refused {
+						t.Errorf("says %q", err)
+					}
+					if got := f.menus[path][len(f.menus[path])-1]; !maps.Equal(got, before) {
+						t.Errorf("the router has %v, and had %v", got, before)
+					}
+					if had != "" && !w.state.RawEquals(state) {
+						t.Errorf("the state is %#v\nand was %#v", w.state, state)
+					}
+				})
+			}
+		}
+	}
+	if n < 81 {
+		t.Errorf("only %d secrets", n)
+	}
+}
+
+// The twin has sent the secret, and the configuration has another one itself, with ignore_changes for it and for the version: the plan shows
+// neither, and the apply of another change does not send or clear anything.
+func TestWriteOnlySecretItselfIgnored(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	const path, first = "/ppp/secret", "First-Secret-1"
+	server, f := writeOnlyTestServer(t, func(*schema.Provider) map[string][]string { return writeOnlyTable })
+	for _, ignored := range [][]string{{"password", "password_wo_version"}, {"password", "password_wo", "password_wo_version"}} {
+		f.menus[path] = nil
+		w := newWriteOnlyServer(t, server, f, "routeros_ppp_secret")
+		w.secrets = []string{first}
+		values := map[string]cty.Value{"name": cty.StringVal("a"), "password_wo": cty.StringVal(first), "password_wo_version": cty.NumberIntVal(1)}
+		if err := w.apply(w.config(values)); err != "" {
+			t.Fatal(err)
+		}
+		delete(values, "password_wo")
+		delete(values, "password_wo_version")
+		values["password"], values["comment"] = cty.StringVal("another"), cty.StringVal("b")
+		if err := w.apply(w.config(values), ignored...); err != "" {
+			t.Fatal(err)
+		}
+		if item := f.menus[path][0]; item["password"] != first || item["comment"] != "b" || w.version("password") != 1 || !w.state.GetAttr("password").IsNull() {
+			t.Errorf("%v: the router has %v, and the state %#v", ignored, item, w.state)
+		}
 	}
 }

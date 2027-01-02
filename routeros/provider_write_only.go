@@ -49,11 +49,16 @@ const (
 // resource: another item has not got the secret yet, whatever the version is. So has dropUnchanged.
 var itemChosenBy = map[string]string{"/interface/lte": KeyName}
 
+// cardPins are the secrets that lock a SIM card when they are wrong three times.
+var cardPins = []string{"pin", "sim_pin"}
+
 // writeOnlyResource are the secrets of a resource that have a twin.
 type writeOnlyResource struct {
 	chosenBy  string // of itemChosenBy
 	stateType cty.Type
 	secrets   []string // sorted
+	// required are those that were required before they had a twin. The records of older releases do not name them (carried).
+	required []string
 	// copies are what RouterOS makes of a secret, such as default_credentials of an app. Nobody
 	// can tell which of them a twin is in, so they have no value next to one.
 	copies []string
@@ -71,7 +76,11 @@ func withWriteOnly(p *schema.Provider, table map[string][]string) (*schema.Provi
 		}
 		with := *r
 		with.Schema = maps.Clone(r.Schema)
+		required := []string{}
 		for _, name := range secrets {
+			if r.Schema[name].Required {
+				required = append(required, name)
+			}
 			with.Schema[name], with.Schema[name+writeOnlySuffix], with.Schema[name+writeOnlyVersionSuffix] = writeOnlyTwin(name, *with.Schema[name])
 			for other, attr := range with.Schema {
 				if r.Schema[other] != nil && other != name {
@@ -86,7 +95,7 @@ func withWriteOnly(p *schema.Provider, table map[string][]string) (*schema.Provi
 			}
 		}
 		served.ResourcesMap[resource] = &with
-		added[resource] = writeOnlyResource{itemChosenBy[GetMetadata(r.Schema).Path], with.CoreConfigSchema().ImpliedType(), secrets, copies}
+		added[resource] = writeOnlyResource{itemChosenBy[GetMetadata(r.Schema).Path], with.CoreConfigSchema().ImpliedType(), secrets, required, copies}
 	}
 	if p.ConfigureContextFunc != nil {
 		served.ConfigureContextFunc = func(ctx context.Context, d *schema.ResourceData) (any, diag.Diagnostics) {
@@ -120,9 +129,15 @@ func writeOnlyTwin(name string, secret schema.Schema) (with, twin, version *sche
 		Description: fmt.Sprintf("`%[1]s` for a secret that Terraform keeps neither in the state nor in a plan. Needs `%[1]s_wo_version`, and "+
 			"Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).", name),
 	}
+	if slices.Contains(cardPins, name) {
+		twin.Description = withSentence(twin.Description, "Three wrong PINs lock the card, and after an apply that failed the next one always sends "+
+			"the PIN again, also when the router has it: correct a wrong one before.")
+	}
 	twin.ValidateFunc, twin.ValidateDiagFunc = withCheck(secret, writeOnlyNotEmpty)
 	secret.ValidateFunc, secret.ValidateDiagFunc = withCheck(secret, writeOnlyNoPlaceholder)
 	if secret.Required {
+		one := fmt.Sprintf("Exactly one of `%[1]s` and `%[1]s_wo` is required.", name)
+		secret.Description, twin.Description = withSentence(secret.Description, one), withSentence(twin.Description, one)
 		secret.Required, secret.Optional = false, true
 		secret.ExactlyOneOf = []string{name, name + writeOnlySuffix}
 	}
@@ -318,7 +333,9 @@ func (w writeOnlyResource) ignoredTwin(prior, config, planned cty.Value) (diags 
 		if prior.IsNull() || config.GetAttr(name+writeOnlySuffix).IsNull() || !planned.GetAttr(name+writeOnlyVersionSuffix).IsNull() {
 			continue
 		}
-		if had := prior.GetAttr(name); had.IsNull() || had.RawEquals(cty.StringVal("")) || !planned.GetAttr(name).IsNull() {
+		// An empty text is no secret: some resources have it as the default.
+		none := func(v cty.Value) bool { return v.IsNull() || v.RawEquals(cty.StringVal("")) }
+		if none(prior.GetAttr(name)) || !none(planned.GetAttr(name)) {
 			continue
 		}
 		diags = append(diags, diag.Diagnostic{
@@ -528,6 +545,29 @@ func writeOnlyRemoved(resource, name string) *tfprotov5.Diagnostic {
 	}
 }
 
+// shown returns the configuration of an apply with what the plan had, in each attribute that decides what this layer does.
+// With ignore_changes for one, Terraform has the value of the state in the configuration of a plan, and what somebody wrote in that of
+// an apply. Nothing in an apply may ask the written one, but for the value of a twin, which no plan has.
+func (w writeOnlyResource) shown(config, planned cty.Value) cty.Value {
+	shown := map[string]cty.Value{}
+	plan := func(name string) {
+		if v := planned.GetAttr(name); v.IsKnown() {
+			shown[name] = v
+		}
+	}
+	if w.chosenBy != "" {
+		plan(w.chosenBy)
+	}
+	for _, name := range w.secrets {
+		plan(name)
+		plan(name + writeOnlyVersionSuffix)
+		if planned.GetAttr(name + writeOnlyVersionSuffix).IsNull() { // With ignore_changes for both, the plan had no twin.
+			shown[name+writeOnlySuffix] = cty.NullVal(cty.String)
+		}
+	}
+	return withValues(config, shown)
+}
+
 // ApplyResourceChange sends the value of a twin as the secret itself, and takes it out of the
 // state. After a change that failed, the version in the state is writeOnlyUnsure.
 func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.ApplyResourceChangeRequest) (*tfprotov5.ApplyResourceChangeResponse, error) {
@@ -542,17 +582,12 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 	if diags := w.ignoredTwin(prior, config, planned); len(diags) > 0 {
 		ctx = context.WithValue(ctx, ignoredTwinKey{}, diags)
 	}
-	// With ignore_changes for a version, Terraform has the one of the state in the configuration of a
-	// plan, and what somebody wrote in that of an apply. Only the first one was shown.
-	shown := map[string]cty.Value{}
-	for _, name := range w.secrets {
-		shown[name+writeOnlyVersionSuffix] = planned.GetAttr(name + writeOnlyVersionSuffix)
-		if shown[name+writeOnlyVersionSuffix].IsNull() { // With ignore_changes for both, the plan had no twin.
-			shown[name+writeOnlySuffix] = cty.NullVal(cty.String)
-		}
+	shown := w.shown(config, planned)
+	v := w.values(prior, shown)
+	for _, name := range w.secrets { // The rest stays as it is written: the next layer knows what to do with it.
+		config = withValues(config, map[string]cty.Value{name + writeOnlySuffix: shown.GetAttr(name + writeOnlySuffix),
+			name + writeOnlyVersionSuffix: shown.GetAttr(name + writeOnlyVersionSuffix)})
 	}
-	config = withValues(config, shown)
-	v := w.values(prior, config)
 	changed := *req
 	if changed.PriorState, changed.Config, changed.PlannedState, err = w.encode3(v, prior, config, planned); err != nil {
 		return nil, err

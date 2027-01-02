@@ -26,8 +26,8 @@ resource "routeros_system_ntp_key" "key" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `comment` (String) RouterOS takes a comment here and does not show it: Terraform cannot see a change of it on the router, and an import does not have it.
-- `key_val` (String, Sensitive) The key itself. Removing the line gives an error in the plan.
-- `key_val_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `key_val` for a secret that Terraform keeps neither in the state nor in a plan. Needs `key_val_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `key_val` (String, Sensitive) The key itself. Exactly one of `key_val` and `key_val_wo` is required. Removing the line gives an error in the plan.
+- `key_val_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `key_val` for a secret that Terraform keeps neither in the state nor in a plan. Needs `key_val_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md). Exactly one of `key_val` and `key_val_wo` is required.
 - `key_val_wo_version` (Number) A number of your choice, from 1 on. Another number sends `key_val_wo` to the router again: change it together with the secret. Removing both lines gives an error in the plan.
 
 ### Read-Only

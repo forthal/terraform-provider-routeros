@@ -47,6 +47,11 @@ func TestAccTakenValues(t *testing.T) {
 			{`addresses = ["2001:DB8::77/64"]`, "addresses", "2001:db8::/64"},
 			{`addresses = ["198.51.100.0/24"]`, "addresses", "198.51.100.0/24"},
 		}},
+		{"snmp_community", "/snmp/community", "name = \"taken\"\n disabled = true", []step{
+			{`addresses = ["192.0.2.10"]`, "addresses", "192.0.2.10/32"},
+			{`addresses = ["2001:DB8::10"]`, "addresses", "2001:db8::10/128"},
+			{`addresses = ["192.0.2.0/24"]`, "addresses", "192.0.2.0/24"},
+		}},
 		{"ip_hotspot", "/ip/hotspot", "name = \"taken\"\n interface = \"ether3\"\n disabled = true", []step{
 			{`keepalive_timeout = "2m"`, "keepalive-timeout", "2m"},
 			{`keepalive_timeout = "90"`, "keepalive-timeout", "1m30s"},

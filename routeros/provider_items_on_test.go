@@ -230,6 +230,44 @@ func TestItemReplacedGoesOn(t *testing.T) {
 	}
 }
 
+// ignore_changes keeps an item off, but not the new one in its place, and no plan can warn: see switchedWarning. The guide
+// says so. If this warns one day, change the guide.
+func TestItemReplacedWithoutWarning(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	s := newTestSwitched(t, "/interface/xfrm")
+	const test, ignored = "routeros_interface_xfrm.test", "lifecycle {\n    ignore_changes = [disabled]\n  }"
+	config := func(mtu int, lines string) string {
+		return fmt.Sprintf("resource \"routeros_interface_xfrm\" \"test\" {\n  name = \"branch\"\n  mtu  = %d\n  %s\n}\n", mtu, lines)
+	}
+	item := MikrotikItem{"name": "branch"}
+	s.apply(config(1400, "disabled = true")).does("create " + test)
+	s.plan(config(1400, ignored)).does().quiet()
+	s.apply(config(1400, "comment = \"a\"\n  "+ignored)).does("update " + test).quiet()
+	if !s.off(item) {
+		t.Error("the interface is on")
+	}
+	s.apply(config(1300, "disabled = true\n  "+ignored)).does("delete "+test, "create "+test).quiet()
+	if !s.off(item) {
+		t.Error("the new interface is on, with the line next to ignore_changes")
+	}
+	s.apply(config(1350, ignored)).does("delete "+test, "create "+test).quiet()
+	if s.off(item) {
+		t.Error("the new interface is off")
+	}
+
+	// The same for a value that is null only in the apply.
+	late := func(mtu int) string {
+		return fmt.Sprintf("resource \"terraform_data\" \"it\" {\n  input = %d\n}\n", mtu) + config(mtu, "disabled = terraform_data.it.output == 1400 ? true : null")
+	}
+	s.apply(late(1400)).does("create terraform_data.it", "delete "+test, "create "+test)
+	s.apply(late(1300)).does("update terraform_data.it", "delete "+test, "create "+test).quiet()
+	if s.off(item) {
+		t.Error("the new interface is off")
+	}
+}
+
 // A new app is off, so it is a removed disabled = false that changes something.
 func TestItemGoesOff(t *testing.T) {
 	if !testInFakeProcess(t) {
@@ -413,9 +451,9 @@ func TestSwitchedInGuide(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, rest, _ := strings.Cut(string(guide), "**In some menus a new item is off.**")
-	off, rest, _ := strings.Cut(rest, "**These items stay as they are**")
-	stay, _, ok := strings.Cut(rest, "Some more to know:")
+	_, rest, _ := strings.Cut(string(guide), "### Items that go off")
+	off, rest, _ := strings.Cut(rest, "### Items that stay as they are")
+	stay, _, ok := strings.Cut(rest, "### More about these items")
 	if !ok {
 		t.Fatal("no lists in the guide")
 	}

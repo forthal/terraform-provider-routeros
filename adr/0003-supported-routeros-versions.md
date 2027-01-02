@@ -323,6 +323,10 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
       - The record is that of step 1, and nothing else: a bool is set back only if the last
         apply had the line, and the router still has its value. So an import, an update from a
         release before 2.24, `ignore_changes` and a switch by hand turn nothing on.
+        A plan that replaces the resource is another thing: the new item is what a new
+        one is, and with `ignore_changes` nobody is warned. Terraform gives the first
+        plan the value of the state as if the line was there, and then plans the new
+        item without it, but shows only errors of that second plan.
       - An item that RouterOS made itself never was a new item. What its state marks as
         `default`, `dynamic` or with a `default_name` stays (`routerMade`). RouterOS does not
         mark each one: nothing tells the user `admin` from others.

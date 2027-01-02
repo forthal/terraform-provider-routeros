@@ -13,6 +13,7 @@ the resource stays? The plan tells:
 | `- comment = "lan" -> null` | It clears the attribute: the router has what a new item has |
 | `~ vlan_filtering = true -> false`<br>`~ arp = "disabled" -> "enabled"` | It sets the attribute to what a new item has |
 | `~ disabled = true -> false` | **It turns the item on**, such as a firewall rule or a user, and the plan warns. See [Items that go on](#items-that-go-on) |
+| `~ disabled = false -> true` | **It turns the item off**, such as a PPPoE client, and the plan warns. See [Items that go off](#items-that-go-off) |
 | `~ enabled = true -> false` | It turns the service off, and the plan warns. See [Services](#services) |
 | `- ipsec_secret = (sensitive value) -> null` of a tunnel<br>`- use_ipsec = true -> null` of an L2TP client<br>`- password = (sensitive value) -> null` of a file sync | It turns the encryption off, and the plan warns. See [Tunnels](#tunnels) |
 | `~ log = true -> false` | It turns the logging of a firewall rule off |
@@ -29,6 +30,7 @@ The description of an attribute says what happens without its line:
 | "Removing the line gives an error in the plan", for some only "while" another attribute has a certain value | Nothing changes on the router |
 | "Removing the line deletes the object and creates it again without the attribute.", or "with" the default of the provider | The plan replaces the resource |
 | "Removing the line `disabled = true` turns it on, and the plan warns." | See [Items that go on](#items-that-go-on) |
+| "Removing the line `disabled = false` turns it off, and the plan warns." | See [Items that go off](#items-that-go-off) |
 | "Removing the line turns … off, and the plan warns." | See [Services](#services) and [Tunnels](#tunnels) |
 | "Removing the line changes nothing on the router." | The plan says `No changes` |
 | Nothing about it | The attribute goes back to what means none: no value, `no`, `false` or `0` |
@@ -56,9 +58,11 @@ since the last apply stays, too. So does the value of an attribute in
 ~> **Did you remove such a line with release 2.24?** That release wrote down that the
 line was there, and still said `No changes` when it was gone. So the first plan
 after the update sets the attribute back, although you changed nothing since. **With
-`disabled = true`, that turns the item on.** Read that plan before you apply it. Where the value has to stay, put the line back. But if an
-apply of 2.24 has changed the resource after the line was gone, the plan shows nothing and
-the value stays: write the value that you want.
+`disabled = true`, that turns the item on. With `disabled = false`, it turns
+[some items](#items-that-go-off) off**, such as a PPPoE client. Read that plan before you
+apply it. Where the value has to stay, put the line back. But if an apply of 2.24 has
+changed the resource after the line was gone, the plan shows nothing and the value stays:
+write the value that you want.
 
 If an apply ends with an error, maybe the router has taken the change, and only its answer
 is missing. The next refresh sees that, except for a secret: write that line again, or the
@@ -146,29 +150,38 @@ It is so only for a line that was there:
 | an apply of release 2.24 or later has created or changed the resource with `disabled = true` in it | The plan turns it on, and warns |
 | you removed the line while you used release 2.24, and no apply has changed the resource since | **The first plan after the update turns it on**, and warns, although you changed nothing since |
 | somebody has turned it off by hand, or you have imported it, or the last apply was with a release before 2.24 | It stays off, and the plan shows no change |
-| `disabled` is in `ignore_changes` | It stays off |
+| `disabled` is in `ignore_changes` | It stays off, unless the plan replaces the resource: then **the new item is on, and no plan warns** |
 | RouterOS made the item itself: `default`, `dynamic` or `default_name` in the state says so | It stays off. RouterOS does not mark all of its items, such as the user `admin`: see below |
-| the plan replaces the resource | The new item is on, and the plan warns, also if the line never was there. For a tainted resource, and with `-replace` if no line was there, it does not warn |
+| the plan replaces the resource | The new item is on, and the plan warns, also if the line never was there. It does not warn for a tainted resource, for `disabled` in `ignore_changes`, for a `disabled` that is known only in the apply, and with `-replace` if no line was there |
 
-To turn an item on in any case, write `disabled = false`, and the plan has no warning.
+So keep `disabled = true` in the resource of an item that has to stay off, also next to
+`ignore_changes`. To turn an item on in any case, write `disabled = false`, and the plan has
+no warning.
 
 ~> **Have you turned the user `admin` off,** as guides for a secure router recommend? Keep
 `disabled = true` in its `routeros_system_user`. Without the line, somebody can log in with
 this account and its password again.
 
+### Items that go off
+
 **In some menus a new item is off.** There a removed `disabled = false` turns the item off,
 with a warning, too, and a removed `disabled = true` changes nothing. Here, too, **a line
 that you removed while you used release 2.24 takes effect in the first plan after the
-update**. To keep the item on, put `disabled = false` back:
+update**. To keep the item on, put `disabled = false` back. Write it also where the line
+never was, or next to `ignore_changes`: if a plan replaces the resource, the new item is off
+without it, and in the cases above no plan warns.
 
 | Resource | What goes off |
 |---|---|
 | `routeros_interface_l2tp_client`<br>`routeros_interface_pppoe_client`<br>`routeros_interface_pptp_client`<br>`routeros_interface_sstp_client` | The connection. **If the router reaches the internet through it, or Terraform the router, that is gone** |
 | `routeros_interface_l2tp_ether` | The tunnel |
-| `routeros_ip_hotspot`<br>`routeros_pppoe_server` | The server, for everybody who uses it |
+| `routeros_ip_hotspot` | The login. **The network is open then: nobody in it has to log in any more** |
+| `routeros_pppoe_server` | The server, for everybody who uses it |
 | `routeros_ip_dhcp_relay`<br>`routeros_ip_dhcp_server_alert`<br>`routeros_ip_socksify` | The relay, the alert or the service |
 | `routeros_capsman_manager_interface` | The entry, so that other entries decide about this interface |
 | `routeros_app` | The app, with its containers |
+
+### Items that stay as they are
 
 **These items stay as they are** when the line goes, and the plan shows no change. RouterOS
 makes them itself, or nobody has measured yet what a new one has. Write the value that you
@@ -179,11 +192,12 @@ want:
 | `routeros_interface_ethernet`<br>`routeros_interface_lte`<br>`routeros_interface_w60g`<br>`routeros_ip_firewall_service_port`<br>`routeros_ip_hotspot_service_port`<br>`routeros_ip_service` | RouterOS makes them |
 | `routeros_interface_ethernet_switch_crs_egress_vlan_tag`<br>`routeros_interface_ethernet_switch_crs_egress_vlan_translation`<br>`routeros_interface_ethernet_switch_crs_ingress_vlan_translation`<br>`routeros_interface_ethernet_switch_crs_vlan`<br>`routeros_interface_ethernet_switch_rule`<br>`routeros_interface_ethernet_switch_vlan`<br>`routeros_interface_w60g_station`<br>`routeros_interface_wireless`<br>`routeros_interface_wireless_connect_list`<br>`routeros_system_led`<br>`routeros_wifi`<br>`routeros_zerotier`<br>`routeros_zerotier_interface` | Not measured: they take hardware that the routers of the tests do not have, or an account |
 
-Some more to know:
+### More about these items
 
 - **If `disabled` comes from a value that is known only in the apply**, and turns out to be
   `null`, the warning comes during the apply, and not in the plan. The plan then says
-  `disabled = true -> (known after apply)`.
+  `disabled = true -> (known after apply)`. If that plan replaces the resource, no
+  warning comes at all.
 - **A rule that goes on is judged as one that is on.** The plan or the apply of a rule in a
   chain that `routeros_routing_settings` uses is an error if the chain would refuse every
   route after that.

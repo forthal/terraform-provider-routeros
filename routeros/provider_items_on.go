@@ -83,6 +83,10 @@ func (r leftOutResource) switchedSentence(value cty.Value) string {
 // an item without the line does so, too, also when nobody ever had it in the configuration. Terraform shows only one of
 // several warnings with the same summary, so that names the item, with its .id, and the router. For a value that is not
 // known in the plan, the warning comes in the apply, which plans again.
+//
+// It cannot warn about ignore_changes when an item is replaced: Terraform gives the value of the state as if the
+// line was in the configuration. It plans a new item after that, without the value, but shows only errors of that second
+// plan. The apply of a new item does not know the old one, so it does not warn for a value that was not known, either.
 func (r leftOutResource) switchedWarning(typeName, router string, prior, config, planned cty.Value, replaced bool) []*tfprotov5.Diagnostic {
 	value, ok := r.resets[KeyDisabled]
 	if !ok || prior.IsNull() || !config.GetAttr(KeyDisabled).IsNull() {

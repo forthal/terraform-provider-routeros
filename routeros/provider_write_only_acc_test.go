@@ -125,18 +125,24 @@ func TestAccWriteOnlySecretsOfOlderTests(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
 	}
-	const one, two = "First-Secret-1", "Second-Secret-2"
 	const bridge = "resource \"routeros_interface_bridge\" \"test\" {\n  name = \"write-only-bridge\"\n}\n"
 	const client = "name = \"write-only\"\n connect_to = \"192.0.2.1\"\n disabled = true\n"
 	const ospf = "resource \"routeros_routing_ospf_instance\" \"test\" {\n  name = \"write-only\"\n}\n" +
 		"resource \"routeros_routing_ospf_area\" \"test\" {\n  name = \"write-only\"\n  instance = routeros_routing_ospf_instance.test.name\n}\n"
 	const bgp = "resource \"routeros_routing_bgp_instance\" \"test\" {\n  as = \"65550\"\n  name = \"write-only\"\n}\n"
 	const peer = "resource \"routeros_ip_ipsec_peer\" \"test\" {\n  name = \"write-only\"\n  address = \"192.0.2.1/32\"\n  disabled = true\n}\n"
+	const vrrp = "name = \"write-only\"\n interface = routeros_interface_bridge.test.name\n version = 2\n authentication = \"simple\"\n "
+	const tunnel = "name = \"write-only\"\n remote_address = \"192.0.2.1\"\n allow_fast_path = false\n disabled = true\n "
+	const profile = "name = \"write-only\"\n authentication_types = [\"wpa-psk\", \"wpa2-psk\"]\n management_protection = \"allowed\"\n "
+	wep := "static_sta_private_algo = \"40bit-wep\"\n"
+	for i := range 4 {
+		wep += fmt.Sprintf(" static_algo_%d = \"40bit-wep\"\n", i)
+	}
 	for _, tt := range []struct {
 		name, resource, menu string
 		config               string   // of other resources
 		first, second        string   // the other lines, before and after the change
-		secrets              []string // with the field of the router, such as "password password"
+		secrets              []string // with the field of the router, such as "password password", and two values where RouterOS takes no other text
 	}{
 		{"user", "routeros_system_user", "/user", "", `name = "write-only"
   group = "read"`, `name = "write-only"
@@ -200,57 +206,95 @@ func TestAccWriteOnlySecretsOfOlderTests(t *testing.T) {
   disabled = true
   auth = "sha256"
   auth_id = 1`, []string{"auth_key auth-key"}},
+		{"vrrp", "routeros_interface_vrrp", "/interface/vrrp", bridge, vrrp + "priority = 50", vrrp + "priority = 60", []string{"password password first-1 second-2"}},
+		{"vrrp, second name", "routeros_vrrp", "/interface/vrrp", bridge, vrrp + "priority = 50", vrrp + "priority = 60", []string{"password password first-1 second-2"}},
+		{"gre, second name", "routeros_gre", "/interface/gre", "", tunnel + "comment = \"a\"", tunnel + "comment = \"b\"", []string{"ipsec_secret ipsec-secret"}},
+		{"ipip, second name", "routeros_ipip", "/interface/ipip", "", tunnel + "comment = \"a\"", tunnel + "comment = \"b\"", []string{"ipsec_secret ipsec-secret"}},
+		{"user manager router", "routeros_user_manager_router", "/user-manager/router", "", `name = "write-only"
+  address = "192.0.2.1"`, `name = "write-only"
+  address = "192.0.2.2"`, []string{"shared_secret shared-secret"}},
+		{"user manager user", "routeros_user_manager_user", "/user-manager/user", "", `name = "write-only"`, `name = "write-only"
+  comment = "b"`, []string{"otp_secret otp-secret JBSWY3DPEHPK3PXP GEZDGNBVGY3TQOJQ", "password password"}},
+		{"capsman access list", "routeros_capsman_access_list", "/caps-man/access-list", "", `comment = "write-only"
+  mac_address = "02:00:00:00:00:01"`, `comment = "write-only"
+  mac_address = "02:00:00:00:00:02"`, []string{"private_passphrase private-passphrase"}},
+		{"capsman security", "routeros_capsman_security", "/caps-man/security", "", `name = "write-only"
+  authentication_types = ["wpa2-psk"]`, `name = "write-only"
+  authentication_types = ["wpa-psk", "wpa2-psk"]`, []string{"passphrase passphrase"}},
+		{"container registry", "routeros_container_config", "/container/config", "", `registry_url = "https://192.0.2.1"`, `registry_url = "https://192.0.2.2"`,
+			[]string{"password password"}},
+		{"multi passphrase", "routeros_wifi_security_multi_passphrase", "/interface/wifi/security/multi-passphrase", "", `group = "write-only"`, `group = "write-only"
+  comment = "b"`, []string{"passphrase passphrase"}},
+		{"wireless profile", "routeros_interface_wireless_security_profiles", "/interface/wireless/security-profiles", "", profile + "mode = \"dynamic-keys\"\n group_key_update = \"6m\"",
+			profile + "mode = \"dynamic-keys\"\n group_key_update = \"7m\"", []string{"management_protection_key management-protection-key",
+				"mschapv2_password mschapv2-password", "wpa2_pre_shared_key wpa2-pre-shared-key", "wpa_pre_shared_key wpa-pre-shared-key"}},
+		{"wireless profile, static keys", "routeros_interface_wireless_security_profiles", "/interface/wireless/security-profiles", "", profile + "mode = \"static-keys-optional\"\n" + wep,
+			profile + "mode = \"static-keys-required\"\n" + wep, []string{"static_key_0 static-key-0 1000000001 2000000001", "static_key_1 static-key-1 1000000002 2000000002",
+				"static_key_2 static-key-2 1000000003 2000000003", "static_key_3 static-key-3 1000000004 2000000004",
+				"static_sta_private_key static-sta-private-key 1000000005 2000000005"}},
+		{"wireless access list", "routeros_interface_wireless_access_list", "/interface/wireless/access-list", "", `mac_address = "02:00:00:00:00:01"
+  private_algo = "40bit-wep"`, `mac_address = "02:00:00:00:00:02"
+  private_algo = "40bit-wep"`, []string{"management_protection_key management-protection-key", "private_key private-key 1000000001 2000000001",
+			"private_pre_shared_key private-pre-shared-key"}},
 	} {
 		for _, transport := range testNames {
 			t.Run(tt.name+"/"+transport, func(t *testing.T) {
 				testSetTransportEnv(t, transport)
-				if tt.resource == "routeros_tool_email" {
-					before := testItems(t, tt.menu)[0]
-					t.Cleanup(func() {
-						if err := testSet(tt.menu, MikrotikItem{"user": before["user"], "password": before["password"]}); err != nil {
-							t.Error(err)
-						}
-					})
+				if tt.resource == "routeros_container_config" {
+					testRequireDeviceMode(t, "container")
+					t.Setenv("ROS_STRICT_SCHEMA", "") // As in TestAccContainerConfigTest_directories.
+				}
+				settings := writeOnlySettings[tt.menu] != nil
+				if settings {
+					testRestoreItem(t, tt.menu, nil, "password", map[string]string{"/tool/e-mail": "user", "/container/config": "registry-url"}[tt.menu])
 				}
 				address := tt.resource + ".test"
-				step := func(secret, onRouter, others string, version int, action plancheck.ResourceActionType) resource.TestStep {
+				attributes, fields := []string{}, []string{}
+				values, all := [2][]string{}, planWithout{}
+				for i, secret := range tt.secrets {
+					words := append(strings.Fields(secret), "", "", "")
+					attributes, fields = append(attributes, words[0]), append(fields, words[1])
+					if words[2] == "" {
+						words[2], words[3] = fmt.Sprintf("First-Secret-1-%d", i), fmt.Sprintf("Second-Secret-2-%d", i)
+					}
+					values[0], values[1] = append(values[0], words[2]), append(values[1], words[3])
+					all = append(all, words[2], words[3])
+				}
+				step := func(secrets, onRouter []string, others string, version int, action plancheck.ResourceActionType) resource.TestStep {
 					var twins strings.Builder
 					checks := []resource.TestCheckFunc{}
-					for i, names := range tt.secrets {
-						name, field, _ := strings.Cut(names, " ")
-						fmt.Fprintf(&twins, "  %[1]s_wo = \"${var.secret}-%[2]d\"\n  %[1]s_wo_version = %[3]d\n", name, i, version)
+					for i, name := range attributes {
+						fmt.Fprintf(&twins, "  %[1]s_wo = var.secrets[%[2]d]\n  %[1]s_wo_version = %[3]d\n", name, i, version)
 						checks = append(checks, resource.TestCheckNoResourceAttr(address, name), resource.TestCheckNoResourceAttr(address, name+"_wo"),
 							resource.TestCheckResourceAttr(address, name+"_wo_version", fmt.Sprint(version)))
-						if field == "" {
-							continue
-						}
-						want := fmt.Sprintf("%s-%d", onRouter, i)
-						checks = append(checks, func(s *terraform.State) error {
-							c, closeClient, err := testRouterClient()
-							if err != nil {
-								return err
-							}
-							defer closeClient()
-							var id *ItemId
-							if tt.resource != "routeros_tool_email" {
-								id = &ItemId{Id, s.RootModule().Resources[address].Primary.ID}
-							}
-							items, err := ReadItems(id, tt.menu, c)
-							if err != nil || len(*items) != 1 {
-								return fmt.Errorf("%s: %v", tt.menu, err)
-							}
-							if got := (*items)[0][field]; got != want {
-								return fmt.Errorf("%s on the router is %q, want %q", field, got, want)
-							}
-							return nil
-						})
 					}
+					checks = append(checks, func(s *terraform.State) error {
+						c, closeClient, err := testRouterClient()
+						if err != nil {
+							return err
+						}
+						defer closeClient()
+						var id *ItemId
+						if !settings {
+							id = &ItemId{Id, s.RootModule().Resources[address].Primary.ID}
+						}
+						items, err := ReadItems(id, tt.menu, c)
+						if err != nil || len(*items) != 1 {
+							return fmt.Errorf("%s: %v", tt.menu, err)
+						}
+						for i, field := range fields {
+							if got := (*items)[0][field]; field != "" && got != onRouter[i] {
+								err = errors.Join(err, fmt.Errorf("%s on the router is %q, want %q", field, got, onRouter[i]))
+							}
+						}
+						return err
+					})
 					return resource.TestStep{
-						Config: fmt.Sprintf("%s\nvariable \"secret\" {\n  type      = string\n  sensitive = true\n  ephemeral = true\n  default   = %q\n}\n%s\nresource %q \"test\" {\n  %s\n%s}\n",
-							providerConfig, secret, tt.config, tt.resource, others, twins.String()),
+						Config: fmt.Sprintf("%s\nvariable \"secrets\" {\n  type      = list(string)\n  sensitive = true\n  ephemeral = true\n  default   = %s\n}\n%s\nresource %q \"test\" {\n  %s\n%s}\n",
+							providerConfig, hclValue(secrets), tt.config, tt.resource, others, twins.String()),
 						ConfigPlanChecks: resource.ConfigPlanChecks{
-							PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, action), planWithout{one, two}},
-							PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan(), planWithout{one, two}},
+							PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, action), all},
+							PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan(), all},
 						},
 						Check: resource.ComposeTestCheckFunc(checks...),
 					}
@@ -259,9 +303,9 @@ func TestAccWriteOnlySecretsOfOlderTests(t *testing.T) {
 					ProtoV5ProviderFactories: testAccProviderFactories,
 					TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_11_0)},
 					Steps: []resource.TestStep{
-						step(one, one, tt.first, 1, plancheck.ResourceActionCreate),
-						step(two, one, tt.second, 1, plancheck.ResourceActionUpdate),
-						step(two, two, tt.second, 2, plancheck.ResourceActionUpdate),
+						step(values[0], values[0], tt.first, 1, plancheck.ResourceActionCreate),
+						step(values[1], values[0], tt.second, 1, plancheck.ResourceActionUpdate),
+						step(values[1], values[1], tt.second, 2, plancheck.ResourceActionUpdate),
 					},
 				})
 			})

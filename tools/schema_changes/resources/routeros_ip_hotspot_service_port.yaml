@@ -21,8 +21,6 @@ test:
   values:
     disabled: [true, false] # As it is on a router that nobody has changed.
     name: [ftp, ftp]
-  not_imported:
-    name: "The read leaves the name out, so it is not in the state after an import, and the next apply writes it there."
 attributes:
   name:
     description: Service name.

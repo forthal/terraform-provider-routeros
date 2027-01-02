@@ -21,9 +21,5 @@ func TestAccInterfaceEthernetSwitchPortIsolationTest_basic(t *testing.T) {
 		fixed: why{
 			"it says which item it is": {"name"},
 		},
-		notImported: why{
-			"The read leaves the name out, so it is not in the state after an import, and the next apply " +
-				"writes it there.": {"name"},
-		},
 	})
 }

@@ -608,7 +608,10 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 		}
 
 		if skipFields != nil {
-			if _, ok := skipFields[terraformSnakeName]; ok {
+			// A required one picks the item, such as the name of a port of a switch, and is not sent. An import has
+			// no value for it yet. Later the one of the configuration stays.
+			_, skipped := skipFields[terraformSnakeName]
+			if a := s[terraformSnakeName]; skipped && (a == nil || !a.Required || d.Get(terraformSnakeName) != "") {
 				continue
 			}
 		}

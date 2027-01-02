@@ -56,7 +56,7 @@ func (f *fakeRestraml) start(t *testing.T) *bytes.Buffer {
 	oldTrees, oldClient := inspectTrees, httpClient
 	inspectTrees = slices.Clone(inspectTrees)
 	for i, tree := range inspectTrees {
-		inspectTrees[i].url = srv.URL + "/%s/" + tree.arch
+		inspectTrees[i].URL = srv.URL + "/%s/" + tree.Arch
 	}
 	httpClient = retryingClient(time.Millisecond)
 	var logged bytes.Buffer
@@ -269,7 +269,7 @@ func TestLoadNoSchema(t *testing.T) {
 	defer srv.Close()
 	(&fakeRestraml{}).start(t)
 	for i := range inspectTrees {
-		inspectTrees[i].url = srv.URL + "/%s"
+		inspectTrees[i].URL = srv.URL + "/%s"
 	}
 	if _, err := load("7.25.3"); err == nil || errors.Is(err, errNotPublished) || !strings.Contains(err.Error(), "x86 schema of RouterOS 7.25.3") {
 		t.Errorf("a page: %v", err)
@@ -374,25 +374,6 @@ func TestDumpSchema(t *testing.T) {
 	}
 	if s, _, err := dumpSchema("7.2", dir); s != nil || err != nil {
 		t.Errorf("a dump for 7.2: %v, %v", s, err)
-	}
-}
-
-func TestEarlier(t *testing.T) {
-	for v, want := range map[string]string{
-		"7.26rc2":   "7.26rc1 7.26beta10 7.26beta9",
-		"7.26beta3": "7.26beta2 7.26beta1",
-		"7.26":      "7.26rc10 7.26rc9",
-		"7.26.2":    "7.26.1 7.26 7.26rc10",
-		"7.26beta1": "",
-		"nonsense":  "",
-	} {
-		got := strings.Join(earlier(v), " ")
-		if !strings.HasPrefix(got, want) || want == "" && got != "" {
-			t.Errorf("%s: %s, want %s", v, got, want)
-		}
-	}
-	if n := len(earlier("7.26")); n != 2*maxPreRelease {
-		t.Errorf("%d versions for a final release", n)
 	}
 }
 

@@ -1,0 +1,97 @@
+# Menus that the provider leaves out on purpose. The report about a new release
+# (-news) gives no task for them, and shows the reason.
+#
+# menu # class: reason
+#
+# The classes: state (RouterOS makes it, it is no configuration), hardware (it does
+# something only with hardware that few have), asked (a resource would work, and
+# comes when a user asks for it) and postponed (one is wanted, and something is in
+# the way). A menu that ends in /* is also every menu below it.
+# TestNotOurs fails for a menu that has a resource by now, and for one that no release
+# has.
+
+/caps-man/actual-interface-configuration # state: the configuration that the router made of the others
+/disk/btrfs/filesystem # asked: the router makes the rows when a disk is formatted
+/disk/btrfs/subvolume # asked: it needs a disk with btrfs
+/disk/btrfs/transfer # state: a copy that runs once
+/dude # asked: the switch of the Dude server; the rest of its configuration is in the Dude program
+/dude/agent # asked: RouterOS has only name and comment of it, the rest is in the Dude program
+/dude/device # asked: RouterOS has only name and comment of it, the rest is in the Dude program
+/dude/device-type # asked: RouterOS has only name and comment of it, the rest is in the Dude program
+/dude/notification # asked: RouterOS has only name and comment of it, the rest is in the Dude program
+/dude/probe # asked: RouterOS has only name and comment of it, the rest is in the Dude program
+/dude/ros/* # state: a view of the configuration of the routers that the Dude watches
+/dude/service # asked: RouterOS has only name and comment of it, the rest is in the Dude program
+/interface # state: a view of all interfaces; the resource of each kind has these fields
+/interface/bridge/calea # asked: rules for lawful interception (package calea)
+/interface/dot1x/server/active # state: the clients that are logged in
+/interface/ethernet/poe # hardware: a port with PoE; routeros_interface_ethernet has the same fields
+/interface/ethernet/pon # hardware: a PON module in an SFP port
+/interface/mesh # asked: HWMP+ mesh
+/interface/mesh/port # asked: the ports of an HWMP+ mesh
+/interface/ppp-client # asked: PPP through a serial port or a modem
+/interface/ppp-server # asked: PPP through a serial port
+/interface/wifi/radio/settings # hardware: a radio; a CHR has the menu and no radio
+/interface/wifi/steering/neighbor-group # state: the router makes the groups, and only the comment can be changed
+/interface/wireless/align # hardware: pointing an antenna with an old radio
+/interface/wireless/channels # asked: lists of channels of the old wireless package
+/interface/wireless/interworking-profiles # asked: Hotspot 2.0 of the old wireless package
+/interface/wireless/manual-tx-power-table # hardware: a row for each old radio
+/interface/wireless/nstreme # hardware: a row for each old radio
+/interface/wireless/nstreme-dual # hardware: it joins two old radios
+/interface/wireless/sniffer # hardware: packets from an old radio
+/interface/wireless/snooper # hardware: a measurement with an old radio
+/interface/wireless/wds # hardware: a WDS link of an old radio
+/iot/bluetooth/* # hardware: a Bluetooth adapter (KNOT)
+/iot/lora/* # hardware: a LoRa card
+/iot/modbus/* # hardware: an RS485 port (KNOT)
+/iot/wiliot/* # hardware: a Wiliot gateway, which needs Bluetooth
+/ip/cloud/back-to-home-file # asked: a shared file, which needs the cloud of MikroTik
+/ip/cloud/back-to-home-file/settings # asked: the settings of the shared files
+/ip/cloud/back-to-home-user # asked: it needs the cloud of MikroTik, and x86 does not have it
+/ip/firewall/calea # asked: rules for lawful interception (package calea)
+/ip/ipsec/active-peers # state: the connections that are up
+/ip/packing # asked: packing of packets between two routers
+/ip/pool/used # state: the addresses that are taken
+/ip/proxy/cache-contents # state: what the proxy has stored
+/ip/proxy/connections # state: connections
+/ip/socks/connections # state: connections
+/ipv6/dhcp-server/binding # postponed: the DHCPv6 service of RouterOS hung when the probe added items
+/openflow # asked: an OpenFlow switch (package openflow)
+/openflow/port # asked: the ports of an OpenFlow switch
+/partitions # hardware: partitions of the flash memory; a CHR has none
+/port # asked: a row for each serial port, which the router makes
+/port/remote-access # asked: a serial port through the network
+/routing/fantasy # asked: made-up routes for tests
+/routing/isis/interface # state: the interfaces that the template makes
+/routing/isis/lsp # state: the LSP database
+/routing/isis/neighbor # state: the neighbors
+/routing/ospf/neighbor # state: the neighbors
+/routing/route # state: the routing table; /ip/route and /ipv6/route have the static routes
+/special-login # asked: a login through a serial port
+/system/console # asked: the consoles on the ports
+/system/console/screen # asked: the screen of an x86 router
+/system/gps # hardware: a GPS receiver
+/system/health # hardware: the power after a restart; a CHR has no sensors
+/system/health/settings # hardware: the fans and the temperature of the processor
+/system/package/local-update/mirror # asked: a mirror of the packages
+/system/package/local-update/update-package-source # asked: where packages come from
+/system/resource/hardware/usb-settings # asked: which USB devices the router lets in
+/system/resource/irq # asked: which processor an interrupt goes to; the router makes the rows
+/system/resource/irq/rps # asked: RPS of each interface; the router makes the rows
+/system/script/environment # state: the global variables of the scripts that run
+/system/script/job # state: the scripts that run
+/system/ups # hardware: a UPS on USB
+/task # state: the tasks that were started in the console
+/tool/calea # asked: a server for lawful interception (package calea)
+/tool/mac-server/sessions # state: sessions
+/tool/netinstall # asked: the installer over the network
+/tool/netinstall/cache # state: the packages that were downloaded
+/tool/netinstall/devices # asked: the devices of the installer over the network
+/tool/netinstall/settings # asked: the folder of the packages that were downloaded
+/tool/traffic-generator/* # asked: made-up traffic for measurements
+/user-manager/payment # state: the payments of the users
+/user-manager/session # state: the sessions of the users
+/user/active # state: the users that are logged in
+/zerotier/controller/member # postponed: the members of a ZeroTier network, set aside for later
+/zerotier/peer/hint # asked: hints for the addresses of ZeroTier peers

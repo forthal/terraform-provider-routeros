@@ -47,7 +47,11 @@ var (
 		"the resource of the generator has the same schema. Nothing in routeros/ changes")
 	ownPartOut = flag.String("own-part-out", "", "With -own-part: a folder for the files, with a report on the screen")
 	schemaOf   = flag.String("schema-of", "", "Print the schema of resources as JSON, for the comparison with generated ones")
-	menuDump   = flag.String("menu-dump", "", "Write the commands, read-only and unset fields of every menu of a version "+
+	newsOf     = flag.String("news", "", "What a new RouterOS release changes for the provider, as tasks (Markdown): <7.25.3:7.26rc4>, or a version or "+
+		"channel, which is compared with the release before it (-f \"/menu\" or \"/menu argument\" limits it)")
+	newsOut     = flag.String("news-out", "", "With -news: a folder for routeros-news-<version>.md and .json, instead of the screen")
+	newsChannel = flag.String("news-channel", "", "With -news and a version: the channels that it is the newest release of, for the report")
+	menuDump    = flag.String("menu-dump", "", "Write the commands, read-only and unset fields of every menu of a version "+
 		"into "+menusDir+"/<version>.txt, from its command tree")
 )
 
@@ -96,6 +100,13 @@ func main() {
 	}
 	if *menuDump != "" {
 		if err := menuDumpCmd(*menuDump); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
+	if *newsOf != "" {
+		if err := newsCmd(os.Stdout, *newsOf, *newsChannel, *filter, *newsOut); err != nil {
 			log.Fatal(err)
 		}
 		return
@@ -196,23 +207,8 @@ func main() {
 		localFilter = []string{}
 	}
 
-	oldSchema := Go(oldRos, "", localFilter)
-	sort.Strings(oldSchema)
-	oldSchema = slices.Compact(oldSchema)
-
-	newSchema := Go(newRos, "", localFilter)
-	sort.Strings(newSchema)
-	newSchema = slices.Compact(newSchema)
-
-	diff := godiffpatch.GeneratePatch("schema.json", strings.Join(oldSchema, "\n"), strings.Join(newSchema, "\n"))
-
 	var resource string
-	for _, v := range strings.Split(diff, "\n") {
-		if len(v) < 2 || (v[0] != '-' && v[0] != '+') || v[:2] == "--" || v[:2] == "++" {
-			continue
-		}
-
-		// +/routing/bgp/template:input.filter-communities
+	for _, v := range changedArguments(oldRos, newRos, localFilter) {
 		ss := strings.SplitN(v, ":", 2)
 		if resource != ss[0][1:] {
 			fmt.Println("\n" + ss[0][1:])
@@ -237,6 +233,24 @@ func main() {
 	if *markdown {
 		fmt.Println("```")
 	}
+}
+
+// changedArguments are the arguments that only one of two releases has, each
+// with - (gone) or + (new) before it: +/routing/bgp/template:input.filter-communities.
+func changedArguments(oldRos, newRos Schema, filter []string) []string {
+	names := func(s Schema) string {
+		all := Go(s, "", filter)
+		sort.Strings(all)
+		return strings.Join(slices.Compact(all), "\n") + "\n" // or the last line of one differs from the same line in the other
+	}
+	var out []string
+	for _, v := range strings.Split(godiffpatch.GeneratePatch("schema.json", names(oldRos), names(newRos)), "\n") {
+		if len(v) < 2 || (v[0] != '-' && v[0] != '+') || v[:2] == "--" || v[:2] == "++" {
+			continue
+		}
+		out = append(out, v)
+	}
+	return out
 }
 
 // runCheck compares the provider with the schemas of versions or channels and

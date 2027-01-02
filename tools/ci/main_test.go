@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/terraform-routeros/terraform-provider-routeros/tools/internal/restraml"
 )
 
 const key52 = "2026-W52: long-term 7.24.8, stable 7.25.4, testing 7.26rc3, development 7.26rc3"
@@ -55,8 +57,15 @@ func fakeCI(t *testing.T, apiPath, query string, status int, body any) (calls *i
 		w.WriteHeader(status)
 		json.NewEncoder(w).Encode(body)
 	})
+	// Without a report, and without a schema for one, where a test does not say it.
+	mux.HandleFunc("/api/repos/o/r/actions/artifacts", func(w http.ResponseWriter, r *http.Request) { newsArtifacts(w, r) })
+	mux.HandleFunc("/restraml/", func(w http.ResponseWriter, r *http.Request) { newsSchemas(w, r) })
+	oldArtifacts, oldSchemas := newsArtifacts, newsSchemas
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
+	oldTrees := inspectTrees
+	inspectTrees = []restraml.Tree{{Arch: "x86", URL: srv.URL + "/restraml/%s/x86"}, {Arch: "arm64", URL: srv.URL + "/restraml/%s/arm64"}}
+	t.Cleanup(func() { inspectTrees, newsArtifacts, newsSchemas = oldTrees, oldArtifacts, oldSchemas })
 	oldURL := upgradeURL
 	upgradeURL = srv.URL
 	t.Cleanup(func() { upgradeURL = oldURL })
@@ -71,6 +80,12 @@ func fakeCI(t *testing.T, apiPath, query string, status int, body any) (calls *i
 	}
 	return calls, output, summary
 }
+
+// What fakeCI answers about the reports.
+var (
+	newsArtifacts http.HandlerFunc = func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{"artifacts":[]}`)) }
+	newsSchemas   http.HandlerFunc = http.NotFound
+)
 
 func readFile(t *testing.T, path string) string {
 	t.Helper()

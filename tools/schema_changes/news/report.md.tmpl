@@ -1,0 +1,98 @@
+# RouterOS {{.New.Version}}: what it changes for the provider
+
+Compared with RouterOS {{.Old.Version}}. Input for a person or an LLM that works in this repository: each task below says what
+changed, what to do, and when it is done.
+{{if .Only}}
+**This report is limited to {{code .Only}}.** The release has more.
+{{end}}
+{{- if not .Complete}}
+> **This report is not complete.** That there is no task about something does not mean that nothing changed.
+{{range .Missing}}>
+> - {{.}}
+{{end}}{{end}}
+| | |
+|---|---|
+| New | RouterOS {{.New.Version}} ({{.New.Kind}}{{if ne .New.Asked .New.Version}}, the newest of the channel {{.New.Asked}}{{end}}) |
+| Old | RouterOS {{.Old.Version}} ({{.Old.Kind}}{{if ne .Old.Asked .Old.Version}}, the newest of the channel {{.Old.Asked}}{{end}}) |
+| Menus and arguments | {{.New.Source}}; before: {{.Old.Source}} |
+| Values | {{.New.Types}} |
+| Provider | commit {{.Provider.Commit}}{{if .Provider.Changed}}, with changes that are not committed{{end}} |
+| Tasks | {{len .Tasks}}{{if .Tasks}}: {{kind "gone"}} for what the provider sends, {{kind "command"}} for menus that have add or remove now, {{kind "argument"}} for new arguments, {{kind "read-only"}} for new read-only fields, {{kind "menu"}} for new menus, {{kind "without-resource"}} for menus without a decision{{end}} |
+{{range .Remarks}}
+- {{.}}
+{{- end}}
+
+## How to read it
+
+{{range $i, $rule := .Rules}}{{inc $i}}. {{$rule}}
+{{end}}{{if .Tasks}}
+## Tasks
+{{range $i, $t := .Tasks}}
+### {{inc $i}}. {{$t.Title}}
+{{if $t.Resources}}
+{{range $t.Resources}}- {{if .Proposal}}Proposed resource: `{{.Name}}`, made by the generator from `{{.OwnPart}}`{{else if .OwnPart}}Resource: `{{.Name}}`. The generator writes `{{.File}}` from `{{.OwnPart}}`: change only the latter{{else}}Resource: `{{.Name}}`, by hand in `{{.File}}`{{end}}{{if .Also}} (also named {{words .Also}}){{end}}
+{{end}}{{end -}}
+{{if $t.Is}}- The menu has {{$t.Is}}. Its commands: {{words $t.Commands}}
+{{end}}{{if $t.Arguments}}
+{{if eq $t.Kind "gone"}}**What changed**{{else}}**Arguments**{{end}}
+
+{{range $t.Arguments}}- {{code .Name}}{{if .Commands}} (`{{range $n, $c := .Commands}}{{if $n}}, {{end}}{{$c}}{{end}}`){{end}}: {{.Type.Text}}{{if .GoneSince}} since RouterOS {{.GoneSince}}{{end}}{{if .Type.Words}}: {{words .Type.Words}}{{end}}.
+{{- if .Type.Definition}} RouterOS defines it as {{code .Type.Definition}}.{{end}} Source: {{.Type.Source}}{{if not .Type.Certain}} (**not certain**){{end}}.
+{{- if .Was}}
+  - Before: {{.Was.Text}}{{if .Was.Words}}: {{words .Was.Words}}{{end}}.{{end}}
+{{- if .OnlyOn}}
+  - Only the {{.OnlyOn}} schema has it: a test on a router needs that architecture (`TESTING.md`).{{end}}
+{{- range .Effects}}
+  - {{.}}{{end}}
+{{- if .Attribute}}
+  - Proposed: `{{.Attribute}}`, {{.GoType}}{{if .MinVersion}}; needs RouterOS {{.MinVersion}}{{end}}.{{if .Unset}} RouterOS offers an unset.{{end}}{{end}}
+{{- if .Probe}}
+  - Probes: {{.Probe}}.{{end}}
+{{end}}{{end}}{{if $t.Nearby}}
+**New in this menu and next to it**, so maybe another name or place for the same: {{words $t.Nearby}}
+{{end}}{{if $t.ReadOnly}}
+**Fields that only reading shows:** {{words $t.ReadOnly}}
+{{end}}{{if $t.Decisions}}
+**For a person**
+
+{{range $t.Decisions}}- Needs a yes: {{.Question}} Proposal: {{.Proposal}} {{.Why}}
+{{end}}{{end}}
+**Files**
+
+{{range $t.Files}}- `{{.Path}}`{{with .Note}}: {{.}}{{end}}
+{{end}}
+**Commands**, in this order; the recipes {{range $n, $r := $t.Recipes}}{{if $n}}, {{end}}"{{$r}}"{{end}} below say what happens between them:
+
+```sh
+{{range $t.Run}}{{.}}
+{{end}}```
+
+**Done when**
+
+{{range $t.Done}}- {{.}}
+{{end}}{{end}}{{else}}
+## No tasks
+{{if .Complete}}
+Nothing in this release asks for a change of the provider.
+{{else}}
+No task was found, and the comparison is not complete: see the top.
+{{end}}{{end}}
+{{- if .Notes}}
+## Changes without a task
+{{range groups}}{{$notes := notes .Group}}{{if $notes}}
+### {{.Title}}
+
+{{range $notes}}- {{code .Menu}}: {{.What}}{{if .Why}}. {{.Why}}{{end}}
+{{end}}{{end}}{{end}}{{end}}
+{{- if .Unusual}}
+## Names that do not look like names
+
+The published schema has them, and this report does not use them: {{words .Unusual}}. Look at the schema by hand.
+{{end}}
+{{- if .Recipes}}
+## Recipes
+{{$all := .Recipes}}{{range order}}{{$text := index $all .}}{{if $text}}
+### Recipe "{{.}}"
+
+{{$text}}
+{{end}}{{end}}{{end}}

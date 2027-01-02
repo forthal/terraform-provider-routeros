@@ -17,6 +17,13 @@
 # dependencies), or with dry_run, the run only reports what it would do.
 # The logic is `go run ./tools/ci watch` (tools/ci).
 #
+# The job "news" writes the report about a release (routeros-news.yml), once, as soon
+# as tikoci/restraml has published its schema, which takes hours or days: until then
+# each run of the watch looks again. The artifact routeros-news-<version> of a run on
+# main says that a release has its report, and the next one compares with that release.
+# The tests do not wait for it. A report that fails makes this run red, once, and leaves
+# routeros-news-failed-<version>.
+#
 # Actions are pinned to a commit, as in release.yml; the comment names the tag.
 name: RouterOS release watch
 
@@ -53,11 +60,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      actions: read # the runs of module_testing.yml
+      actions: read # the runs of module_testing.yml, and the artifacts of routeros-news.yml
       contents: read # checkout
     outputs:
       dispatch: ${{ steps.watch.outputs.dispatch }}
       key: ${{ steps.watch.outputs.key }}
+      news: ${{ steps.watch.outputs.news }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -96,3 +104,23 @@ jobs:
           KEY: ${{ needs.watch.outputs.key }}
         # The key becomes the run name, where tools/ci looks for it.
         run: gh workflow run module_testing.yml --repo "$GITHUB_REPOSITORY" --ref main -f reason="$KEY"
+
+  news:
+    name: Report about RouterOS ${{ matrix.release.version }}
+    needs: watch
+    if: >-
+      needs.watch.outputs.news != '[]'
+      && github.ref == 'refs/heads/main'
+      && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+      && !inputs.dry_run
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.watch.outputs.news) }}
+    uses: ./.github/workflows/routeros-news.yml
+    with:
+      new: ${{ matrix.release.version }}
+      old: ${{ matrix.release.old }}
+      channel: ${{ matrix.release.channels }}

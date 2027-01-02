@@ -765,6 +765,49 @@ channels every hour, at minute 17, like `make testenv-versions`.
   60 days (the Actions tab then offers to turn it back on), and may delay or
   drop scheduled runs under load.
 
+### The report about a new release
+
+`make routeros-news` writes what a RouterOS release changes for the provider, as
+input for a person or an LLM that works in this repository: new, changed and
+removed menus and arguments, and for each a task with its files, its commands
+and when it is done. It needs no router and no Docker, only the published
+schemas:
+
+```
+make routeros-news                                 # testing and the release before it
+make routeros-news RELEASE=7.25.3:7.26rc4          # any two
+make routeros-news RELEASE=7.25.3:7.26rc4 ONLY='/interface/bonding esi'
+```
+
+`ONLY` leaves one menu or one argument, and still has all that its task needs:
+give that to an LLM, one task at a time. What the report holds, and how to
+correct it, is in `tools/schema_changes/README.md`, "The report about a new
+release".
+
+- The release watch starts `.github/workflows/routeros-news.yml` for each new
+  release. The report is the summary of the run, and as Markdown and JSON the
+  artifact `routeros-news-<version>`.
+- tikoci/restraml publishes the schema of a release hours or days later. Until both
+  trees (x86 and arm64) are there the watch writes that the report waits, and the
+  next hour looks again. The acceptance tests do not wait for it.
+- The watch compares a release with the newest one before it that has a report,
+  and not with the newest one that has a schema: so the changes of a release whose
+  schema came after the next release, or never, are in the next report. With no
+  report before it, and by hand without `old`, it is the newest one before it that
+  there is data for.
+- An artifact `routeros-news-<version>` of a run on `main` means that the release has its
+  report, also once the artifact has expired.
+- A report that fails, or runs into its time limit, leaves
+  `routeros-news-failed-<version>` with the log. The run of the watch is red, once,
+  which is how the maintainer hears of it; the acceptance tests have a job of their
+  own and start all the same. The watch does not start that report again, and no later one builds on
+  it: after a fix start it by hand, with the `old` that the summary of the watch named.
+  Only when a run breaks before the report starts (the checkout, the download of Go) is there no
+  artifact, and the next hour tries again.
+- By hand: `gh workflow run routeros-news.yml -R forthal/terraform-provider-routeros -f new=7.26rc4 -f old=7.25.3`.
+- The workflow can only read. It opens no issue and no pull request, and calls no
+  LLM. What becomes of the report is for a person.
+
 ## Test routers
 
 `tools/testenv` (`go run ./tools/testenv`, or the `make testenv-*` targets)

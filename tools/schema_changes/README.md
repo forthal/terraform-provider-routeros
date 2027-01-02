@@ -71,6 +71,55 @@ go run ./tools/schema_changes -r long-term:stable -markdown
 * `-all` - output all changed resources, not just those present in the provider
 * `-markdown` - output in Markdown format for copying to GitHub
 
+## The report about a new release
+
+```
+go run ./tools/schema_changes -news 7.25.3:7.26rc4                 # two releases
+go run ./tools/schema_changes -news testing                        # a channel or a version, and the release before it
+go run ./tools/schema_changes -news testing -f '/certificate pem'  # one menu or argument
+go run ./tools/schema_changes -news testing -news-out dir          # routeros-news-<version>.md and .json
+```
+
+It compares two releases as `-r` does, and the provider with both, and writes tasks
+for a person or an LLM that works in this repository (TESTING.md, "The report
+about a new release", says when CI does it). Markdown and JSON come from the same
+data, and the same input gives the same bytes. The first tasks are about what the
+provider sends already and RouterOS no longer takes. Then come new arguments, new
+read-only fields, new menus, and menus without a resource that nobody has
+decided about. What asks for no change is below the tasks, each with its reason.
+
+- **Types** come from the syntax dump of the release, else from the definitions in
+  the published schema, else from the dump of its series, else from the words that the
+  console completes. The report says which, and where nothing says anything. The
+  published definition does not say when it is the one of a part of the value (the first byte
+  of an ESI): a dump of the series does, and then the report calls the type not certain.
+- **What the probes measured** stands next to each argument. Without a verdict the task starts with a
+  measurement.
+- **Changed values** are compared in the published schemas, and where those say nothing (a quarter of the
+  arguments of the provider) in the syntax dumps of the two series. What no source has for both is counted at
+  the top, with the names in `values.not_compared` of the JSON, and the report then says that it
+  is not complete: that holds for about 110 of 4600 arguments. So does a change since the newest dump.
+- **The first release** of a new argument is looked up in the releases between the two: what came
+  with 7.25.2 does not get 7.25.
+- **A release without its schema**: the report says at the top that it is not complete,
+  and what stood in. With a version or a channel, the other release is the
+  newest one before it that has a schema or a dump.
+- **What a person decides** (public names and types, secrets, fields that can lock somebody out, and what protects
+  the router: ADR-0003, decision 8) stands in lines that start with "Needs a yes", with a proposal. A name that
+  sounds like a secret is proposed as one. For a field that is gone the question is whether the router lets in
+  more without it: then the plan refuses it on that release, and nothing leaves it out without a word.
+- **Names, words and definitions of RouterOS are data.** They stand between backticks, without
+  control characters and cut to a length, and a name that does not look like one is
+  listed apart and never part of a command.
+
+`news/` holds what a person maintains:
+
+- `not_ours.txt`: menus without a resource on purpose, with the class and the reason. A menu that gets
+  a resource has to leave the list (`TestNotOurs`).
+- the recipes (`*.md`): how each kind of task is done. When a task showed that one is wrong
+  or lacks something, correct it there: every later report has it. `TestNewsRecipes` checks
+  that the files, targets, flags and names in them exist.
+
 ## Fields that can be unset
 
 `unset/` has, for each release, the fields each menu of a resource offers to

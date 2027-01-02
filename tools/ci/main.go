@@ -3,7 +3,7 @@
 //
 //	go run ./tools/ci watch    routeros-release-watch.yml: do the current
 //	                           RouterOS releases still need the acceptance
-//	                           tests on main?
+//	                           tests on main, and a report about what is new?
 //	go run ./tools/ci summary  module_testing.yml: the result of every job
 //	                           with tests, as a table
 //
@@ -74,11 +74,15 @@ func jobName(arch, channels, version, part string) string {
 	return strings.TrimSpace(fmt.Sprintf("%s %s (%s) %s", arch, channels, version, part))
 }
 
-// retryingClient retries connection errors and 5xx answers.
+// retryingClient retries connection errors and 5xx answers. A server may ask to wait
+// longer (Retry-After), but not for more than 6*retryWait.
 func retryingClient(retries int) *http.Client {
 	c := retryablehttp.NewClient()
 	c.RetryMax = retries
 	c.RetryWaitMin, c.RetryWaitMax = retryWait, 6*retryWait
+	c.Backoff = func(least, most time.Duration, n int, resp *http.Response) time.Duration {
+		return min(retryablehttp.DefaultBackoff(least, most, n, resp), most)
+	}
 	c.HTTPClient.Timeout = 20 * time.Second
 	c.Logger = nil
 	return c.StandardClient()
@@ -123,6 +127,9 @@ func report(a *githubactions.Action, out io.Writer, md string) error {
 // dispatch=true (and key, for the run name); the workflow's next job starts
 // the tests. The week in the key adds a run every week. Any error (MikroTik
 // or GitHub unreachable after retries) fails the command, and nothing starts.
+//
+// The output news has the releases whose report is due (news.go), for another job. They come after the
+// outputs for the tests, and have a time limit: nothing about a report may keep the tests from starting.
 func cmdWatch(ctx context.Context, out io.Writer) error {
 	a := githubactions.New()
 	mikrotik := retryingClient(5)
@@ -152,9 +159,8 @@ func cmdWatch(ctx context.Context, out io.Writer) error {
 		tested = tested || r.GetDisplayTitle() == runTitle(key)
 	}
 
-	why := ""
+	why := "" // nothing starts
 	switch {
-	case tested:
 	case gc.Ref != "refs/heads/main":
 		why = "this is not a run on main"
 	case gc.EventName != "schedule" && gc.EventName != "workflow_dispatch":
@@ -171,12 +177,28 @@ func cmdWatch(ctx context.Context, out io.Writer) error {
 		msg = "Not tested yet. Would start the acceptance tests on main, but " + why + "."
 	}
 	logf("%s: %s", key, msg)
-	if err := report(a, out, fmt.Sprintf("RouterOS `%s`\n\n%s\n", key, msg)); err != nil {
-		return err
-	}
 	if a.Getenv("GITHUB_OUTPUT") != "" {
 		a.SetOutput("dispatch", strconv.FormatBool(dispatch))
 		a.SetOutput("key", key)
+	}
+
+	due, lines, warnings := newsReleases(ctx, gh, owner, repo, versions)
+	for _, w := range warnings {
+		logf("warning: %s", w)
+		if a.Getenv("GITHUB_ACTIONS") == "true" {
+			a.Warningf("%s", w)
+		}
+	}
+	if why != "" && len(due) > 0 {
+		lines = append(lines, "Would start the reports that are due, but "+why+".")
+		due = nil
+	}
+	if err := report(a, out, fmt.Sprintf("RouterOS `%s`\n\n%s\n\nReports about new releases:\n\n- %s\n", key, msg,
+		strings.Join(lines, "\n- "))); err != nil {
+		return err
+	}
+	if a.Getenv("GITHUB_OUTPUT") != "" {
+		a.SetOutput("news", newsMatrix(due))
 	}
 	return nil
 }

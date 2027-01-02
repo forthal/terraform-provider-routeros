@@ -732,6 +732,41 @@ channels every hour, at minute 17, like `make testenv-versions`.
   60 days (the Actions tab then offers to turn it back on), and may delay or
   drop scheduled runs under load.
 
+### The report about a new release
+
+`make routeros-news` writes what a RouterOS release changes for the provider, as
+input for a person or an LLM that works in this repository: new, changed and
+removed menus and arguments, and for each a task with its files, its commands
+and when it is done. It needs no router and no Docker, only the published
+schemas:
+
+```
+make routeros-news                                 # testing and the release before it
+make routeros-news RELEASE=7.25.3:7.26rc4          # any two
+make routeros-news RELEASE=7.25.3:7.26rc4 ONLY='/interface/bonding esi'
+```
+
+`ONLY` leaves one menu or one argument, and still has all that its task needs:
+give that to an LLM, one task at a time. What the report holds, and how to
+correct it, is in `tools/schema_changes/README.md`, "The report about a new
+release".
+
+- The release watch starts `.github/workflows/routeros-news.yml` for each new
+  release. The report is the summary of the run, and as Markdown and JSON the
+  artifact `routeros-news-<version>`.
+- tikoci/restraml publishes the schema of a release hours or days later. Until both
+  trees (x86 and arm64) are there the watch writes that the report waits, and the
+  next hour looks again. The acceptance tests do not wait for it.
+- A release that never gets a schema has no report of its own. The one of the
+  next release compares with the newest release before it that has one, so its
+  changes are in there.
+- An artifact of a run on `main` means that the release has had its report, also
+  once the artifact has expired. A report that fails leaves one too, with the
+  log: start it again by hand after a fix.
+- By hand: `gh workflow run routeros-news.yml -R forthal/terraform-provider-routeros -f new=7.26rc4 -f old=7.25.3`.
+- The workflow can only read. It opens no issue and no pull request, and calls no
+  LLM. What becomes of the report is for a person.
+
 ## Test routers
 
 `tools/testenv` (`go run ./tools/testenv`, or the `make testenv-*` targets)

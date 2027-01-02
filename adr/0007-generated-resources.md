@@ -313,3 +313,25 @@ of the names that RouterOS had on the day it was written, with types that a pers
 
 Not in it: menus with settings and no items, attributes in blocks, and menus that only show a state
 (their fields are in no dump). The generator refuses them.
+
+## Amendment 2027-01-02: the report about a new release
+
+The dumps and own parts say how a resource is made. What a new RouterOS release asks of the
+provider was still found by hand, from the list of `-r`.
+
+1. **A report with tasks** (`-news`, `make routeros-news`), for a person or an LLM: what changed, which
+   resource it concerns, the files, the commands, and when it is done. Markdown and JSON come from one
+   structure and hold no time of day, so the same input gives the same bytes.
+2. **The published schema is the source**, and not a CHR that CI starts. It has both architectures,
+   and for most arguments the definition. It comes hours or days after the release, so the hourly
+   watch looks again until it is there. A release that never gets one is covered by the next report, which
+   compares with the newest release before it that has data. The full syntax comes from the menu probe,
+   which a new resource needs anyway.
+3. **The report never says "nothing new" without data.** When something stood in for a schema, it says
+   that it is not complete.
+4. **Proposals, not decisions**: a public name or type, a secret, and a field that can lock somebody out
+   need the yes of a person.
+5. **CI only writes the report.** The workflow has `contents: read`, opens no issue and no pull request, and
+   calls no LLM.
+6. **Menus that we leave out on purpose** are in `tools/schema_changes/news/not_ours.txt` with a reason, as
+   the arguments left out of a resource are in its own part.

@@ -1,0 +1,1574 @@
+[
+ {
+  "resource": "routeros_disk",
+  "version": 0,
+  "secrets": [
+   "nvme_tcp_server_password",
+   "smb_password",
+   "smb_server_password"
+  ],
+  "config": {
+   "nvme_tcp_export": true,
+   "nvme_tcp_server_allow_host_name": "a",
+   "nvme_tcp_server_password": "In-the-state-of-nvme_tcp_server_password",
+   "smb_password": "In-the-state-of-smb_password",
+   "smb_server_password": "In-the-state-of-smb_server_password",
+   "smb_sharing": true,
+   "type": "smb"
+  },
+  "state": {
+   "id": "*1",
+   "nvme_tcp_export": true,
+   "nvme_tcp_server_allow_host_name": "a",
+   "nvme_tcp_server_password": "In-the-state-of-nvme_tcp_server_password",
+   "smb_password": "In-the-state-of-smb_password",
+   "smb_server_password": "In-the-state-of-smb_server_password",
+   "smb_sharing": true,
+   "type": "smb"
+  },
+  "private": "{\"configured\":[\"nvme_tcp_export\",\"nvme_tcp_server_allow_host_name\",\"nvme_tcp_server_password\",\"smb_password\",\"smb_server_password\",\"smb_sharing\"]}",
+  "item": {
+   ".id": "*1",
+   "nvme-tcp-export": "yes",
+   "nvme-tcp-server-allow-host-name": "a",
+   "nvme-tcp-server-password": "In-the-state-of-nvme_tcp_server_password",
+   "smb-password": "In-the-state-of-smb_password",
+   "smb-server-password": "In-the-state-of-smb_server_password",
+   "smb-sharing": "yes",
+   "type": "smb"
+  }
+ },
+ {
+  "resource": "routeros_disk",
+  "version": 0,
+  "secrets": [
+   "sshfs_password"
+  ],
+  "config": {
+   "sshfs_password": "In-the-state-of-sshfs_password",
+   "type": "sshfs"
+  },
+  "state": {
+   "id": "*2",
+   "sshfs_password": "In-the-state-of-sshfs_password",
+   "type": "sshfs"
+  },
+  "private": "{\"configured\":[\"sshfs_password\"]}",
+  "item": {
+   ".id": "*2",
+   "sshfs-password": "In-the-state-of-sshfs_password",
+   "type": "sshfs"
+  }
+ },
+ {
+  "resource": "routeros_disk",
+  "version": 0,
+  "secrets": [
+   "nvme_tcp_password"
+  ],
+  "config": {
+   "nvme_tcp_password": "In-the-state-of-nvme_tcp_password",
+   "type": "nvme-tcp"
+  },
+  "state": {
+   "id": "*3",
+   "nvme_tcp_password": "In-the-state-of-nvme_tcp_password",
+   "type": "nvme-tcp"
+  },
+  "private": "{\"configured\":[\"nvme_tcp_password\"]}",
+  "item": {
+   ".id": "*3",
+   "nvme-tcp-password": "In-the-state-of-nvme_tcp_password",
+   "type": "nvme-tcp"
+  }
+ },
+ {
+  "resource": "routeros_capsman_access_list",
+  "version": 0,
+  "secrets": [
+   "private_passphrase"
+  ],
+  "config": {
+   "private_passphrase": "In-the-state-of-private_passphrase"
+  },
+  "state": {
+   "allow_signal_out_of_range": "10s",
+   "id": "*4",
+   "private_passphrase": "In-the-state-of-private_passphrase",
+   "signal_range": "-120..120",
+   "time": "0s-1d,sun,mon,tue,wed,thu,fri,sat"
+  },
+  "private": "{\"configured\":[\"private_passphrase\"]}",
+  "item": {
+   ".id": "*4",
+   "allow-signal-out-of-range": "10s",
+   "private-passphrase": "In-the-state-of-private_passphrase",
+   "signal-range": "-120..120",
+   "time": "0s-1d,sun,mon,tue,wed,thu,fri,sat"
+  }
+ },
+ {
+  "resource": "routeros_capsman_security",
+  "version": 2,
+  "secrets": [
+   "passphrase"
+  ],
+  "config": {
+   "name": "a",
+   "passphrase": "In-the-state-of-passphrase"
+  },
+  "state": {
+   "id": "*5",
+   "name": "a",
+   "passphrase": "In-the-state-of-passphrase"
+  },
+  "private": "{\"configured\":[\"passphrase\"],\"schema_version\":\"2\"}",
+  "item": {
+   ".id": "*5",
+   "name": "a",
+   "passphrase": "In-the-state-of-passphrase"
+  }
+ },
+ {
+  "resource": "routeros_certificate_scep_server_ra",
+  "version": 0,
+  "secrets": [
+   "challenge_password"
+  ],
+  "config": {
+   "challenge_password": "In-the-state-of-challenge_password",
+   "name": "a",
+   "server_url": "a",
+   "template": "a"
+  },
+  "state": {
+   "challenge_password": "In-the-state-of-challenge_password",
+   "id": "*6",
+   "name": "a",
+   "server_url": "a",
+   "template": "a"
+  },
+  "private": "{\"configured\":[\"challenge_password\"]}",
+  "item": {
+   ".id": "*6",
+   "challenge-password": "In-the-state-of-challenge_password",
+   "name": "a",
+   "server-url": "a",
+   "template": "a"
+  }
+ },
+ {
+  "resource": "routeros_container_config",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "id": "container.config",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"password\"]}",
+  "item": {
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_container_envs",
+  "version": 0,
+  "secrets": [
+   "value"
+  ],
+  "config": {
+   "key": "a",
+   "name": "a",
+   "value": "In-the-state-of-value"
+  },
+  "state": {
+   "id": "*7",
+   "key": "a",
+   "name": "a",
+   "value": "In-the-state-of-value"
+  },
+  "private": "{\"configured\":[]}",
+  "item": {
+   ".id": "*7",
+   "key": "a",
+   "list": "a",
+   "value": "In-the-state-of-value"
+  }
+ },
+ {
+  "resource": "routeros_file_sync",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "local_path": "a",
+   "mode": "a",
+   "password": "In-the-state-of-password",
+   "remote_address": "a",
+   "remote_path": "a"
+  },
+  "state": {
+   "id": "*8",
+   "local_path": "a",
+   "mode": "a",
+   "password": "In-the-state-of-password",
+   "remote_address": "a",
+   "remote_path": "a"
+  },
+  "private": "{\"configured\":[\"password\"]}",
+  "item": {
+   ".id": "*8",
+   "local-path": "a",
+   "mode": "a",
+   "password": "In-the-state-of-password",
+   "remote-address": "a",
+   "remote-path": "a"
+  }
+ },
+ {
+  "resource": "routeros_gre",
+  "version": 1,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "allow_fast_path": false,
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "state": {
+   "allow_fast_path": false,
+   "dscp": "inherit",
+   "id": "*9",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"allow_fast_path\":false,\"ipsec_secret\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*9",
+   "allow-fast-path": "no",
+   "dscp": "inherit",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote-address": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_6to4",
+  "version": 0,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a"
+  },
+  "state": {
+   "dscp": "inherit",
+   "id": "*A",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"ipsec_secret\":null}}",
+  "item": {
+   ".id": "*A",
+   "dscp": "inherit",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_dot1x_client",
+  "version": 1,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "eap_methods": [
+    "a"
+   ],
+   "identity": "a",
+   "interface": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "certificate": "none",
+   "eap_methods": [
+    "a"
+   ],
+   "id": "*B",
+   "identity": "a",
+   "interface": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"password\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*B",
+   "certificate": "none",
+   "eap-methods": "a",
+   "identity": "a",
+   "interface": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_interface_eoip",
+  "version": 1,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "allow_fast_path": false,
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "state": {
+   "allow_fast_path": false,
+   "dscp": "inherit",
+   "id": "*C",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a",
+   "tunnel_id": 0
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"allow_fast_path\":false,\"ipsec_secret\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*C",
+   "allow-fast-path": "no",
+   "dscp": "inherit",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote-address": "a",
+   "tunnel-id": "0"
+  }
+ },
+ {
+  "resource": "routeros_interface_eoipv6",
+  "version": 0,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a",
+   "tunnel_id": 1
+  },
+  "state": {
+   "id": "*D",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a",
+   "tunnel_id": 1
+  },
+  "private": "{\"configured\":[\"ipsec_secret\"]}",
+  "item": {
+   ".id": "*D",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote-address": "a",
+   "tunnel-id": "1"
+  }
+ },
+ {
+  "resource": "routeros_interface_gre",
+  "version": 1,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "allow_fast_path": false,
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "state": {
+   "allow_fast_path": false,
+   "dscp": "inherit",
+   "id": "*E",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"allow_fast_path\":false,\"ipsec_secret\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*E",
+   "allow-fast-path": "no",
+   "dscp": "inherit",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote-address": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_gre6",
+  "version": 0,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "state": {
+   "dscp": "inherit",
+   "id": "*F",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"ipsec_secret\":null}}",
+  "item": {
+   ".id": "*F",
+   "dscp": "inherit",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote-address": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_ipip",
+  "version": 0,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "allow_fast_path": false,
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "state": {
+   "allow_fast_path": false,
+   "dscp": "inherit",
+   "id": "*10",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"allow_fast_path\":false,\"ipsec_secret\":null}}",
+  "item": {
+   ".id": "*10",
+   "allow-fast-path": "no",
+   "dscp": "inherit",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote-address": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_l2tp_client",
+  "version": 2,
+  "secrets": [
+   "ipsec_secret",
+   "password"
+  ],
+  "config": {
+   "connect_to": "a",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  },
+  "state": {
+   "connect_to": "a",
+   "id": "*11",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  },
+  "private": "{\"configured\":[\"ipsec_secret\",\"password\"],\"schema_version\":\"2\"}",
+  "item": {
+   ".id": "*11",
+   "connect-to": "a",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_lte",
+  "version": 2,
+  "secrets": [
+   "pin"
+  ],
+  "config": {
+   "name": "a",
+   "pin": "In-the-state-of-pin"
+  },
+  "state": {
+   "id": "*9",
+   "name": "a",
+   "pin": "In-the-state-of-pin"
+  },
+  "private": "{\"configured\":[\"pin\"],\"schema_version\":\"2\"}",
+  "item": {
+   ".id": "*9",
+   "name": "a",
+   "pin": "In-the-state-of-pin"
+  }
+ },
+ {
+  "resource": "routeros_interface_ovpn_client",
+  "version": 1,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "connect_to": "a",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  },
+  "state": {
+   "connect_to": "a",
+   "id": "*12",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  },
+  "private": "{\"configured\":[\"password\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*12",
+   "connect-to": "a",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_pppoe_client",
+  "version": 2,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "interface": [
+    "a"
+   ],
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "add_default_route": false,
+   "allow": [],
+   "default_route_distance": 1,
+   "dial_on_demand": false,
+   "id": "*13",
+   "interface": [
+    "a"
+   ],
+   "keepalive_timeout": "10",
+   "max_mru": "auto",
+   "max_mtu": "auto",
+   "mrru": "disabled",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "profile": "default",
+   "use_peer_dns": false
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"2\"}",
+  "item": {
+   ".id": "*13",
+   "add-default-route": "no",
+   "default-route-distance": "1",
+   "dial-on-demand": "no",
+   "interface": "a",
+   "keepalive-timeout": "10",
+   "max-mru": "auto",
+   "max-mtu": "auto",
+   "mrru": "disabled",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "profile": "default",
+   "use-peer-dns": "no"
+  }
+ },
+ {
+  "resource": "routeros_interface_pptp_client",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "connect_to": "a",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  },
+  "state": {
+   "connect_to": "a",
+   "id": "*14",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  },
+  "private": "{\"configured\":[\"password\"]}",
+  "item": {
+   ".id": "*14",
+   "connect-to": "a",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_sstp_client",
+  "version": 2,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "connect_to": "a",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  },
+  "state": {
+   "connect_to": "a",
+   "id": "*15",
+   "keepalive_timeout": "60",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"2\"}",
+  "item": {
+   ".id": "*15",
+   "connect-to": "a",
+   "keepalive-timeout": "60",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "user": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_vrrp",
+  "version": 1,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "interface": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "id": "*16",
+   "interface": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"password\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*16",
+   "interface": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireless",
+  "version": 3,
+  "secrets": [
+   "nv2_preshared_key"
+  ],
+  "config": {
+   "name": "a",
+   "nv2_preshared_key": "In-the-state-of-nv2_preshared_key"
+  },
+  "state": {
+   "id": "*17",
+   "name": "a",
+   "nv2_preshared_key": "In-the-state-of-nv2_preshared_key"
+  },
+  "private": "{\"configured\":[\"nv2_preshared_key\"],\"schema_version\":\"3\"}",
+  "item": {
+   ".id": "*17",
+   "name": "a",
+   "nv2-preshared-key": "In-the-state-of-nv2_preshared_key"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireless_access_list",
+  "version": 0,
+  "secrets": [
+   "management_protection_key",
+   "private_key",
+   "private_pre_shared_key"
+  ],
+  "config": {
+   "management_protection_key": "In-the-state-of-management_protection_key",
+   "private_key": "In-the-state-of-private_key",
+   "private_pre_shared_key": "In-the-state-of-private_pre_shared_key"
+  },
+  "state": {
+   "id": "*18",
+   "management_protection_key": "In-the-state-of-management_protection_key",
+   "private_key": "In-the-state-of-private_key",
+   "private_pre_shared_key": "In-the-state-of-private_pre_shared_key"
+  },
+  "private": "{\"configured\":[\"management_protection_key\",\"private_key\",\"private_pre_shared_key\"]}",
+  "item": {
+   ".id": "*18",
+   "management-protection-key": "In-the-state-of-management_protection_key",
+   "private-key": "In-the-state-of-private_key",
+   "private-pre-shared-key": "In-the-state-of-private_pre_shared_key"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireless_security_profiles",
+  "version": 1,
+  "secrets": [
+   "management_protection_key",
+   "mschapv2_password",
+   "static_key_0",
+   "static_key_1",
+   "static_key_2",
+   "static_key_3",
+   "static_sta_private_key",
+   "wpa2_pre_shared_key",
+   "wpa_pre_shared_key"
+  ],
+  "config": {
+   "management_protection_key": "In-the-state-of-management_protection_key",
+   "mschapv2_password": "In-the-state-of-mschapv2_password",
+   "name": "a",
+   "static_key_0": "In-the-state-of-static_key_0",
+   "static_key_1": "In-the-state-of-static_key_1",
+   "static_key_2": "In-the-state-of-static_key_2",
+   "static_key_3": "In-the-state-of-static_key_3",
+   "static_sta_private_key": "In-the-state-of-static_sta_private_key",
+   "wpa2_pre_shared_key": "In-the-state-of-wpa2_pre_shared_key",
+   "wpa_pre_shared_key": "In-the-state-of-wpa_pre_shared_key"
+  },
+  "state": {
+   "id": "*19",
+   "management_protection_key": "In-the-state-of-management_protection_key",
+   "mschapv2_password": "In-the-state-of-mschapv2_password",
+   "name": "a",
+   "static_key_0": "In-the-state-of-static_key_0",
+   "static_key_1": "In-the-state-of-static_key_1",
+   "static_key_2": "In-the-state-of-static_key_2",
+   "static_key_3": "In-the-state-of-static_key_3",
+   "static_sta_private_key": "In-the-state-of-static_sta_private_key",
+   "wpa2_pre_shared_key": "In-the-state-of-wpa2_pre_shared_key",
+   "wpa_pre_shared_key": "In-the-state-of-wpa_pre_shared_key"
+  },
+  "private": "{\"configured\":[\"management_protection_key\",\"mschapv2_password\",\"static_key_0\",\"static_key_1\",\"static_key_2\",\"static_key_3\",\"static_sta_private_key\",\"wpa2_pre_shared_key\",\"wpa_pre_shared_key\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*19",
+   "management-protection-key": "In-the-state-of-management_protection_key",
+   "mschapv2-password": "In-the-state-of-mschapv2_password",
+   "name": "a",
+   "static-key-0": "In-the-state-of-static_key_0",
+   "static-key-1": "In-the-state-of-static_key_1",
+   "static-key-2": "In-the-state-of-static_key_2",
+   "static-key-3": "In-the-state-of-static_key_3",
+   "static-sta-private-key": "In-the-state-of-static_sta_private_key",
+   "wpa-pre-shared-key": "In-the-state-of-wpa_pre_shared_key",
+   "wpa2-pre-shared-key": "In-the-state-of-wpa2_pre_shared_key"
+  }
+ },
+ {
+  "resource": "routeros_iot_mqtt_brokers",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "address": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "address": "a",
+   "id": "*1A",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"password\"]}",
+  "item": {
+   ".id": "*1A",
+   "address": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_ip_hotspot_profile",
+  "version": 0,
+  "secrets": [
+   "mac_auth_password"
+  ],
+  "config": {
+   "mac_auth_password": "In-the-state-of-mac_auth_password",
+   "name": "a"
+  },
+  "state": {
+   "id": "*1B",
+   "mac_auth_password": "In-the-state-of-mac_auth_password",
+   "name": "a"
+  },
+  "private": "{\"configured\":[\"mac_auth_password\"]}",
+  "item": {
+   ".id": "*1B",
+   "mac-auth-password": "In-the-state-of-mac_auth_password",
+   "name": "a"
+  }
+ },
+ {
+  "resource": "routeros_ip_hotspot_user",
+  "version": 1,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "address": "0.0.0.0",
+   "id": "*1C",
+   "limit_uptime": "0s",
+   "mac_address": "00:00:00:00:00:00",
+   "name": "a",
+   "otp_secret": "",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"password\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*1C",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_ip_ipsec_identity",
+  "version": 1,
+  "secrets": [
+   "password",
+   "secret"
+  ],
+  "config": {
+   "password": "In-the-state-of-password",
+   "peer": "a",
+   "secret": "In-the-state-of-secret"
+  },
+  "state": {
+   "id": "*1D",
+   "password": "In-the-state-of-password",
+   "peer": "a",
+   "secret": "In-the-state-of-secret"
+  },
+  "private": "{\"configured\":[\"password\",\"secret\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*1D",
+   "password": "In-the-state-of-password",
+   "peer": "a",
+   "secret": "In-the-state-of-secret"
+  }
+ },
+ {
+  "resource": "routeros_ip_smb_users",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "id": "*1E",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"password\"]}",
+  "item": {
+   ".id": "*1E",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_ip_socks_users",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "id": "*1F",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[]}",
+  "item": {
+   ".id": "*1F",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_ip_socksify",
+  "version": 0,
+  "secrets": [
+   "socks5_password"
+  ],
+  "config": {
+   "name": "a",
+   "socks5_password": "In-the-state-of-socks5_password"
+  },
+  "state": {
+   "id": "*20",
+   "name": "a",
+   "socks5_password": "In-the-state-of-socks5_password"
+  },
+  "private": "{\"configured\":[\"socks5_password\"]}",
+  "item": {
+   ".id": "*20",
+   "name": "a",
+   "socks5-password": "In-the-state-of-socks5_password"
+  }
+ },
+ {
+  "resource": "routeros_ipip",
+  "version": 0,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "allow_fast_path": false,
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "state": {
+   "allow_fast_path": false,
+   "dscp": "inherit",
+   "id": "*21",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"allow_fast_path\":false,\"ipsec_secret\":null}}",
+  "item": {
+   ".id": "*21",
+   "allow-fast-path": "no",
+   "dscp": "inherit",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote-address": "a"
+  }
+ },
+ {
+  "resource": "routeros_mpls_ldp",
+  "version": 0,
+  "secrets": [
+   "tcp_md5_key"
+  ],
+  "config": {
+   "tcp_md5_key": "In-the-state-of-tcp_md5_key"
+  },
+  "state": {
+   "id": "*22",
+   "tcp_md5_key": "In-the-state-of-tcp_md5_key"
+  },
+  "private": "{\"configured\":[\"tcp_md5_key\"]}",
+  "item": {
+   ".id": "*22",
+   "tcp-md5-key": "In-the-state-of-tcp_md5_key"
+  }
+ },
+ {
+  "resource": "routeros_mpls_ldp_neighbor",
+  "version": 0,
+  "secrets": [
+   "tcp_md5_key"
+  ],
+  "config": {
+   "tcp_md5_key": "In-the-state-of-tcp_md5_key",
+   "transport": "a"
+  },
+  "state": {
+   "id": "*23",
+   "tcp_md5_key": "In-the-state-of-tcp_md5_key",
+   "transport": "a"
+  },
+  "private": "{\"configured\":[\"tcp_md5_key\"]}",
+  "item": {
+   ".id": "*23",
+   "tcp-md5-key": "In-the-state-of-tcp_md5_key",
+   "transport": "a"
+  }
+ },
+ {
+  "resource": "routeros_ppp_l2tp_secret",
+  "version": 0,
+  "secrets": [
+   "secret"
+  ],
+  "config": {
+   "secret": "In-the-state-of-secret"
+  },
+  "state": {
+   "id": "*24",
+   "secret": "In-the-state-of-secret"
+  },
+  "private": "{\"configured\":[]}",
+  "item": {
+   ".id": "*24",
+   "secret": "In-the-state-of-secret"
+  }
+ },
+ {
+  "resource": "routeros_ppp_secret",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "id": "*25",
+   "limit_bytes_in": 0,
+   "limit_bytes_out": 0,
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "profile": "default",
+   "service": "any"
+  },
+  "private": "{\"configured\":[\"password\"]}",
+  "item": {
+   ".id": "*25",
+   "limit-bytes-in": "0",
+   "limit-bytes-out": "0",
+   "name": "a",
+   "password": "In-the-state-of-password",
+   "profile": "default",
+   "service": "any"
+  }
+ },
+ {
+  "resource": "routeros_radius",
+  "version": 1,
+  "secrets": [
+   "secret"
+  ],
+  "config": {
+   "address": "a",
+   "secret": "In-the-state-of-secret"
+  },
+  "state": {
+   "accounting_backup": false,
+   "accounting_port": 1813,
+   "address": "a",
+   "authentication_port": 1812,
+   "certificate": "none",
+   "id": "*26",
+   "protocol": "udp",
+   "secret": "In-the-state-of-secret",
+   "timeout": "300ms"
+  },
+  "private": "{\"configured\":[\"secret\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*26",
+   "accounting-backup": "no",
+   "accounting-port": "1813",
+   "address": "a",
+   "authentication-port": "1812",
+   "certificate": "none",
+   "protocol": "udp",
+   "secret": "In-the-state-of-secret",
+   "timeout": "300ms"
+  }
+ },
+ {
+  "resource": "routeros_routing_bgp_connection",
+  "version": 1,
+  "secrets": [
+   "tcp_md5_key"
+  ],
+  "config": {
+   "instance": "a",
+   "name": "a",
+   "tcp_md5_key": "In-the-state-of-tcp_md5_key"
+  },
+  "state": {
+   "add_path_out": "none",
+   "connect": true,
+   "id": "*27",
+   "input": [],
+   "instance": "a",
+   "listen": true,
+   "local": [],
+   "name": "a",
+   "nexthop_choice": "default",
+   "output": [],
+   "remote": [],
+   "tcp_md5_key": "In-the-state-of-tcp_md5_key"
+  },
+  "private": "{\"configured\":[\"tcp_md5_key\"],\"configured_hidden\":{\"instance\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*27",
+   "connect": "yes",
+   "instance": "a",
+   "listen": "yes",
+   "name": "a",
+   "nexthop-choice": "default",
+   "tcp-md5-key": "In-the-state-of-tcp_md5_key"
+  }
+ },
+ {
+  "resource": "routeros_routing_ospf_interface_template",
+  "version": 1,
+  "secrets": [
+   "auth_key"
+  ],
+  "config": {
+   "area": "a",
+   "auth_key": "In-the-state-of-auth_key"
+  },
+  "state": {
+   "area": "a",
+   "auth_key": "In-the-state-of-auth_key",
+   "cost": 1,
+   "dead_interval": "40s",
+   "hello_interval": "10s",
+   "id": "*28",
+   "instance_id": 0,
+   "passive": false,
+   "priority": 128,
+   "retransmit_interval": "5s",
+   "transmit_delay": "1s",
+   "type": "broadcast"
+  },
+  "private": "{\"configured\":[\"auth_key\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*28",
+   "area": "a",
+   "auth-key": "In-the-state-of-auth_key",
+   "cost": "1",
+   "dead-interval": "40s",
+   "hello-interval": "10s",
+   "instance-id": "0",
+   "priority": "128",
+   "retransmit-interval": "5s",
+   "transmit-delay": "1s",
+   "type": "broadcast"
+  }
+ },
+ {
+  "resource": "routeros_routing_rip_interface_template",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "instance": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "id": "*29",
+   "instance": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"password\"]}",
+  "item": {
+   ".id": "*29",
+   "instance": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_routing_rip_keys",
+  "version": 0,
+  "secrets": [
+   "key"
+  ],
+  "config": {
+   "chain": "a",
+   "key": "In-the-state-of-key",
+   "key_id": 1
+  },
+  "state": {
+   "chain": "a",
+   "id": "*2A",
+   "key": "In-the-state-of-key",
+   "key_id": 1
+  },
+  "private": "{\"configured\":[]}",
+  "item": {
+   ".id": "*2A",
+   "chain": "a",
+   "key": "In-the-state-of-key",
+   "key-id": "1"
+  }
+ },
+ {
+  "resource": "routeros_snmp_community",
+  "version": 2,
+  "secrets": [
+   "authentication_password",
+   "encryption_password",
+   "name"
+  ],
+  "config": {
+   "authentication_password": "In-the-state-of-authentication_password",
+   "encryption_password": "In-the-state-of-encryption_password",
+   "name": "In-the-state-of-name"
+  },
+  "state": {
+   "authentication_password": "In-the-state-of-authentication_password",
+   "authentication_protocol": "MD5",
+   "encryption_password": "In-the-state-of-encryption_password",
+   "encryption_protocol": "DES",
+   "id": "*2B",
+   "name": "In-the-state-of-name",
+   "read_access": true,
+   "security": "none"
+  },
+  "private": "{\"configured\":[\"authentication_password\",\"encryption_password\",\"name\"],\"schema_version\":\"2\"}",
+  "item": {
+   ".id": "*2B",
+   "authentication-password": "In-the-state-of-authentication_password",
+   "authentication-protocol": "MD5",
+   "encryption-password": "In-the-state-of-encryption_password",
+   "encryption-protocol": "DES",
+   "name": "In-the-state-of-name",
+   "read-access": "yes",
+   "security": "none"
+  }
+ },
+ {
+  "resource": "routeros_system_ntp_key",
+  "version": 0,
+  "secrets": [
+   "key_val"
+  ],
+  "config": {
+   "key_id": 1,
+   "key_val": "In-the-state-of-key_val"
+  },
+  "state": {
+   "id": "*2C",
+   "key_id": 1,
+   "key_val": "In-the-state-of-key_val"
+  },
+  "private": "{\"configured\":[]}",
+  "item": {
+   ".id": "*2C",
+   "key-id": "1",
+   "key-val": "In-the-state-of-key_val"
+  }
+ },
+ {
+  "resource": "routeros_system_user",
+  "version": 1,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "group": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "group": "a",
+   "id": "*2D",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"password\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*2D",
+   "group": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_tool_email",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "id": "tool.e-mail",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"password\"]}",
+  "item": {
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_tool_sms",
+  "version": 0,
+  "secrets": [
+   "secret",
+   "sim_pin"
+  ],
+  "config": {
+   "secret": "In-the-state-of-secret",
+   "sim_pin": "In-the-state-of-sim_pin"
+  },
+  "state": {
+   "id": "tool.sms",
+   "secret": "In-the-state-of-secret",
+   "sim_pin": "In-the-state-of-sim_pin"
+  },
+  "private": "{\"configured\":[\"secret\",\"sim_pin\"]}",
+  "item": {
+   "secret": "In-the-state-of-secret",
+   "sim-pin": "In-the-state-of-sim_pin"
+  }
+ },
+ {
+  "resource": "routeros_tr069_client",
+  "version": 0,
+  "secrets": [
+   "connection_request_password",
+   "password"
+  ],
+  "config": {
+   "connection_request_password": "In-the-state-of-connection_request_password",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "connection_request_password": "In-the-state-of-connection_request_password",
+   "id": "tr069-client",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"connection_request_password\",\"password\"]}",
+  "item": {
+   "connection-request-password": "In-the-state-of-connection_request_password",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_user_manager_advanced",
+  "version": 0,
+  "secrets": [
+   "paypal_password",
+   "paypal_signature",
+   "web_private_password"
+  ],
+  "config": {
+   "paypal_password": "In-the-state-of-paypal_password",
+   "paypal_signature": "In-the-state-of-paypal_signature",
+   "web_private_password": "In-the-state-of-web_private_password"
+  },
+  "state": {
+   "id": "user-manager.advanced",
+   "paypal_allow": false,
+   "paypal_currency": "USD",
+   "paypal_password": "In-the-state-of-paypal_password",
+   "paypal_signature": "In-the-state-of-paypal_signature",
+   "paypal_use_sandbox": false,
+   "web_private_password": "In-the-state-of-web_private_password"
+  },
+  "private": "{\"configured\":[\"paypal_password\",\"paypal_signature\",\"web_private_password\"]}",
+  "item": {
+   "paypal-allow": "no",
+   "paypal-currency": "USD",
+   "paypal-password": "In-the-state-of-paypal_password",
+   "paypal-signature": "In-the-state-of-paypal_signature",
+   "paypal-use-sandbox": "no",
+   "web-private-password": "In-the-state-of-web_private_password"
+  }
+ },
+ {
+  "resource": "routeros_user_manager_router",
+  "version": 0,
+  "secrets": [
+   "shared_secret"
+  ],
+  "config": {
+   "address": "a",
+   "name": "a",
+   "shared_secret": "In-the-state-of-shared_secret"
+  },
+  "state": {
+   "address": "a",
+   "coa_port": 3799,
+   "id": "*2E",
+   "name": "a",
+   "shared_secret": "In-the-state-of-shared_secret"
+  },
+  "private": "{\"configured\":[\"shared_secret\"]}",
+  "item": {
+   ".id": "*2E",
+   "address": "a",
+   "coa-port": "3799",
+   "name": "a",
+   "shared-secret": "In-the-state-of-shared_secret"
+  }
+ },
+ {
+  "resource": "routeros_user_manager_user",
+  "version": 1,
+  "secrets": [
+   "otp_secret",
+   "password"
+  ],
+  "config": {
+   "name": "a",
+   "otp_secret": "In-the-state-of-otp_secret",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "id": "*2F",
+   "name": "a",
+   "otp_secret": "In-the-state-of-otp_secret",
+   "password": "In-the-state-of-password",
+   "shared_users": "1"
+  },
+  "private": "{\"configured\":[\"otp_secret\",\"password\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*2F",
+   "name": "a",
+   "otp-secret": "In-the-state-of-otp_secret",
+   "password": "In-the-state-of-password",
+   "shared-users": "1"
+  }
+ },
+ {
+  "resource": "routeros_vrrp",
+  "version": 1,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "interface": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "id": "*30",
+   "interface": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[\"password\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*30",
+   "interface": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_wifi_access_list",
+  "version": 1,
+  "secrets": [
+   "passphrase"
+  ],
+  "config": {
+   "passphrase": "In-the-state-of-passphrase"
+  },
+  "state": {
+   "action": "accept",
+   "id": "*31",
+   "passphrase": "In-the-state-of-passphrase"
+  },
+  "private": "{\"configured\":[\"passphrase\"],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*31",
+   "action": "accept",
+   "passphrase": "In-the-state-of-passphrase"
+  }
+ },
+ {
+  "resource": "routeros_wifi_network",
+  "version": 0,
+  "secrets": [
+   "security_eap_password",
+   "security_passphrase"
+  ],
+  "config": {
+   "security_eap_password": "In-the-state-of-security_eap_password",
+   "security_passphrase": "In-the-state-of-security_passphrase"
+  },
+  "state": {
+   "id": "*32",
+   "security_eap_password": "In-the-state-of-security_eap_password",
+   "security_passphrase": "In-the-state-of-security_passphrase"
+  },
+  "private": "{\"configured\":[\"security_eap_password\",\"security_passphrase\"]}",
+  "item": {
+   ".id": "*32",
+   "security.eap-password": "In-the-state-of-security_eap_password",
+   "security.passphrase": "In-the-state-of-security_passphrase"
+  }
+ },
+ {
+  "resource": "routeros_wifi_security",
+  "version": 0,
+  "secrets": [
+   "eap_password",
+   "passphrase"
+  ],
+  "config": {
+   "eap_password": "In-the-state-of-eap_password",
+   "name": "a",
+   "passphrase": "In-the-state-of-passphrase"
+  },
+  "state": {
+   "eap_password": "In-the-state-of-eap_password",
+   "id": "*33",
+   "name": "a",
+   "passphrase": "In-the-state-of-passphrase"
+  },
+  "private": "{\"configured\":[\"eap_password\",\"passphrase\"]}",
+  "item": {
+   ".id": "*33",
+   "eap-password": "In-the-state-of-eap_password",
+   "name": "a",
+   "passphrase": "In-the-state-of-passphrase"
+  }
+ },
+ {
+  "resource": "routeros_wifi_security_multi_passphrase",
+  "version": 1,
+  "secrets": [
+   "passphrase"
+  ],
+  "config": {
+   "group": "a",
+   "passphrase": "In-the-state-of-passphrase"
+  },
+  "state": {
+   "group": "a",
+   "id": "*34",
+   "passphrase": "In-the-state-of-passphrase"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*34",
+   "group": "a",
+   "passphrase": "In-the-state-of-passphrase"
+  }
+ }
+]

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -598,95 +599,104 @@ func TestWriteOnlySecretWouldBeSaved(t *testing.T) {
 	}
 }
 
-// The state of a release without the twins, and a configuration with the secret itself: nothing changes. Each of these resources
-// that 2.24.0 has is there with the same attributes, types and schema version. Its states have no private data about the
-// configuration, and those of 3.0.0 do.
+// oldState is a resource as a release before the twins has created and refreshed it. testdata/states_with_secrets has those of
+// 2.24.0 and 3.0.0, which the code of these tags wrote for the fake router, with every secret that has a twin now and that
+// the release knows. Null attributes are left out.
+type oldState struct {
+	Resource      string
+	Version       int64 // of the schema
+	Secrets       []string
+	Config, State map[string]json.RawMessage
+	Private       string
+	Item          MikrotikItem // of the router
+}
+
+// The states of older releases, and a configuration with the secret itself: nothing changes.
 func TestWriteOnlyStateOfAnOlderRelease(t *testing.T) {
 	if !testInFakeProcess(t) {
 		return
 	}
 	server, f := writeOnlyTestServer(t, func(*schema.Provider) map[string][]string { return writeOnlyTable })
-	older := serverWith(Provider(), nil).(*leftOutServer)
-	older.provider.SetMeta(server.provider.Meta())
 	f.version, RouterOSVersion = "7.26", "7.26"
-	for _, c := range writeOnlyCases(server) {
-		for _, release := range []string{"2.24", "3.0"} {
-			for _, hidden := range []bool{false, true} { // From a login without the policy sensitive.
-				t.Run(fmt.Sprintf("%s/%s/%s/%v", c.resource, c.secrets[0], release, hidden), func(t *testing.T) {
-					s := older.provider.ResourcesMap[c.resource].Schema
-					path := s[MetaResourcePath].Default.(string)
-					f.menus[path] = nil
-					if item, ok := writeOnlySettings[path]; ok {
-						f.settings[path], f.menus[path] = true, []MikrotikItem{maps.Clone(item)}
-					}
-					before := newWriteOnlyServer(t, older, f, c.resource)
-					before.ty = older.provider.ResourcesMap[c.resource].CoreConfigSchema().ImpliedType()
-					before.state = cty.NullVal(before.ty)
-					values := c.required(s, before.ty)
-					for _, name := range c.secrets {
-						values[name] = cty.StringVal("In-the-state-of-" + name)
-					}
-					if err := before.apply(before.config(values)); err != "" {
-						t.Fatal(err)
-					}
-					if hidden {
-						item := f.menus[path][len(f.menus[path])-1]
+	without := serverWith(Provider(), nil)
+	for release, resources := range map[string]int{"v2.24.0": 50, "v3.0.0": 58} {
+		b, err := os.ReadFile("testdata/states_with_secrets/" + release + ".json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var states []oldState
+		if err := json.Unmarshal(b, &states); err != nil || len(states) != resources {
+			t.Fatalf("%s has %d states: %v", release, len(states), err)
+		}
+		for _, old := range states {
+			for _, private := range []string{old.Private, ""} { // The state of a release before that has none.
+				for _, hidden := range []bool{false, true} { // From a login without the policy sensitive.
+					t.Run(fmt.Sprintf("%s/%s/%s/%v/%v", release, old.Resource, old.Secrets[0], private != "", hidden), func(t *testing.T) {
+						r := Provider().ResourcesMap[old.Resource]
+						path := r.Schema[MetaResourcePath].Default.(string)
+						item := maps.Clone(old.Item)
 						for field, v := range item {
-							if strings.HasPrefix(v, "In-the-state-of-") {
+							if hidden && strings.HasPrefix(v, "In-the-state-of-") {
 								item[field] = hiddenSecret
 							}
 						}
-					}
-					before.refresh()
-					state, err := ctyjson.Marshal(before.state, before.ty)
-					if err != nil {
-						t.Fatal(err)
-					}
+						f.settings[path], f.menus[path] = writeOnlySettings[path] != nil, []MikrotikItem{item}
 
-					now := newWriteOnlyServer(t, server, f, c.resource)
-					upgraded, err := server.UpgradeResourceState(t.Context(), &tfprotov5.UpgradeResourceStateRequest{TypeName: c.resource,
-						Version: int64(older.provider.ResourcesMap[c.resource].SchemaVersion), RawState: &tfprotov5.RawState{JSON: state}})
-					if err != nil || hasError(upgraded.Diagnostics) {
-						t.Fatal(err, diagText(upgraded.Diagnostics))
-					}
-					now.state = now.decode(upgraded.UpgradedState)
-					if release == "3.0" {
-						now.private = before.private
-					}
-					now.refresh()
-					config := now.config(values)
-					for _, newer := range []bool{false, true} { // Terraform older than 1.11, and a newer one.
-						says := func(w *writeOnlyServer, config cty.Value) string {
+						w := newWriteOnlyServer(t, server, f, old.Resource)
+						state, err := json.Marshal(old.State)
+						if err != nil {
+							t.Fatal(err)
+						}
+						upgraded, err := server.UpgradeResourceState(t.Context(), &tfprotov5.UpgradeResourceStateRequest{TypeName: old.Resource,
+							Version: old.Version, RawState: &tfprotov5.RawState{JSON: state}})
+						if err != nil || len(upgraded.Diagnostics) > 0 {
+							t.Fatal(err, diagText(upgraded.Diagnostics))
+						}
+						w.state, w.private = w.decode(upgraded.UpgradedState), []byte(private)
+						w.refresh()
+
+						values := map[string]cty.Value{}
+						for name, v := range old.Config {
+							if values[name], err = ctyjson.Unmarshal(v, w.ty.AttributeType(name)); err != nil {
+								t.Fatal(err)
+							}
+						}
+						plan := w.plan(w.config(values))
+						if len(plan.Diagnostics) > 0 || len(plan.RequiresReplace) > 0 || !w.decode(plan.PlannedState).RawEquals(w.state) {
+							t.Errorf("the plan: %s\n%#v\n%#v", diagText(plan.Diagnostics), w.decode(plan.PlannedState), w.state)
+						}
+						for _, name := range old.Secrets {
+							if !slices.Contains(server.writeOnly[old.Resource].secrets, name) {
+								t.Errorf("%s has no twin", name)
+							} else if got := w.state.GetAttr(name); !got.RawEquals(cty.StringVal("In-the-state-of-"+name)) || w.version(name) != -1 {
+								t.Errorf("%s is %#v with the version %d", name, got, w.version(name))
+							}
+						}
+
+						// The check of the configuration says the same as without the twins: some values of these states are not valid.
+						before := *w
+						before.ty = r.CoreConfigSchema().ImpliedType()
+						says := func(server tfprotov5.ProviderServer, w *writeOnlyServer, newer bool) string {
 							t.Helper()
-							resp, err := w.server.ValidateResourceTypeConfig(t.Context(), &tfprotov5.ValidateResourceTypeConfigRequest{TypeName: c.resource,
-								Config: w.encode(config), ClientCapabilities: &tfprotov5.ValidateResourceTypeConfigClientCapabilities{WriteOnlyAttributesAllowed: newer}})
+							resp, err := server.ValidateResourceTypeConfig(t.Context(), &tfprotov5.ValidateResourceTypeConfigRequest{TypeName: old.Resource,
+								Config: w.encode(w.config(values)), ClientCapabilities: &tfprotov5.ValidateResourceTypeConfigClientCapabilities{WriteOnlyAttributesAllowed: newer}})
 							if err != nil {
 								t.Fatal(err)
 							}
 							return diagText(resp.Diagnostics)
 						}
-						// Some values of this test are not valid, in both.
-						if got, want := says(now, config), says(before, before.config(values)); got != want {
-							t.Errorf("the configuration: %q, and was %q", got, want)
+						for _, what := range []string{"the secrets", "secrets from another resource"} {
+							for _, newer := range []bool{false, true} { // Terraform older than 1.11, and a newer one.
+								if got, want := says(server, w, newer), says(without, &before, newer); got != want {
+									t.Errorf("%s: %q, and was %q", what, got, want)
+								}
+							}
+							for _, name := range old.Secrets {
+								values[name] = cty.UnknownVal(cty.String)
+							}
 						}
-						unknown := maps.Clone(values)
-						for _, name := range c.secrets {
-							unknown[name] = cty.UnknownVal(cty.String)
-						}
-						if got, want := says(now, now.config(unknown)), says(before, before.config(unknown)); got != want {
-							t.Errorf("a secret from another resource: %q, and was %q", got, want)
-						}
-					}
-					plan := now.plan(config)
-					if len(plan.Diagnostics) > 0 || !now.decode(plan.PlannedState).RawEquals(now.state) {
-						t.Errorf("the plan: %s\n%#v\n%#v", diagText(plan.Diagnostics), now.decode(plan.PlannedState), now.state)
-					}
-					for _, name := range c.secrets {
-						if !now.state.GetAttr(name).RawEquals(before.state.GetAttr(name)) || now.version(name) != -1 {
-							t.Errorf("%s is %#v with the version %d, and was %#v", name, now.state.GetAttr(name), now.version(name), before.state.GetAttr(name))
-						}
-					}
-				})
+					})
+				}
 			}
 		}
 	}

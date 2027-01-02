@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/url"
 	"regexp"
@@ -156,17 +157,22 @@ func maskJSON(path string, body []byte) string {
 // hideSecrets takes secrets out of a text of somebody else, such as an error of RouterOS that repeats the value it refuses,
 // also where it has quotes and backslashes as in Go or JSON. One of up to three characters stays: it is part of too many words.
 func hideSecrets(text string, secrets ...string) string {
+	forms := []string{}
 	for _, secret := range secrets {
 		if len(secret) < 4 {
 			continue
 		}
 		quoted := strconv.Quote(secret)
 		inJSON, _ := json.Marshal(secret)
-		for _, form := range []string{secret, quoted[1 : len(quoted)-1], string(inJSON[1 : len(inJSON)-1])} {
-			text = strings.ReplaceAll(text, form, maskedValue)
-		}
+		forms = append(forms, secret, quoted[1:len(quoted)-1], string(inJSON[1:len(inJSON)-1]))
 	}
-	return text
+	// The longest one first: the end of a secret would stay where it begins with another one.
+	slices.SortFunc(forms, func(a, b string) int { return cmp.Compare(len(b), len(a)) })
+	pairs := []string{}
+	for _, form := range forms {
+		pairs = append(pairs, form, maskedValue)
+	}
+	return strings.NewReplacer(pairs...).Replace(text)
 }
 
 // secretsIn returns the secrets of a request.

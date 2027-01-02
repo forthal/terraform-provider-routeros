@@ -216,6 +216,44 @@ func TestErrorHasNoSecret(t *testing.T) {
 	}
 }
 
+// One secret can begin with another one, in any order.
+func TestHideSecrets(t *testing.T) {
+	for _, secrets := range [][]string{{"abcd", "abcd1234"}, {"abcd1234", "abcd"}} {
+		if got := hideSecrets("bad abcd1234, abcd and abc", append(secrets, "abc", "sens")...); got != "bad (sensitive), (sensitive) and abc" {
+			t.Errorf("%v: %s", secrets, got)
+		}
+	}
+}
+
+// The error of a whole API request that repeats the secret.
+func TestApiErrorHasNoSecret(t *testing.T) {
+	local, remote := net.Pipe()
+	defer func() { _ = local.Close() }()
+	go func() {
+		defer func() { _ = remote.Close() }()
+		if _, err := proto.NewReader(remote).ReadSentence(); err != nil {
+			return
+		}
+		w := proto.NewWriter(remote)
+		for _, words := range [][]string{{"!trap", "=message=invalid value p4ss for argument password"}, {"!done"}} {
+			w.BeginSentence()
+			for _, word := range words {
+				w.WriteWord(word)
+			}
+			_ = w.EndSentence()
+		}
+	}()
+	client, err := routeros.NewClient(local)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &ApiClient{ctx: t.Context(), Transport: TransportAPI, client: client, conn: local, timeout: 10 * time.Second}
+	err = c.SendRequest(crudUpdate, &URL{Path: "/ppp/secret"}, MikrotikItem{"password": "p4ss"}, &MikrotikItem{})
+	if err == nil || !strings.Contains(err.Error(), "invalid value (sensitive) for argument password") {
+		t.Errorf("the error is %v", err)
+	}
+}
+
 // The query of a REST request is in its URL, which the log and the errors have, and the one of a print in the body.
 func TestRestQueryHasNoSecret(t *testing.T) {
 	t.Setenv("TF_LOG", "DEBUG")
@@ -268,7 +306,7 @@ func TestApiLogHasNoSecret(t *testing.T) {
 			received <- err.Error()
 			return
 		}
-		received <- sen.Map["password"]
+		received <- sen.Map["password"] + sen.Map["other"]
 		w := proto.NewWriter(remote)
 		for _, words := range [][]string{{"!re", "=.id=*1", "=password=p4ss"}, {"!done"}} {
 			w.BeginSentence()
@@ -286,7 +324,7 @@ func TestApiLogHasNoSecret(t *testing.T) {
 	c := &ApiClient{ctx: tflogtest.RootLogger(context.Background(), &log), Transport: TransportAPI, client: client, conn: local,
 		timeout: 10 * time.Second}
 	res := MikrotikItem{}
-	err = c.SendRequest(crudUpdate, &URL{Path: "/ppp/secret"}, MikrotikItem{"password": "p4ss"}, &res)
+	err = c.SendRequest(crudUpdate, &URL{Path: "/ppp/secret"}, MikrotikItem{"password": "p4ss", "other": writeOnlyPlaceholder}, &res)
 	if got := <-received; err != nil || got != "p4ss" || res["password"] != "p4ss" {
 		t.Errorf("sent %q, reply %v, error %v", got, res, err)
 	}

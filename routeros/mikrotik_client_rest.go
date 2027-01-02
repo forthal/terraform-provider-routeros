@@ -148,13 +148,15 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusBadRequest {
 		var errRes errorResponse
 
-		debugBody(c.ctx, "error response body:\n", func() string { return maskJSON(url.Path, body) })
+		debugBody(c.ctx, "error response body:\n", func() string {
+			return hideSecrets(maskJSON(url.Path, body), secretsIn(url.Path, item)...)
+		})
 
 		if err = json.Unmarshal(body, &errRes); err != nil {
 			return fmt.Errorf("json.Unmarshal - %v", err)
 		} else {
-			return fmt.Errorf("%v '%v' returned response code: %v, message: '%v', details: '%v'",
-				restMethodName[method], maskedUrl, res.StatusCode, errRes.Message, errRes.Detail)
+			return maskError(url.Path, item, fmt.Errorf("%v '%v' returned response code: %v, message: '%v', details: '%v'",
+				restMethodName[method], maskedUrl, res.StatusCode, errRes.Message, errRes.Detail))
 		}
 	}
 

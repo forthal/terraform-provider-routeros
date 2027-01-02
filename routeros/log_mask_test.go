@@ -3,6 +3,7 @@ package routeros
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -194,6 +195,23 @@ func TestRestLogHasNoSecret(t *testing.T) {
 		}
 		if strings.Contains(log.String(), "p4ss") || strings.Count(log.String(), maskedValue) != 2 {
 			t.Errorf("status %d: the log is\n%s", status, log.String())
+		}
+	}
+}
+
+// RouterOS can repeat the value that it refuses, and the error is still the one of RouterOS.
+func TestErrorHasNoSecret(t *testing.T) {
+	refused := &routeros.DeviceError{Sentence: &proto.Sentence{Map: map[string]string{"message": `bad "p4 \"ss" for a`}}}
+	err := maskError("/ppp/secret", MikrotikItem{"password": `p4 "ss`, "name": "bad"}, refused)
+	if got := err.Error(); strings.Contains(got, "p4") || !strings.Contains(got, `bad "(sensitive)" for a`) {
+		t.Errorf("the error is %s", got)
+	}
+	if device := new(routeros.DeviceError); !errors.As(err, &device) {
+		t.Error("the error of RouterOS is gone")
+	}
+	for name, item := range map[string]MikrotikItem{"no secret": {"name": "bad "}, "a short one": {"password": "bad"}, "an empty one": {"password": ""}} {
+		if got := maskError("/ppp/secret", item, refused); got != error(refused) {
+			t.Errorf("%s: %v", name, got)
 		}
 	}
 }

@@ -85,7 +85,7 @@ func (c *ApiClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, 
 
 	resp, err := c.run(cmd)
 	if err != nil {
-		return err
+		return maskError(url.Path, item, err)
 	}
 
 	debugBody(c.ctx, "response body: ", func() string {

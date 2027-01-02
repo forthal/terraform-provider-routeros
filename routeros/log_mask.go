@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/go-routeros/routeros/v3"
@@ -150,4 +151,47 @@ func maskJSON(path string, body []byte) string {
 		m := reJSONString.FindStringSubmatch(s)
 		return `"` + m[1] + `"` + m[2] + `"` + maskValue(path, m[1], m[3]) + `"`
 	})
+}
+
+// hideSecrets takes secrets out of a text of somebody else, such as an error of RouterOS that repeats the value it refuses,
+// also where it has quotes and backslashes as in Go or JSON. One of up to three characters stays: it is part of too many words.
+func hideSecrets(text string, secrets ...string) string {
+	for _, secret := range secrets {
+		if len(secret) < 4 {
+			continue
+		}
+		quoted := strconv.Quote(secret)
+		inJSON, _ := json.Marshal(secret)
+		for _, form := range []string{secret, quoted[1 : len(quoted)-1], string(inJSON[1 : len(inJSON)-1])} {
+			text = strings.ReplaceAll(text, form, maskedValue)
+		}
+	}
+	return text
+}
+
+// secretsIn returns the secrets of a request.
+func secretsIn(path string, item MikrotikItem) (secrets []string) {
+	for field, value := range item {
+		if maskValue(path, field, value) != value {
+			secrets = append(secrets, value)
+		}
+	}
+	return secrets
+}
+
+// maskedError is an error whose text has no secrets.
+type maskedError struct {
+	error
+	text string
+}
+
+func (e maskedError) Error() string { return e.text }
+func (e maskedError) Unwrap() error { return e.error }
+
+// maskError hides the secrets of a request in its error.
+func maskError(path string, item MikrotikItem, err error) error {
+	if text := hideSecrets(err.Error(), secretsIn(path, item)...); text != err.Error() {
+		return maskedError{err, text}
+	}
+	return err
 }

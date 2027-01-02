@@ -66,7 +66,7 @@ func ResourceSNMPCommunity() *schema.Resource {
 					validation.IsCIDRNetwork(0, 128),
 				),
 			},
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: NotUserProvidedOr(PrefixListEqual), // RouterOS has 192.0.2.10 as 192.0.2.10/32.
 		},
 		"authentication_password": {
 			Type:        schema.TypeString,

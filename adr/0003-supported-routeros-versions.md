@@ -110,6 +110,10 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    release, after at least one minor release with the deprecation). An
    attribute removed without a new name follows decision 5 too.
    *Amended 2027-01-01:* the alias is removed in a major release (decision 5).
+   *Amended 2027-01-02, by decision of the owner:* a name that begins with a digit, such as
+   `3gpp_info`, gets no alias. HCL takes no such name, so only a `.tf.json` file could have it.
+   It is renamed in a major release, and the record in the private data of an older state is
+   read under the new name (`renamedAttributes`). A test refuses such a name in the schema.
 7. **Type changes.** Widening a type so that every existing configuration
    still works (for example Int to String, so that `unlimited` or `disabled`
    can be set) ships in a minor release with a state upgrader and a test of

@@ -130,7 +130,9 @@ and every plan warns:
 Warning: Argument is deprecated
 ```
 
-with the new name in the message. Use the new name:
+with the new name in the message. (Only the three names that began with a digit,
+such as `3gpp_info`, which a `.tf.json` file could have, stopped working at once
+in 3.0.0.) Use the new name:
 
 ```terraform
 # before

@@ -142,7 +142,6 @@ list-elem resource_wifi_cap.go discovery_interfaces
 list-elem resource_wifi_capsman.go interfaces
 list-elem resource_wifi_channel.go frequency
 list-elem resource_wifi_channel.go secondary_frequency
-list-elem resource_wifi_interworking.go 3gpp_info
 list-elem resource_wifi_interworking.go authentication_types
 list-elem resource_wifi_interworking.go connection_capabilities
 list-elem resource_wifi_interworking.go domain_names

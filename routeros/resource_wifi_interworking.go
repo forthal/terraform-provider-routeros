@@ -121,13 +121,12 @@ func ResourceWifiInterworking() *schema.Resource {
 			Description: "A list of Organization Identifiers (OI).",
 			Elem:        &schema.Schema{Type: schema.TypeString},
 		},
-		// Old: unchecked (tools/schema_changes/habits.go).
 		"three_gpp_info": {
 			Type:     schema.TypeList,
 			Optional: true,
 			Description: "The networks of mobile operators that the access point can reach, each as its country and " +
 				"network code, such as `260/01`. In RouterOS the field is `3gpp-info`.",
-			Elem: &schema.Schema{Type: schema.TypeString},
+			Elem: ListElem(),
 		},
 		"three_gpp_info_raw": {
 			Type:        schema.TypeString,

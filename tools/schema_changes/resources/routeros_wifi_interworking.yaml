@@ -177,7 +177,6 @@ attributes:
   three_gpp_info:
     description: The networks of mobile operators that the access point can reach, each as its country and network code, such as `260/01`. In RouterOS the field is `3gpp-info`.
     order: matters
-    habits: [unchecked]
   three_gpp_info_raw:
     description: The same as `three_gpp_info` as hexadecimal digits. In RouterOS the field is `3gpp-info-raw`.
   uesa:

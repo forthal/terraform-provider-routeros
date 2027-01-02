@@ -181,10 +181,11 @@ schema-check:
 routeros-news:
 	@go run ./tools/schema_changes -news '$(subst ','\'',$(or $(value RELEASE),testing))' -f '$(subst ','\'',$(value ONLY))'
 
-# The generator first: the other two read the schemas of the provider that it writes.
+# The generator first: the others read the schemas of the provider that it writes.
 generate:
 	go run ./tools/schema_changes -generate all
 	go run ./tools/schema_changes -keywords >/dev/null
+	go run ./tools/schema_changes -write-only
 	go run ./tools/schema_changes -list-tests
 
 own-part:

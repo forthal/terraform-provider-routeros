@@ -64,7 +64,7 @@ func TestPlansDoWhatThePagesSay(t *testing.T) {
 				t.Run(resource, func(t *testing.T) {
 					t.Parallel()
 					for _, a := range blocks[resource].Attributes {
-						attr, ok := r.Schema[a.Name]
+						attr, ok := r.Schema[a.Name] // No write-only twins: provider_write_only_test.go has them.
 						if !ok || !attr.Optional || reMetadataFields.MatchString(a.Name) {
 							continue
 						}
@@ -72,7 +72,7 @@ func TestPlansDoWhatThePagesSay(t *testing.T) {
 							continue
 						}
 						seen.Add(1)
-						removalPlan{t: t, server: server, r: r, resource: resource, name: a.Name}.compare(a.Description)
+						removalPlan{t: t, server: server, r: server.provider.ResourcesMap[resource], resource: resource, name: a.Name}.compare(a.Description)
 					}
 				})
 			}

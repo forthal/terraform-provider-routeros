@@ -269,6 +269,12 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 			continue
 		}
 
+		// A secret that has to be there is missing where its write-only twin has not changed: the router has it.
+		if terraformMetadata.Required && rawConfig.Type().IsObjectType() && rawConfig.IsKnown() && !rawConfig.IsNull() &&
+			rawConfig.Type().HasAttribute(terraformSnakeName) && rawConfig.GetAttr(terraformSnakeName).IsNull() {
+			continue
+		}
+
 		/*
 			Skip all empty Optional fields.
 			This logic may be broken, but I don't have enough examples to test it.

@@ -165,14 +165,24 @@ func (r leftOutResource) withoutEmpty(object *tfprotov5.DynamicValue) (*tfprotov
 func NewProviderServer() tfprotov5.ProviderServer { return providerServer(Provider()) }
 
 func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
-	s := &leftOutServer{GRPCProviderServer: schema.NewGRPCProviderServer(p), provider: p, resources: map[string]leftOutResource{}}
+	return serverWith(p, writeOnlyTable)
+}
+
+// serverWith takes the secrets that have a write-only twin.
+func serverWith(p *schema.Provider, twins map[string][]string) tfprotov5.ProviderServer {
+	p, writeOnly := withWriteOnly(p, twins)
+	s := &leftOutServer{GRPCProviderServer: schema.NewGRPCProviderServer(p), provider: p, resources: map[string]leftOutResource{}, writeOnly: writeOnly}
 	for name, r := range p.ResourcesMap {
 		if _, ok := r.Schema[MetaResourcePath]; !ok {
 			continue
 		}
-		names, hidden := shownWhenLeftOut(r.Schema), hiddenWhenLeftOut(r.Schema)
-		if len(names) > 0 || len(hidden) > 0 || hasDefault(r.Schema) {
-			s.resources[name] = leftOutResource{r.CoreConfigSchema().ImpliedType(), names, hidden, resetsIn(r.Schema, hidden), r.Schema}
+		known := r.Schema
+		if _, ok := s.writeOnly[name]; ok {
+			known = withoutWriteOnly(known)
+		}
+		names, hidden := shownWhenLeftOut(known), hiddenWhenLeftOut(known)
+		if len(names) > 0 || len(hidden) > 0 || hasDefault(known) {
+			s.resources[name] = leftOutResource{r.CoreConfigSchema().ImpliedType(), names, hidden, resetsIn(known, hidden), known}
 		}
 	}
 	return s
@@ -182,6 +192,7 @@ type leftOutServer struct {
 	*schema.GRPCProviderServer
 	provider  *schema.Provider
 	resources map[string]leftOutResource
+	writeOnly map[string]writeOnlyResource // provider_write_only.go, which calls the functions below
 }
 
 type leftOutResource struct {
@@ -529,9 +540,9 @@ func hasError(diags []*tfprotov5.Diagnostic) bool {
 	return slices.ContainsFunc(diags, func(d *tfprotov5.Diagnostic) bool { return d.Severity == tfprotov5.DiagnosticSeverityError })
 }
 
-// ReadResource leaves out of a record what the router has in other attributes, and
+// readResource leaves out of a record what the router has in other attributes, and
 // forgets the hidden bools that somebody has switched since the last apply.
-func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadResourceRequest) (*tfprotov5.ReadResourceResponse, error) {
+func (s *leftOutServer) readResource(ctx context.Context, req *tfprotov5.ReadResourceRequest) (*tfprotov5.ReadResourceResponse, error) {
 	resp, err := s.GRPCProviderServer.ReadResource(ctx, req)
 	r, ok := s.resources[req.TypeName]
 	if !ok || err != nil || resp.NewState == nil {
@@ -577,7 +588,7 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 	return resp, err
 }
 
-// PlanResourceChange has what the SDK does not show, as it takes a false, 0, ""
+// planResourceChange has what the SDK does not show, as it takes a false, 0, ""
 // and [] for no value: their removal, and that one is new in the configuration
 // (the state does not tell what the router has there; a release before this never
 // sent one that was added). It has an error for a removal that the router cannot
@@ -585,7 +596,7 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 // nobody configured: their removal, or the default of the provider that takes
 // their place, gets a warning, and what the router cannot clear stays, so that
 // such a plan never fails for it.
-func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.PlanResourceChangeRequest) (*tfprotov5.PlanResourceChangeResponse, error) {
+func (s *leftOutServer) planResourceChange(ctx context.Context, req *tfprotov5.PlanResourceChangeRequest) (*tfprotov5.PlanResourceChangeResponse, error) {
 	r, ok := s.resources[req.TypeName]
 	asked := req.Config
 	if ok {
@@ -853,10 +864,10 @@ func (r leftOutResource) refused(removed removedValues, planned cty.Value) map[s
 	return refused
 }
 
-// ApplyResourceChange keeps the values of the configuration in the state, and
+// applyResourceChange keeps the values of the configuration in the state, and
 // records which attributes have one. Terraform plans again right before, with
 // all values known, so a removal that the router cannot do has failed there.
-func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.ApplyResourceChangeRequest) (*tfprotov5.ApplyResourceChangeResponse, error) {
+func (s *leftOutServer) applyResourceChange(ctx context.Context, req *tfprotov5.ApplyResourceChangeRequest) (*tfprotov5.ApplyResourceChangeResponse, error) {
 	r, ok := s.resources[req.TypeName]
 	if !ok {
 		return s.GRPCProviderServer.ApplyResourceChange(ctx, req)

@@ -130,5 +130,10 @@ func (s *leftOutServer) GetProviderSchema(ctx context.Context, req *tfprotov5.Ge
 			r.describeRemovals(described.Block)
 		}
 	}
+	for name := range s.writeOnly {
+		if described := resp.ResourceSchemas[name]; described != nil && described.Block != nil {
+			s.describeWriteOnly(name, described.Block)
+		}
+	}
 	return resp, nil
 }

@@ -165,6 +165,13 @@ part:
 It writes nothing while an own part has a gap, or when the provider would not
 compile. A resource that has no own part any more goes, but for its example.
 
+**The write-only twins of the secrets** are no part of a resource or an own part. `make generate` reads the
+secrets (`Sensitive`) of the provider, generated and by hand, and writes them into
+`routeros/provider_write_only_table.go` (`-write-only`). The provider makes `password_wo` and
+`password_wo_version` from that table, when Terraform talks to it: `Provider()` has none, so the checks that compare
+it with the dumps do not see them (ADR-0005, amended 2027-01-02). `writeOnlyFirst` in `write_only.go` has the resources so far.
+A secret of a kind that a twin cannot stand in for yet is an error there, with the reason.
+
 **The import of the resources by hand** comes from here, too. Write only the commands into
 `examples/resources/<resource>/import.sh`, one for each way, such as `"name=lan"` and `"*1"`.
 `make generate` puts the best one first, adds the comments, and writes the same ID as an `import`

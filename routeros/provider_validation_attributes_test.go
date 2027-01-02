@@ -42,6 +42,9 @@ const (
 		"02:00:00:00:01:0A:00:01/FF:FF:FF:FF:FF:FF:FF:FF|02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF:FF:FF"
 )
 
+// A number to match, 0 to 63, which RouterOS also takes negated.
+const number63, noNumber63 = "0|3|63|!0|!3", "|!|64|!64|-1|1-3|1,2|ef"
+
 // validatedAttributes has the attributes whose validation changed after release
 // 2.9.0, with values that pass and values that do not, separated by "|". The
 // first are what one of the supported releases takes, and what passed before.
@@ -90,10 +93,11 @@ var validatedAttributes = map[string]map[string][2]string{
 	},
 	"/interface/sstp-server/server": {
 		"port": {numbers + "|1|65535", noNumbers + "|0|65536"}, "tls_version": {tlsTaken, "1.2"}},
-	"/interface/vlan":  {"vlan_id": {"1|4094", "4095"}},
-	"/interface/vrrp":  {"vrid": {"0|1|255", "256"}},
-	"/interface/vxlan": {"dont_fragment": {"auto|inherit|disabled|enabled", "yes"}},
-	"/interface/w60g":  {"frequency": {"66960|66000|auto", "1"}, "scan_list": {"66960|66000|auto", "1"}},
+	"/interface/vlan": {"vlan_id": {"1|4094", "4095"}},
+	"/interface/vrrp": {"vrid": {"0|1|255", "256"}},
+	"/interface/vxlan": {"dont_fragment": {"auto|inherit|disabled|enabled", "yes"},
+		"group": {"239.0.0.2|ff02::1:2", "IPv4|IPv6|192.0.2.1|239.0.0.0/8"}},
+	"/interface/w60g": {"frequency": {"66960|66000|auto", "1"}, "scan_list": {"66960|66000|auto", "1"}},
 	"/interface/wifi/access-list": {
 		"mac_address": {macs, noMacs + "|!02:00:00:00:01:0A"}, "vlan_id": {vlanIds, "0|4096|any|1k|1.5"}},
 	"/interface/wifi/channel": {
@@ -134,13 +138,21 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ip/dns/static":              {"srv_weight": {numbers + "|0|65535", noNumbers + "|65536"}},
 	"/ip/firewall/address-list":   {"timeout": {times, "none-static|none-dynamic|none|5M|5min|0x10"}},
 	"/ipv6/firewall/address-list": {"timeout": {times, "none-static|none-dynamic|none"}},
-	"/ip/firewall/filter":         {"src_mac_address": {macMatcher, noMacMatcher}},
-	"/ip/firewall/raw":            {"src_mac_address": {macMatcher, noMacMatcher}},
-	"/ipv6/firewall/filter":       {"src_mac_address": {macMatcher, noMacMatcher}},
-	"/ip/firewall/nat":            {"action": {"socksify|dst-nat", "drop"}, "socksify_service": {itemNames, noItemNames}, "src_mac_address": {macMatcher, noMacMatcher}},
-	"/ip/firewall/mangle":         {"src_mac_address": {macMatcher, noMacMatcher}},
-	"/ipv6/firewall/mangle":       {"src_mac_address": {macMatcher, noMacMatcher}},
-	"/ipv6/firewall/nat":          {"src_mac_address": {macMatcher, noMacMatcher}},
+	"/interface/ethernet/switch":  {"switch_id": {"*0|*A|*1F", "0|*|*a|*G"}},
+	"/interface/wifi/aaa":         {"interim_update": {"1s|90|1m30s|disabled|", "0|0s|500ms|off|dis"}},
+	"/interface/wifi/cap":         {"caps_man_addresses": {"192.0.2.1|router.example|bridge|fe80::1%bridge", ""}},
+	"/interface/wifi/network":     {"aaa_interim_update": {"1s|90|1m30s|disabled|", "0|0s|500ms|off|dis"}},
+	"/routing/bfd/configuration":  {"addresses": {"192.0.2.1|192.0.2.0/24|2001:db8::1|2001:db8::/32", "router.example|192.0.2.0/33|192.0.2.77/24"}},
+	"/tool/graphing/interface":    {"allow_address": {"|192.0.2.1|0.0.0.0/0|2001:db8:1::/64|::/0", "router.example|192.0.2.0/33|192.0.2.77/24"}},
+	"/tool/graphing/queue":        {"allow_address": {"|192.0.2.1|0.0.0.0/0|2001:db8:1::/64|::/0", "router.example|192.0.2.0/33|192.0.2.77/24"}},
+	"/tool/graphing/resource":     {"allow_address": {"|192.0.2.1|0.0.0.0/0|2001:db8:1::/64|::/0", "router.example|192.0.2.0/33|192.0.2.77/24"}},
+	"/ip/firewall/filter":         {"dscp": {number63, noNumber63}, "ingress_priority": {number63, noNumber63}, "priority": {number63, noNumber63}, "src_mac_address": {macMatcher, noMacMatcher}},
+	"/ip/firewall/raw":            {"dscp": {number63, noNumber63}, "ingress_priority": {number63, noNumber63}, "priority": {number63, noNumber63}, "src_mac_address": {macMatcher, noMacMatcher}},
+	"/ipv6/firewall/filter":       {"dscp": {number63, noNumber63}, "ingress_priority": {number63, noNumber63}, "priority": {number63, noNumber63}, "src_mac_address": {macMatcher, noMacMatcher}},
+	"/ip/firewall/nat":            {"dscp": {number63, noNumber63}, "ingress_priority": {number63, noNumber63}, "priority": {number63, noNumber63}, "action": {"socksify|dst-nat", "drop"}, "socksify_service": {itemNames, noItemNames}, "src_mac_address": {macMatcher, noMacMatcher}},
+	"/ip/firewall/mangle":         {"dscp": {number63, noNumber63}, "ingress_priority": {number63, noNumber63}, "src_mac_address": {macMatcher, noMacMatcher}},
+	"/ipv6/firewall/mangle":       {"dscp": {number63, noNumber63}, "ingress_priority": {number63, noNumber63}, "priority": {number63, noNumber63}, "src_mac_address": {macMatcher, noMacMatcher}},
+	"/ipv6/firewall/nat":          {"dscp": {number63, noNumber63}, "ingress_priority": {number63, noNumber63}, "priority": {number63, noNumber63}, "src_mac_address": {macMatcher, noMacMatcher}},
 	"/ip/service":                 {"numbers": {"reverse-proxy|www-ssl", "proxy"}},
 	"/ip/settings":                {"icmp_rate_mask": {numbers + "|0x1818|0xFFFFFFFF", noNumbers + "|0x100000000"}},
 	"/ip/ssh":                     {"ciphers": {"null|auto|aes-gcm", "none"}, "host_key_type": {"rsa|ed25519|secp256r1|secp384r1|secp521r1", "dsa"}},

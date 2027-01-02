@@ -130,7 +130,9 @@ func sessionEnded(err error) bool {
 }
 
 // createdItem returns the new item, which is looked for by its name (if it has one) where the answer to its creation has no
-// id: some commands other than 'create' return an empty array, and the answer of REST can be cut off.
+// id: some commands other than 'create' return an empty array, and the answer of REST can be cut off. It is never one that
+// was there before: RouterOS has confirmed the creation, so there are two then, and it returns neither. Where a name is
+// unique, such as that of a routing table or a file, RouterOS refuses the creation (7.24.8, 7.25.3 and 7.26rc4).
 func createdItem(res, item MikrotikItem, path string, c Client) (MikrotikItem, error) {
 	if res.GetID(Id) != "" || item[KeyName] == "" {
 		return res, nil

@@ -121,6 +121,40 @@ func TestRESTWriteAnswerCutOff(t *testing.T) {
 			t.Errorf("id %q, want *1: %v", id, diags)
 		}
 	})
+	// The resource must not take over an item that was there before.
+	for path, tt := range map[string]struct {
+		resource *schema.Resource
+		config   map[string]cty.Value
+	}{
+		"/interface/vlan": {ResourceInterfaceVlan(), vlan},
+		"/routing/table":  {ResourceRoutingTable(), map[string]cty.Value{"name": cty.StringVal("vlan1"), "fib": cty.True}},
+		"/file":           {ResourceFile(), map[string]cty.Value{"name": cty.StringVal("vlan1"), "contents": cty.StringVal("a")}},
+	} {
+		for _, refused := range []bool{false, true} {
+			t.Run(fmt.Sprintf("another one with the name in %s/refused=%v", path, refused), func(t *testing.T) {
+				router, c := newCutOffRouter(t, http.MethodPut, path)
+				router.menus[path] = []MikrotikItem{{".id": "*7", "name": "vlan1"}}
+				if refused {
+					router.refuses = map[string]string{"name": "already exists"}
+				}
+				diff, err := staticTestDiff(tt.resource, &terraform.InstanceState{}, tt.config)
+				if err != nil {
+					t.Fatal(err)
+				}
+				diff.RawConfig = staticTestConfig(tt.resource, tt.config)
+				state, diags := tt.resource.Apply(t.Context(), &terraform.InstanceState{}, diff, c)
+				if !diags.HasError() || state != nil && state.ID != "" {
+					t.Errorf("state %v, want an error and nothing in the state: %v", state, diags)
+				}
+				if path != "/file" {
+					return
+				}
+				if id, diags := fileCreate(t.Context(), "vlan1", "a", c); !diags.HasError() || id != "" {
+					t.Errorf("a file for a command: id %q, want an error: %v", id, diags)
+				}
+			})
+		}
+	}
 	t.Run("an error", func(t *testing.T) {
 		router, c := newCutOffRouter(t, http.MethodPut, "/interface/vlan")
 		router.half, router.refuses = true, map[string]string{"comment": "no"}

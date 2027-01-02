@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -284,10 +285,9 @@ func fileCreate(ctx context.Context, name, contents string, m interface{}) (id s
 		if err != nil {
 			return "", diag.FromErr(err)
 		}
-		for _, f := range files {
-			if f[KeyName] == fileName(name) {
-				id = f.GetID(Id)
-			}
+		files = slices.DeleteFunc(files, func(f MikrotikItem) bool { return f[KeyName] != fileName(name) })
+		if len(files) == 1 { // As in createdItem: with two, one was there before.
+			id = files[0].GetID(Id)
 		}
 	}
 	if id == "" {

@@ -2,7 +2,6 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -39,9 +38,10 @@ func ResourceRoutingBfdConfiguration() *schema.Resource {
 			Optional: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsIPAddress,
+				ValidateFunc: validateNetwork,
 			},
-			Description: "Set of IP (v4 or v6) addresses or CIDR networks.",
+			Description:      "Set of IP (v4 or v6) addresses or CIDR networks.",
+			DiffSuppressFunc: networkListEqual,
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,

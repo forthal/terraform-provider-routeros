@@ -11,7 +11,7 @@ resource "routeros_tool_graphing_resource" "test" {}
 
 ### Optional
 
-- `allow_address` (String) IP address range from which is allowed to access graphing information. Removing the line changes nothing on the router.
+- `allow_address` (String) Network that can see the graphs, IPv4 or IPv6, such as `192.0.2.0/24`. All networks can when it is `0.0.0.0/0`. Removing the line changes nothing on the router.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `store_on_disk` (Boolean) Defines whether to store collected information on system drive. Removing the line changes nothing on the router.

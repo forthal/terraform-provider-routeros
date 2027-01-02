@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"fmt"
 	"net/netip"
 	"slices"
@@ -170,6 +171,9 @@ func defaultThenKept(suppress schema.SchemaDiffSuppressFunc) schema.SchemaDiffSu
 
 // PrefixListEqual is ListEqual for IPv4 and IPv6 addresses and prefixes.
 var PrefixListEqual = ListEqual(normalizePrefix)
+
+// networkListEqual is ListEqual for what validateNetwork takes.
+var networkListEqual = ListEqual(func(s string) string { return cmp.Or(networkForm{first6: true}.normal(s), s) })
 
 // addressListEqual is ListEqual for addresses without a length, also with an interface (fe80::1%ether1).
 var addressListEqual = ListEqual(func(s string) string {

@@ -33,9 +33,9 @@ func ResourceToolGraphingInterface() *schema.Resource {
 		"allow_address": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "IP address range from which is allowed to access graphing information.",
-			ValidateFunc:     ValidationIpAddress,
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Description:      "Network that can see the graphs, IPv4 or IPv6, such as `192.0.2.0/24`. All networks can when it is `0.0.0.0/0`.",
+			ValidateFunc:     validateGraphingAddress,
+			DiffSuppressFunc: NotUserProvidedOr(singleHostEqual),
 		},
 		"store_on_disk": {
 			Type:             schema.TypeBool,
@@ -89,9 +89,9 @@ func ResourceToolGraphingQueue() *schema.Resource {
 		"allow_address": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "IP address range from which is allowed to access graphing information.",
-			ValidateFunc:     ValidationIpAddress,
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Description:      "Network that can see the graphs, IPv4 or IPv6, such as `192.0.2.0/24`. All networks can when it is `0.0.0.0/0`.",
+			ValidateFunc:     validateGraphingAddress,
+			DiffSuppressFunc: NotUserProvidedOr(singleHostEqual),
 		},
 		"allow_target": {
 			Type:             schema.TypeBool,
@@ -142,9 +142,9 @@ func ResourceToolGraphingResource() *schema.Resource {
 		"allow_address": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "IP address range from which is allowed to access graphing information.",
-			ValidateFunc:     ValidationIpAddress,
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Description:      "Network that can see the graphs, IPv4 or IPv6, such as `192.0.2.0/24`. All networks can when it is `0.0.0.0/0`.",
+			ValidateFunc:     validateGraphingAddress,
+			DiffSuppressFunc: NotUserProvidedOr(singleHostEqual),
 		},
 		"store_on_disk": {
 			Type:             schema.TypeBool,
@@ -165,4 +165,13 @@ func ResourceToolGraphingResource() *schema.Resource {
 
 		Schema: resSchema,
 	}
+}
+
+// validateGraphingAddress is for the networks that can see the graphs. The empty text passes, as a module may give it for
+// "not set".
+func validateGraphingAddress(i interface{}, k string) ([]string, []error) {
+	if i == "" {
+		return nil, nil
+	}
+	return validateNetwork(i, k)
 }

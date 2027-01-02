@@ -132,7 +132,8 @@ Warning: The filter rule "remote support" (*3) of router.example goes on: disabl
 
 **That can let somebody in**: a firewall rule that accepts, a user of the router, a PPP
 account, a VPN peer, a tunnel or a wireless network works again. The warning names each
-item, and says what it means that it goes on. To keep the item off, keep its line:
+item, and says what it means that it goes on. It shows the `name` or the `comment`, also
+when that comes from a sensitive variable. To keep the item off, keep its line:
 
 ```terraform
 resource "routeros_ip_firewall_filter" "support" {
@@ -151,8 +152,8 @@ It is so only for a line that was there:
 | you removed the line while you used release 2.24, and no apply has changed the resource since | **The first plan after the update turns it on**, and warns, although you changed nothing since |
 | somebody has turned it off by hand, or you have imported it, or the last apply was with a release before 2.24 | It stays off, and the plan shows no change |
 | `disabled` is in `ignore_changes` | It stays off, unless the plan replaces the resource: then **the new item is on, and no plan warns** |
-| RouterOS made the item itself: `default`, `dynamic` or `default_name` in the state says so | It stays off. RouterOS does not mark all of its items, such as the user `admin`: see below |
-| the plan replaces the resource | The new item is on, and the plan warns, also if the line never was there. It does not warn for a tainted resource, for `disabled` in `ignore_changes`, for a `disabled` that is known only in the apply, and with `-replace` if no line was there |
+| RouterOS made the item itself: `default`, `builtin`, `dynamic` or `default_name` in the state says so | It stays off. That is so for an entry of an address list with a `timeout`, too: RouterOS marks it as `dynamic`, whoever added it. RouterOS does not mark all of its items, such as the user `admin`: see below |
+| the plan replaces the resource | The new item is on, and the plan warns, also if the line never was there. It does not warn for a tainted resource, for `disabled` in `ignore_changes`, and with `-replace` if no line was there or `disabled` is known only in the apply. For the [items that stay as they are](#items-that-stay-as-they-are) it never warns, and the new item is what RouterOS makes of it |
 
 So keep `disabled = true` in the resource of an item that has to stay off, also next to
 `ignore_changes`. To turn an item on in any case, write `disabled = false`, and the plan has
@@ -196,8 +197,8 @@ want:
 
 - **If `disabled` comes from a value that is known only in the apply**, and turns out to be
   `null`, the warning comes during the apply, and not in the plan. The plan then says
-  `disabled = true -> (known after apply)`. If that plan replaces the resource, no
-  warning comes at all.
+  `disabled = true -> (known after apply)`. If that plan replaces the resource, it warns
+  that the item can go on, and the apply says nothing.
 - **A rule that goes on is judged as one that is on.** The plan or the apply of a rule in a
   chain that `routeros_routing_settings` uses is an error if the chain would refuse every
   route after that.

@@ -81,25 +81,32 @@ func (r leftOutResource) switchedSentence(value cty.Value) string {
 
 // switchedWarning is for a plan that turns an item on or off because its line for disabled was removed. A plan that replaces
 // an item without the line does so, too, also when nobody ever had it in the configuration. Terraform shows only one of
-// several warnings with the same summary, so that names the item, with its .id, and the router. For a value that is not
-// known in the plan, the warning comes in the apply, which plans again.
+// several warnings with the same summary, so that names the item, with its .id, and the router.
+//
+// For a value that is not known in the plan, the warning comes in the apply, which plans again. But if the plan replaces the
+// item, the apply does not know the old one any more, so the plan already says what can happen.
 //
 // It cannot warn about ignore_changes when an item is replaced: Terraform gives the value of the state as if the
 // line was in the configuration. It plans a new item after that, without the value, but shows only errors of that second
-// plan. The apply of a new item does not know the old one, so it does not warn for a value that was not known, either.
+// plan.
 func (r leftOutResource) switchedWarning(typeName, router string, prior, config, planned cty.Value, replaced bool) []*tfprotov5.Diagnostic {
 	value, ok := r.resets[KeyDisabled]
-	if !ok || prior.IsNull() || !config.GetAttr(KeyDisabled).IsNull() {
+	if !ok || prior.IsNull() {
+		return nil
+	}
+	maybe := replaced && !config.GetAttr(KeyDisabled).IsKnown()
+	if !maybe && !config.GetAttr(KeyDisabled).IsNull() {
 		return nil
 	}
 	before, now := prior.GetAttr(KeyDisabled), planned.GetAttr(KeyDisabled)
 	if before.IsNull() || before.RawEquals(value) || !replaced && !now.RawEquals(value) {
 		return nil
 	}
-	goes, line := "on", "disabled = true"
+	state, line := "on", "disabled = true"
 	if value.True() {
-		goes, line = "off", "disabled = false"
+		state, line = "off", "disabled = false"
 	}
+	goes := "goes " + state
 	item := switchedItemOf(r.path())
 	which := item.what
 	for _, name := range []string{KeyName, KeyComment} {
@@ -112,14 +119,19 @@ func (r leftOutResource) switchedWarning(typeName, router string, prior, config,
 	if router != "" {
 		which += " of " + router
 	}
-	detail := fmt.Sprintf("The line %s is not in the configuration any more, so the apply turns it %s.", line, goes)
+	detail := fmt.Sprintf("The line %s is not in the configuration any more, so the apply turns it %s.", line, state)
 	summary := "disabled was removed from this " + typeName
 	if replaced {
 		summary = fmt.Sprintf("this %s is replaced without a line for disabled", typeName)
-		detail = fmt.Sprintf("The plan replaces it, and the configuration has no line %s, so the new one is %s.", line, goes)
+		detail = fmt.Sprintf("The plan replaces it, and the configuration has no line %s, so the new one is %s.", line, state)
+	}
+	if maybe {
+		goes = "can go " + state
+		summary = fmt.Sprintf("this %s is replaced, and disabled is known only in the apply", typeName)
+		detail = fmt.Sprintf("The plan replaces it. If disabled turns out to have no value, the new one is %s, and the apply does not warn.", state)
 	}
 	effect, safe := item.effect(prior, planned), "Safe Mode (safe_mode = true of the provider) undoes that only if the provider itself cannot log in right after it."
-	if goes == "off" {
+	if state == "off" {
 		effect, safe = item.closes, "Use Safe Mode for this apply (safe_mode = true of the provider, with a hosturl of api:// or apis://): "+
 			"it undoes the change if the provider cannot log in right after it."
 	}
@@ -128,7 +140,7 @@ func (r leftOutResource) switchedWarning(typeName, router string, prior, config,
 	}
 	return []*tfprotov5.Diagnostic{{
 		Severity: tfprotov5.DiagnosticSeverityWarning,
-		Summary:  fmt.Sprintf("The %s goes %s: %s", which, goes, summary),
+		Summary:  fmt.Sprintf("The %s %s: %s", which, goes, summary),
 		Detail:   detail + fmt.Sprintf(" To keep it as it is, put this line into the resource:\n  %s\n\n%s", line, safe),
 	}}
 }
@@ -182,6 +194,7 @@ const lineLost = "The router can lose its connection to the internet with it, or
 
 // switchedItems are the menus where the warning says more than that an item goes on: where that lets somebody or something in,
 // connects the router with another network, or runs something, and where a new item is off, what ends. TestSwitchedItems has the menus that need a line here.
+// A menu that nobody has measured (new_items.txt) has none: nothing warns there.
 var switchedItems = map[string]switchedItem{
 	"/app":                                      {what: "app", closes: "Its containers stop."},
 	"/caps-man/access-list":                     {what: "CAPsMAN access rule", opens: "The rule works on the clients again.", accepts: "The rule lets the clients that it fits in again."},
@@ -207,7 +220,6 @@ var switchedItems = map[string]switchedItem{
 	"/interface/l2tp-client":                    {what: "L2TP client", closes: lineLost},
 	"/interface/l2tp-ether":                     {what: "L2TP-Ether tunnel", closes: lineLost},
 	"/interface/l2tp-server":                    {what: "L2TP server binding", opens: "Its user is connected through this interface again."},
-	"/interface/lte":                            {what: "LTE interface", opens: "The router is connected with the mobile network again."},
 	"/interface/macsec":                         {what: "MACsec interface", opens: "Its network is connected with this router again."},
 	"/interface/ovpn-client":                    {what: "OpenVPN client", opens: "Its network is connected with this router again."},
 	"/interface/ovpn-server":                    {what: "OpenVPN server binding", opens: "Its user is connected through this interface again."},
@@ -221,9 +233,6 @@ var switchedItems = map[string]switchedItem{
 	"/interface/vpls":                           {what: "VPLS tunnel", opens: "Its network is connected with this router again."},
 	"/interface/vxlan":                          {what: "VXLAN", opens: "Its network is connected with this router again."},
 	"/interface/vxlan/vteps":                    {what: "VTEP of a VXLAN", opens: "Its network is connected with this router again."},
-	"/interface/w60g":                           {what: "60 GHz interface", opens: "Its wireless link is there again."},
-	"/interface/w60g/station":                   {what: "60 GHz station", opens: "This station can connect again."},
-	"/interface/wifi":                           {what: "WiFi interface", opens: "Its wireless network is there again."},
 	"/interface/wifi/access-list":               {what: "WiFi access rule", opens: "The rule works on the clients again.", accepts: "The rule lets the clients that it fits in again."},
 	"/interface/wifi/configuration":             {what: "WiFi configuration", opens: "The interfaces that use it have its settings again, and their wireless networks can be there again."},
 	"/interface/wifi/network":                   {what: "WiFi network", opens: "This wireless network is there again."},
@@ -233,9 +242,7 @@ var switchedItems = map[string]switchedItem{
 	"/interface/wifi/security/multi-passphrase": {what: "WiFi passphrase", opens: "Who knows this passphrase can connect again."},
 	"/interface/wireguard":                      {what: "WireGuard interface", opens: "Its peers can connect to the router again."},
 	"/interface/wireguard/peers":                {what: "WireGuard peer", opens: "This peer can connect to the router again."},
-	"/interface/wireless":                       {what: "wireless interface", opens: "Its wireless network is there again."},
 	"/interface/wireless/access-list":           {what: "wireless access rule", opens: "The rule works on the clients again, and can let them in."},
-	"/interface/wireless/connect-list":          {what: "wireless connect rule", opens: "The rule decides again which networks the router connects to."},
 	"/interface/xfrm":                           {what: "XFRM interface", opens: "Its network is connected with this router again."},
 	"/ip/address":                               {what: "IP address", opens: "The router can be reached at this address again."},
 	"/ip/dhcp-relay":                            {what: "DHCP relay", closes: "The devices behind it get no address through this router any more."},
@@ -287,7 +294,5 @@ var switchedItems = map[string]switchedItem{
 	"/user":                                     {what: "user", opens: "Somebody can log in to the router with this account again."},
 	"/user-manager/router":                      {what: "User Manager router", opens: "This router can ask User Manager about logins again."},
 	"/user-manager/user":                        {what: "User Manager user", opens: "Who has its password can log in again wherever User Manager decides."},
-	"/zerotier":                                 {what: "ZeroTier instance", opens: "The router is in its ZeroTier networks again."},
 	"/zerotier/controller":                      {what: "ZeroTier controller", opens: "It lets members into its network again."},
-	"/zerotier/interface":                       {what: "ZeroTier interface", opens: "The router is in this ZeroTier network again."},
 }

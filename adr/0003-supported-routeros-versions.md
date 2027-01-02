@@ -328,7 +328,7 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
         plan the value of the state as if the line was there, and then plans the new
         item without it, but shows only errors of that second plan.
       - An item that RouterOS made itself never was a new item. What its state marks as
-        `default`, `dynamic` or with a `default_name` stays (`routerMade`). RouterOS does not
+        `default`, `builtin`, `dynamic` or with a `default_name` stays (`routerMade`). RouterOS does not
         mark each one: nothing tells the user `admin` from others.
       - The SDK gets the value before its plan, as if the line said so (`withSwitched`). The
         checks of a resource in a `CustomizeDiff` run there: a rule of a routing filter that

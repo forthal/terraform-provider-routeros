@@ -256,15 +256,47 @@ func TestItemReplacedWithoutWarning(t *testing.T) {
 	if s.off(item) {
 		t.Error("the new interface is off")
 	}
+}
 
-	// The same for a value that is null only in the apply.
-	late := func(mtu int) string {
-		return fmt.Sprintf("resource \"terraform_data\" \"it\" {\n  input = %d\n}\n", mtu) + config(mtu, "disabled = terraform_data.it.output == 1400 ? true : null")
+// The apply does not know the item that it replaces, so the plan warns about a value that is not known yet.
+func TestItemReplacedForUnknown(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
 	}
-	s.apply(late(1400)).does("create terraform_data.it", "delete "+test, "create "+test)
-	s.apply(late(1300)).does("update terraform_data.it", "delete "+test, "create "+test).quiet()
+	const it = "terraform_data.it"
+	late := func(v, config string) string {
+		return fmt.Sprintf("resource \"terraform_data\" \"it\" {\n  input = %q\n}\n", v) + config
+	}
+	s, item := newTestSwitched(t, "/interface/xfrm"), MikrotikItem{"name": "branch"}
+	const test = "routeros_interface_xfrm.test"
+	config := func(v string, mtu int) string {
+		return late(v, fmt.Sprintf("resource \"routeros_interface_xfrm\" \"test\" {\n  name     = \"branch\"\n  mtu      = %d\n"+
+			"  disabled = terraform_data.it.output == \"off\" ? true : null\n}\n", mtu))
+	}
+	s.apply(config("off", 1400)).does("create "+it, "create "+test)
+	s.plan(config("off", 1300)).does("replace " + test).quiet() // Known, and the line is there.
+	s.apply(config("on", 1300)).does("update "+it, "delete "+test, "create "+test).
+		warns(test, `The XFRM interface "branch"`, "can go on", "is replaced, and disabled is known only in the apply", "disabled = true")
 	if s.off(item) {
 		t.Error("the new interface is off")
+	}
+	s.plan(config("off", 1400)).does("update "+it, "replace "+test).quiet() // It is on already.
+}
+
+// Where a new item is off, a value that is not known yet can turn it off.
+func TestItemReplacedCanGoOff(t *testing.T) {
+	r := switchedTestResource(t, "routeros_interface_pppoe_client")
+	before := nullAttributes(r.stateType)
+	before["id"], before[KeyName], before[KeyDisabled] = cty.StringVal("*1"), cty.StringVal("wan"), cty.False
+	config := nullAttributes(r.stateType)
+	config[KeyDisabled] = cty.UnknownVal(cty.Bool)
+	got := r.switchedWarning("routeros_interface_pppoe_client", "", cty.ObjectVal(before), cty.ObjectVal(config), cty.ObjectVal(config), true)
+	if len(got) != 1 || !strings.HasPrefix(got[0].Summary, `The PPPoE client "wan" (*1) can go off`) || !strings.Contains(got[0].Detail, "disabled = false") ||
+		!strings.Contains(got[0].Detail, lineLost) {
+		t.Errorf("%+v", got)
+	}
+	if got := r.switchedWarning("routeros_interface_pppoe_client", "", cty.ObjectVal(before), cty.ObjectVal(config), cty.ObjectVal(config), false); got != nil {
+		t.Errorf("not replaced, so the apply warns: %+v", got)
 	}
 }
 
@@ -390,7 +422,6 @@ var opensNothing = map[string]string{
 	"/container/envs":                  "a value for a container",
 	"/interface/vrrp":                  "an address that several routers share",
 	"/ip/dhcp-server/lease":            "the address of one device",
-	"/ip/firewall/service-port":        "never a new item",
 	"/ip/proxy/cache":                  "what the web proxy keeps",
 	"/ip/proxy/direct":                 "how the web proxy goes on",
 	"/mpls/ldp":                        "labels for routes",
@@ -407,11 +438,12 @@ func TestSwitchedItems(t *testing.T) {
 	found := map[string]bool{}
 	for name, r := range providerServer(Provider()).(*leftOutServer).resources {
 		path := r.path()
-		if attr := r.schema[KeyDisabled]; attr == nil || !attr.Optional {
-			continue
+		value, ok := r.resets[KeyDisabled]
+		if !ok {
+			continue // It never goes on or off for a removed line, so nothing shows a text about it.
 		}
 		found[path] = true
-		if value, ok := r.resets[KeyDisabled]; ok && value.True() && switchedItems[path].closes == "" {
+		if value.True() && switchedItems[path].closes == "" {
 			t.Errorf("%s (%s): say in switchedItems what ends when one goes off", name, path)
 		}
 		needs := strings.Contains(path, "/firewall/") || strings.Contains(path, "/access")
@@ -426,7 +458,7 @@ func TestSwitchedItems(t *testing.T) {
 	for _, all := range [][]string{slices.Collect(maps.Keys(switchedItems)), slices.Collect(maps.Keys(opensNothing))} {
 		for _, path := range all {
 			if !found[path] {
-				t.Errorf("%s: no resource has a disabled there", path)
+				t.Errorf("%s: no removed line turns an item on or off there", path)
 			}
 		}
 	}

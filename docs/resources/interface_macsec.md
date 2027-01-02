@@ -28,7 +28,11 @@ resource "routeros_interface_macsec" "uplink" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `cak` (String, Sensitive) The secret key of the link, 32 hexadecimal digits, or 64 with a cipher of 256 bits (RouterOS 7.26+). Without it RouterOS makes a random one, which the other end has to get: it is in the state. Removing the line changes nothing on the router.
+- `cak_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `cak` for a secret that Terraform keeps neither in the state nor in a plan. Needs `cak_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `cak_wo_version` (Number) A number of your choice, from 1 on. Another number sends `cak_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `ckn` (String) The name of the key, up to 64 hexadecimal digits in pairs. It is no secret, and both ends need the same. Without it RouterOS makes a random one. Removing the line changes nothing on the router.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.

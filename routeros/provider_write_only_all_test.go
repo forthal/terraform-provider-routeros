@@ -136,7 +136,11 @@ func (w *writeOnlyServer) apply(config cty.Value, ignored ...string) string {
 	}
 	planned := w.decode(plan.PlannedState)
 	for _, name := range w.server.writeOnly[w.name].secrets {
-		if p, now := planned.GetAttr(name), w.state.GetAttr(name); !p.RawEquals(now) {
+		p, now := planned.GetAttr(name), w.state.GetAttr(name)
+		if p.IsNull() && now.RawEquals(cty.StringVal("")) && w.version(name) < 0 {
+			continue // The secret itself: some resources read it so, and Terraform lets them.
+		}
+		if p.IsKnown() && !p.RawEquals(now) {
 			w.t.Errorf("%s: %s was planned as %#v, and is %#v", w.name, name, p, now)
 		}
 	}
@@ -363,6 +367,11 @@ func TestWriteOnlySecretsOfAllResources(t *testing.T) {
 	}
 }
 
+// staysOnRouter tells whether the removal of a line leaves the secret on the router.
+func staysOnRouter(server *leftOutServer, resource, name string) bool {
+	return !server.resources[resource].takenAway(name)
+}
+
 // diskTakes tells whether the disk of the case can have the attribute.
 func diskTakes(c writeOnlyCase, name string) bool {
 	return c.resource != "routeros_disk" || name == KeyComment || name == "slot"
@@ -573,7 +582,7 @@ func TestWriteOnlySecretWouldBeSaved(t *testing.T) {
 
 	// Also a twin without a version, which a plan refuses before.
 	r, config := s.writeOnly["routeros_test"], withValues(null, map[string]cty.Value{"key_wo": text})
-	if taken := r.taken(null, config, r.values(null, config).twins); !taken["key"].IsNull() || taken["key"].Type() != cty.String {
+	if taken := r.taken(null, config, r.values(null, config, nil).twins); !taken["key"].IsNull() || taken["key"].Type() != cty.String {
 		t.Errorf("the secret stays: %#v", taken)
 	}
 
@@ -601,13 +610,15 @@ func TestWriteOnlySecretWouldBeSaved(t *testing.T) {
 
 // oldState is a resource as a release before the twins has created and refreshed it. testdata/states_with_secrets has those of
 // 2.24.0 and 3.0.0, which the code of these tags wrote for the fake router, with every secret that has a twin now and that
-// the release knows. Null attributes are left out.
+// the release knows. Null attributes are left out. OnlyOnRouter is one without a line for the secrets, which the router has: RouterOS or
+// somebody else has made them.
 type oldState struct {
 	Resource      string
 	Version       int64 // of the schema
 	Secrets       []string
 	Config, State map[string]json.RawMessage
 	Private       string
+	OnlyOnRouter  bool         `json:"only_on_router"`
 	Item          MikrotikItem // of the router
 }
 
@@ -639,7 +650,7 @@ func TestWriteOnlyStateOfAnOlderRelease(t *testing.T) {
 	server, f := writeOnlyTestServer(t, func(*schema.Provider) map[string][]string { return writeOnlyTable })
 	f.version, RouterOSVersion = "7.26", "7.26"
 	without := serverWith(Provider(), nil)
-	for release, resources := range map[string]int{"v2.24.0": 50, "v3.0.0": 58} {
+	for release, resources := range map[string]int{"v2.24.0": 86, "v3.0.0": 94} {
 		b, err := os.ReadFile("testdata/states_with_secrets/" + release + ".json")
 		if err != nil {
 			t.Fatal(err)
@@ -651,7 +662,7 @@ func TestWriteOnlyStateOfAnOlderRelease(t *testing.T) {
 		for _, old := range states {
 			for _, private := range []string{old.Private, ""} { // The state of a release before that has none.
 				for _, hidden := range []bool{false, true} { // From a login without the policy sensitive.
-					t.Run(fmt.Sprintf("%s/%s/%s/%v/%v", release, old.Resource, old.Secrets[0], private != "", hidden), func(t *testing.T) {
+					t.Run(fmt.Sprintf("%s/%s/%s/%v/%v/%v", release, old.Resource, old.Secrets[0], old.OnlyOnRouter, private != "", hidden), func(t *testing.T) {
 						r := Provider().ResourcesMap[old.Resource]
 						path := r.Schema[MetaResourcePath].Default.(string)
 						item := maps.Clone(old.Item)
@@ -709,7 +720,11 @@ func TestWriteOnlyStateOfAnOlderRelease(t *testing.T) {
 							if err != nil {
 								t.Fatal(err)
 							}
-							return diagText(resp.Diagnostics)
+							all := []string{} // In the order of a map. Where one of two is needed, the twin is a third.
+							for _, d := range resp.Diagnostics {
+								all = append(all, strings.ReplaceAll(diagText([]*tfprotov5.Diagnostic{d}), ",private_key_wo,", ","))
+							}
+							return strings.Join(slices.Sorted(slices.Values(all)), "\n")
 						}
 						for _, what := range []string{"the secrets", "secrets from another resource"} {
 							for _, newer := range []bool{false, true} { // Terraform older than 1.11, and a newer one.
@@ -860,7 +875,8 @@ func TestWriteOnlySecretsOfAllResourcesBothIgnored(t *testing.T) {
 						values[KeyComment], before[KeyComment] = cty.StringVal("b"), "b"
 					}
 					err := w.apply(w.config(values), name+writeOnlySuffix, name+writeOnlyVersionSuffix)
-					if refused := strings.Contains(err, name+"_wo would not be sent") || strings.Contains(err, name+" cannot be removed from the configuration"); refused != (had != "") || err != "" && !refused {
+					loses := had != "" && !staysOnRouter(server, c.resource, name)
+					if refused := strings.Contains(err, name+"_wo would not be sent") || strings.Contains(err, name+" cannot be removed from the configuration"); refused != loses || err != "" && !refused {
 						t.Errorf("says %q", err)
 					}
 					if got := f.menus[path][len(f.menus[path])-1]; !maps.Equal(got, before) {
@@ -873,7 +889,7 @@ func TestWriteOnlySecretsOfAllResourcesBothIgnored(t *testing.T) {
 			}
 		}
 	}
-	if n < 81 {
+	if n < 103 {
 		t.Errorf("only %d secrets", n)
 	}
 }

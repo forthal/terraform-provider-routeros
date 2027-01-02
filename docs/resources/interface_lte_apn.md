@@ -20,6 +20,8 @@ resource "routeros_interface_lte_apn" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `add_default_route` (Boolean) Whether to add a default route to forward all traffic over the LTE interface. Removing the line changes nothing on the router.
 - `authentication` (String) Allowed protocol to use for authentication. Removing the line changes nothing on the router.
 - `comment` (String)
@@ -29,6 +31,8 @@ resource "routeros_interface_lte_apn" "test" {
 - `passthrough_interface` (String) Interface to passthrough IP configuration (activates passthrough). Removing the line changes nothing on the router.
 - `passthrough_mac` (String) If set to auto, then will learn MAC from the first packet. Removing the line changes nothing on the router.
 - `password` (String, Sensitive) Password used if any of the authentication protocols are active. Removing the line changes nothing on the router.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `use_network_apn` (Boolean) Parameter is available starting from RouterOS v7 and used only for MBIM modems. If set to yes, uses network provided APN. Removing the line changes nothing on the router.
 - `use_peer_dns` (Boolean) If set to yes, uses DNS received from LTE interface. Removing the line changes nothing on the router.
 - `user` (String) Username used if any of the authentication protocols are active. Removing the line changes nothing on the router.

@@ -1570,5 +1570,873 @@
    "group": "a",
    "passphrase": "In-the-state-of-passphrase"
   }
+ },
+ {
+  "resource": "routeros_interface_ipipv6",
+  "version": 0,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "state": {
+   "id": "*1",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"ipsec_secret\":null}}",
+  "item": {
+   ".id": "*1",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote-address": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_l2tp_ether",
+  "version": 0,
+  "secrets": [
+   "ipsec_secret",
+   "peer_cookie",
+   "send_cookie"
+  ],
+  "config": {
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "peer_cookie": "In-the-state-of-peer_cookie",
+   "send_cookie": "In-the-state-of-send_cookie"
+  },
+  "state": {
+   "id": "*2",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "peer_cookie": "In-the-state-of-peer_cookie",
+   "send_cookie": "In-the-state-of-send_cookie"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"ipsec_secret\":null,\"peer_cookie\":null,\"send_cookie\":null}}",
+  "item": {
+   ".id": "*2",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "peer-cookie": "In-the-state-of-peer_cookie",
+   "send-cookie": "In-the-state-of-send_cookie"
+  }
+ },
+ {
+  "resource": "routeros_interface_l2tp_server",
+  "version": 1,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "ipsec_secret": "In-the-state-of-ipsec_secret"
+  },
+  "state": {
+   "id": "interface.l2tp-server.server",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "keepalive_timeout": "30"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"ipsec_secret\":null},\"schema_version\":\"1\"}",
+  "item": {
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "keepalive-timeout": "30"
+  }
+ },
+ {
+  "resource": "routeros_interface_lte_apn",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "apn": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "apn": "a",
+   "id": "*3",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"password\":null}}",
+  "item": {
+   ".id": "*3",
+   "apn": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_interface_macsec",
+  "version": 0,
+  "secrets": [
+   "cak"
+  ],
+  "config": {
+   "cak": "In-the-state-of-cak",
+   "interface": "a",
+   "name": "a"
+  },
+  "state": {
+   "cak": "In-the-state-of-cak",
+   "id": "*4",
+   "interface": "a",
+   "name": "a"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"cak\":null}}",
+  "item": {
+   ".id": "*4",
+   "cak": "In-the-state-of-cak",
+   "interface": "a",
+   "name": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_w60g",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "state": {
+   "id": "*9",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"password\":null}}",
+  "item": {
+   ".id": "*9",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireguard",
+  "version": 1,
+  "secrets": [
+   "private_key"
+  ],
+  "config": {
+   "name": "a",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "state": {
+   "id": "*5",
+   "name": "a",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"private_key\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*5",
+   "name": "a",
+   "private-key": "In-the-state-of-private_key"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireguard_peer",
+  "version": 1,
+  "secrets": [
+   "preshared_key",
+   "private_key"
+  ],
+  "config": {
+   "allowed_address": [
+    "a"
+   ],
+   "interface": "a",
+   "preshared_key": "In-the-state-of-preshared_key",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "state": {
+   "allowed_address": [
+    "a"
+   ],
+   "id": "*6",
+   "interface": "a",
+   "preshared_key": "In-the-state-of-preshared_key",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"preshared_key\":null,\"private_key\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*6",
+   "allowed-address": "a",
+   "interface": "a",
+   "preshared-key": "In-the-state-of-preshared_key",
+   "private-key": "In-the-state-of-private_key"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireless",
+  "version": 3,
+  "secrets": [
+   "nv2_sync_secret"
+  ],
+  "config": {
+   "name": "a",
+   "nv2_sync_secret": "In-the-state-of-nv2_sync_secret"
+  },
+  "state": {
+   "id": "*7",
+   "name": "a",
+   "nv2_sync_secret": "In-the-state-of-nv2_sync_secret"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"nv2_sync_secret\":null},\"schema_version\":\"3\"}",
+  "item": {
+   ".id": "*7",
+   "name": "a",
+   "nv2-sync-secret": "In-the-state-of-nv2_sync_secret"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireless_security_profiles",
+  "version": 1,
+  "secrets": [
+   "supplicant_identity"
+  ],
+  "config": {
+   "name": "a",
+   "supplicant_identity": "In-the-state-of-supplicant_identity"
+  },
+  "state": {
+   "id": "*8",
+   "name": "a",
+   "supplicant_identity": "In-the-state-of-supplicant_identity"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"supplicant_identity\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*8",
+   "name": "a",
+   "supplicant-identity": "In-the-state-of-supplicant_identity"
+  }
+ },
+ {
+  "resource": "routeros_ip_hotspot_user",
+  "version": 1,
+  "secrets": [
+   "otp_secret"
+  ],
+  "config": {
+   "name": "a",
+   "otp_secret": "In-the-state-of-otp_secret"
+  },
+  "state": {
+   "address": "0.0.0.0",
+   "id": "*9",
+   "limit_uptime": "0s",
+   "mac_address": "00:00:00:00:00:00",
+   "name": "a",
+   "otp_secret": "In-the-state-of-otp_secret"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"otp_secret\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*9",
+   "name": "a",
+   "otp-secret": "In-the-state-of-otp_secret"
+  }
+ },
+ {
+  "resource": "routeros_ip_ipsec_peer",
+  "version": 0,
+  "secrets": [
+   "ppk_secret"
+  ],
+  "config": {
+   "name": "a",
+   "ppk_secret": "In-the-state-of-ppk_secret"
+  },
+  "state": {
+   "id": "*A",
+   "name": "a",
+   "ppk_secret": "In-the-state-of-ppk_secret"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"ppk_secret\":null}}",
+  "item": {
+   ".id": "*A",
+   "name": "a",
+   "ppk-secret": "In-the-state-of-ppk_secret"
+  }
+ },
+ {
+  "resource": "routeros_routing_ospf_interface",
+  "version": 0,
+  "secrets": [
+   "auth_key"
+  ],
+  "config": {
+   "area": "a",
+   "auth_key": "In-the-state-of-auth_key"
+  },
+  "state": {
+   "area": "a",
+   "auth_key": "In-the-state-of-auth_key",
+   "id": "*B"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"auth_key\":null}}",
+  "item": {
+   ".id": "*B",
+   "area": "a",
+   "auth-key": "In-the-state-of-auth_key"
+  }
+ },
+ {
+  "resource": "routeros_snmp",
+  "version": 1,
+  "secrets": [
+   "trap_community"
+  ],
+  "config": {
+   "trap_community": "In-the-state-of-trap_community"
+  },
+  "state": {
+   "id": "snmp",
+   "trap_community": "In-the-state-of-trap_community"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"trap_community\":null},\"schema_version\":\"1\"}",
+  "item": {
+   "trap-community": "In-the-state-of-trap_community"
+  }
+ },
+ {
+  "resource": "routeros_system_keymat_provider",
+  "version": 0,
+  "secrets": [
+   "hkdf_secret"
+  ],
+  "config": {
+   "hkdf_secret": "In-the-state-of-hkdf_secret",
+   "name": "a",
+   "type": "a"
+  },
+  "state": {
+   "hkdf_secret": "In-the-state-of-hkdf_secret",
+   "id": "*C",
+   "name": "a",
+   "type": "a"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"hkdf_secret\":null}}",
+  "item": {
+   ".id": "*C",
+   "hkdf-secret": "In-the-state-of-hkdf_secret",
+   "name": "a",
+   "type": "a"
+  }
+ },
+ {
+  "resource": "routeros_wireguard",
+  "version": 1,
+  "secrets": [
+   "private_key"
+  ],
+  "config": {
+   "name": "a",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "state": {
+   "id": "*D",
+   "name": "a",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"private_key\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*D",
+   "name": "a",
+   "private-key": "In-the-state-of-private_key"
+  }
+ },
+ {
+  "resource": "routeros_wireguard_peer",
+  "version": 1,
+  "secrets": [
+   "preshared_key",
+   "private_key"
+  ],
+  "config": {
+   "allowed_address": [
+    "a"
+   ],
+   "interface": "a",
+   "preshared_key": "In-the-state-of-preshared_key",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "state": {
+   "allowed_address": [
+    "a"
+   ],
+   "id": "*E",
+   "interface": "a",
+   "preshared_key": "In-the-state-of-preshared_key",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"preshared_key\":null,\"private_key\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*E",
+   "allowed-address": "a",
+   "interface": "a",
+   "preshared-key": "In-the-state-of-preshared_key",
+   "private-key": "In-the-state-of-private_key"
+  }
+ },
+ {
+  "resource": "routeros_zerotier",
+  "version": 1,
+  "secrets": [
+   "identity"
+  ],
+  "config": {
+   "identity": "In-the-state-of-identity",
+   "name": "a"
+  },
+  "state": {
+   "id": "*F",
+   "identity": "In-the-state-of-identity",
+   "name": "a",
+   "route_distance": 1
+  },
+  "private": "{\"configured\":[],\"configured_hidden\":{\"identity\":null},\"schema_version\":\"1\"}",
+  "item": {
+   ".id": "*F",
+   "identity": "In-the-state-of-identity",
+   "name": "a",
+   "route-distance": "1"
+  }
+ },
+ {
+  "resource": "routeros_interface_ipipv6",
+  "version": 0,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {
+   "name": "a",
+   "remote_address": "a"
+  },
+  "state": {
+   "id": "*10",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote_address": "a"
+  },
+  "private": "{\"configured\":[]}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*10",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "remote-address": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_l2tp_ether",
+  "version": 0,
+  "secrets": [
+   "ipsec_secret",
+   "peer_cookie",
+   "send_cookie"
+  ],
+  "config": {
+   "name": "a"
+  },
+  "state": {
+   "id": "*11",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "peer_cookie": "In-the-state-of-peer_cookie",
+   "send_cookie": "In-the-state-of-send_cookie"
+  },
+  "private": "{\"configured\":[]}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*11",
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "name": "a",
+   "peer-cookie": "In-the-state-of-peer_cookie",
+   "send-cookie": "In-the-state-of-send_cookie"
+  }
+ },
+ {
+  "resource": "routeros_interface_l2tp_server",
+  "version": 1,
+  "secrets": [
+   "ipsec_secret"
+  ],
+  "config": {},
+  "state": {
+   "id": "interface.l2tp-server.server",
+   "ipsec_secret": "In-the-state-of-ipsec_secret",
+   "keepalive_timeout": "30"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"1\"}",
+  "only_on_router": true,
+  "item": {
+   "ipsec-secret": "In-the-state-of-ipsec_secret",
+   "keepalive-timeout": "30"
+  }
+ },
+ {
+  "resource": "routeros_interface_lte_apn",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "apn": "a",
+   "name": "a"
+  },
+  "state": {
+   "apn": "a",
+   "id": "*12",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[]}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*12",
+   "apn": "a",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_interface_macsec",
+  "version": 0,
+  "secrets": [
+   "cak"
+  ],
+  "config": {
+   "interface": "a",
+   "name": "a"
+  },
+  "state": {
+   "cak": "In-the-state-of-cak",
+   "id": "*13",
+   "interface": "a",
+   "name": "a"
+  },
+  "private": "{\"configured\":[]}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*13",
+   "cak": "In-the-state-of-cak",
+   "interface": "a",
+   "name": "a"
+  }
+ },
+ {
+  "resource": "routeros_interface_w60g",
+  "version": 0,
+  "secrets": [
+   "password"
+  ],
+  "config": {
+   "name": "a"
+  },
+  "state": {
+   "id": "*9",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  },
+  "private": "{\"configured\":[]}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*9",
+   "name": "a",
+   "password": "In-the-state-of-password"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireguard",
+  "version": 1,
+  "secrets": [
+   "private_key"
+  ],
+  "config": {
+   "name": "a"
+  },
+  "state": {
+   "id": "*14",
+   "name": "a",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"1\"}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*14",
+   "name": "a",
+   "private-key": "In-the-state-of-private_key"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireguard_peer",
+  "version": 1,
+  "secrets": [
+   "preshared_key",
+   "private_key"
+  ],
+  "config": {
+   "allowed_address": [
+    "a"
+   ],
+   "interface": "a"
+  },
+  "state": {
+   "allowed_address": [
+    "a"
+   ],
+   "id": "*15",
+   "interface": "a",
+   "preshared_key": "In-the-state-of-preshared_key",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"1\"}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*15",
+   "allowed-address": "a",
+   "interface": "a",
+   "preshared-key": "In-the-state-of-preshared_key",
+   "private-key": "In-the-state-of-private_key"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireless",
+  "version": 3,
+  "secrets": [
+   "nv2_sync_secret"
+  ],
+  "config": {
+   "name": "a"
+  },
+  "state": {
+   "id": "*16",
+   "name": "a",
+   "nv2_sync_secret": "In-the-state-of-nv2_sync_secret"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"3\"}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*16",
+   "name": "a",
+   "nv2-sync-secret": "In-the-state-of-nv2_sync_secret"
+  }
+ },
+ {
+  "resource": "routeros_interface_wireless_security_profiles",
+  "version": 1,
+  "secrets": [
+   "supplicant_identity"
+  ],
+  "config": {
+   "name": "a"
+  },
+  "state": {
+   "id": "*17",
+   "name": "a",
+   "supplicant_identity": "In-the-state-of-supplicant_identity"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"1\"}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*17",
+   "name": "a",
+   "supplicant-identity": "In-the-state-of-supplicant_identity"
+  }
+ },
+ {
+  "resource": "routeros_ip_hotspot_user",
+  "version": 1,
+  "secrets": [
+   "otp_secret"
+  ],
+  "config": {
+   "name": "a"
+  },
+  "state": {
+   "address": "0.0.0.0",
+   "id": "*18",
+   "limit_uptime": "0s",
+   "mac_address": "00:00:00:00:00:00",
+   "name": "a",
+   "otp_secret": "In-the-state-of-otp_secret"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"1\"}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*18",
+   "name": "a",
+   "otp-secret": "In-the-state-of-otp_secret"
+  }
+ },
+ {
+  "resource": "routeros_ip_ipsec_peer",
+  "version": 0,
+  "secrets": [
+   "ppk_secret"
+  ],
+  "config": {
+   "name": "a"
+  },
+  "state": {
+   "id": "*19",
+   "name": "a",
+   "ppk_secret": "In-the-state-of-ppk_secret"
+  },
+  "private": "{\"configured\":[]}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*19",
+   "name": "a",
+   "ppk-secret": "In-the-state-of-ppk_secret"
+  }
+ },
+ {
+  "resource": "routeros_routing_ospf_interface",
+  "version": 0,
+  "secrets": [
+   "auth_key"
+  ],
+  "config": {
+   "area": "a"
+  },
+  "state": {
+   "area": "a",
+   "auth_key": "In-the-state-of-auth_key",
+   "id": "*1A"
+  },
+  "private": "{\"configured\":[]}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*1A",
+   "area": "a",
+   "auth-key": "In-the-state-of-auth_key"
+  }
+ },
+ {
+  "resource": "routeros_snmp",
+  "version": 1,
+  "secrets": [
+   "trap_community"
+  ],
+  "config": {},
+  "state": {
+   "id": "snmp",
+   "trap_community": "In-the-state-of-trap_community"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"1\"}",
+  "only_on_router": true,
+  "item": {
+   "trap-community": "In-the-state-of-trap_community"
+  }
+ },
+ {
+  "resource": "routeros_system_keymat_provider",
+  "version": 0,
+  "secrets": [
+   "hkdf_secret"
+  ],
+  "config": {
+   "name": "a",
+   "type": "a"
+  },
+  "state": {
+   "hkdf_secret": "In-the-state-of-hkdf_secret",
+   "id": "*1B",
+   "name": "a",
+   "type": "a"
+  },
+  "private": "{\"configured\":[]}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*1B",
+   "hkdf-secret": "In-the-state-of-hkdf_secret",
+   "name": "a",
+   "type": "a"
+  }
+ },
+ {
+  "resource": "routeros_wireguard",
+  "version": 1,
+  "secrets": [
+   "private_key"
+  ],
+  "config": {
+   "name": "a"
+  },
+  "state": {
+   "id": "*1C",
+   "name": "a",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"1\"}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*1C",
+   "name": "a",
+   "private-key": "In-the-state-of-private_key"
+  }
+ },
+ {
+  "resource": "routeros_wireguard_peer",
+  "version": 1,
+  "secrets": [
+   "preshared_key",
+   "private_key"
+  ],
+  "config": {
+   "allowed_address": [
+    "a"
+   ],
+   "interface": "a"
+  },
+  "state": {
+   "allowed_address": [
+    "a"
+   ],
+   "id": "*1D",
+   "interface": "a",
+   "preshared_key": "In-the-state-of-preshared_key",
+   "private_key": "In-the-state-of-private_key"
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"1\"}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*1D",
+   "allowed-address": "a",
+   "interface": "a",
+   "preshared-key": "In-the-state-of-preshared_key",
+   "private-key": "In-the-state-of-private_key"
+  }
+ },
+ {
+  "resource": "routeros_zerotier",
+  "version": 1,
+  "secrets": [
+   "identity"
+  ],
+  "config": {
+   "name": "a"
+  },
+  "state": {
+   "id": "*1E",
+   "identity": "In-the-state-of-identity",
+   "name": "a",
+   "route_distance": 1
+  },
+  "private": "{\"configured\":[],\"schema_version\":\"1\"}",
+  "only_on_router": true,
+  "item": {
+   ".id": "*1E",
+   "identity": "In-the-state-of-identity",
+   "name": "a",
+   "route-distance": "1"
+  }
  }
 ]

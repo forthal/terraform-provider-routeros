@@ -244,14 +244,14 @@ Where the types can come from:
    |---|---|---|
    | a text, `Optional` | 74 | as below |
    | a text, `Required` | 7 | as below; the secret becomes `Optional`, with exactly one of the two |
-   | a text that the router keeps when its line is removed (`AlwaysPresentNotUserProvided`, and nobody has measured what a new item has) | 14 | the private data has to say that the router still has it, so that no refresh reads it into the state |
-   | a text that is also `Computed` (keys of WireGuard, `ppk_secret`, `trap_community`) | 8 | the plan has to have what follows from it, such as `public_key`, as not known |
+   | a text that the router keeps when its line is removed (`AlwaysPresentNotUserProvided`, and nobody has measured what a new item has) | 14 | as below; the private data says that the router still has it, so no refresh reads it into the state |
+   | a text that is also `Computed` (keys of WireGuard, `ppk_secret`, `trap_community`) | 8 | as the row before; the plan has what follows from it, such as `public_key`, as not known |
    | a text whose change needs a new item (`ForceNew`) | 4 | the version needs one, too; `key` of `routeros_system_user_sshkeys` gets none: it is a public key |
    | a list or a set | 6 | a text as RouterOS takes it, `a,b`: the SDK has no write-only list |
    | the map `security` of WiFi and CAPsMAN | 4 | one for each secret in it, such as `security_passphrase_wo` |
    | in a block of `routeros_system_certificate` | 4 | next to the block, such as `import_key_file_content_wo`: the SDK has none in a set. `import.cert_file_content` gets none: a key belongs into the other one |
 
-   **So far** the first two rows have their twins: 81 secrets in 56 resources. The other 40 follow, or stay without one where it
+   **So far** the first four rows have their twins: 103 secrets in 71 resources. The other 18 follow, or stay without one where it
    cannot be made safe. The generator has the reason for each (`-write-only`), and the guide for users has the list.
 
    36 of the 121 have a `DiffSuppressFunc` of their own. None matters for a twin, as
@@ -295,6 +295,20 @@ Where the types can come from:
    The plan shows only the number, so clearing gives a warning. One line alone is an error. An
    empty twin is an error, too: a missing value from a vault would otherwise clear the secret.
 
+   **A secret that stays without its lines** is 22 of them: the router keeps it, and the private data has its name from then on
+   (`write_only_left`). A secret with its name there is never read into the state, and no change of something else sends it. The
+   plan warns. The name goes when the configuration has the secret itself or its twin again, and with a new item. After an apply that failed
+   the names of before and of after are there. A release before the twins drops the names with an apply, and reads the secret
+   in each refresh. The next refresh of this one takes it out again, if the names are still there. An import has no private data, so
+   it reads the secret, as for every other attribute. Hiding it there would hide, too, the keys that RouterOS has made, and
+   those have to be in the state as before. *A version that stays in the state, without a line*, was the other way: each plan would show it.
+
+   **Keys of WireGuard.** RouterOS drops the private key of a peer when it gets another public one alone. With the twin in
+   the same version the provider cannot send both, so the plan refuses another `public_key`, and the apply does where the
+   plan has not known it. Where the lines of the twin are gone, the plan shows the private key as not known, as it does for one in the state.
+   The twins do not take `auto` and `none`: both compare with the key that is there, or make one that has to
+   be in the state for others to use it. So `auto` is refused, too, where the key came from a twin.
+
    Where the plan refuses the removal, and the last apply with the twin failed (version 0), nobody knows whether the router has the
    secret, also not for a `routeros_system_user` that had none before. The plan refuses it then, too: letting it pass could leave a
    password that nobody knows of. The error says the way out, which is to take the resource out of the state and to import it.
@@ -337,12 +351,7 @@ Where the types can come from:
      two keys of a WireGuard peer): the twin is added. For `RequiredWith` the SDK has no "one of two", so the
      generator refuses such a secret. There is none today.
 
-   **For the next step.**
-   - A secret that is also `Computed` stays on the router when both lines go, and a refresh would then read it into the
-     state. The generator refuses a twin for it until that is solved. It prints each secret without a twin, with the reason.
-   - `private_key` of a WireGuard peer: with the same version of its twin and another `public_key` the provider sends only
-     `public-key`, and RouterOS then clears the private key (`resource_interface_wireguard_peer.go`). The test of all resources
-     does not see that, as its router clears nothing by itself.
+   **For the next step:** the 18 that are left. The generator prints each secret without a twin, with the reason.
 
    **Not done:**
    - *A hash of the secret in the state, to see a change of it.* Whoever has the state could

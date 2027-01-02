@@ -13,6 +13,8 @@ resource "routeros_interface_l2tp_server" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `accept_proto_version` (String) Specify protocol version. Removing the line changes nothing on the router.
 - `accept_pseudowire_type` (String) Set the pseudowire signaling protocol for specific pseudowire type. Removing the line changes nothing on the router.
 - `allow_fast_path` (Boolean) To forward packets without additional processing in the Linux kernel. Removing the line changes nothing on the router.
@@ -21,6 +23,8 @@ resource "routeros_interface_l2tp_server" "test" {
 - `default_profile` (String) Default profile to use. Removing the line changes nothing on the router.
 - `enabled` (Boolean) Enables/disables service.
 - `ipsec_secret` (String, Sensitive) Preshared key used when use-ipsec is enabled. Removing the line changes nothing on the router.
+- `ipsec_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `ipsec_secret` for a secret that Terraform keeps neither in the state nor in a plan. Needs `ipsec_secret_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `ipsec_secret_wo_version` (Number) A number of your choice, from 1 on. Another number sends `ipsec_secret_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `keepalive_timeout` (String) Sets keepalive timeout in seconds. Removing the line changes nothing on the router.
 - `l2tpv3_circuit_id` (String) Set the virtual circuit identifier to bind the one end of the L2TPv3 control channel. Removing the line changes nothing on the router.
 - `l2tpv3_cookie_length` (String) Configures an L2TP pseudowire static session cookie. Removing the line changes nothing on the router.

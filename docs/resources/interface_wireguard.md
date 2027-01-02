@@ -20,11 +20,15 @@ resource "routeros_interface_wireguard" "test_wg_interface" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `comment` (String)
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `listen_port` (Number) Port for WireGuard service to listen on for incoming sessions. Left out, RouterOS picks a free port. Removing the line changes nothing on the router.
 - `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. Removing the line changes nothing on the router.
 - `private_key` (String, Sensitive) A base64 private key. If not specified, it will be automatically generated upon interface creation. RouterOS hides that key from a user without the policy `sensitive`, and the attribute is then empty. A new peer whose `preshared_key` refers to it gets no key, without an error: to use the key elsewhere, set it in the configuration. White space around the key is dropped, such as the end of the line that `file()` reads. Removing the line changes nothing on the router.
+- `private_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `private_key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `private_key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `private_key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `private_key_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `vrf` (String) VRF whose routing table the WireGuard UDP socket uses to send and receive encrypted packets. RouterOS reports it only when it is not `main`, so a change back to `main` made outside Terraform does not show up in the plan. Removing the line changes nothing on the router.
 
 ### Read-Only

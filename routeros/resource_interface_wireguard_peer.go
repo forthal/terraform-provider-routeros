@@ -19,6 +19,17 @@ const (
 	wireguardKeyNone = "none"
 )
 
+const wireguardPeersPath = "/interface/wireguard/peers"
+
+// twinIsKey refuses the words in the write-only twin of a key. The resource knows what they do from the old key and from the plan,
+// and neither has anything of a twin.
+func twinIsKey(v interface{}, k string) ([]string, []error) {
+	if key := trimmedKey(v); key == wireguardKeyAuto || key != "" && noWireguardKey(key) {
+		return nil, []error{fmt.Errorf("%s takes only a key: write auto or none into %s", k, strings.TrimSuffix(k, writeOnlySuffix))}
+	}
+	return nil, nil
+}
+
 // noWireguardKey tells whether the value of a key of a peer means that it has
 // none. RouterOS calculates with a key of zeros where it does not take the
 // value for a key; the second one is what it makes of that.
@@ -184,6 +195,11 @@ func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interfac
 		if attribute == "private_key" {
 			old = trimmedKey(old)
 		}
+		if v.IsKnown() && old == writeOnlyPlaceholder && peerKeyValue(attribute, v) == wireguardKeyAuto {
+			return fmt.Errorf("%[1]s = \"auto\" keeps the key that the peer has, and that one came from %[1]s_wo, so Terraform does not "+
+				"know it. Set %[1]s to a key. Or apply %[1]s = \"none\" first, which removes the key, and \"auto\" after that. %[2]s",
+				attribute, destroyRefused)
+		}
 		changes, made := true, false
 		if v.IsKnown() {
 			value := peerKeyValue(attribute, v)
@@ -209,6 +225,11 @@ func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interfac
 	if private.IsKnown() && private.IsNull() && !samePublic && !noWireguardKey(oldPrivate.(string)) {
 		// RouterOS drops the private key (writeWireguardPeerKeys).
 		return d.SetNewComputed("private_key")
+	}
+	if private.IsKnown() && !samePublic && public.IsKnown() && private.RawEquals(cty.StringVal(writeOnlyPlaceholder)) {
+		return errors.New("another public_key, and the same private_key_wo_version: RouterOS drops the private key when it gets a public " +
+			"one alone, and the provider does not know the private key. If the private key is another one now, change " +
+			"private_key_wo_version, too. If it is not, remove public_key: RouterOS calculates it. " + destroyRefused)
 	}
 	if public.IsNull() {
 		if d.Id() != "" && privateChanges {
@@ -282,7 +303,7 @@ const trimmedKeyWords = " White space around the key is dropped, such as the end
 // ResourceInterfaceWireguardPeer https://help.mikrotik.com/docs/display/ROS/WireGuard#WireGuard-Peers
 func ResourceInterfaceWireguardPeer() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath: PropResourcePath("/interface/wireguard/peers"),
+		MetaResourcePath: PropResourcePath(wireguardPeersPath),
 		MetaId:           PropId(Id),
 
 		"allowed_address": {

@@ -62,14 +62,10 @@ func writeOnlyProblem(s map[string]*schema.Schema, name string) string {
 		return "it is no text"
 	case a.ForceNew:
 		return "another value needs a new item"
-	case a.Computed:
-		return "RouterOS or the provider can make the value"
 	case s[name+"_wo"] != nil || s[name+"_wo_version"] != nil:
 		return "the resource has an attribute of that name"
 	case slices.ContainsFunc(slices.Collect(maps.Values(s)), func(other *schema.Schema) bool { return slices.Contains(other.RequiredWith, name) }):
 		return "another attribute needs it, and the SDK has no rule for one of two"
-	case routeros.StaysWhenRemoved(s, name):
-		return "the router keeps it when the line is removed, and a refresh would read it into the state"
 	}
 	return ""
 }

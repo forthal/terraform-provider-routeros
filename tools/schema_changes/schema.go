@@ -16,16 +16,15 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-retryablehttp"
+
+	"github.com/terraform-routeros/terraform-provider-routeros/tools/internal/restraml"
 )
 
 // RouterOS command tree as /console/inspect describes it, with every package
 // installed, published by tikoci/restraml for every release: built on x86
 // CHR, and on arm64 CHR, which has some features x86 lacks (Back to Home,
 // ZeroTier, some RouterBOARD menus). Real devices add the rest: device.go.
-var inspectTrees = []struct{ arch, url string }{
-	{"x86", "https://tikoci.dev/restraml/%s/extra/inspect.json"},
-	{"arm64", "https://tikoci.dev/restraml/%s/extra/deep-inspect.arm64.json"},
-}
+var inspectTrees = restraml.Trees
 
 type Schema map[string]any
 
@@ -112,15 +111,15 @@ func load(version string) (Schema, error) {
 		}
 		if err != nil { // not there, or cut off
 			s = nil
-			b, err = download(fmt.Sprintf(tree.url, version))
+			b, err = download(fmt.Sprintf(tree.URL, version))
 			if errors.Is(err, errNotPublished) {
-				return nil, notPublishedError{version, tree.arch}
+				return nil, notPublishedError{version, tree.Arch}
 			}
 			if err == nil {
 				err = json.Unmarshal(b, &s)
 			}
 			if err != nil {
-				return nil, fmt.Errorf("%s schema of RouterOS %s: %w", tree.arch, version, err)
+				return nil, fmt.Errorf("%s schema of RouterOS %s: %w", tree.Arch, version, err)
 			}
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
 				_ = os.WriteFile(path, b, 0o644)

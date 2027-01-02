@@ -86,6 +86,8 @@ clean:
 #   make own-part RESOURCE=routeros_ip_address
 #                                        the own part of a resource written by hand, with the proof that the
 #                                        generator makes the same schema from it (RESOURCE=all: a report)
+#   make routeros-news [RELEASE=testing | RELEASE=7.25.3:7.26rc4] [ONLY="/menu argument"]
+#                                        what a new RouterOS release changes for the provider, as tasks (no router)
 #   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [PART=1/2] [RUN=regex] [TOOL_TESTS=0] [OFFLINE=0]
 #       build, vet, unit tests, examples, schema-check, then the acceptance suite and the
 #       smoke test on fresh routers: without CHANNEL/VERSION on every channel
@@ -131,7 +133,7 @@ CI_REPO := forthal/terraform-provider-routeros
 # defines a variable that is not set, so it comes after the default of RELEASES.
 unexport RUN RELEASES
 
-.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check \
+.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check routeros-news \
 	schema-dump schema-probe generate own-part check check-offline check-static check-unit check-plan check-arm64 check-container ci-test
 
 testenv-versions:
@@ -174,6 +176,10 @@ check-container:
 
 schema-check:
 	go run ./tools/schema_changes -check long-term,stable,testing,development
+
+# RELEASE is a version or a channel, which is compared with the release before it, or old:new.
+routeros-news:
+	@go run ./tools/schema_changes -news '$(subst ','\'',$(or $(value RELEASE),testing))' -f '$(subst ','\'',$(value ONLY))'
 
 # The generator first: the other two read the schemas of the provider that it writes.
 generate:

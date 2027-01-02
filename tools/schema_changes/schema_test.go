@@ -56,7 +56,7 @@ func (f *fakeRestraml) start(t *testing.T) *bytes.Buffer {
 	oldTrees, oldClient := inspectTrees, httpClient
 	inspectTrees = slices.Clone(inspectTrees)
 	for i, tree := range inspectTrees {
-		inspectTrees[i].url = srv.URL + "/%s/" + tree.arch
+		inspectTrees[i].URL = srv.URL + "/%s/" + tree.Arch
 	}
 	httpClient = retryingClient(time.Millisecond)
 	var logged bytes.Buffer
@@ -269,7 +269,7 @@ func TestLoadNoSchema(t *testing.T) {
 	defer srv.Close()
 	(&fakeRestraml{}).start(t)
 	for i := range inspectTrees {
-		inspectTrees[i].url = srv.URL + "/%s"
+		inspectTrees[i].URL = srv.URL + "/%s"
 	}
 	if _, err := load("7.25.3"); err == nil || errors.Is(err, errNotPublished) || !strings.Contains(err.Error(), "x86 schema of RouterOS 7.25.3") {
 		t.Errorf("a page: %v", err)

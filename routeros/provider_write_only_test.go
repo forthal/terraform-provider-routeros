@@ -25,6 +25,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 )
 
 var reBase64 = regexp.MustCompile(`[A-Za-z0-9+/]{16,}={0,2}`)
@@ -117,6 +118,14 @@ type writeOnlyRun struct {
 }
 
 func newWriteOnlyRun(t *testing.T, table map[string][]string, secrets ...string) writeOnlyRun {
+	t.Helper()
+	if os.Getenv(envOlderTerraform) != "" {
+		t.Skip("needs write-only attributes: TestOlderTerraform has what is without them")
+	}
+	return startWriteOnlyRun(t, table, secrets...)
+}
+
+func startWriteOnlyRun(t *testing.T, table map[string][]string, secrets ...string) writeOnlyRun {
 	t.Helper()
 	logs := t.TempDir()
 	f := testFakeRouter(t, &lifecycleRun{})
@@ -369,6 +378,52 @@ func TestWriteOnlySecretKinds(t *testing.T) {
 		}
 		r.secret(one).apply(ephemeralSecret)
 	}
+	r.nowhere()
+}
+
+// envOlderTerraform says that the terraform in PATH is a Terraform or an OpenTofu older than 1.11 (terraform_versions.yml).
+const envOlderTerraform = "ROS_TEST_OLDER_TERRAFORM"
+
+// A real Terraform or OpenTofu that is older than 1.11: a twin is an error that says why, before anything is sent or saved, and
+// a configuration without one works as before.
+func TestOlderTerraform(t *testing.T) {
+	if os.Getenv(envOlderTerraform) == "" {
+		t.Skip("needs a Terraform older than 1.11 in PATH, and " + envOlderTerraform + "=1")
+	}
+	if !testInFakeProcess(t) {
+		return
+	}
+	const test, menu, secret = "routeros_ppp_secret.test", "/ppp/secret", "First-Secret-1"
+	r := startWriteOnlyRun(t, writeOnlyTable, secret)
+	version, _, err := r.exec.Version(t.Context(), true)
+	if r.works(err); !version.LessThan(tfversion.Version1_11_0) {
+		t.Fatalf("this is %s", version)
+	}
+	config := func(lines string) string {
+		return "resource \"routeros_ppp_secret\" \"test\" {\n  name = \"a\"\n  " + lines + "\n}\n"
+	}
+	twin := "variable \"secret\" {\n  type      = string\n  sensitive = true\n}\n" + config("password_wo = var.secret\n  password_wo_version = 1")
+	refused := func() {
+		t.Helper()
+		r.secret(secret)
+		defer func() { r.works(os.Remove(filepath.Join(r.exec.WorkingDir(), secretFile))) }() // A plan has the value of a variable.
+		for _, failed := range []terraformResult{r.planFails(twin), r.applyFails(twin)} {
+			failed.errors().refuses(test, "1.11")
+		}
+	}
+	refused()
+	if len(r.f.menus[menu]) != 0 {
+		t.Errorf("the router has %v", r.f.menus[menu])
+	}
+	r.apply(config("password = \"old\"\n  comment = \"b\"")).does("create " + test).quiet()
+	r.onRouter(menu, "password", "old")
+	refused()
+	r.onRouter(menu, "password", "old")
+	r.plan(config("password = \"old\"\n  comment = \"b\"")).does().quiet()
+	r.updates(config("password = \"other\""), test, planned{"password": {"old", "other"}, "comment": {"b", nil}})
+	r.onRouter(menu, "password", "other")
+	r.onRouter(menu, "comment", "")
+	r.apply("").does("delete " + test)
 	r.nowhere()
 }
 

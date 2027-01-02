@@ -98,7 +98,8 @@ func testFakeProcess(t *testing.T, name string) (string, error) {
 	// go test keeps a result as long as the variables that this process read
 	// are the same: it does not see what the other one reads.
 	for _, env := range []string{"PATH", "HOME", "TMPDIR", "ROS_STRICT_SCHEMA", "ROS_LOG_COLOR", "TF_LOG", "TF_LOG_PROVIDER",
-		"TF_CLI_ARGS", "TF_CLI_CONFIG_FILE", "TF_ACC_TERRAFORM_PATH", "TF_ACC_TERRAFORM_VERSION"} {
+		"TF_CLI_ARGS", "TF_CLI_CONFIG_FILE", "TF_ACC_TERRAFORM_PATH", "TF_ACC_TERRAFORM_VERSION",
+		"TF_ACC_PROVIDER_HOST", envOlderTerraform} {
 		_ = os.Getenv(env)
 	}
 	// The process ends before this one does, with what it wrote so far: by its
@@ -116,7 +117,11 @@ func testFakeProcess(t *testing.T, name string) (string, error) {
 	cmd.Env = append(os.Environ(), envFakeProcess+"="+cmp.Or(name, "-"), "GOGC="+cmp.Or(os.Getenv("GOGC"), "400"))
 	b, err := cmd.CombinedOutput()
 	out := string(b)
-	if err == nil && !strings.Contains(out, "--- PASS: "+strings.Split(t.Name(), "/")[0]+" ") {
+	top := strings.Split(t.Name(), "/")[0] + " "
+	if os.Getenv(envOlderTerraform) != "" && strings.Contains(out, "--- SKIP: "+top) { // newWriteOnlyRun
+		return out, err
+	}
+	if err == nil && !strings.Contains(out, "--- PASS: "+top) {
 		err = errors.New("the process did not run the test")
 	}
 	return out, err

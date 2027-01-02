@@ -761,7 +761,7 @@ func (r *lifecycleRun) run(t *testing.T) {
 		steps = append(steps, r.leftOutSteps(create, update)...)
 	}
 	test(steps...)
-	if steps := r.writeOnlySteps(t, create, update); len(steps) > 0 {
+	if steps := r.writeOnlySteps(t, create, update); len(steps) > 0 && os.Getenv(envOlderTerraform) == "" {
 		test(steps...)
 	}
 	if settable(r.schema, KeyPlaceBefore) {

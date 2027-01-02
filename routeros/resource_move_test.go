@@ -620,7 +620,7 @@ func TestMoveItemsAnchor(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		old := regexp.MustCompile(`\s*"place_(after|before)": [^\n]*`).ReplaceAll(b, nil)
+		old := regexp.MustCompile(`\s*"place_(after|before)": ?(null|"[^"]*"),`).ReplaceAll(b, nil)
 		if len(old) == len(b) {
 			t.Fatalf("no place_before in the state:\n%s", b)
 		}

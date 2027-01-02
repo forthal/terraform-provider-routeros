@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -20,6 +21,7 @@ import (
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5/tf5server"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 // terraformCLI is Terraform itself, for what the test framework does not show, such as the warnings. Its answers are data
@@ -103,7 +105,17 @@ func (tf terraformCLI) planRefresh(config string) terraformResult {
 	tf.t.Helper()
 	r := tf.plan(config, tfexec.RefreshOnly(true))
 	r.did, r.refresh = r.drift, true
+	// OpenTofu and an older Terraform, such as 1.14, also name a resource of which only the private data is another one.
+	maps.DeleteFunc(r.did, func(address string, _ tfjson.Actions) bool {
+		i := slices.IndexFunc(r.plan().ResourceDrift, func(c *tfjson.ResourceChange) bool { return c.Address == address })
+		return i >= 0 && onlyPrivate(r.plan().ResourceDrift[i].Change)
+	})
 	return r
+}
+
+// onlyPrivate tells whether an update changes no value, and nothing of what is sensitive.
+func onlyPrivate(c *tfjson.Change) bool {
+	return c.Actions.Update() && asJSON(c.Before) == asJSON(c.After) && asJSON(c.BeforeSensitive) == asJSON(c.AfterSensitive)
 }
 
 func (tf terraformCLI) refresh(config string) terraformResult {
@@ -273,7 +285,8 @@ func (tf terraformCLI) serve(server func() tfprotov5.ProviderServer, command fun
 		command(tf.t.Context(), tfexec.Reattach(nil))
 		return
 	}
-	const name = "registry.terraform.io/hashicorp/routeros"
+	// OpenTofu looks for the short name of the configuration in its own registry. The test framework reads the same variable.
+	name := cmp.Or(os.Getenv(resource.EnvTfAccProviderHost), "registry.terraform.io") + "/hashicorp/routeros"
 	ctx, cancel := context.WithCancel(tf.t.Context())
 	defer cancel()
 	started, closed, ended := make(chan *plugin.ReattachConfig), make(chan struct{}), make(chan error, 1)

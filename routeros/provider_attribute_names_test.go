@@ -128,7 +128,7 @@ func withOldNames(t *testing.T, file string, names map[string]string) {
 		}
 		return text
 	}
-	state := regexp.MustCompile(`"private": "([^"]+)"`).ReplaceAllStringFunc(string(b), func(line string) string {
+	state := regexp.MustCompile(`"private": ?"([^"]+)"`).ReplaceAllStringFunc(string(b), func(line string) string {
 		private, err := base64.StdEncoding.DecodeString(strings.Split(line, `"`)[3])
 		if err != nil {
 			t.Fatal(err)

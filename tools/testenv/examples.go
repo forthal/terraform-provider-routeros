@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -41,6 +42,11 @@ func cmdExamples(ctx context.Context, out io.Writer) error {
 		}
 	}
 
+	older, err := olderTerraform(ctx)
+	if err != nil {
+		return err
+	}
+
 	problems := map[string][]string{}
 	var mu sync.Mutex
 	jobs := make(chan string)
@@ -51,6 +57,9 @@ func cmdExamples(ctx context.Context, out io.Writer) error {
 			defer wg.Done()
 			for dir := range jobs {
 				p := validateExample(ctx, env, root, dir, filepath.Join(work, "work"))
+				if older && writesOnly(dir) {
+					p = problemsOfOlder(p)
+				}
 				if len(p) > 0 {
 					mu.Lock()
 					problems[dir] = p
@@ -83,6 +92,46 @@ func cmdExamples(ctx context.Context, out io.Writer) error {
 		return fmt.Errorf("%d problem(s) in the examples, work files in %s", count, work)
 	}
 	return os.RemoveAll(work)
+}
+
+// olderTerraform tells whether the Terraform or OpenTofu is older than 1.11, which has no write-only attributes.
+func olderTerraform(ctx context.Context) (bool, error) {
+	out, err := exec.CommandContext(ctx, terraformBin(), "version", "-json").Output()
+	if err != nil {
+		return false, fmt.Errorf("%s version: %w", terraformBin(), err)
+	}
+	var v struct {
+		Version string `json:"terraform_version"`
+	}
+	if err := json.Unmarshal(out, &v); err != nil {
+		return false, fmt.Errorf("%s version: %w", terraformBin(), err)
+	}
+	var major, minor int
+	if _, err := fmt.Sscanf(v.Version, "%d.%d", &major, &minor); err != nil {
+		return false, fmt.Errorf("version %q: %w", v.Version, err)
+	}
+	return major == 1 && minor < 11 || major < 1, nil
+}
+
+// writesOnly tells whether an example has a write-only attribute.
+func writesOnly(dir string) bool {
+	files, _ := filepath.Glob(filepath.Join(dir, "*.tf"))
+	return slices.ContainsFunc(files, func(file string) bool {
+		b, _ := os.ReadFile(file)
+		return strings.Contains(string(b), "_wo_version")
+	})
+}
+
+// problemsOfOlder returns what is wrong with the problems of an example with a write-only attribute in a Terraform that has none.
+// There has to be an error, and it names the version, or the ephemeral variable: OpenTofu 1.10 has none, and Terraform 1.10
+// takes none in a resource.
+func problemsOfOlder(problems []string) []string {
+	if len(problems) == 0 {
+		return []string{"has a write-only attribute, and a Terraform without them takes it"}
+	}
+	return slices.DeleteFunc(slices.Clone(problems), func(p string) bool {
+		return strings.Contains(p, "1.11") || strings.Contains(p, "phemeral")
+	})
 }
 
 // validateExample copies one example directory, adds the provider source

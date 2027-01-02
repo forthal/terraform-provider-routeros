@@ -300,6 +300,9 @@ Every resource has the same test, `testLifecycle`
 9. removed: the item is not on the router any more
 10. with `place_before` in the schema: created before another item, and still
    there after a change, then imported next to it as in 7
+11. with a secret that has a write-only twin (`routeros/provider_write_only_table.go`): created through the
+   twin, then everything else changed with the same version, so that the secret is not sent again and has to
+   stay, then another version. The state never has it (`routeros/provider_lifecycle_write_only_test.go`)
 
 After each step the values on the router are compared, and Terraform plans
 again, which has to be empty. Where the menu has a generated data source, that reads

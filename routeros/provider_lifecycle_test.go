@@ -193,6 +193,7 @@ var lifecycleSteps = []lifecycleStep{stepMinimal, stepUpdate, stepDrift, stepSev
 //  9. removed
 //  10. with place_before in the schema: created before another item, and still
 //     there after a change
+//  11. with a secret that has a write-only twin: through the twin (provider_lifecycle_write_only_test.go)
 //
 // One that RouterOS cannot clear is an error in the plan, before step 8.
 //
@@ -760,6 +761,9 @@ func (r *lifecycleRun) run(t *testing.T) {
 		steps = append(steps, r.leftOutSteps(create, update)...)
 	}
 	test(steps...)
+	if steps := r.writeOnlySteps(t, create, update); len(steps) > 0 {
+		test(steps...)
+	}
 	if settable(r.schema, KeyPlaceBefore) {
 		test(r.orderSteps(t, create, update)...)
 	}

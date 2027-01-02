@@ -26,7 +26,7 @@ func ResourceIpHotspot() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/ip/hotspot"),
 		MetaId:           PropId(Id),
-		MetaSkipFields:   PropSkipFields("HTTPS", "keepalive_timeout", "proxy_status"),
+		MetaSkipFields:   PropSkipFields("HTTPS", "proxy_status"),
 
 		"address_pool": {
 			Type:     schema.TypeString,
@@ -59,9 +59,9 @@ func ResourceIpHotspot() *schema.Resource {
 		"keepalive_timeout": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "The exact value of the keepalive-timeout, that is applied to the user. Value shows how long " +
-				"the host can stay out of reach to be removed from the HotSpot.",
-			DiffSuppressFunc: TimeEqual,
+			Description: "How long a host that is not logged in can stay out of reach before the HotSpot removes it, or " +
+				"`none` to send no keepalive probes.",
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("none")),
 		},
 		"login_timeout": {
 			Type:     schema.TypeString,

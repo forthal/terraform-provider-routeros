@@ -23,7 +23,7 @@ resource "routeros_ip_hotspot" "test" {
 - `addresses_per_mac` (String) Number of IP addresses allowed to be bind with the MAC address, when multiple HotSpot clients connected with one MAC-address. Removing the line changes nothing on the router.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
 - `idle_timeout` (String) Period of inactivity for unauthorized clients. When there is no traffic from this client (literally client computer should be switched off), once the timeout is reached, a user is dropped from the HotSpot host list, its used address becomes available. Removing the line changes nothing on the router.
-- `keepalive_timeout` (String) The exact value of the keepalive-timeout, that is applied to the user. Value shows how long the host can stay out of reach to be removed from the HotSpot. Removing the line changes nothing on the router.
+- `keepalive_timeout` (String) How long a host that is not logged in can stay out of reach before the HotSpot removes it, or `none` to send no keepalive probes. Removing the line changes nothing on the router.
 - `login_timeout` (String) Period of time after which if a host hasn't been authorized itself with a system the host entry gets deleted from host table. Loop repeats until the host logs in the system. Enable if there are situations where a host cannot log in after being too long in the host table unauthorized. Removing the line changes nothing on the router.
 - `profile` (String) HotSpot server default HotSpot profile, which is located in `/ip/hotspot/profile`. Removing the line changes nothing on the router.
 

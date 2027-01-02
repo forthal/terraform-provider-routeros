@@ -1,5 +1,5 @@
 # routeros_ip_dns_forwarders (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -22,7 +22,7 @@ resource "routeros_ip_dns_forwarders" "test" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `dns_servers` (Set of String) IP addresses or DNS names of the servers. RouterOS asks them in turn, one query each. Removing the line gives an error in the plan while `doh_servers` is not set.
 - `doh_servers` (Set of String) URLs of the DoH servers. RouterOS asks them in turn, one query each.
 - `verify_doh_cert` (Boolean) Specifies whether to validate the DoH server, when one is being used. Will use the `/certificate` list in order to verify server validity. Removing the line sets it back to `true`.

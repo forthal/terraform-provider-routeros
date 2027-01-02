@@ -1,5 +1,5 @@
 # routeros_interface_veth (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -24,7 +24,7 @@ resource "routeros_interface_veth" "test" {
 - `comment` (String)
 - `container_mac_address` (String) RouterOS `container-mac-address` setting of the interface. Removing the line changes nothing on the router.
 - `dhcp` (Boolean) Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `gateway` (String) Gateway IP address.
 - `gateway6` (String) Gateway IPv6 address.
 - `mac_address` (String) MAC address. Removing the line changes nothing on the router.

@@ -1,6 +1,8 @@
 # routeros_wifi_network_radio (Resource)
 Settings of the radios that run the networks of `routeros_wifi_network`, such as the country and the channel, and more labels for them.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_wifi_network_radio" "all" {
@@ -41,7 +43,7 @@ resource "routeros_wifi_network_radio" "upstairs" {
 - `configuration_installation` (String) Where the device is installed. With `outdoor` the radios do not use the channels that are allowed only indoors.
 - `configuration_tx_chains` (Set of Number) Radio chains for sending, from `0` to `7`.
 - `configuration_tx_power` (Number) Limit of the transmit power in dBm.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `extra_labels` (Set of String) More labels for these radios, for `labels` of `routeros_wifi_network`.
 - `labels` (List of String) Which radios get the settings: those with one of these labels. Every radio has the label of its band (`2ghz`, `5ghz`, `6ghz`) and of its MAC address. A `-` in front leaves out the radios with the label. Without `labels` the settings are for all radios.
 - `security_authentication_types` (Set of String) Authentication types of the networks on these radios. `wpa3-psk-gd` needs RouterOS 7.26+.

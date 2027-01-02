@@ -1,5 +1,5 @@
 # routeros_ip_hotspot_walled_garden_ip (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -22,7 +22,7 @@ resource "routeros_ip_hotspot_walled_garden_ip" "test" {
 
 - `action` (String) Action to perform, when packet matches the rule allow - allow access to the web-page without authorization deny - the authorization is required to access the web-page reject - the authorization is required to access the resource, ICMP reject message will be sent to client, when packet will match the rule. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `dst_address` (String) Destination IP address, IP address of the WEB-server. Ignored if dst-host is already specified.
 - `dst_address_list` (String) Destination IP address list. Ignored if dst-host is already specified.
 - `dst_host` (String) Domain name of the destination web-server. When this parameter is specified dynamic entry is added to Walled Garden.

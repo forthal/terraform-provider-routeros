@@ -1,5 +1,5 @@
 # routeros_interface_vlan (Resource)
--> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `arp`, `arp_accept`, `arp_timeout`, `loop_protect`, `loop_protect_disable_time`, `loop_protect_send_interval`, `mtu`, `mvrp`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `arp`, `arp_accept`, `arp_timeout`, `disabled`, `loop_protect`, `loop_protect_disable_time`, `loop_protect_send_interval`, `mtu`, `mvrp`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -34,7 +34,7 @@ resource "routeros_interface_vlan" "interface_vlan" {
 - `arp_accept` (Boolean) RouterOS `arp-accept` setting of the interface. RouterOS 7.25+.
 - `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used. Removing the line sets it back to `auto`.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `forced_mac_address` (String) Static MAC address of the VLAN interface, instead of the MAC address of its parent interface. RouterOS 7.25+.
 - `l3_hw_offloading` (Boolean) Layer 3 hardware offloading of the VLAN interface, on switch chips that support it (for example CRS3xx). RouterOS reports it only on such devices. Removing the line changes nothing on the router.
 - `loop_protect` (String) Removing the line sets it back to `default`.

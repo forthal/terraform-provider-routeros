@@ -1,5 +1,5 @@
 # routeros_interface_bridge_port (Resource)
--> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `auto_isolate`, `bpdu_guard`, `broadcast_flood`, `edge`, `fast_leave`, `frame_types`, `hw`, `ingress_filtering`, `internal_path_cost`, `learn`, `multicast_router`, `mvrp_applicant_state`, `mvrp_registrar_state`, `path_cost`, `point_to_point`, `priority`, `pvid`, `restricted_role`, `restricted_tcn`, `tag_stacking`, `trusted`, `trusted_arp`, `trusted_dhcpv6`, `trusted_ipsg`, `trusted_ra`, `unknown_multicast_flood`, `unknown_unicast_flood`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `auto_isolate`, `bpdu_guard`, `broadcast_flood`, `disabled`, `edge`, `fast_leave`, `frame_types`, `hw`, `ingress_filtering`, `internal_path_cost`, `learn`, `multicast_router`, `mvrp_applicant_state`, `mvrp_registrar_state`, `path_cost`, `point_to_point`, `priority`, `pvid`, `restricted_role`, `restricted_tcn`, `tag_stacking`, `trusted`, `trusted_arp`, `trusted_dhcpv6`, `trusted_ipsg`, `trusted_ra`, `unknown_multicast_flood`, `unknown_unicast_flood`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -24,7 +24,7 @@ resource "routeros_interface_bridge_port" "bridge_port" {
 - `bpdu_guard` (Boolean) This property has no effect when protocol-mode is set to none.
 - `broadcast_flood` (Boolean) When enabled, bridge floods broadcast traffic to all bridge egress ports. When disabled, drops broadcast traffic on egress ports. Removing the line sets it back to `true`.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `edge` (String) Set port as edge port or non-edge port, or enable edge discovery. Edge ports are connected to a LAN that has no other bridges attached. Removing the line sets it back to `auto`.
 - `fast_leave` (Boolean) Enables IGMP Fast leave feature on the port.
 - `frame_types` (String) Specifies allowed ingress frame types on a bridge port. This property only has effect when vlan-filtering is set to yes. Removing the line sets it back to `admit-all`.

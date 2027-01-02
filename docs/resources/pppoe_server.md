@@ -1,5 +1,5 @@
 # routeros_pppoe_server (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -26,7 +26,7 @@ resource "routeros_pppoe_server" "server" {
 - `authentication` (Set of String) Authentication methods the server accepts. Removing the line changes nothing on the router.
 - `comment` (String)
 - `default_profile` (String) PPP profile for the sessions, unless the user's profile says otherwise. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns.
 - `keepalive_timeout` (String) Time after which the router starts to send keepalive packets every second. A client that sends no traffic and no keepalive response for twice this time is disconnected. `disabled` turns keepalive off. Removing the line changes nothing on the router.
 - `max_mru` (String) Maximum Receive Unit, or `auto`. The optimal value is the MTU of the interface the tunnel runs over minus 20 (1480 on a 1500-byte Ethernet link). Removing the line changes nothing on the router.
 - `max_mtu` (String) Maximum Transmission Unit, or `auto`. The optimal value is the MTU of the interface the tunnel runs over minus 20 (1480 on a 1500-byte Ethernet link). Removing the line changes nothing on the router.

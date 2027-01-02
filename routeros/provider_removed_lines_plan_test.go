@@ -33,6 +33,7 @@ var (
 	reOfWhile      = regexp.MustCompile("not set|`([^`]*)`")
 	reReplacesWith = regexp.MustCompile("Removing the line deletes the object and creates it again with `([^`]*)`\\.")
 	reTurnsOff     = regexp.MustCompile(`Removing the line turns [^.]* off, and the plan warns\.`)
+	reSwitches     = regexp.MustCompile("Removing the line `disabled = (true|false)` turns it (on|off), and the plan warns\\.")
 )
 
 // noSettingsTestClient reports nothing in a menu of settings, for the plans that ask the router.
@@ -160,6 +161,15 @@ func (p removalPlan) compare(description string) {
 
 // plannedBy is what the plan has to do for what the page says, in the words of removalPlan.plan.
 func plannedBy(says string, before cty.Value) string {
+	if m := reSwitches.FindStringSubmatch(says); m != nil {
+		if m[1] != map[string]string{"on": "true", "off": "false"}[m[2]] {
+			return "does the opposite"
+		}
+		if m[1] != fmt.Sprint(before.True()) {
+			return "changes nothing" // As a new item is.
+		}
+		return "turns it " + m[2] + ", and warns"
+	}
 	back := ""
 	if m := reBringsBack.FindStringSubmatch(says); m != nil {
 		back = m[1]
@@ -290,7 +300,7 @@ func (p removalPlan) plan(before cty.Value, with map[string]cty.Value) string {
 	if err != nil {
 		p.t.Fatalf("%s: %s: %v", p.resource, p.name, err)
 	}
-	warns := false
+	warns, goes := false, ""
 	for _, d := range resp.Diagnostics {
 		if d.Severity == tfprotov5.DiagnosticSeverityError {
 			if strings.Contains(d.Summary+d.Detail, "cannot be removed from the configuration") {
@@ -298,7 +308,15 @@ func (p removalPlan) plan(before cty.Value, with map[string]cty.Value) string {
 			}
 			return "has the error " + d.Summary + ": " + d.Detail
 		}
+		for _, word := range []string{"on", "off"} {
+			if p.name == KeyDisabled && strings.Contains(d.Summary, " goes "+word+": ") {
+				goes = word
+			}
+		}
 		warns = warns || strings.Contains(d.Summary, "encryption") || strings.Contains(d.Summary, "IPsec")
+	}
+	if goes != "" {
+		return p.switched(resp, goes)
 	}
 	for _, path := range resp.RequiresReplace {
 		if strings.Contains(path.String(), `"`+p.name+`"`) {
@@ -339,6 +357,18 @@ func (p removalPlan) plan(before cty.Value, with map[string]cty.Value) string {
 		return "brings back " + back
 	}
 	return "takes it away"
+}
+
+// switched tells what a plan does that warns that the item goes on or off. Also one that replaces the item plans the value.
+func (p removalPlan) switched(resp *tfprotov5.PlanResourceChangeResponse, goes string) string {
+	after, err := msgpack.Unmarshal(resp.PlannedState.MsgPack, p.r.CoreConfigSchema().ImpliedType())
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	if v := after.GetAttr(p.name); !v.RawEquals(cty.BoolVal(goes == "off")) {
+		return fmt.Sprintf("warns that it goes %s, and plans %#v", goes, v)
+	}
+	return "turns it " + goes + ", and warns"
 }
 
 // Terraform asks for the pages before the provider knows the release of the router, and the documentation is of no release.

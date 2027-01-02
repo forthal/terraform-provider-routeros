@@ -1,5 +1,5 @@
 # routeros_system_certificate_scep_server (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -31,7 +31,7 @@ resource "routeros_system_certificate_scep_server" "example_scep_server" {
 ### Optional
 
 - `days_valid` (Number) The number of days to sign certificates for. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `next_ca_cert` (String) Name of the next CA certificate or `none`. Removing the line changes nothing on the router.
 - `request_lifetime` (String) Request lifetime (5m minimum). Removing the line changes nothing on the router.
 

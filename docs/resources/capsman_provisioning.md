@@ -1,5 +1,5 @@
 # routeros_capsman_provisioning (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -30,7 +30,7 @@ resource "routeros_capsman_provisioning" "test_provisioning" {
 - `action` (String) Provisioning action.
 - `comment` (String)
 - `common_name_regexp` (String) Regular expression to match radios by common name. Each CAP's common name identifier can be found under "/caps-man radio" as value "REMOTE-CAP-NAME"
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `hw_supported_modes` (Set of String) Match radios by supported wireless modes.
 - `identity_regexp` (String) Regular expression to match radios by router identity.
 - `ip_address_ranges` (Set of String) Match CAPs with IPs within configured address range.

@@ -1,6 +1,8 @@
 # routeros_routing_bgp_connection (Resource)
 > [!WARNING] Using this resource you may happen unexpected behavior, for example, some of the attributes may not be removable after adding them to the TF configuration. Please report this to GitHub and it may be possible to fix it. Use the resource at your own risk as it is!
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_bgp_instance" "main" {
@@ -43,7 +45,7 @@ resource "routeros_routing_bgp_connection" "test" {
 - `cluster_id` (String, Deprecated) In case this instance is a route reflector: the cluster ID of the router reflector cluster to this instance belongs. This attribute helps to recognize routing updates that come from another route reflector in this cluster and avoid routing information looping. Note that normally there is only one route reflector in a cluster; in this case, 'cluster-id' does not need to be configured and BGP router ID is used instead.
 - `comment` (String)
 - `connect` (Boolean) Whether to allow the router to initiate the connection. Removing the line sets it back to `true`.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `hold_time` (String) Specifies the BGP Hold Time value to use when negotiating with peers. According to the BGP specification, if the router does not receive successive KEEPALIVE and/or UPDATE and/or NOTIFICATION messages within the period specified in the Hold Time field of the OPEN message, then the BGP connection to the peer will be closed. The minimal hold-time value of both peers will be actually used (note that the special value 0 or 'infinity' is lower than any other value) infinity - never expire the connection and never send keepalive messages. Removing the line changes nothing on the router.
 - `input` (Block List, Max: 1) A group of parameters associated with BGP input. Leaving the block out of the configuration clears its fields on the router. (see [below for nested schema](#nestedblock--input))
 - `instance` (String) Name of the BGP instance the connection belongs to (`routeros_routing_bgp_instance`). RouterOS 7.20 and later need it to add a connection. Removing the line changes nothing on the router.

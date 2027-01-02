@@ -254,7 +254,7 @@ func TestGenerateReadByResource(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			table, err := tables([]*generated{g})
+			table, err := tables([]*generated{g}, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -330,7 +330,7 @@ attributes:
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err := tables([]*generated{g})
+	table, err := tables([]*generated{g}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -357,7 +357,7 @@ attributes:
 		if err != nil {
 			t.Fatal(err)
 		}
-		table, err := tables([]*generated{g})
+		table, err := tables([]*generated{g}, nil)
 		return string(table), err
 	}
 	if table, err := since("name"); err != nil || !strings.Contains(table, "\t\t\"name\": \"7.25\",\n") {

@@ -1,6 +1,8 @@
 # routeros_routing_bgp_template (Resource)
 > [!WARNING] Using this resource you may happen unexpected behavior, for example, some of the attributes may not be removable after adding them to the TF configuration. Please report this to GitHub and it may be possible to fix it. Use the resource at your own risk as it is!
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_bgp_template" "test" {
@@ -34,7 +36,7 @@ resource "routeros_routing_bgp_template" "test" {
 - `cisco_vpls_nlri_len_fmt` (String) VPLS NLRI length format type. Used for compatibility with Cisco VPLS.
 - `cluster_id` (String, Deprecated) In case this instance is a route reflector: the cluster ID of the router reflector cluster to this instance belongs. This attribute helps to recognize routing updates that come from another route reflector in this cluster and avoid routing information looping. Note that normally there is only one route reflector in a cluster; in this case, 'cluster-id' does not need to be configured and BGP router ID is used instead.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `default` says so.
 - `hold_time` (String) Specifies the BGP Hold Time value to use when negotiating with peers. According to the BGP specification, if the router does not receive successive KEEPALIVE and/or UPDATE and/or NOTIFICATION messages within the period specified in the Hold Time field of the OPEN message, then the BGP connection to the peer will be closed. The minimal hold-time value of both peers will be actually used (note that the special value 0 or 'infinity' is lower than any other value) infinity - never expire the connection and never send keepalive messages. Removing the line changes nothing on the router.
 - `input` (Block List, Max: 1) A group of parameters associated with BGP input. Leaving the block out of the configuration clears its fields on the router. (see [below for nested schema](#nestedblock--input))
 - `keepalive_time` (String) Interval between the keepalive messages the router sends. Left out, a new template has none, and RouterOS uses a third of `hold_time`. An existing template keeps the value it has, also the `3m` that the provider wrote up to 2.12.0; to clear it, apply `keepalive_time = ""` once and then remove the attribute. Removing the line changes nothing on the router.

@@ -1,7 +1,7 @@
 # routeros_interface_vpls (Resource)
 A VPLS interface: one pseudowire through the MPLS network to another router, for the frames of an Ethernet network. The other router needs one with the same number: **exactly one of `vpls_id` and `cisco_static_id` is needed**. The interfaces that `routeros_routing_bgp_vpls` makes are not in Terraform.
 
--> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `arp_timeout`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `arp_timeout`, `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -37,7 +37,7 @@ resource "routeros_interface_vpls" "r3" {
 - `cisco_static_id` (Number) The number of the pseudowire in the style of Cisco. Both ends need the same one. Give it or `vpls_id`.
 - `comment` (String)
 - `disable_running_check` (Boolean) Whether the interface counts as running at any time, also when the other router is not there.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `mac_address` (String) MAC address of the interface. RouterOS picks one without it. The two ends need different ones. Removing the line changes nothing on the router.
 - `mtu` (Number) The most bytes of an IP packet on the interface, and at most `pw_l2mtu`. Removing the line gives an error in the plan.
 - `pw_control_word` (String) Whether the packets have the control word, with which the routers can cut a frame that is too big into parts. `default` is yes, but for the VPLS of the style of Cisco.

@@ -1,5 +1,5 @@
 # routeros_ip_ipsec_policy (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -23,7 +23,7 @@ resource "routeros_ip_ipsec_policy" "policy" {
 
 - `action` (String) Specifies what to do with the packet matched by the policy.none - pass the packet unchanged.discard - drop the packet.encrypt - apply transformations specified in this policy and it's SA. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `dst_address` (String) Destination address to be matched in packets. Applicable when tunnel mode (`tunnel=yes`) or template (`template=yes`) is used. Removing the line changes nothing on the router.
 - `dst_port` (String) Destination port to be matched in packets. If set to any all ports will be matched. Removing the line changes nothing on the router.
 - `group` (String) Name of the policy group to which this **template** is assigned. Removing the line changes nothing on the router.

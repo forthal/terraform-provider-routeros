@@ -322,6 +322,7 @@ func (f *facts) notMeasuredOn(menu, arg string) string {
 }
 
 // ownSteps are the attributes that ADR-0003, decision 8, treats apart: a removed line of these turns something on or off.
+// What a removed disabled of an item goes to is in new_items.txt, for the resources by hand, too (tables).
 // A text with one of the names is none: enabled of the connection tracking goes back to auto as any other.
 var ownSteps = []string{"disabled", "enabled", "log"}
 

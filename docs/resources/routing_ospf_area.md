@@ -1,5 +1,5 @@
 # routeros_routing_ospf_area (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -28,7 +28,7 @@ resource "routeros_routing_ospf_area" "test_routing_ospf_area" {
 - `area_id` (String) OSPF area identifier.
 - `comment` (String)
 - `default_cost` (Number) Default cost of injected LSAs into the area.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `no_summaries` (Boolean) If set then the area will not flood summary LSAs in the stub area. <em>The correct value of this attribute may not be displayed in Winbox. Please check the parameters in the console!</em>
 - `nssa_translate` (String) The parameter indicates which ABR will be used as a translator from type7 to type5 LSA.
 - `type` (String) The area type. Removing the line sets it back to `default`.

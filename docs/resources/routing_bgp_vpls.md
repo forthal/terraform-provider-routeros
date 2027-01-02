@@ -1,6 +1,8 @@
 # routeros_routing_bgp_vpls (Resource)
 A VPLS where BGP finds the other routers: RouterOS makes an interface to each router that has a matching route target. The connections of BGP need the address family `l2vpn`. **Every router that BGP talks to there can join with the right route target**, so let the connections take routes only from your own routers. **Exactly one of `site_id` and `cisco_id` is needed.** `local-pref` is left out: RouterOS takes it without a word, and has it nowhere then.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_interface_bridge" "customer" {
@@ -33,7 +35,7 @@ resource "routeros_routing_bgp_vpls" "customer" {
 - `bridge_pvid` (Number) The VLAN of the bridge port, where the bridge has `vlan_filtering`.
 - `cisco_id` (String) The number of this router in a VPLS in the style of Cisco: an address and a number, such as `10.155.155.1&6550:123`. Use `site_id` where the other routers know it.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `export_route_targets` (Set of String) The route targets, such as `65000:10`, that the other routers know the VPLS by.
 - `import_route_targets` (Set of String) The route targets of the routers that belong to this VPLS.
 - `interface_list` (String) The interface list that gets the interfaces.

@@ -1,6 +1,8 @@
 # routeros_disk (Resource)
 A disk in the memory of the router, in a file, or on another machine. **It is not for the disks in the router**: RouterOS adds those by itself, and the resource refuses to change or to remove one, or a partition, an array or an encrypted disk. It never formats anything. A `terraform destroy` removes the disk from the list of the router: what was in memory is gone, and a file and what is on another machine stay. All kinds but `tmpfs`, `file`, `smb` and `sshfs` need the package `rose-storage`, and so do `nfs_sharing`, `iscsi_export` and `nvme_tcp_export`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 # A folder in memory, which is empty after a restart.
@@ -38,7 +40,7 @@ resource "routeros_disk" "backup" {
 
 - `comment` (String)
 - `compress` (Boolean) Compress what is written. Only a disk with btrfs can do it, and RouterOS says so for the others in `.about`.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `file_offset` (Number) Where the disk starts in the file, in bytes, for `file`.
 - `file_path` (String) The file, for `file`, which needs it. RouterOS makes one that is not there. Another file later leaves the old one on the router, as a destroy does. Removing the line gives an error in the plan.
 - `file_size` (String) The size of the file in bytes, for `file`. Without it RouterOS takes the size of a file that is there, and a new file is empty. **A smaller number cuts off the end of the file**, also of one that another `file_path` names. Removing the line changes nothing on the router.

@@ -1,6 +1,8 @@
 # routeros_interface_xfrm (Resource)
 An interface for IPsec by routes: the router encrypts what a route sends into it. **It needs policies**: those of the `routeros_ip_ipsec_policy_group` with this interface in `interface`. The example has all the parts. **A change of `mtu` replaces the interface, and so does `disabled` from `true` to `false`**, also when it was never on before. RouterOS can refuse to remove one that a policy works on, so **the policies of the group need `replace_triggered_by`**, as in the example. **Then apply a second time**: what else names the interface, such as the policy group, an address, a route or a firewall rule, loses it with the old one, and gets the new one with the next apply. When RouterOS answers `interface is currently in use`, a policy works on the interface: remove the policy first, also for `disabled = true`. Without such a policy, the interface was turned on again or got another MTU by hand on the router: restart the router. RouterOS 7.25+.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "ipsec_secret" {
@@ -63,7 +65,7 @@ resource "routeros_ip_route" "branch" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `mtu` (Number) The largest packet of the interface. RouterOS has 1400 without it. Removing the line deletes the object and creates it again without the attribute.
 
 ### Read-Only

@@ -1,6 +1,8 @@
 # routeros_routing_isis_interface_template (Resource)
 Which interfaces an instance of IS-IS uses, and how. **Every router on such an interface can send the router routes**: RouterOS has no authentication for IS-IS. Use it only on links that nobody else can reach, and `passive` for all others.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_isis_instance" "core" {
@@ -45,7 +47,7 @@ resource "routeros_routing_isis_interface_template" "core" {
 - `bcast_l2_priority` (Number) The router with the highest one is elected on a link with many routers, at level 2. RouterOS has 64 without it.
 - `bcast_l2_psnp_interval` (Number) How many seconds lie between two requests for what is missing, on a link with many routers, at level 2. RouterOS has 2 without it.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `passive` (Boolean) Advertise the networks of the interfaces, and look for no neighbors there. For the loopback, and for networks with hosts only.
 - `ptp` (Boolean) The link has only one other router. It needs the same there. Without it, or with `false`, any number of routers can be on the link. The values with `ptp` in the name go only with it, and those with `bcast` only without it.
 - `ptp_hello_3way` (Boolean) Tell the other router that its packets arrive (RFC 5303). It works only when both routers have it.

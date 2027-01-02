@@ -1,6 +1,8 @@
 # routeros_routing_filter_select_rule (Resource)
 A rule of a chain that selects which of the routes to a prefix go on to the output filter of a BGP connection. A connection uses the chain with `filter_select` in its `output`. **A prefix with no selected route is not sent at all.** A rule has exactly one `do_` attribute. `routeros_move_items` sets the order of the rules.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_filter_rule" "own" {
@@ -24,7 +26,7 @@ resource "routeros_routing_filter_select_rule" "own" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `do_group_num` (String) A number of the route and the name of a chain, with a `>` between them, such as `bgp-med>name`. The number is one of `distance`, `scope`, `target-scope`, `dst-len`, `bgp-weight`, `bgp-med`, `bgp-out-med`, `bgp-local-pref`, `bgp-path-len`, `bgp-path-prepend`, `bgp-path-peer-prepend`, `bgp-input-local-as`, `bgp-input-remote-as`, `bgp-output-local-as`, `bgp-output-remote-as`, `ospf-metric`, `ospf-tag`, `ospf-ext-metric`, `ospf-ext-tag`, `rip-metric`, `rip-tag`, `rip-ext-metric` or `rip-ext-tag`. The manual of RouterOS does not say what the rule does with them.
 - `do_group_prfx` (String) The same with an address of the route: `dst`, `gw`, `pref-src`, `ospf-fwd`, `bgp-input-local-addr`, `bgp-input-remote-addr`, `bgp-output-local-addr` or `bgp-output-remote-addr`.
 - `do_jump` (String) Name of another select chain to go on with.

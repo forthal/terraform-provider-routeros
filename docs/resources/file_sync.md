@@ -1,6 +1,8 @@
 # routeros_file_sync (Resource)
 Keeps a file or a folder the same on two routers. The other router runs `routeros_file_rsync_daemon`. **The target becomes a copy of the source**: with `mode = "upload"` files on the other router change, and with `mode = "download"` those of this router. It needs the package `rose-storage`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "backup_password" {
@@ -31,7 +33,7 @@ resource "routeros_file_sync" "backup" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `password` (String, Sensitive) The password of the user. With one, RouterOS sends everything through an IPsec connection that it makes by itself; without one, nothing is encrypted. Removing the line turns the encryption off, and the plan warns.
 - `user` (String) The user on the other router. Removing the line sets it back to `admin`.
 

@@ -1,6 +1,8 @@
 # routeros_mpls_traffic_eng_interface (Resource)
 An interface that tunnels of `routeros_mpls_traffic_eng_tunnel` can go through, with RSVP-TE, and what OSPF tells the other routers about it. For that `routeros_routing_ospf_instance` needs `mpls_te_area` and `mpls_te_address`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_mpls_traffic_eng_interface" "core" {
@@ -22,7 +24,7 @@ resource "routeros_mpls_traffic_eng_interface" "core" {
 - `bandwidth` (Number) How many bits per second the tunnels can have together.
 - `blockade_k_factor` (Number) The manual of RouterOS has only the name of the argument.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `down_flood_thresholds` (List of String) The percentages of the bandwidth in use where OSPF tells the others, while the use goes down.
 - `igp_flood_period` (String) The manual of RouterOS has only the name of the argument.
 - `k_factor` (Number) The manual of RouterOS has only the name of the argument.

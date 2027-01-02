@@ -1,6 +1,8 @@
 # routeros_routing_rip_keys (Resource)
 A key for the updates of RIP, which are signed with MD5. The keys with the same `chain` are a key chain, which `routeros_routing_rip_interface_template` refers to.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "rip_key" {
@@ -26,7 +28,7 @@ resource "routeros_routing_rip_keys" "lan" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `valid_from` (String) From when on the key is used, such as `2030-01-31 00:00:00`. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one. Removing the line gives an error in the plan.
 - `valid_till` (String) Until when the key is used, in the same form. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one. Removing the line gives an error in the plan.
 

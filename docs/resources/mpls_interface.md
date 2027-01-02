@@ -1,6 +1,8 @@
 # routeros_mpls_interface (Resource)
 The MPLS settings of an interface or of an interface list. A new entry comes last, and **the first one that matches an interface counts** (measured on RouterOS 7.26rc4): `routeros_move_items` sets the order. A new virtual router has no entry. Where RouterOS has a built-in one (`builtin` in `/mpls/interface/print`) for all interfaces, put yours before it: `place_before` takes its ID.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_mpls_interface" "core" {
@@ -20,7 +22,7 @@ resource "routeros_mpls_interface" "core" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `input` (Boolean) The manual of RouterOS has only the name of the argument. By its name it says whether the router takes MPLS packets that come in on the interface.
 - `mpls_mtu` (Number) The most bytes of an MPLS packet with its labels that the router sends on the interface. What does not fit is cut into parts by a VPLS with the control word, and lost by one without.
 - `place_before` (String) Before which position the rule will be inserted.  

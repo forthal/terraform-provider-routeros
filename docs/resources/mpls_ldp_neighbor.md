@@ -1,6 +1,8 @@
 # routeros_mpls_ldp_neighbor (Resource)
 A neighbor of LDP that is written down: one that is not on a common network, such as the other end of a VPLS, or one with a key of its own. The neighbors that the router finds by itself are not in Terraform.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_mpls_ldp_neighbor" "branch" {
@@ -31,7 +33,7 @@ resource "routeros_mpls_ldp_neighbor" "signed" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `send_targeted` (Boolean) Whether to send hello packets to the address itself, which a neighbor behind other routers needs.
 - `tcp_md5_key` (String, Sensitive) The key that signs the connection to this neighbor with MD5, at most 80 characters, in place of the one of `routeros_mpls_ldp`. The neighbor needs the same one. A change ends the connection. RouterOS 7.26+.
 

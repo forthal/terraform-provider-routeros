@@ -1,5 +1,5 @@
 # routeros_interface_dot1x_server (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -22,7 +22,7 @@ resource "routeros_interface_dot1x_server" "ether2" {
 - `auth_timeout` (String) Total time available for EAP authentication. Removing the line changes nothing on the router.
 - `auth_types` (Set of String) Used authentication type on a server interface. A set of `dot1x` and `mac-auth`. Removing the attribute keeps the types on the router: set `["dot1x"]` to go back to the default. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `guest_vlan_id` (Number) Assigned VLAN when end devices do not support dot1x authentication and no mac-auth fallback is configured.
 - `interim_update` (String) Interval between scheduled RADIUS Interim-Update messages. Removing the line changes nothing on the router.
 - `mac_auth_mode` (String) An option that allows to control User-Name and User-Password RADIUS attributes when using MAC authentication. Removing the line sets it back to `mac-as-username`.

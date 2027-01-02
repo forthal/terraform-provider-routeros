@@ -1,5 +1,5 @@
 # routeros_interface_pppoe_client (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -29,7 +29,7 @@ resource "routeros_interface_pppoe_client" "test" {
 - `comment` (String)
 - `default_route_distance` (Number) sets distance value applied to auto created default route, if add-default-route is also selected. Removing the line sets it back to `1`.
 - `dial_on_demand` (Boolean) connects to AC only when outbound traffic is generated. If selected, then route with gateway address from 10.112.112.0/24 network will be added while connection is not established.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns.
 - `host_uniq` (String) The Host-Uniq tag as hexadecimal digits, two for each byte (`0A1B`). Removing the line changes nothing on the router.
 - `keepalive_timeout` (String) Sets keepalive timeout in seconds. `disabled` turns off the keepalive (LCP echo) packets and with them the MTU negotiation. A number from `0` to `2147483647` or `disabled`, which RouterOS writes for `0`. Removing the line sets it back to `10`.
 - `max_mru` (String) Maximum Receive Unit. Removing the line sets it back to `auto`.

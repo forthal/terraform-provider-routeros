@@ -1,6 +1,8 @@
 # routeros_system_keymat_provider (Resource)
 A provider of key material (`/system/keymat-provider`), which derives keys on the router or takes them from a QKD device.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "hkdf_secret" {
@@ -39,7 +41,7 @@ resource "routeros_system_keymat_provider" "qkd" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `hkdf_hash` (String) Hash of the HKDF key derivation: `sha256` or `sha512`. Removing the line changes nothing on the router.
 - `hkdf_secret` (String, Sensitive) Secret the HKDF keys are derived from: 64 hexadecimal digits (32 bytes) or more. RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the attribute out does not change the secret on the router. It can only be replaced by another one, not removed. Removing the line changes nothing on the router.
 - `key_size` (Number) Size of the generated keys in bits, a multiple of 8. Removing the line changes nothing on the router.

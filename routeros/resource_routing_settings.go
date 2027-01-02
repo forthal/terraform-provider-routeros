@@ -52,7 +52,9 @@ func ResourceRoutingSettings() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Name of the chain in `routeros_routing_filter_rule` that decides about the dynamic routes, " +
-				"such as the default route of a DHCP client. The same holds as for `connected_in_chain`.",
+				"such as the default route of a DHCP client. The same holds as for `connected_in_chain`. The " +
+				"provider refuses a chain that accepts no route, also if it should refuse all dynamic routes on " +
+				"purpose.",
 		},
 		"policy_rules": {
 			Type:     schema.TypeList,

@@ -85,6 +85,8 @@ The full guide, with breaking changes and deprecations, is [Switching from terra
    terraform init -upgrade
    ```
 
+   With OpenTofu, use `tofu`, and the address that is in the state: `registry.opentofu.org/terraform-routeros/routeros`.
+
 3. Change the configuration. Almost every firewall rule needs it (`dst_port = "80,443"` is `dst_port = ["80", "443"]` now), and other lists, yes/no attributes and renamed attributes do too. `terraform validate` reports almost every line; the guide says where to find what to write.
 
 4. Run `terraform plan`. With the configuration changed, most resources show no change. Read each change that is left before you apply, as it can change what the router does: a blackhole route without `blackhole = true` in the configuration becomes a normal route, for example, and a new order of `mounts` restarts the container once. Step 6 of the guide lists the ones to expect most.

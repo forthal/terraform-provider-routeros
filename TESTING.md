@@ -152,8 +152,8 @@ pre-commit install --allow-missing-config
 ```
 
 It then formats the changed Go files with `gofmt` (add them again and repeat
-the commit) and runs `make lint` on what the commit changes, which takes about
-10 seconds; a commit without Go files skips both. Tests and generated docs
+the commit) and runs `make lint` on what the commit changes, which takes
+some 15 seconds; a commit without Go files skips both. Tests and generated docs
 stay in CI. The hook is shared by all worktrees of the clone;
 `--allow-missing-config` lets it pass on branches without
 `.pre-commit-config.yaml`. `git commit --no-verify` skips it once, and

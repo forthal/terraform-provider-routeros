@@ -80,6 +80,9 @@ it. With a remote backend, run it where `terraform init` has already been
 run for that backend. The short form `terraform-routeros/routeros
 forthal/routeros` does the same.
 
+With OpenTofu, use `tofu state replace-provider`. The address in the state is
+`registry.opentofu.org/terraform-routeros/routeros` there.
+
 Run it once in every configuration and workspace whose state holds
 `terraform-routeros/routeros` resources. `terraform providers` shows which
 provider the state uses.

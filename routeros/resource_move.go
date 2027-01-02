@@ -359,7 +359,7 @@ func ResourceMoveItems(resource func(string) *schema.Resource) *schema.Resource 
 			Required: true,
 			Description: "List identifiers in the required sequence. Without ```place_before``` and ```place_after``` " +
 				"the last element is the one that stays where it is, and the others are placed before it; with fewer " +
-				"than two elements there is then nothing to move.",
+				"than two elements there is then nothing to move. An item cannot be in it twice.",
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
 			},

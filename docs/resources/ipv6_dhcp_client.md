@@ -1,5 +1,5 @@
 # routeros_ipv6_dhcp_client (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -42,7 +42,7 @@ resource "routeros_ipv6_dhcp_client" "client" {
 - `default_route_distance` (Number) Distance of default route. Applicable if add-default-route is set to yes. Removing the line changes nothing on the router.
 - `default_route_tables` (Set of String) List of routing tables to which default route must be added. Table name can be proceeded with ":x" where x would be the distance for the route to be installed with. Removing the line changes nothing on the router.
 - `dhcp_options` (Set of String) Options that are sent to the DHCP server. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `pool_name` (String) Name of the IPv6 pool in which received IPv6 prefix will be added. Removing the line gives an error in the plan while `request` is `prefix`.
 - `pool_prefix_length` (Number) Prefix length parameter that will be set for IPv6 pool in which received IPv6 prefix is added. Prefix length must be greater than the length of the received prefix, otherwise, prefix-length will be set to received prefix length + 8 bits.
 - `prefix_address_lists` (Set of String) Names of the firewall address lists to which received prefix will be added. Removing the line changes nothing on the router.

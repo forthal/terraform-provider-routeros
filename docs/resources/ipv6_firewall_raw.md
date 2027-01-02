@@ -1,6 +1,8 @@
 # routeros_ipv6_firewall_raw (Resource)
 A rule of the IPv6 firewall that works before connection tracking, to drop packets cheaply or to leave them untracked.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ipv6_firewall_raw" "bogons" {
@@ -34,7 +36,7 @@ resource "routeros_ipv6_firewall_raw" "dns" {
 - `address_list_timeout` (String) How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` until somebody removes it. RouterOS shows it only with the actions that add to a list. Removing the line changes nothing on the router.
 - `comment` (String)
 - `content` (String) Text that the packet has in it. With `!` in front, all others.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `dscp` (String) The DSCP field, 0 to 63. With `!` in front, all others.
 - `dst_address` (String) Destination address or network. With `!` in front, all others.
 - `dst_address_list` (String) Name of an address list with the destination. With `!` in front, all others.

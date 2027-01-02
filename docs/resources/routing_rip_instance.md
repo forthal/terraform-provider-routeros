@@ -1,6 +1,8 @@
 # routeros_routing_rip_instance (Resource)
 An instance of RIP: RIPv2 for IPv4 or RIPng for IPv6. It runs on the interfaces that `routeros_routing_rip_interface_template` gives it, and they have to be in its VRF. After a replacement of the instance the templates and the neighbors refer to one that is gone, until the next apply. `replace_triggered_by` with its `id` in them prevents that.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 # Only networks of the LAN are advertised: "connected" is also the network of the provider.
@@ -43,7 +45,7 @@ variable "rip_key" {
 ### Optional
 
 - `afi` (String) `ip` for RIPv2, or `ipv6` for RIPng. Removing the line sets it back to `ip`.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `in_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that the neighbors send. Without it all of them are taken.
 - `originate_default` (String) Whether to advertise a default route: `always`, `never`, or `if-installed`, only while the router has an active one.
 - `out_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that the instance advertises. A route that no rule accepts is not sent.

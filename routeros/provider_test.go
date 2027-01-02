@@ -42,7 +42,7 @@ provider "routeros" {
 `
 
 func init() {
-	testAccProvider = Provider()
+	testAccProvider = seesNewItems(Provider())
 	testAccProviderFactories = protoFactories{
 		"routeros": func() (tfprotov5.ProviderServer, error) { return testServer(testAccProvider), nil },
 	}
@@ -68,7 +68,7 @@ func testWithUsed(t *testing.T, c resource.TestCase) {
 	t.Helper()
 	whole := testAccProvider
 	defer func() { testAccProvider = whole }()
-	testAccProvider = testOnlyUsed(Provider(), c.Steps)
+	testAccProvider = seesNewItems(testOnlyUsed(Provider(), c.Steps))
 	if testBreakProvider != nil {
 		testBreakProvider(testAccProvider)
 	}

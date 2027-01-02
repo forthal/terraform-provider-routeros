@@ -1,5 +1,5 @@
 # routeros_ip_nat_pmp_interfaces (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -22,7 +22,7 @@ resource "routeros_ip_nat_pmp_interfaces" "test" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `forced_ip` (String) Allow specifying what public IP to use if the external interface has more than one IP available. Removing the line changes nothing on the router.
 
 ### Read-Only

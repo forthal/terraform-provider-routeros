@@ -1,5 +1,5 @@
 # routeros_snmp_community (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -32,7 +32,7 @@ resource "routeros_snmp_community" "mything" {
 - `authentication_protocol` (String) The protocol used for authentication (SNMPv3). `SHA256`, `SHA384` and `SHA512` need RouterOS 7.25 or newer. Removing the line sets it back to `MD5`.
 - `comment` (String)
 - `denied_oids` (Set of String) RouterOS `denied-oids` setting of the community. RouterOS 7.25+. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `default` says so.
 - `encryption_password` (String, Sensitive) The password used for encryption (SNMPv3).
 - `encryption_protocol` (String) encryption protocol to be used to encrypt the communication (SNMPv3). AES (see rfc3826) available since v6.16. Removing the line sets it back to `DES`.
 - `name` (String, Sensitive) Community Name.

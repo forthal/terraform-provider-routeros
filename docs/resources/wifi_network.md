@@ -1,6 +1,8 @@
 # routeros_wifi_network (Resource)
 A Wi-Fi network: RouterOS makes a dynamic interface for it on every radio that its labels match, and a change applies at once, without provisioning. The settings are those of the profiles (`routeros_wifi_security`, `routeros_wifi_datapath` and so on), written into the network itself. Those of the radios, such as the country, are in `routeros_wifi_network_radio`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "passphrase" {
@@ -58,7 +60,7 @@ resource "routeros_wifi_network" "guests" {
 - `datapath_openflow_switch` (String) OpenFlow switch to add the interfaces of the network to as ports. The router needs the package `openflow`.
 - `datapath_traffic_processing` (String) Where the traffic of the clients is processed when a CAP runs the network: `on-cap`, `on-capsman`, or `on-capsman-secure` (sent to CAPsMAN encrypted).
 - `datapath_vlan_id` (String) VLAN of the clients, or `none`.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `dtim_period` (Number) After how many beacons the access point sends the waiting broadcast and multicast frames when a client saves power.
 - `hide_ssid` (Boolean) Whether the access point leaves the SSID out of its beacons. This does not protect the network, as other frames still have the SSID.
 - `hw_protection_mode` (String) Protection of the frames against collisions: `cts-to-self` sends a CTS frame to the own address before each frame, `rts-cts` an RTS frame that the receiver answers, `none` nothing. Left out, only frames that are sent again have an RTS frame.

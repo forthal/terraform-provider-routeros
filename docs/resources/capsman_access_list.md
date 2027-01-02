@@ -1,5 +1,5 @@
 # routeros_capsman_access_list (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -23,7 +23,7 @@ resource "routeros_capsman_access_list" "test_rule" {
 - `client_to_client_forwarding` (Boolean) An option that specifies whether to allow forwarding data between clients connected to the same interface.
 - `client_tx_limit` (Number) Transmission speed limit in the direction of the access point.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `interface` (String) Interface name to compare with an interface to which the client actually connects to.
 - `mac_address` (String) MAC address of the client.
 - `mac_address_mask` (String) MAC address mask to apply when comparing clients' addresses.

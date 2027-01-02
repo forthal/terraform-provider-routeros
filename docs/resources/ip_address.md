@@ -1,5 +1,5 @@
 # routeros_ip_address (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -21,7 +21,7 @@ resource "routeros_ip_address" "address" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `network` (String) IP address for the network. For point-to-point links it should be the address of the remote end. Starting from v5RC6 this parameter is configurable only for addresses with /32 netmask (point to point links). Left out, it follows the address, except for a /32 whose network is another address: that is taken for the remote end of a point-to-point link and stays as long as the address is a /32. Removing the line changes nothing on the router.
 
 ### Read-Only

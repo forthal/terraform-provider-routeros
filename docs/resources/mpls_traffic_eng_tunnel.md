@@ -1,6 +1,8 @@
 # routeros_mpls_traffic_eng_tunnel (Resource)
 A tunnel for MPLS packets with a bandwidth of its own, on the router where it begins. A VPLS to `to_address` goes through it. Priorities, affinities, `record_route` and the interval of a new calculation are in `routeros_mpls_traffic_eng_path`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_mpls_traffic_eng_path" "dynamic" {
@@ -41,7 +43,7 @@ resource "routeros_mpls_traffic_eng_tunnel" "r4" {
 - `bandwidth` (Number) How many bits per second the tunnel gets on its way. The traffic can be more, see `bandwidth_limit`.
 - `bandwidth_limit` (String) The most traffic in the tunnel, in percent of its bandwidth, or `disabled`.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `from_address` (String) The IPv4 address where the tunnel begins, such as the one of a loopback interface.
 - `primary_path` (String) Name of the path, a `routeros_mpls_traffic_eng_path`, that the tunnel takes first.
 - `primary_retry_interval` (String) How often a tunnel on another path tries the first one again.

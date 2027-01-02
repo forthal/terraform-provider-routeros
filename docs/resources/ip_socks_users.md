@@ -1,6 +1,8 @@
 # routeros_ip_socks_users (Resource)
 A user of the SOCKS server, for `auth_method = "password"` of `routeros_ip_socks`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "socks_password" {
@@ -24,7 +26,7 @@ resource "routeros_ip_socks_users" "admin" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `only_one` (Boolean) The setting `only-one` of RouterOS, which its manual does not explain; by its name, one login of the user at a time.
 - `rate_limit` (String) Limit for the traffic of the user in bits per second, such as `64k`, or `64k/32k` with one for each direction. A single value is for both. The manual does not say which direction is the first. Leave it out for no limit: a `0` is refused, also for one direction.
 

@@ -1,5 +1,5 @@
 # routeros_wifi_configuration (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -72,7 +72,7 @@ resource "routeros_wifi_configuration" "configuration1" {
 - `comment` (String)
 - `country` (String) An option determines which regulatory domain restrictions are applied to an interface.
 - `datapath` (Map of String) Datapath inline settings. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `distance` (String) Maximum link distance in kilometers, a decimal number with up to three digits after the point, such as `2.5`. It is for long outdoor links: a larger value than needed makes the link slower, and not all radios support it.
 - `dtim_period` (Number) A period at which to transmit multicast traffic, when there are client devices in power save mode connected to the AP.
 - `hide_ssid` (Boolean) This property has effect only in AP mode. Setting it to yes can remove this network from the list of wireless networks that are shown by some client software. Changing this setting does not improve the security of the wireless network, because SSID is included in other frames sent by the AP.

@@ -1,6 +1,8 @@
 # routeros_ip_smb_shares (Resource)
 A directory of the router that SMB clients can open. The server itself is `routeros_ip_smb`; with `enabled = "auto"` it starts with the first share that is not disabled. A share that the router has by itself (`default` is true) is not in the configuration: import it to change or disable it. **After the import, a destroy removes it from the router for good**: one that is added again is a share as any other. To only disable it, write `disabled = true`, and later take it out of the configuration with a `removed` block that has `destroy = false`, or with `terraform state rm`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "smb_password" {
@@ -33,7 +35,7 @@ resource "routeros_ip_smb_shares" "backup" {
 
 - `comment` (String)
 - `directory` (String) The directory to share, with or without a `/` in front, which the router makes if it is not there, but not while the SMB server is off. Without it, it is the one called `name`. A destroy leaves the directory and its files.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `default` or `dynamic` says so.
 - `invalid_users` (Set of String) SMB users that may not open the share.
 - `read_only` (Boolean) Clients can read the files and not change them.
 - `require_encryption` (Boolean) Refuse connections that are not encrypted.

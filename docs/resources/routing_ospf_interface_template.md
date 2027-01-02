@@ -1,5 +1,5 @@
 # routeros_routing_ospf_interface_template (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -33,7 +33,7 @@ resource "routeros_routing_ospf_interface_template" "test_routing_ospf_interface
 - `comment` (String)
 - `cost` (Number) Interface cost expressed as link state metric. Removing the line sets it back to `1`.
 - `dead_interval` (String) Specifies the interval after which a neighbor is declared dead. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `hello_interval` (String) The interval between HELLO packets that the router sends out this interface. Removing the line changes nothing on the router.
 - `instance_id` (Number) Interface cost expressed as link state metric.
 - `interfaces` (Set of String) Interfaces to match.

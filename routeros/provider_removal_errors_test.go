@@ -306,8 +306,11 @@ func TestProtectiveAttributesOfEveryMenu(t *testing.T) {
 		}) {
 			t.Errorf("%s: %s", resource, problem)
 		}
-		// So does each attribute that a removed line sets back, whatever its name. The enabled of a service has a warning.
-		resets := slices.DeleteFunc(slices.Sorted(maps.Keys(resetsOf(r.Schema))), func(name string) bool { return slices.Contains(switches(r.Schema), name) })
+		// So does each attribute that a removed line sets back, whatever its name. The enabled of a service has a warning,
+		// and so has the disabled of an item.
+		resets := slices.DeleteFunc(slices.Sorted(maps.Keys(resetsOf(r.Schema))), func(name string) bool {
+			return name == KeyDisabled || slices.Contains(switches(r.Schema), name)
+		})
 		for _, problem := range UndecidedResets(path, resets, func(name string) bool {
 			seen[path+" "+name] = true
 			return harmless[path+" "+name]

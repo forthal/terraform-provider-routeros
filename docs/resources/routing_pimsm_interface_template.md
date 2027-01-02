@@ -1,6 +1,8 @@
 # routeros_routing_pimsm_interface_template (Resource)
 Which interfaces an instance of PIM-SM uses, and how. The other routers are found there; the hosts need `routeros_routing_pimsm_igmp_interface_template`, too. **Every router on such an interface can take part**, also in the election of the rendezvous points: RouterOS has nothing here that checks who it is. Use it only on networks that you trust.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_pimsm_instance" "lan" {
@@ -23,7 +25,7 @@ resource "routeros_routing_pimsm_interface_template" "lan" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `hello_delay` (String) The longest random time before the first hello packet. Removing the line changes nothing on the router.
 - `hello_period` (String) The time between two hello packets. Removing the line sets it back to `30s`.
 - `interfaces` (Set of String) The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.

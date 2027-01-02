@@ -1,6 +1,8 @@
 # routeros_certificate_scep_server_ra (Resource)
 A registration authority: it takes the requests for certificates (SCEP) from devices and hands them on to another server, which the devices do not have to reach. It gets a certificate of its own from there first.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 # A certificate that is not signed serves as the template.
@@ -36,7 +38,7 @@ resource "routeros_certificate_scep_server_ra" "ra" {
 
 - `ca_identity` (String) Which authority to ask, where the other server has several. Removing the line sets it back to `DummyCAIdentity`.
 - `challenge_password` (String, Sensitive) The password for one certificate, which the other server gives out.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `fingerprint_algorithm` (String) The kind of the fingerprints, `sha256`, `sha1` or `md5`. Removing the line sets it back to `sha256`.
 - `on_smart_card` (Boolean) Keep the private key on a smart card. Removing the line deletes the object and creates it again without the attribute.
 - `ra_path` (String) The path in the address that the devices ask, such as `/scep/ra`.

@@ -1,6 +1,8 @@
 # routeros_routing_ospf_static_neighbor (Resource)
 An OSPF neighbor that the router cannot find by itself, as its network has no multicast.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_ospf_instance" "ospf" {
@@ -29,7 +31,7 @@ resource "routeros_routing_ospf_static_neighbor" "neighbor" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `instance_id` (Number) The instance ID, the number that keeps several OSPF instances on one link apart.
 - `poll_interval` (String) How often to send a hello packet while the neighbor does not answer. Removing the line changes nothing on the router.
 

@@ -1,6 +1,8 @@
 # routeros_ipv6_dhcp_relay (Resource)
 Passes DHCPv6 messages between the clients on an interface and DHCPv6 servers elsewhere.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ipv6_dhcp_relay" "lan" {
@@ -24,7 +26,7 @@ resource "routeros_ipv6_dhcp_relay" "lan" {
 - `comment` (String)
 - `delay_threshold` (String) Pass on only messages of clients that have been trying for at least this long, so that another server can answer first; `none` for all. Removing the line changes nothing on the router.
 - `dhcp_options` (Set of String) Names of the options (`routeros_ipv6_dhcp_relay_option`) to add to each message for the servers. A new relay has `client_mac`, the MAC address of the client; a list here replaces it, also an empty one, so name it, too, to keep it. The Interface-ID option is always added. Removing the line sets it back to `["client_mac"]`.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `link_address` (String) The address that tells the servers which network the client is on; `::` for none.
 - `store_relayed_bindings` (Boolean) Remember the prefixes that the servers assign and add routes to them through the client. Without it the router does not know the way to a prefix behind the relay.
 

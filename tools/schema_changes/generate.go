@@ -330,10 +330,12 @@ type facts struct {
 	// reads is what it shows of an argument after a write (reads.go).
 	reads   map[string]map[string]readAnswers
 	samples []sampleLine
-	objects map[string]testObject
-	shared  map[string]string // the attributes that the resources share: name and type
-	known   map[string]knownType
-	source  func() (*sources, error) // the functions of the provider (hidesRemoval)
+	// newItems is what it shows as disabled for a new item (new_items.go).
+	newItems map[string]newItem
+	objects  map[string]testObject
+	shared   map[string]string // the attributes that the resources share: name and type
+	known    map[string]knownType
+	source   func() (*sources, error) // the functions of the provider (hidesRemoval)
 }
 
 // syntaxOrder: what the first of these says about an argument is used, and the
@@ -377,6 +379,9 @@ func loadFacts(dir string) (*facts, error) {
 		return nil, err
 	}
 	if f.samples, err = loadSamples(filepath.Join(dir, "samples.txt")); err != nil {
+		return nil, err
+	}
+	if f.newItems, err = loadNewItems(filepath.Join(dir, "new_items.txt")); err != nil {
 		return nil, err
 	}
 	if f.objects, err = loadObjects(dir); err != nil {

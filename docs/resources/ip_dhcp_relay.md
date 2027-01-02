@@ -1,5 +1,5 @@
 # routeros_ip_dhcp_relay (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -24,7 +24,7 @@ resource "routeros_ip_dhcp_relay" "relay" {
 - `add_relay_info` (Boolean) Adds DHCP relay agent information if enabled according to RFC 3046. Agent Circuit ID Sub-option contains mac address of an interface, Agent Remote ID Sub-option contains MAC address of the client from which request was received. Removing the line changes nothing on the router.
 - `delay_threshold` (String) If secs field in DHCP packet is smaller than delay-threshold, then this packet is ignored. Removing the line changes nothing on the router.
 - `dhcp_server_vrf` (String) The VRF table this resource operates on. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns.
 - `local_address` (String) The unique IP address of this DHCP relay needed for DHCP server to distinguish relays. If set to 0.0.0.0 - the IP address will be chosen automatically. Removing the line changes nothing on the router.
 - `local_address_as_src_ip` (Boolean) RouterOS `local-address-as-src-ip` setting of the relay. Removing the line changes nothing on the router.
 - `relay_info_remote_id` (String) Specified string will be used to construct Option 82 instead of client's MAC address. Option 82 consist of: interface from which packets was received + client mac address or relay-info-remote-id. Removing the line changes nothing on the router.

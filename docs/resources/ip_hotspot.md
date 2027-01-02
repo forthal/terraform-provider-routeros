@@ -1,5 +1,5 @@
 # routeros_ip_hotspot (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -21,7 +21,7 @@ resource "routeros_ip_hotspot" "test" {
 
 - `address_pool` (String) Address space used to change HotSpot client any IP address to a valid address. Useful for providing public network access to mobile clients that are not willing to change their networking settings.
 - `addresses_per_mac` (String) Number of IP addresses allowed to be bind with the MAC address, when multiple HotSpot clients connected with one MAC-address. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns.
 - `idle_timeout` (String) Period of inactivity for unauthorized clients. When there is no traffic from this client (literally client computer should be switched off), once the timeout is reached, a user is dropped from the HotSpot host list, its used address becomes available. Removing the line changes nothing on the router.
 - `keepalive_timeout` (String) How long a host that is not logged in can stay out of reach before the HotSpot removes it, or `none` to send no keepalive probes. Removing the line changes nothing on the router.
 - `login_timeout` (String) Period of time after which if a host hasn't been authorized itself with a system the host entry gets deleted from host table. Loop repeats until the host logs in the system. Enable if there are situations where a host cannot log in after being too long in the host table unauthorized. Removing the line changes nothing on the router.

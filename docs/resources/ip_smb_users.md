@@ -1,6 +1,8 @@
 # routeros_ip_smb_users (Resource)
 A user of the SMB server. The router has one by itself, `guest`: import it to disable it, with `disabled = true`. **After the import, a destroy removes it from the router for good**: one that is added again is a user as any other. To leave it there, take it out of the configuration with a `removed` block that has `destroy = false`, or with `terraform state rm`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "smb_password" {
@@ -25,7 +27,7 @@ resource "routeros_ip_smb_users" "backup" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `default` or `dynamic` says so.
 - `password` (String, Sensitive) Password to log in with. Set one, or RouterOS has an empty password for the user.
 - `read_only` (Boolean) The user can read files and not change them, whatever the share allows. The manual has `true` as the default, and RouterOS has `false`.
 

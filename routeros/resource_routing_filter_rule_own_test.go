@@ -539,31 +539,48 @@ func TestFilterChainFault(t *testing.T) {
 	}
 }
 
-// A removed disabled leaves the rule as it is. The apply has no value for it then, and the check must not take the rule
-// for one that is on.
+// A removed disabled = true turns the rule on, so it is judged as one that is: in the plan, and again in the apply, where a
+// chain that the plan let pass may still be missing. Without a record of the line the rule stays off, and is no reason.
 func TestFilterChainRemovedDisabled(t *testing.T) {
 	if !testInFakeProcess(t) {
 		return
 	}
-	config := func(more string) string {
-		return testFilterRule("rest", `"a"`, "accept", "") + testFilterRule("off", `"a"`, "jump nowhere", more)
+	config := func(rule, more string) string {
+		return testFilterRule("rest", `"a"`, "accept", "") + testFilterRule("off", `"a"`, rule, more)
 	}
 	c, rest, off := newTestChains(t), ruleOf+"rest", ruleOf+"off"
-	c.apply(config("  disabled = true\n")).does(each("create", rest, off)...)
-	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
 	stays := func(want ...string) {
 		t.Helper()
 		if got := c.rules(); !slices.Equal(got, want) {
 			t.Errorf("the router has the rules %q, want %q", got, want)
 		}
 	}
-	c.plan(config("")).does()
-	c.apply(config("  comment = \"x\"\n")).does("update " + off)
+	const turnedOff = "  disabled = true\n"
+	c.apply(config("jump nowhere", turnedOff)).does(each("create", rest, off)...)
+	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
+	c.plan(config("jump nowhere", "")).does("update "+off).warns(off, "goes on") // The chain can come in the same apply.
+	c.applyFails(config("jump nowhere", "")).errors().refuses(off, "after this change the rule")
 	stays("a: accept", "off a: jump nowhere")
-	c.apply(strings.Replace(config("  comment = \"x\"\n"), "nowhere", "elsewhere", 1)).does("update " + off)
+	c.apply(config("return", turnedOff)).does("update " + off)
+	c.apply(config("return", "")).does("update "+off).warns(off, "goes on", "decides about routes again")
+	stays("a: accept", "a: return")
+
+	// One that RouterOS cannot use is refused in the plan already.
+	c.apply(config(" ", turnedOff)).does("update " + off)
+	c.planFails(config(" ", "")).errors().refuses(off, "RouterOS cannot use the rule")
+
+	// Turned off by hand, and never in the configuration.
+	c = newTestChains(t)
+	c.apply(config("jump nowhere", turnedOff))
+	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
+	id := c.resource(off).AttributeValues["id"].(string)
+	c.stateRm(off)
+	c.imports(config("jump nowhere", ""), off, id)
+	c.apply(config("jump nowhere", "  comment = \"x\"\n")).does("update " + off)
+	stays("a: accept", "off a: jump nowhere")
+	c.apply(config("jump elsewhere", "  comment = \"x\"\n")).does("update " + off)
 	stays("a: accept", "off a: jump elsewhere")
-	c.applyFails(config("  disabled = false\n")).refuses(off, "after this change the rule")
-	stays("a: accept", "off a: jump elsewhere")
+	c.applyFails(config("jump elsewhere", "  disabled = false\n")).refuses(off, "after this change the rule")
 
 	// The last rule that accepts a route, which is on, keeps its value, too.
 	c = newTestChains(t)

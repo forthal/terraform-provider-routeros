@@ -221,7 +221,7 @@ func (f *facts) outputs(root string, all []*generated, tests bool) (map[string]s
 		}
 		files[path] = string(src)
 	}
-	src, err := tables(all)
+	src, err := tables(all, f.newItems)
 	put("routeros/provider_generated.go", src, err)
 	for _, g := range all {
 		name := "routeros/resource_" + cmp.Or(g.own.File, strings.TrimPrefix(g.own.Resource, "routeros_"))
@@ -358,8 +358,8 @@ func (t goTable) write(b *strings.Builder, name, typ string, one bool) {
 	b.WriteString("}\n\n")
 }
 
-// tables is routeros/provider_generated.go.
-func tables(all []*generated) ([]byte, error) {
+// tables is routeros/provider_generated.go. newItems are those of all menus, also without an own part.
+func tables(all []*generated, newItems map[string]newItem) ([]byte, error) {
 	var b strings.Builder
 	b.WriteString(generatedMark + "resources/*.yaml; DO NOT EDIT.\n\npackage routeros\n\n" +
 		"import \"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema\"\n\n" +
@@ -408,6 +408,14 @@ func tables(all []*generated) ([]byte, error) {
 			}
 		}
 	}
+	for menu, item := range newItems {
+		keeps := func(g *generated) bool {
+			return g.own.Menu == menu && slices.Contains(g.own.Removal["keep"], "disabled")
+		}
+		if value, ok := item.disabled(); ok && !slices.ContainsFunc(all, keeps) {
+			resets.add(menu, value, "disabled")
+		}
+	}
 	b.WriteString("}\n\nvar generatedUnsettableFields = map[string][]string{\n")
 	for _, menu := range slices.Sorted(maps.Keys(unset)) {
 		fmt.Fprintf(&b, "%q: {%s},\n", menu, goWords(unset[menu]))
@@ -427,7 +435,7 @@ func tables(all []*generated) ([]byte, error) {
 	b.WriteString("// What the own part says.\n")
 	assumed.write(&b, "generatedAssumedWays", "[]string", false)
 	never.write(&b, "generatedNeverCleared", "string", true)
-	b.WriteString("// What a new item has, where the plan hides that a line was removed (provider_removed_lines.go).\n")
+	b.WriteString("// What a new item has, where the plan hides that a line was removed (provider_removed_lines.go). disabled is\n// from tools/schema_changes/new_items.txt.\n")
 	resets.write(&b, "generatedNewValues", "[]string", false)
 	minimum.write(&b, "generatedMinVersions", "string", true)
 	return format.Source([]byte(b.String()))

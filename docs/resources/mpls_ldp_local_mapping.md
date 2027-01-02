@@ -1,6 +1,8 @@
 # routeros_mpls_ldp_local_mapping (Resource)
 A fixed label of this router for a network, which it expects on the packets to that network. The labels that the router gives by itself are not in Terraform.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_mpls_settings" "settings" {
@@ -25,7 +27,7 @@ resource "routeros_mpls_ldp_local_mapping" "servers" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `vrf` (String) Name of the VRF of the network.
 
 ### Read-Only

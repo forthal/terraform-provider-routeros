@@ -1,6 +1,8 @@
 # routeros_mpls_ldp_interface (Resource)
 An interface where the router looks for neighbors of LDP, over UDP and TCP port 646. **Every router there can become a neighbor**: use it only on the links to your other MPLS routers, and never on one to a customer or to the internet.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_mpls_ldp" "core" {
@@ -26,7 +28,7 @@ resource "routeros_mpls_ldp_interface" "core" {
 - `accept_dynamic_neighbors` (Boolean) Whether routers that the interface finds become neighbors. With `false` these are only those of `routeros_mpls_ldp_neighbor`.
 - `afi` (Set of String) The address families, `ip` and `ipv6`, of the hello packets.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `hello_interval` (String) The time between two hello packets.
 - `hold_time` (String) How long a neighbor stays without a hello packet.
 - `transport_addresses` (List of String) The addresses that the neighbors on this interface connect to, in place of those of the instance.

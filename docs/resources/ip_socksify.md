@@ -1,6 +1,8 @@
 # routeros_ip_socksify (Resource)
 A service that sends TCP connections on to a SOCKS5 server. The connections come from a rule of `routeros_ip_firewall_nat` with `action = "socksify"` and the name of the service in `socksify_service`. **A new service is off until `disabled = false`.** RouterOS uses a change only after the service was off, so an update of one that is on turns it off and on again, also for a new name. **Do not rename a service that is on by hand on the router**: RouterOS then leaves the old port open, also when the service is turned off, changed, removed or renamed again. An apply that gives the service back the name that it had when it was turned on closes the port. Without one, add a service with that name that is off, and remove it.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "socks_password" {
@@ -28,7 +30,7 @@ resource "routeros_ip_socksify" "upstream" {
 
 - `comment` (String) RouterOS takes a comment here and does not show it: Terraform cannot see a change of it on the router, and an import does not have it.
 - `connection_timeout` (Number) How many seconds to wait for the server and for the destination, up to 3000; 0 for no limit. Removing the line sets it back to `60`.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `port` (Number) The TCP port of the router that the firewall rule sends the connections to. Removing the line sets it back to `952`.
 - `socks5_password` (String, Sensitive) Password for the SOCKS5 server. SOCKS5 sends it as it is, so everybody on the way can read it.
 - `socks5_port` (Number) TCP port of the SOCKS5 server. Removing the line sets it back to `1080`.

@@ -587,6 +587,7 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 // such a plan never fails for it.
 func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.PlanResourceChangeRequest) (*tfprotov5.PlanResourceChangeResponse, error) {
 	r, ok := s.resources[req.TypeName]
+	asked := req.Config
 	if ok {
 		config, err := r.withoutEmpty(req.Config)
 		if err != nil {
@@ -597,7 +598,10 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 			return nil, err
 		}
 		copied := *req
-		copied.Config, copied.ProposedNewState, req = config, proposed, &copied
+		copied.Config, copied.ProposedNewState, asked, req = config, proposed, config, &copied
+		if copied.Config, copied.ProposedNewState, err = r.withSwitched(req); err != nil {
+			return nil, err
+		}
 	}
 	resp, err := s.GRPCProviderServer.PlanResourceChange(ctx, req)
 	if !ok || err != nil || resp.PlannedState == nil || hasError(resp.Diagnostics) {
@@ -613,7 +617,7 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 		}
 		return resp, nil
 	}
-	v, err := r.decode(req.PriorState, req.Config, resp.PlannedState)
+	v, err := r.decode(req.PriorState, asked, resp.PlannedState)
 	if err != nil {
 		return resp, err
 	}
@@ -728,6 +732,7 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 		resp.Diagnostics = append(resp.Diagnostics, w.warning()...)
 	}
 	resp.Diagnostics = append(resp.Diagnostics, r.serviceOffWarning(req.TypeName, routerHost(s.provider.Meta()), prior, config, planned, record)...)
+	resp.Diagnostics = append(resp.Diagnostics, r.switchedWarning(req.TypeName, routerHost(s.provider.Meta()), prior, config, planned, len(resp.RequiresReplace) > 0)...)
 	resp.Diagnostics = append(resp.Diagnostics, r.encryptionOffWarning(req.TypeName, routerHost(s.provider.Meta()), prior, config, planned, record)...)
 	resp.Diagnostics = append(resp.Diagnostics, r.fastPathError(prior, config, planned)...)
 	if len(resp.RequiresReplace) > 0 {

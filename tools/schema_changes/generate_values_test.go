@@ -140,7 +140,7 @@ func TestNotShown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err := tables([]*generated{g})
+	table, err := tables([]*generated{g}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

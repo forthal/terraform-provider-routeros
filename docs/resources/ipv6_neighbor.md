@@ -1,6 +1,8 @@
 # routeros_ipv6_neighbor (Resource)
 A static entry of the neighbor table: the MAC address of an IPv6 address, as `routeros_ip_arp` has it for IPv4.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ipv6_neighbor" "server" {
@@ -22,7 +24,7 @@ resource "routeros_ipv6_neighbor" "server" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 
 ### Read-Only
 

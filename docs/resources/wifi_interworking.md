@@ -1,5 +1,5 @@
 # routeros_wifi_interworking (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -21,7 +21,7 @@ resource "routeros_wifi_interworking" "interworking1" {
 - `authentication_types` (List of String) A list of authentication types that is only effective when `asra` is set to yes.
 - `comment` (String)
 - `connection_capabilities` (List of String) A list to provide information about the allowed IP protocols and ports.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `domain_names` (List of String) A list of fully qualified domain names (FQDN) that indicate the entity operating the Hotspot.
 - `esr` (Boolean) An option to enable Emergency Services Reachability.
 - `hessid` (String) Homogenous extended service set identifier (HESSID).

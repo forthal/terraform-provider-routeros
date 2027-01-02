@@ -1,6 +1,8 @@
 # routeros_interface_ipipv6 (Resource)
 An IPIP tunnel over IPv6 (`/interface/ipipv6`): IPv4 packets inside IPv6 ones.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_interface_ipipv6" "tunnel" {
@@ -22,7 +24,7 @@ resource "routeros_interface_ipipv6" "tunnel" {
 
 - `clamp_tcp_mss` (Boolean) Controls whether to change MSS size for received TCP SYN packets. When enabled, a router will change the MSS size for received TCP SYN packets if the current MSS size exceeds the tunnel interface MTU (taking into account the TCP/IP overhead). The received encapsulated packet will still contain the original MSS, and only after decapsulation the MSS is changed. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `dont_fragment` (String) Removing the line changes nothing on the router.
 - `dscp` (String) DSCP value of the tunnel packets: a number from `0` to `63`, or `inherit` for the value of the packet inside. Removing the line changes nothing on the router.
 - `ipsec_secret` (String, Sensitive) When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key and policy (by default phase2 uses sha1/aes128cbc). RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the attribute out does not change it on the router. Removing the line changes nothing on the router.

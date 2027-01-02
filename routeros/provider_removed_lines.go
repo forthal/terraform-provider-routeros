@@ -24,7 +24,7 @@ import (
 const notReported = "-"
 
 // resetsOf returns what a plan sets the hidden attributes of the schema to when their line
-// was removed: what a new item has. disabled and the enabled of an item are not there.
+// was removed: what a new item has. The enabled of an item is not there.
 func resetsOf(s map[string]*schema.Schema) map[string]cty.Value {
 	return resetsIn(s, hiddenWhenLeftOut(s))
 }
@@ -82,6 +82,9 @@ func (r leftOutResource) reset(private []byte, prior, config cty.Value) map[stri
 		}
 		if before.Type() == cty.Bool && (on == nil || *on != before.True()) {
 			continue // Somebody has switched it since.
+		}
+		if name == KeyDisabled && r.madeByRouter(prior) {
+			continue // It never was a new item.
 		}
 		if slices.ContainsFunc(r.schema[name].ConflictsWith, func(other string) bool {
 			return r.stateType.HasAttribute(other) && !config.GetAttr(other).IsNull()
@@ -202,6 +205,9 @@ func (r leftOutResource) removalSentence(name string, fields map[string]string, 
 		return "Removing the line " + e.page + ", and the plan warns."
 	}
 	if value, ok := r.resets[name]; ok {
+		if name == KeyDisabled {
+			return r.switchedSentence(value)
+		}
 		if name == KeyAllowFastPath && slices.Contains(fastPathOrIpsec, path) {
 			return back(value, " With `ipsec_secret` in the resource, that is an error in the plan: write `allow_fast_path = false`.")
 		}

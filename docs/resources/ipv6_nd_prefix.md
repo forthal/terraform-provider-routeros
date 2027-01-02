@@ -1,5 +1,5 @@
 # routeros_ipv6_nd_prefix (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -23,7 +23,7 @@ resource "routeros_ipv6_nd_prefix" "test" {
 - `autonomous` (Boolean) When set, indicates that this prefix can be used for autonomous address configuration. Otherwise, prefix information is silently ignored. Removing the line changes nothing on the router.
 - `comment` (String)
 - `dhcp6_pd_preferred` (Boolean) RouterOS `dhcp6-pd-preferred` setting of the prefix. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `on_link` (Boolean) When set, indicates that this prefix can be used for on-link determination. When not set the advertisement makes no statement about the on-link or off-link properties of the prefix. For instance, the prefix might be used for address configuration with some of the addresses belonging to the prefix being on-link and others being off-link. Removing the line changes nothing on the router.
 - `preferred_lifetime` (String) Timeframe (relative to the time the packet is sent) after which generated address becomes `deprecated`. Deprecated is used only for already existing connections and is usable until valid lifetime expires. Removing the line changes nothing on the router.
 - `six_to_four_interface` (String) If this option is specified, this prefix will be combined with the IPv4 address of the interface name to produce a valid 6to4 prefix. The first 16 bits of this prefix will be replaced by 2002 and the next 32 bits of this prefix will be replaced by the IPv4 address assigned to the interface name at configuration time. The remaining 80 bits of the prefix (including the SLA ID) will be advertised as specified in the configuration file. RouterOS takes it only with a `prefix` whose first 48 bits are zero, such as `0:0:0:1::/64`. In RouterOS the field is `6to4-interface`. Removing the line changes nothing on the router.

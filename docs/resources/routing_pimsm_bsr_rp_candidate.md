@@ -1,6 +1,8 @@
 # routeros_routing_pimsm_bsr_rp_candidate (Resource)
 Offers the router as the rendezvous point of multicast groups to the bootstrap router (BSR) of PIM-SM, which is one of the `routeros_routing_pimsm_bsr_candidate`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_pimsm_instance" "lan" {
@@ -25,7 +27,7 @@ resource "routeros_routing_pimsm_bsr_rp_candidate" "lan" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `holdtime` (Number) How many seconds the bootstrap router keeps the offer without a new one, 150 to 65535 by the manual. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one. Removing the line gives an error in the plan.
 - `priority` (Number) The router with the **lowest** one gets the groups. Removing the line sets it back to `192`.
 

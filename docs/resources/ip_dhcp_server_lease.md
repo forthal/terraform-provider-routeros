@@ -1,6 +1,8 @@
 # routeros_ip_dhcp_server_lease (Resource)
 Creates a DHCP lease on the mikrotik device.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
@@ -29,7 +31,7 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 - `comment` (String)
 - `dhcp_option` (Set of String) Add additional DHCP options.
 - `dhcp_option_set` (String) Add additional set of DHCP options.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with rate-limit parameter set.
 - `lease_time` (String) Time that the client may use the address. If set to 0s lease will never expire. Removing the line changes nothing on the router.
 - `parent_queue` (String) Parent queue of the dynamic simple queue that `rate_limit` creates. Set `""` to unset it; leaving the attribute out does not change it on the router. Removing the line changes nothing on the router.

@@ -1,6 +1,8 @@
 # routeros_routing_isis_instance (Resource)
 An instance of IS-IS, for IPv4, IPv6 or both. It runs on the interfaces that `routeros_routing_isis_interface_template` gives it. Every change starts it again, and the router then has no routes of it for a moment. After a replacement of the instance the templates refer to one that is gone, until the next apply. `replace_triggered_by` with its `id` in them prevents that.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_isis_instance" "core" {
@@ -40,7 +42,7 @@ resource "routeros_routing_isis_interface_template" "loopback" {
 - `afi` (Set of String) The address families, `ip` and `ipv6`. The routers of both use the same neighbors.
 - `areas_max` (Number) How many areas the router takes part in at most. RouterOS cannot clear it: to remove the line, run `terraform taint` for the resource first, and the next apply makes a new one. Removing the line gives an error in the plan.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `in_filter_chain` (String) Chain of `routeros_routing_filter_rule` for the routes that go into the routing table. The router still passes on what it has heard of a route that the chain refuses.
 - `l1_lsp_max_age` (Number) How many seconds the others keep what this router has sent at level 1.
 - `l1_lsp_max_size` (Number) The most bytes of one packet with the links of the router at level 1. An instance that is on takes no less than 1492.

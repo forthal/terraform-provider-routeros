@@ -1,5 +1,5 @@
 # routeros_ipv6_firewall_mangle (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -36,7 +36,7 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `connection_state` (Set of String) Interprets the connection tracking analysis data for a particular packet. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `connection_type` (String) Matches packets from related connections based on information from their connection tracking helpers.
 - `content` (String) Match packets that contain specified text.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `dscp` (String) Matches DSCP IP header field. A number from 0 to 63; with `!` in front, all others.
 - `dst_address` (String) Matches packets which destination is equal to specified IP or falls into specified IP range.
 - `dst_address_list` (String) Matches destination address of a packet against user-defined address list.

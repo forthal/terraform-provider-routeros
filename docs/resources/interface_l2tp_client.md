@@ -1,5 +1,5 @@
 # routeros_interface_l2tp_client (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -29,7 +29,7 @@ resource "routeros_interface_l2tp_client" "test" {
 - `comment` (String)
 - `default_route_distance` (Number) Since v6.2, sets distance value applied to auto created default route, if add-default-route is also selected. Removing the line sets it back to `1`.
 - `dial_on_demand` (Boolean) Connects only when outbound traffic is generated. If selected, then route with gateway address from `10.112.112.0/24` network will be added while connection is not established.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns.
 - `ipsec_secret` (String, Sensitive) Preshared key used when use-ipsec is enabled.
 - `keepalive_timeout` (String) Since v6.0rc13, tunnel keepalive timeout in seconds. A number or `disabled`, which RouterOS writes for `0`. Removing the line changes nothing on the router.
 - `l2tp_proto_version` (String) Specify protocol version. Removing the line changes nothing on the router.

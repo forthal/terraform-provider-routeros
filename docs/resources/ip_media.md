@@ -1,6 +1,8 @@
 # routeros_ip_media (Resource)
 A media server (DLNA) that shows the videos, the music and the pictures in a folder to the players in one network, on TCP port 2828. **It asks nobody for a password**, so let only that network in with the firewall.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ip_media" "living_room" {
@@ -21,7 +23,7 @@ resource "routeros_ip_media" "living_room" {
 
 - `allowed_hostname` (String) Only the player with this name gets something, as the DHCP server of the router knows it. RouterOS refuses it together with `allowed_ip`.
 - `allowed_ip` (String) Only the player with this IPv4 address gets something. `0.0.0.0` is for all.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `friendly_name` (String) The name that the players show. Removing the line sets it back to `MikroTik Home Media Server`.
 - `path` (String) The folder with the files, such as `usb1/media`. **Without it the server shows the files of the whole router.**
 

@@ -1,6 +1,8 @@
 # routeros_ip_reverse_proxy (Resource)
 Passes the HTTPS requests for one host name on to a web server, as plain HTTP. The router listens on the port of the `reverse-proxy` service in `/ip/service`, and only while a rule is enabled. Look at that port first: with the one of `www-ssl` the two are in each other's way, and a provider that connects over REST can lose the router. If `routeros_ip_service` sets the port or the addresses of clients for it, give each rule a `depends_on` with that: a new rule then comes after them, and a rule that is removed goes before they change.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 # The service listens for all rules, and only while one is enabled.
@@ -33,7 +35,7 @@ resource "routeros_ip_reverse_proxy" "app" {
 
 - `certificate` (String) Name of the certificate for this host name. With `none` it is the one of the `reverse-proxy` service, and without that no client can connect.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 
 ### Read-Only
 

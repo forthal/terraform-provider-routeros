@@ -1,5 +1,5 @@
 # routeros_interface_wireless_access_list (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -20,7 +20,7 @@ resource "routeros_interface_wireless_access_list" "test" {
 - `authentication` (Boolean) No - Client association will always fail.yes - Use authentication procedure that is specified in the security-profile of the interface. Removing the line changes nothing on the router.
 - `client_tx_limit` (Number) Ask client to limit rate of data transmission. Value 0 means no limit.This is a proprietary extension that is supported by RouterOS clients.Value is in bits per second.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `forwarding` (Boolean) * false - Client cannot send frames to other station that are connected to same access point.
   *true - Client can send frames to other stations on the same access point. Removing the line changes nothing on the router.
 - `interface` (String) Rules with interface=any are used for any wireless interface and the `interface = all` defines interface-list `all` name. To make rule that applies only to one wireless interface, specify that interface as a value of this property. Removing the line changes nothing on the router.

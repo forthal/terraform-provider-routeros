@@ -157,6 +157,7 @@ func (c hangClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, 
 func watchHangs(t *testing.T, menu string) (watched func(p *schema.Provider) *schema.Provider) {
 	watch := &hangWatch{menu: menu}
 	t.Cleanup(func() { watch.afterHang(t) })
+	configure := seesNewItems(&schema.Provider{ConfigureContextFunc: NewClient}).ConfigureContextFunc // p can have this of a step before.
 	return func(p *schema.Provider) *schema.Provider {
 		before := p.ConfigureContextFunc
 		t.Cleanup(func() { p.ConfigureContextFunc = before })
@@ -164,7 +165,7 @@ func watchHangs(t *testing.T, menu string) (watched func(p *schema.Provider) *sc
 			if err := d.Set("rest_timeout", int(lifecycleTimeout.Seconds())); err != nil {
 				return nil, diag.FromErr(err)
 			}
-			meta, diags := NewClient(ctx, d)
+			meta, diags := configure(ctx, d)
 			switch c := meta.(type) {
 			case *bulkReadClient:
 				c.Client = hangClient{c.Client, watch}

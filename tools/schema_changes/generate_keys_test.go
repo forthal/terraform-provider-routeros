@@ -729,7 +729,7 @@ test:
 		if text := source(f.testTables([]*generated{g})); !strings.Contains(text, `pick: MikrotikItem{"interface": "ether2"},`) || !strings.Contains(text, "queue=default-small | as default-queue`") {
 			t.Errorf("not on the item of ether2, or not back to its default:\n%s", text)
 		}
-		if text := source(tables([]*generated{g})); strings.Contains(text, "only-hardware-queue") {
+		if text := source(tables([]*generated{g}, nil)); strings.Contains(text, "only-hardware-queue") {
 			t.Errorf("a rule from the default of one item:\n%s", text)
 		}
 	}

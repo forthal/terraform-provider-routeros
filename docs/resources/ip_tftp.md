@@ -1,5 +1,5 @@
 # routeros_ip_tftp (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -25,7 +25,7 @@ resource "routeros_ip_tftp" "file" {
 - `allow_overwrite` (Boolean) If `true`, overwriting the file is allowed. Removing the line changes nothing on the router.
 - `allow_rollover` (Boolean) If set, server will allow sequence number to roll over when maximum value is reached. This is used to enable large downloads using TFTP server.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `ip_addresses` (Set of String) Range of IP addresses accepted as clients. If empty `0.0.0.0/0` will be used. Removing the line changes nothing on the router.
 - `read_only` (Boolean) Sets if file can be written to. If set to `false` write attempts will fail with an error. Removing the line changes nothing on the router.
 - `reading_window_size` (String) TFTP Windowsize option value. Removing the line changes nothing on the router.

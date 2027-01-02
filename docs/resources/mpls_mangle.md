@@ -1,6 +1,8 @@
 # routeros_mpls_mangle (Resource)
 Rules for the EXP bits of MPLS packets, the traffic class: they give a packet mark, for a queue tree, or other bits. **At least one of `set_exp` and `set_mark` is needed.** **All rules for the bits that a packet has when it arrives apply at once**, so the order of the rules means nothing. RouterOS refuses a second rule with the same action for the same bits and chain.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_mpls_mangle" "voice" {
@@ -23,7 +25,7 @@ resource "routeros_mpls_mangle" "bulk" {
 
 - `chain` (Set of String) `forward` for the packets whose label the router changes, and `output` for those that got one here.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `exp` (Set of String) The bits, `0` to `7`, that the packet has in its first label when it arrives.
 - `set_exp` (String) The new bits, `0` to `7`.
 - `set_mark` (String) The packet mark, for a queue tree with an interface as its parent.

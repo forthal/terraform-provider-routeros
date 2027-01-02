@@ -1,5 +1,5 @@
 # routeros_ip_dhcp_client (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -24,7 +24,7 @@ resource "routeros_ip_dhcp_client" "client" {
 - `default_route_distance` (Number) Distance of default route. Applicable if add-default-route is set to yes. Removing the line sets it back to `1`.
 - `default_route_tables` (Set of String) Default route tables. Removing the line changes nothing on the router.
 - `dhcp_options` (Set of String) Options that are sent to the DHCP server. RouterOS sends `hostname` and `clientid` by default; leaving the attribute out does not change them on the router. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `dscp` (Number) Sets the DSCP (Differentiated Services Code Point) value for outgoing DHCP client packets. This value is part of the IP header and is used to indicate the desired Quality of Service (QoS) level for network traffic. Removing the line changes nothing on the router.
 - `name` (String) Name of the DHCP client. Removing the line changes nothing on the router.
 - `script` (String) A script.

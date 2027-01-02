@@ -1,5 +1,5 @@
 # routeros_interface_sstp_client (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -36,7 +36,7 @@ resource "routeros_interface_sstp_client" "office" {
 - `comment` (String)
 - `default_route_distance` (String) Sets distance value applied to auto created default route, if add-default-route is also selected. Removing the line changes nothing on the router.
 - `dial_on_demand` (Boolean) Connects only when outbound traffic is generated. If selected, then route with gateway address from 10.112.112.0/24 network will be added while connection is not established. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns.
 - `http_proxy` (String) Proxy address field. Removing the line changes nothing on the router.
 - `keepalive_timeout` (String) Sets keepalive timeout in seconds. Removing the line changes nothing on the router.
 - `max_mru` (Number) Maximum Receive Unit. Removing the line changes nothing on the router.

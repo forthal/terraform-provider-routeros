@@ -1,6 +1,8 @@
 # routeros_ip_socks_access (Resource)
 A rule for who may reach what through the SOCKS server. The first rule that matches decides, and what no rule matches is allowed: a list that is meant to refuse needs a last rule with `action = "deny"` and nothing else. Give each rule a `depends_on` with the one before it, or the order is by chance.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ip_socks_access" "lan" {
@@ -26,7 +28,7 @@ resource "routeros_ip_socks_access" "rest" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `dst_address` (String) Where the client wants to go: an IPv4 address, network or range, an IPv6 network, or a domain name. A name matches only a client that asks for the name and not for an address. With `!` in front, all others.
 - `dst_port` (String) The port the client wants to go to, or a range such as `1024-65535`. With `!` in front, all others.
 - `place_before` (String) Before which position the rule will be inserted.  

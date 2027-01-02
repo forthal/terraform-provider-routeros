@@ -1,5 +1,5 @@
 # routeros_routing_ospf_area_range (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -35,7 +35,7 @@ resource "routeros_routing_ospf_area_range" "test" {
 - `advertise` (Boolean) Whether to create a summary LSA and advertise it to the adjacent areas. Removing the line changes nothing on the router.
 - `comment` (String)
 - `cost` (Number) The cost of the summary LSA this range will createdefault - use the largest cost of all routes used (i.e. routes that fall within this range).
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 
 ### Read-Only
 

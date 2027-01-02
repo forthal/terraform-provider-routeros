@@ -1,5 +1,5 @@
 # routeros_interface_wireguard_peer (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -46,7 +46,7 @@ resource "routeros_interface_wireguard_peer" "phone" {
 - `client_listen_port` (Number) The local port upon which this WireGuard tunnel will listen for incoming traffic from peers, and the port from which it will source outgoing packets. Left out, a port other than `0` stays on the router; to remove it, leave it out here and run `/interface/wireguard/peers/unset [find name=peer1] value-name=client-listen-port` on the router (RouterOS 7.25+; 7.24 keeps the port, only a new peer is without one). With `0`, the generated configuration has the port 51820. Removing the line changes nothing on the router.
 - `client_mtu` (Number) MTU set on the client when it imports the configuration. RouterOS 7.25+. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `endpoint_address` (String) An endpoint IP or hostname can be left blank to allow remote connection from any address. Removing the line changes nothing on the router.
 - `endpoint_port` (String) An endpoint port can be left blank to allow remote connection from any port. Removing the line changes nothing on the router.
 - `is_responder` (Boolean) Specifies if peer is intended to be connection initiator or only responder. Should be used on WireGuard devices that are used as `servers` for other devices as clients to connect to. Otherwise router will all repeatedly try to connect `endpoint-address` or `current-endpoint-address` causing unnecessary system logs to be written. Removing the line changes nothing on the router.

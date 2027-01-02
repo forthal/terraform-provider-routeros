@@ -1,6 +1,8 @@
 # routeros_interface_pptp_client (Resource)
 A tunnel to a PPTP server. **PPTP is not secure**: its encryption and its logins can be broken, so take it only for a server that has nothing else, and WireGuard or IPsec for everything that has to stay secret.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "pptp_password" {
@@ -34,7 +36,7 @@ resource "routeros_interface_pptp_client" "old_office" {
 - `comment` (String)
 - `default_route_distance` (Number) Distance of the route of `add_default_route`. RouterOS shows it only together with that. Removing the line sets it back to `1`.
 - `dial_on_demand` (Boolean) Connect only when there is something to send.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns.
 - `keepalive_timeout` (String) After how many seconds without an answer the tunnel is down, or `disabled`. Removing the line sets it back to `60`.
 - `max_mru` (Number) The largest packet that the client takes from the tunnel. Removing the line sets it back to `1450`.
 - `max_mtu` (Number) The largest packet that the client sends through the tunnel. Removing the line sets it back to `1450`.

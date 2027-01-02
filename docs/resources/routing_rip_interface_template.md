@@ -1,6 +1,8 @@
 # routeros_routing_rip_interface_template (Resource)
 Which interfaces an instance of RIP uses, and how. **Without `key_chain` everybody on the network can send the router routes**, and with `password` everybody who listens there.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_rip_instance" "lan" {
@@ -35,7 +37,7 @@ resource "routeros_routing_rip_interface_template" "lan" {
 ### Optional
 
 - `cost` (Number) What is added to the metric of the routes that come in here. Removing the line sets it back to `1`.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `interfaces` (Set of String) The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
 - `key_chain` (String) The `chain` of the keys, `routeros_routing_rip_keys`, that sign the updates with MD5. The neighbors need the same key with the same number.
 - `mode` (String) `passive` takes updates and sends none. `strict` sends them only to the neighbors of `routeros_routing_rip_static_neighbor`, and takes none that come to all. Without it they go to all routers of the network.

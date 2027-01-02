@@ -1,6 +1,8 @@
 # routeros_ip_kid_control (Resource)
 A profile of Kid Control: when the devices of a child may use the internet, and how fast. **An enabled profile blocks its devices outside these hours**, also with the hours that RouterOS gives a profile by itself. The devices are `routeros_ip_kid_control_device`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ip_kid_control" "anna" {
@@ -25,7 +27,7 @@ resource "routeros_ip_kid_control" "anna" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `fri` (Set of String) When the devices may use the internet on Friday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["7h-22h"]`.
 - `mon` (Set of String) When the devices may use the internet on Monday, such as `["7h-12h", "14h-20h"]`. `[]` is not at all. Removing the line sets it back to `["7h-21h"]`.
 - `rate_limit` (String) The most that each device may use, in bits per second: `3M` for upload and for download, each, or `2M/1M` for 2M of upload and 1M of download. RouterOS takes whole numbers, also with `k` or `M`. Without it there is no limit.

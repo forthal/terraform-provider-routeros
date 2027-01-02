@@ -1,6 +1,8 @@
 # routeros_interface_bridge_mdb (Resource)
 A static entry of the multicast table of a bridge: the ports that get the traffic of one multicast group. The bridge uses the table while `igmp_snooping` of `routeros_interface_bridge` is on.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_interface_bridge" "lan" {
@@ -32,7 +34,7 @@ resource "routeros_interface_bridge_mdb" "tv" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `vid` (Number) VLAN of the entry, for a bridge with `vlan_filtering`. Without it the entry is for every VLAN of the ports.
 
 ### Read-Only

@@ -1,5 +1,5 @@
 # routeros_ipv6_dhcp_server (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -41,7 +41,7 @@ resource "routeros_ipv6_dhcp_server" "test" {
     - bindingPrefix - active prefix.
 - `comment` (String)
 - `dhcp_option` (Set of String) Add additional DHCP options from option list.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `dns_none` (Boolean) Do not pass the DNS servers of the router to the clients when the server has none set (RouterOS `dns-none`, 7.26 and later). Removing the line changes nothing on the router.
 - `ignore_ia_na_bindings` (Boolean) Do not reply to DHCPv6 address requests and process only prefixes. Without this setting even if server does not have address-pool configured, it has to respond to client that there is no address available for the client. That can lead up to the situation when DHCPv6 client requests address and prefix in a loop.
 - `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with a rate-limit parameter set. Removing the line changes nothing on the router.

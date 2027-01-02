@@ -1,6 +1,8 @@
 # routeros_interface_macsec (Resource)
 An encrypted Ethernet link (MACsec) to the device at the other end of the cable. Both ends need the same `cak` and `ckn`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "macsec_cak" {
@@ -29,7 +31,7 @@ resource "routeros_interface_macsec" "uplink" {
 - `cak` (String, Sensitive) The secret key of the link, 32 hexadecimal digits, or 64 with a cipher of 256 bits (RouterOS 7.26+). Without it RouterOS makes a random one, which the other end has to get: it is in the state. Removing the line changes nothing on the router.
 - `ckn` (String) The name of the key, up to 64 hexadecimal digits in pairs. It is no secret, and both ends need the same. Without it RouterOS makes a random one. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `mtu` (Number) The largest packet of the interface. MACsec needs 32 bytes of the frame for itself. Removing the line sets it back to `1468`.
 - `profile` (String) The profile (`routeros_interface_macsec_profile`) with the ciphers. Removing the line sets it back to `default`.
 

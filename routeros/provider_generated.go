@@ -794,16 +794,52 @@ var generatedNeverCleared = map[string]map[string]string{
 	},
 }
 
-// What a new item has, where the plan hides that a line was removed (provider_removed_lines.go).
+// What a new item has, where the plan hides that a line was removed (provider_removed_lines.go). disabled is
+// from tools/schema_changes/new_items.txt.
 var generatedNewValues = map[string]map[string][]string{
+	"/app": {
+		"true": {"disabled"},
+	},
+	"/caps-man/access-list": {
+		"false": {"disabled"},
+	},
+	"/caps-man/interface": {
+		"false": {"disabled"},
+	},
+	"/caps-man/manager/interface": {
+		"true": {"disabled"},
+	},
+	"/caps-man/provisioning": {
+		"false": {"disabled"},
+	},
+	"/certificate/scep-server": {
+		"false": {"disabled"},
+	},
+	"/certificate/scep-server/ra": {
+		"false": {"disabled"},
+	},
+	"/container/envs": {
+		"false": {"disabled"},
+	},
 	"/container/mounts": {
-		"rw": {"mode"},
+		"false": {"disabled"},
+		"rw":    {"mode"},
+	},
+	"/disk": {
+		"false": {"disabled"},
+	},
+	"/file/sync": {
+		"false": {"disabled"},
 	},
 	"/interface/6to4": {
 		"-":       {"ipsec-secret", "keepalive"},
 		"0.0.0.0": {"local-address"},
+		"false":   {"disabled"},
 		"no":      {"dont-fragment"},
 		"true":    {"clamp-tcp-mss"},
+	},
+	"/interface/bonding": {
+		"false": {"disabled"},
 	},
 	"/interface/bridge": {
 		"0x8000":  {"priority"},
@@ -815,11 +851,26 @@ var generatedNewValues = map[string]map[string][]string{
 		"6":       {"transmit-hold-count"},
 		"auto":    {"arp-timeout", "max-learned-entries"},
 		"enabled": {"arp"},
-		"false":   {"dhcpv6-snooping", "igmp-snooping", "ra-guard", "vlan-filtering"},
+		"false":   {"dhcpv6-snooping", "igmp-snooping", "ra-guard", "vlan-filtering", "disabled"},
 		"long":    {"port-cost-mode"},
 		"none":    {"mlag-peer-port"},
 		"rstp":    {"protocol-mode"},
 		"true":    {"fast-forward"},
+	},
+	"/interface/bridge/filter": {
+		"false": {"disabled"},
+	},
+	"/interface/bridge/host": {
+		"false": {"disabled"},
+	},
+	"/interface/bridge/mdb": {
+		"false": {"disabled"},
+	},
+	"/interface/bridge/msti": {
+		"false": {"disabled"},
+	},
+	"/interface/bridge/nat": {
+		"false": {"disabled"},
 	},
 	"/interface/bridge/port": {
 		"-":                  {"internal-path-cost", "path-cost"},
@@ -827,14 +878,24 @@ var generatedNewValues = map[string]map[string][]string{
 		"1":                  {"pvid"},
 		"admit-all":          {"frame-types"},
 		"auto":               {"edge", "learn", "point-to-point"},
-		"false":              {"auto-isolate", "bpdu-guard", "fast-leave", "restricted-role", "restricted-tcn", "tag-stacking", "trusted", "trusted-arp", "trusted-dhcpv6", "trusted-ipsg", "trusted-ra"},
+		"false":              {"auto-isolate", "bpdu-guard", "fast-leave", "restricted-role", "restricted-tcn", "tag-stacking", "trusted", "trusted-arp", "trusted-dhcpv6", "trusted-ipsg", "trusted-ra", "disabled"},
 		"normal":             {"mvrp-registrar-state"},
 		"normal-participant": {"mvrp-applicant-state"},
 		"temporary-query":    {"multicast-router"},
 		"true":               {"broadcast-flood", "hw", "ingress-filtering", "unknown-multicast-flood", "unknown-unicast-flood"},
 	},
+	"/interface/bridge/port/mst-override": {
+		"false": {"disabled"},
+	},
+	"/interface/bridge/vlan": {
+		"false": {"disabled"},
+	},
 	"/interface/dot1x/client": {
-		"yes": {"check-certificate"},
+		"false": {"disabled"},
+		"yes":   {"check-certificate"},
+	},
+	"/interface/dot1x/server": {
+		"false": {"disabled"},
 	},
 	"/interface/eoip": {
 		"-":       {"ipsec-secret"},
@@ -845,18 +906,20 @@ var generatedNewValues = map[string]map[string][]string{
 		"auto":    {"arp-timeout"},
 		"default": {"loop-protect"},
 		"enabled": {"arp"},
-		"false":   {"arp-accept"},
+		"false":   {"arp-accept", "disabled"},
 		"no":      {"dont-fragment"},
 		"true":    {"allow-fast-path", "clamp-tcp-mss"},
 	},
 	"/interface/eoipv6": {
 		"10s,10": {"keepalive"},
 		"auto":   {"arp-timeout"},
+		"false":  {"disabled"},
 	},
 	"/interface/gre": {
 		"-":       {"ipsec-secret"},
 		"0.0.0.0": {"local-address"},
 		"10s,10":  {"keepalive"},
+		"false":   {"disabled"},
 		"no":      {"dont-fragment"},
 		"true":    {"allow-fast-path", "clamp-tcp-mss"},
 	},
@@ -864,6 +927,7 @@ var generatedNewValues = map[string]map[string][]string{
 		"-":      {"ipsec-secret"},
 		"10s,10": {"keepalive"},
 		"::":     {"local-address"},
+		"false":  {"disabled"},
 		"no":     {"dont-fragment"},
 		"true":   {"clamp-tcp-mss"},
 	},
@@ -871,8 +935,27 @@ var generatedNewValues = map[string]map[string][]string{
 		"-":       {"ipsec-secret"},
 		"0.0.0.0": {"local-address"},
 		"10s,10":  {"keepalive"},
+		"false":   {"disabled"},
 		"no":      {"dont-fragment"},
 		"true":    {"allow-fast-path", "clamp-tcp-mss"},
+	},
+	"/interface/ipipv6": {
+		"false": {"disabled"},
+	},
+	"/interface/l2tp-client": {
+		"true": {"disabled"},
+	},
+	"/interface/l2tp-ether": {
+		"true": {"disabled"},
+	},
+	"/interface/l2tp-server": {
+		"false": {"disabled"},
+	},
+	"/interface/list/member": {
+		"false": {"disabled"},
+	},
+	"/interface/macsec": {
+		"false": {"disabled"},
 	},
 	"/interface/macvlan": {
 		"1500":    {"mtu"},
@@ -881,7 +964,37 @@ var generatedNewValues = map[string]map[string][]string{
 		"auto":    {"arp-timeout"},
 		"default": {"loop-protect"},
 		"enabled": {"arp"},
-		"false":   {"arp-accept"},
+		"false":   {"arp-accept", "disabled"},
+	},
+	"/interface/ovpn-client": {
+		"false": {"disabled"},
+	},
+	"/interface/ovpn-server": {
+		"false": {"disabled"},
+	},
+	"/interface/pppoe-client": {
+		"true": {"disabled"},
+	},
+	"/interface/pppoe-server": {
+		"false": {"disabled"},
+	},
+	"/interface/pppoe-server/server": {
+		"true": {"disabled"},
+	},
+	"/interface/pptp-client": {
+		"true": {"disabled"},
+	},
+	"/interface/pptp-server": {
+		"false": {"disabled"},
+	},
+	"/interface/sstp-client": {
+		"true": {"disabled"},
+	},
+	"/interface/sstp-server": {
+		"false": {"disabled"},
+	},
+	"/interface/veth": {
+		"false": {"disabled"},
 	},
 	"/interface/vlan": {
 		"1500":    {"mtu"},
@@ -890,10 +1003,14 @@ var generatedNewValues = map[string]map[string][]string{
 		"auto":    {"arp-timeout"},
 		"default": {"loop-protect"},
 		"enabled": {"arp"},
-		"false":   {"arp-accept", "mvrp"},
+		"false":   {"arp-accept", "mvrp", "disabled"},
 	},
 	"/interface/vpls": {
-		"auto": {"arp-timeout"},
+		"auto":  {"arp-timeout"},
+		"false": {"disabled"},
+	},
+	"/interface/vrrp": {
+		"false": {"disabled"},
 	},
 	"/interface/vxlan": {
 		"1500":    {"mtu"},
@@ -904,9 +1021,96 @@ var generatedNewValues = map[string]map[string][]string{
 		"auto":    {"arp-timeout", "dont-fragment"},
 		"default": {"loop-protect"},
 		"enabled": {"arp"},
-		"false":   {"arp-accept"},
+		"false":   {"arp-accept", "disabled"},
 		"none":    {"rem-csum"},
 		"true":    {"allow-fast-path", "hw", "learning"},
+	},
+	"/interface/vxlan/vteps": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/aaa": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/access-list": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/channel": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/configuration": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/datapath": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/interworking": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/network": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/network/radio": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/provisioning": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/security": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/security/multi-passphrase": {
+		"false": {"disabled"},
+	},
+	"/interface/wifi/steering": {
+		"false": {"disabled"},
+	},
+	"/interface/wireguard": {
+		"false": {"disabled"},
+	},
+	"/interface/wireguard/peers": {
+		"false": {"disabled"},
+	},
+	"/interface/wireless/access-list": {
+		"false": {"disabled"},
+	},
+	"/interface/xfrm": {
+		"false": {"disabled"},
+	},
+	"/ip/address": {
+		"false": {"disabled"},
+	},
+	"/ip/arp": {
+		"false": {"disabled"},
+	},
+	"/ip/dhcp-client": {
+		"false": {"disabled"},
+	},
+	"/ip/dhcp-relay": {
+		"true": {"disabled"},
+	},
+	"/ip/dhcp-server": {
+		"false": {"disabled"},
+	},
+	"/ip/dhcp-server/alert": {
+		"true": {"disabled"},
+	},
+	"/ip/dhcp-server/lease": {
+		"false": {"disabled"},
+	},
+	"/ip/dhcp-server/matcher": {
+		"false": {"disabled"},
+	},
+	"/ip/dns/adlist": {
+		"false": {"disabled"},
+	},
+	"/ip/dns/forwarders": {
+		"false": {"disabled"},
+	},
+	"/ip/dns/static": {
+		"false": {"disabled"},
+	},
+	"/ip/firewall/address-list": {
+		"false": {"disabled"},
 	},
 	"/ip/firewall/connection/tracking": {
 		"10m":  {"generic-timeout"},
@@ -919,6 +1123,57 @@ var generatedNewValues = map[string]map[string][]string{
 		"auto": {"enabled"},
 		"true": {"loose-tcp-tracking"},
 	},
+	"/ip/firewall/filter": {
+		"false": {"disabled"},
+	},
+	"/ip/firewall/mangle": {
+		"false": {"disabled"},
+	},
+	"/ip/firewall/nat": {
+		"false": {"disabled"},
+	},
+	"/ip/firewall/raw": {
+		"false": {"disabled"},
+	},
+	"/ip/hotspot": {
+		"true": {"disabled"},
+	},
+	"/ip/hotspot/ip-binding": {
+		"false": {"disabled"},
+	},
+	"/ip/hotspot/user": {
+		"false": {"disabled"},
+	},
+	"/ip/hotspot/walled-garden": {
+		"false": {"disabled"},
+	},
+	"/ip/hotspot/walled-garden/ip": {
+		"false": {"disabled"},
+	},
+	"/ip/ipsec/identity": {
+		"false": {"disabled"},
+	},
+	"/ip/ipsec/peer": {
+		"false": {"disabled"},
+	},
+	"/ip/ipsec/policy": {
+		"false": {"disabled"},
+	},
+	"/ip/ipsec/proposal": {
+		"false": {"disabled"},
+	},
+	"/ip/kid-control": {
+		"false": {"disabled"},
+	},
+	"/ip/kid-control/device": {
+		"false": {"disabled"},
+	},
+	"/ip/media": {
+		"false": {"disabled"},
+	},
+	"/ip/nat-pmp/interfaces": {
+		"false": {"disabled"},
+	},
 	"/ip/neighbor/discovery-settings": {
 		"30s":           {"discover-interval"},
 		"auto":          {"cdp-version"},
@@ -929,6 +1184,21 @@ var generatedNewValues = map[string]map[string][]string{
 		"static":        {"discover-interface-list"},
 		"true":          {"lldp-med"},
 		"tx-and-rx":     {"mode"},
+	},
+	"/ip/proxy/access": {
+		"false": {"disabled"},
+	},
+	"/ip/proxy/cache": {
+		"false": {"disabled"},
+	},
+	"/ip/proxy/direct": {
+		"false": {"disabled"},
+	},
+	"/ip/reverse-proxy": {
+		"false": {"disabled"},
+	},
+	"/ip/route": {
+		"false": {"disabled"},
 	},
 	"/ip/settings": {
 		"0x1818":        {"icmp-rate-mask"},
@@ -941,9 +1211,78 @@ var generatedNewValues = map[string]map[string][]string{
 		"random-offset": {"tcp-timestamps"},
 		"true":          {"allow-fast-path", "ip-forward", "secure-redirects", "send-redirects"},
 	},
+	"/ip/smb/shares": {
+		"false": {"disabled"},
+	},
+	"/ip/smb/users": {
+		"false": {"disabled"},
+	},
+	"/ip/socks/access": {
+		"false": {"disabled"},
+	},
+	"/ip/socks/users": {
+		"false": {"disabled"},
+	},
+	"/ip/socksify": {
+		"true": {"disabled"},
+	},
+	"/ip/tftp": {
+		"false": {"disabled"},
+	},
 	"/ip/traffic-flow/ipfix": {
 		"false": {"nat-events"},
 		"true":  {"bytes", "dst-address", "dst-address-mask", "dst-mac-address", "dst-port", "first-forwarded", "gateway", "icmp-code", "icmp-type", "igmp-type", "in-interface", "ip-header-length", "ip-total-length", "ipv6-flow-label", "is-multicast", "last-forwarded", "nat-dst-address", "nat-dst-address6", "nat-dst-port", "nat-src-address", "nat-src-address6", "nat-src-port", "out-interface", "packets", "protocol", "src-address", "src-address-mask", "src-mac-address", "src-port", "sys-init-time", "tcp-ack-num", "tcp-flags", "tcp-seq-num", "tcp-window-size", "tos", "ttl", "udp-length"},
+	},
+	"/ip/traffic-flow/target": {
+		"false": {"disabled"},
+	},
+	"/ip/upnp/interfaces": {
+		"false": {"disabled"},
+	},
+	"/ip/vrf": {
+		"false": {"disabled"},
+	},
+	"/ipv6/address": {
+		"false": {"disabled"},
+	},
+	"/ipv6/dhcp-client": {
+		"false": {"disabled"},
+	},
+	"/ipv6/dhcp-relay": {
+		"false": {"disabled"},
+	},
+	"/ipv6/dhcp-server": {
+		"false": {"disabled"},
+	},
+	"/ipv6/firewall/address-list": {
+		"false": {"disabled"},
+	},
+	"/ipv6/firewall/filter": {
+		"false": {"disabled"},
+	},
+	"/ipv6/firewall/mangle": {
+		"false": {"disabled"},
+	},
+	"/ipv6/firewall/nat": {
+		"false": {"disabled"},
+	},
+	"/ipv6/firewall/raw": {
+		"false": {"disabled"},
+	},
+	"/ipv6/nd": {
+		"false": {"disabled"},
+	},
+	"/ipv6/nd/prefix": {
+		"false": {"disabled"},
+	},
+	"/ipv6/nd/proxy": {
+		"false": {"disabled"},
+	},
+	"/ipv6/neighbor": {
+		"false": {"disabled"},
+	},
+	"/ipv6/route": {
+		"false": {"disabled"},
 	},
 	"/ipv6/settings": {
 		"30":                         {"stale-neighbor-detect-interval"},
@@ -954,15 +1293,215 @@ var generatedNewValues = map[string]map[string][]string{
 		"true":                       {"allow-fast-path", "forward"},
 		"yes-if-forwarding-disabled": {"accept-redirects", "accept-router-advertisements"},
 	},
+	"/mpls/interface": {
+		"false": {"disabled"},
+	},
+	"/mpls/ldp": {
+		"false": {"disabled"},
+	},
+	"/mpls/ldp/accept-filter": {
+		"false": {"disabled"},
+	},
+	"/mpls/ldp/advertise-filter": {
+		"false": {"disabled"},
+	},
+	"/mpls/ldp/interface": {
+		"false": {"disabled"},
+	},
+	"/mpls/ldp/local-mapping": {
+		"false": {"disabled"},
+	},
+	"/mpls/ldp/neighbor": {
+		"false": {"disabled"},
+	},
+	"/mpls/ldp/remote-mapping": {
+		"false": {"disabled"},
+	},
+	"/mpls/mangle": {
+		"false": {"disabled"},
+	},
+	"/mpls/traffic-eng/interface": {
+		"false": {"disabled"},
+	},
+	"/mpls/traffic-eng/path": {
+		"false": {"disabled"},
+	},
+	"/mpls/traffic-eng/tunnel": {
+		"false": {"disabled"},
+	},
+	"/ppp/secret": {
+		"false": {"disabled"},
+	},
+	"/queue/simple": {
+		"false": {"disabled"},
+	},
+	"/queue/tree": {
+		"false": {"disabled"},
+	},
+	"/radius": {
+		"false": {"disabled"},
+	},
+	"/routing/bfd/configuration": {
+		"false": {"disabled"},
+	},
+	"/routing/bgp/connection": {
+		"false": {"disabled"},
+	},
+	"/routing/bgp/evpn": {
+		"false": {"disabled"},
+	},
+	"/routing/bgp/instance": {
+		"false": {"disabled"},
+	},
+	"/routing/bgp/template": {
+		"false": {"disabled"},
+	},
+	"/routing/bgp/vpls": {
+		"false": {"disabled"},
+	},
+	"/routing/bgp/vpn": {
+		"false": {"disabled"},
+	},
+	"/routing/filter/community-ext-list": {
+		"false": {"disabled"},
+	},
+	"/routing/filter/community-large-list": {
+		"false": {"disabled"},
+	},
+	"/routing/filter/community-list": {
+		"false": {"disabled"},
+	},
+	"/routing/filter/num-list": {
+		"false": {"disabled"},
+	},
+	"/routing/filter/rule": {
+		"false": {"disabled"},
+	},
+	"/routing/filter/select-rule": {
+		"false": {"disabled"},
+	},
+	"/routing/gmp": {
+		"false": {"disabled"},
+	},
+	"/routing/igmp-proxy/interface": {
+		"false": {"disabled"},
+	},
+	"/routing/igmp-proxy/mfc": {
+		"false": {"disabled"},
+	},
+	"/routing/isis/instance": {
+		"false": {"disabled"},
+	},
+	"/routing/isis/interface-template": {
+		"false": {"disabled"},
+	},
+	"/routing/ospf/area": {
+		"false": {"disabled"},
+	},
+	"/routing/ospf/area/range": {
+		"false": {"disabled"},
+	},
+	"/routing/ospf/instance": {
+		"false": {"disabled"},
+	},
+	"/routing/ospf/interface": {
+		"false": {"disabled"},
+	},
+	"/routing/ospf/interface-template": {
+		"false": {"disabled"},
+	},
+	"/routing/ospf/static-neighbor": {
+		"false": {"disabled"},
+	},
+	"/routing/pimsm/bsr/candidate": {
+		"false": {"disabled"},
+	},
+	"/routing/pimsm/bsr/rp-candidate": {
+		"false": {"disabled"},
+	},
+	"/routing/pimsm/igmp-interface-template": {
+		"false": {"disabled"},
+	},
+	"/routing/pimsm/instance": {
+		"false": {"disabled"},
+	},
+	"/routing/pimsm/interface-template": {
+		"false": {"disabled"},
+	},
+	"/routing/pimsm/static-rp": {
+		"false": {"disabled"},
+	},
+	"/routing/rip/instance": {
+		"false": {"disabled"},
+	},
+	"/routing/rip/interface-template": {
+		"false": {"disabled"},
+	},
+	"/routing/rip/keys": {
+		"false": {"disabled"},
+	},
+	"/routing/rip/static-neighbor": {
+		"false": {"disabled"},
+	},
+	"/routing/rpki": {
+		"false": {"disabled"},
+	},
+	"/routing/rule": {
+		"false": {"disabled"},
+	},
+	"/routing/table": {
+		"false": {"disabled"},
+	},
+	"/snmp/community": {
+		"false": {"disabled"},
+	},
+	"/system/keymat-provider": {
+		"false": {"disabled"},
+	},
 	"/system/logging": {
+		"false":  {"disabled"},
 		"memory": {"action"},
+	},
+	"/system/ntp/client/servers": {
+		"false": {"disabled"},
+	},
+	"/system/scheduler": {
+		"false": {"disabled"},
 	},
 	"/tool/graphing": {
 		"300": {"page-refresh"},
 	},
+	"/tool/graphing/interface": {
+		"false": {"disabled"},
+	},
+	"/tool/graphing/queue": {
+		"false": {"disabled"},
+	},
+	"/tool/graphing/resource": {
+		"false": {"disabled"},
+	},
 	"/tool/netwatch": {
 		"-":      {"accept-icmp-time-exceeded", "certificate", "check-certificate", "dns-server", "http-codes", "http-host", "http-path", "ignore-initial-down", "ignore-initial-up", "interval", "packet-count", "packet-interval", "packet-size", "port", "record-type", "sni", "start-delay", "startup-delay", "thr-avg", "thr-fail-count", "thr-http-time", "thr-jitter", "thr-loss-count", "thr-loss-percent", "thr-max", "thr-resolve-time", "thr-stdev", "thr-tcp-conn-time", "timeout"},
+		"false":  {"disabled"},
 		"simple": {"type"},
+	},
+	"/tool/romon/port": {
+		"false": {"disabled"},
+	},
+	"/tool/traffic-monitor": {
+		"false": {"disabled"},
+	},
+	"/user": {
+		"false": {"disabled"},
+	},
+	"/user-manager/router": {
+		"false": {"disabled"},
+	},
+	"/user-manager/user": {
+		"false": {"disabled"},
+	},
+	"/zerotier/controller": {
+		"false": {"disabled"},
 	},
 }
 

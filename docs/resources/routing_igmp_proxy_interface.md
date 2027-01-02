@@ -1,5 +1,5 @@
 # routeros_routing_igmp_proxy_interface (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -22,7 +22,7 @@ resource "routeros_routing_igmp_proxy_interface" "test" {
 
 - `alternative_subnets` (Set of String) By default, only packets from directly attached subnets are accepted. This parameter can be used to specify a list of alternative valid packet source subnets, both for data or IGMP packets. Has an effect only on the upstream interface. Should be used when the source of multicast data often is in a different IP network.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `last_member_query_interval` (String) How long to wait for a report after a leave message before the group is removed. Downstream interfaces only. RouterOS 7.25+. Removing the line changes nothing on the router.
 - `query_interval` (String) Interval between general queries the querier sends. Downstream interfaces only. RouterOS 7.25+. Removing the line changes nothing on the router.
 - `query_response_interval` (String) Maximum time a host may take to answer a general query. Downstream interfaces only. RouterOS 7.25+. Removing the line changes nothing on the router.

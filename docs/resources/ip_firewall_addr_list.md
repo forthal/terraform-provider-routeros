@@ -1,5 +1,5 @@
 # routeros_ip_firewall_addr_list (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -21,7 +21,7 @@ resource "routeros_ip_firewall_addr_list" "example_list" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `timeout` (String) Time after address will be removed from address list. If timeout is not specified,
 the address will be stored into the address list permanently. An empty text is the same as no line.  
 	> Please plan your work logic based on the fact that after the timeout    

@@ -1,5 +1,5 @@
 # routeros_wifi_aaa (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -23,7 +23,7 @@ resource "routeros_wifi_aaa" "aaa1" {
 - `called_format` (String) Format of the `Called-Station-Id` RADIUS attribute.
 - `calling_format` (String) Format of the `Calling-Station-Id` RADIUS attribute.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `interim_update` (String) Interval at which to send interim updates about traffic accounting to the RADIUS server, at least `1s`, or `disabled`.
 - `mac_caching` (String) Time to cache RADIUS server replies when MAC address authentication is enabled.
 - `nas_identifier` (String) Value of the `NAS-Identifier` RADIUS attribute.

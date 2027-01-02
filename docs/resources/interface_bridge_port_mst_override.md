@@ -1,6 +1,8 @@
 # routeros_interface_bridge_port_mst_override (Resource)
 Priority and path cost of a bridge port in one MST instance (`/interface/bridge/port/mst-override`). A change can block ports for a moment, while the spanning tree settles.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_interface_bridge" "bridge" {
@@ -40,7 +42,7 @@ resource "routeros_interface_bridge_port_mst_override" "ether2" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `internal_path_cost` (Number) Path cost of the port in the instance, from 1 to 200000000. Without one, RouterOS takes the cost from the speed of the interface. Removing it from the configuration does not change it on the router; replace the resource to go back to the automatic cost. Removing the line changes nothing on the router.
 - `priority` (String) Priority of the port in the instance, in steps of 16: `0x00`, `0x10` to `0xf0`, or the same as a decimal number. Removing it from the configuration does not change it on the router. Removing the line changes nothing on the router.
 

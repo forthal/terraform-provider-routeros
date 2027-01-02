@@ -1,5 +1,5 @@
 # routeros_interface_bridge (Resource)
--> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `ageing_time`, `arp`, `arp_timeout`, `dhcpv6_snooping`, `fast_forward`, `forward_delay`, `igmp_snooping`, `max_learned_entries`, `max_message_age`, `mlag_heartbeat`, `mlag_peer_port`, `mlag_priority`, `port_cost_mode`, `priority`, `protocol_mode`, `ra_guard`, `transmit_hold_count`, `vlan_filtering`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `ageing_time`, `arp`, `arp_timeout`, `dhcpv6_snooping`, `disabled`, `fast_forward`, `forward_delay`, `igmp_snooping`, `max_learned_entries`, `max_message_age`, `mlag_heartbeat`, `mlag_peer_port`, `mlag_priority`, `port_cost_mode`, `priority`, `protocol_mode`, `ra_guard`, `transmit_hold_count`, `vlan_filtering`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -49,7 +49,7 @@ resource "routeros_interface_bridge" "mlag_bridge" {
 - `dhcpv6_agent_circuit_id` (String) DHCPv6 relay agent Interface-ID (circuit ID) added to DHCPv6 packets. Takes effect only when `dhcpv6_snooping` is enabled.
 - `dhcpv6_agent_remote_id` (String) DHCPv6 relay agent Remote-ID added to DHCPv6 packets. Takes effect only when `dhcpv6_snooping` is enabled.
 - `dhcpv6_snooping` (Boolean) Enables DHCPv6 snooping on the bridge.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `ether_type` (String) This property only has effect when vlan-filtering is set to yes. Removing the line changes nothing on the router.
 - `fast_forward` (Boolean) Forwards packets faster in a bridge with two ports, without the bridge filter. Removing the line sets it back to `true`.
 - `forward_delay` (String) Time which is spent during the initialization phase of the bridge interface (i.e., after router startup or enabling the interface) in listening/learning state before the bridge will start functioning normally. Removing the line sets it back to `15s`.

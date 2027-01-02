@@ -1,6 +1,8 @@
 # routeros_routing_rpki (Resource)
 A server that tells the router which AS may announce a prefix, by the RPKI-to-router protocol. A rule of `routeros_routing_filter_rule` checks a route with `rpki-verify` and the name of the group. **The connection is plain TCP**, without a signature or encryption: the server belongs on a network that you trust. When all servers of the group are gone, the router goes on with what it knows for `expire_interval`. After that, as before the first answer, a route is `unverified` and not `invalid`: the example, which refuses only what is `invalid`, then accepts every route.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_rpki" "validator" {
@@ -33,7 +35,7 @@ resource "routeros_routing_filter_rule" "invalid" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `expire_interval` (Number) For how many seconds the answers of the server count when it is gone. RouterOS has 7200 without it.
 - `preference` (Number) The server of the group with the highest number is used first. When it is gone, the router goes on to the next one, and does not come back by itself. Without it the first one is that with the lowest address.
 - `refresh_interval` (Number) How many seconds lie between two questions to the server. RouterOS has 3600 without it.

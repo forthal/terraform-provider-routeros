@@ -1,6 +1,8 @@
 # routeros_routing_igmp_proxy_mfc (Resource)
 A fixed rule of the IGMP proxy: where a multicast stream comes in, and to which interfaces it goes, whether a host has asked for it or not. It takes the place of the rules that the proxy makes for the group by itself. It works only while the proxy has an upstream and a downstream interface, `routeros_routing_igmp_proxy_interface`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_igmp_proxy_interface" "wan" {
@@ -31,7 +33,7 @@ resource "routeros_routing_igmp_proxy_mfc" "stream" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `downstream_interfaces` (Set of String) The interfaces that the stream goes to, and no others. Without it the stream goes nowhere.
 
 ### Read-Only

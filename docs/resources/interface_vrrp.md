@@ -1,5 +1,5 @@
 # routeros_interface_vrrp (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -34,7 +34,7 @@ resource "routeros_interface_vrrp" "interface_vrrp" {
 - `comment` (String)
 - `connection_tracking_mode` (String) Specifies the mode for connection tracking synchronization. This setting is only relevant when `sync-connection-tracking=yes` is enabled. Removing the line changes nothing on the router.
 - `connection_tracking_port` (Number) Specifies UDP port for connection tracking synchronization. This setting is only relevant when `sync-connection-tracking=yes` is enabled. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `group_authority` (String) Allows combining multiple VRRP interfaces to maintain the same VRRP status within the group. `group_authority` was previously called `group_master`, `group_master` is kept for compatibility with scripts, but if both are set only `group_authority` will be taken into account. Removing the line changes nothing on the router.
 - `group_master` (String) Allows combining multiple VRRP interfaces to maintain the same VRRP status within the group. `group_authority` was previously called `group_master`, `group_master` is kept for compatibility with scripts, but if both are set only `group_authority` will be taken into account. Removing the line changes nothing on the router.
 - `interval` (String) VRRP update interval in seconds. Defines how often master sends advertisement packets. Removing the line changes nothing on the router.

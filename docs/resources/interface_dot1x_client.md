@@ -1,5 +1,5 @@
 # routeros_interface_dot1x_client (Resource)
--> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `check_certificate`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `check_certificate`, `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -25,7 +25,7 @@ resource "routeros_interface_dot1x_client" "ether2" {
 - `certificate` (String) Name of a certificate. Required when the `eap-tls` method is used.
 - `check_certificate` (String) Whether to validate the certificate of the authentication server: `yes`, `no` or `yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a new client. RouterOS 7.26+. Removing the line sets it back to `yes`.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `password` (String, Sensitive) Cleartext password for the supplicant.
 
 ### Read-Only

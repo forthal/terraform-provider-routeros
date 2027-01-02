@@ -1,6 +1,8 @@
 # routeros_routing_pimsm_bsr_candidate (Resource)
 Lets the router stand for election as the bootstrap router (BSR) of PIM-SM, which tells the others the rendezvous points. The routers that can be one are in `routeros_routing_pimsm_bsr_rp_candidate`. It takes the place of `routeros_routing_pimsm_static_rp`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_pimsm_instance" "lan" {
@@ -29,7 +31,7 @@ resource "routeros_routing_pimsm_bsr_rp_candidate" "lan" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `hash_mask_length` (Number) The length of a mask: it decides how many groups in a row go to the same rendezvous point where several fit. The longer it is, the fewer they are: 4 with 30, for IPv4. Removing the line sets it back to `30`.
 - `priority` (Number) The router with the highest one is elected. Removing the line sets it back to `64`.
 - `scope4` (String) The IPv4 groups that the election is for. RouterOS has `224.0.0.0/4` without it.

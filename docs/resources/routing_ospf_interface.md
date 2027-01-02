@@ -1,6 +1,8 @@
 # routeros_routing_ospf_interface (Resource)
 A static OSPF interface (`/routing/ospf/interface`), such as a virtual link. Interfaces that are matched by a template are in `routeros_routing_ospf_interface_template`.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_ospf_instance" "main" {
@@ -44,7 +46,7 @@ resource "routeros_routing_ospf_interface" "vlink" {
 - `comment` (String)
 - `cost` (Number) Cost of the interface as a link state metric. Removing the line changes nothing on the router.
 - `dead_interval` (String) Time without HELLO messages after which a neighbor is declared dead. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `hello_interval` (String) Time between the HELLO messages the router sends. Removing the line changes nothing on the router.
 - `instance_id` (Number) Instance ID of OSPFv3. Removing the line changes nothing on the router.
 - `interface` (String) Interface OSPF runs on. An empty string removes the value. Removing the line changes nothing on the router.

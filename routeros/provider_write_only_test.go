@@ -487,6 +487,46 @@ func TestWriteOnlySecretIgnored(t *testing.T) {
 	r.nowhere()
 }
 
+// The first apply with a twin, and ignore_changes for its version: Terraform has the version of the state in the plan, and the
+// state has none. The plan is refused, and says what to do.
+func TestWriteOnlySecretVersionIgnoredFirst(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	const test, menu, one, old = "routeros_ppp_secret.test", "/ppp/secret", "First-Secret-1", "in-the-state"
+	r := newWriteOnlyRun(t, writeOnlyTable, one)
+	config := func(ignored, lines string) string {
+		return ephemeralSecret + "resource \"routeros_ppp_secret\" \"test\" {\n  name = \"a\"\n  " + lines + "\n  lifecycle { ignore_changes = [" + ignored + "] }\n}\n"
+	}
+	const twin = "password_wo = var.secret\n  password_wo_version = 1"
+	refused := func(config string) {
+		t.Helper()
+		r.planFails(config).errors().refuses(test, "password_wo needs password_wo_version in the state", "out of ignore_changes for the first apply")
+		r.applyFails(config).errors().refuses(test, "password_wo needs password_wo_version in the state")
+		r.nowhere()
+	}
+	r.secret(one)
+	for _, lines := range []string{"", "password = \"" + old + "\""} {
+		r.apply(config("", lines)).does("create " + test)
+		refused(config("password_wo_version", twin))
+		r.onRouter(menu, "password", strings.Trim(strings.TrimPrefix(lines, "password = "), `"`))
+		r.apply(config("", twin)).does("update " + test).quiet()
+		r.onRouter(menu, "password", one)
+		r.plan(config("password_wo_version", twin)).does().quiet()
+		r.state(test, map[string]any{"password": nil, "password_wo_version": 1})
+		r.apply(ephemeralSecret)
+	}
+	r.f.menus[menu] = []MikrotikItem{{".id": "*7", "name": "a", "password": old}}
+	refused("import {\n  to = " + test + "\n  id = \"*7\"\n}\n" + config("password_wo_version", twin))
+	r.apply("import {\n  to = " + test + "\n  id = \"*7\"\n}\n" + config("", twin))
+	r.onRouter(menu, "password", one)
+	r.state(test, map[string]any{"password": nil, "password_wo_version": 1})
+
+	// The secret itself cannot be the text that stands for one, where the state has a twin or not.
+	r.planFails(config("", "password = \""+writeOnlyPlaceholder+"\"")).errors().refuses(test, "in place of a secret it does not know")
+	r.nowhere()
+}
+
 // The router took the secret, and its answer was lost. The next plan sends whatever it has then, also the old version.
 func TestWriteOnlySecretAnswerLost(t *testing.T) {
 	if !testInFakeProcess(t) {

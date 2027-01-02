@@ -132,14 +132,17 @@ func unhide(now, before interface{}) (kept interface{}, hidden bool) {
 }
 
 // isHidden tells whether RouterOS hides the value, which is a string or a list.
-func isHidden(v interface{}) bool {
+func isHidden(v interface{}) bool { return isText(v, hiddenSecret) }
+
+// isText tells whether a string, or the only one of a list, is this text.
+func isText(v interface{}, text string) bool {
 	if set, ok := v.(*schema.Set); ok {
 		v = set.List()
 	}
 	if list, ok := v.([]interface{}); ok && len(list) == 1 {
 		v = list[0]
 	}
-	return v == hiddenSecret
+	return v == text
 }
 
 // undoFailed leaves the state as it was when an update fails. The SDK would save
@@ -170,7 +173,8 @@ func refuseHidden(s map[string]*schema.Schema, change crudFunc) crudFunc {
 // are what RouterOS shows in place of one, copied into the configuration or
 // taken from a data source or from a state of an older release. Leaving them
 // out without a word would look as if the secret was set. A value that stays as
-// it is in the state passes, and is not sent (leaveHidden).
+// it is in the state passes, and is not sent (leaveHidden). So does writeOnlyPlaceholder, which
+// nothing sends either: one from a configuration would never reach the router, and no plan would end that.
 func hiddenSecretError(s map[string]*schema.Schema, d interface {
 	GetChange(string) (interface{}, interface{})
 }) error {
@@ -181,20 +185,22 @@ func hiddenSecretError(s map[string]*schema.Schema, d interface {
 			continue
 		}
 		old, planned := d.GetChange(name)
-		before := hiddenIn(s[name], name, old)
-		for _, attribute := range hiddenIn(s[name], name, stateValue(s[name], planned)) {
-			if !slices.Contains(before, attribute) {
-				errs = append(errs, refusedSecret(attribute))
+		for text, refused := range map[string]func(string) error{hiddenSecret: refusedSecret, writeOnlyPlaceholder: refusedPlaceholder} {
+			before := hiddenIn(s[name], name, old, text)
+			for _, attribute := range hiddenIn(s[name], name, stateValue(s[name], planned), text) {
+				if !slices.Contains(before, attribute) {
+					errs = append(errs, refused(attribute))
+				}
 			}
 		}
 	}
 	return errors.Join(errs...)
 }
 
-// hiddenIn returns the attributes that have the asterisks for a secret in the
+// hiddenIn returns the attributes that have a text for a secret, such as the asterisks, in the
 // value of attr, also "security.passphrase" of a map and "import.passphrase" of
 // a block.
-func hiddenIn(attr *schema.Schema, name string, v interface{}) []string {
+func hiddenIn(attr *schema.Schema, name string, v interface{}, text string) []string {
 	var res []string
 	if block, ok := attr.Elem.(*schema.Resource); ok {
 		if set, ok := v.(*schema.Set); ok {
@@ -204,7 +210,7 @@ func hiddenIn(attr *schema.Schema, name string, v interface{}) []string {
 		for _, item := range items {
 			values, _ := item.(map[string]interface{}) // nil for an empty block
 			for _, n := range slices.Sorted(maps.Keys(values)) {
-				res = append(res, hiddenIn(block.Schema[n], name+"."+n, values[n])...)
+				res = append(res, hiddenIn(block.Schema[n], name+"."+n, values[n], text)...)
 			}
 		}
 		return res
@@ -214,13 +220,13 @@ func hiddenIn(attr *schema.Schema, name string, v interface{}) []string {
 	}
 	if m, ok := v.(map[string]interface{}); ok {
 		for _, k := range slices.Sorted(maps.Keys(m)) {
-			if m[k] == hiddenSecret {
+			if m[k] == text {
 				res = append(res, name+"."+k)
 			}
 		}
 		return res
 	}
-	if isHidden(v) {
+	if isText(v, text) {
 		return []string{name}
 	}
 	return nil
@@ -231,6 +237,10 @@ func refusedSecret(attribute string) error {
 		"set the secret itself. Without the attribute the router keeps what it has, which an older release may have set "+
 		"to the asterisks. If the value comes from another resource, plan without -refresh=false; from a data source, "+
 		"use a login with the policy", attribute, hiddenSecret)
+}
+
+func refusedPlaceholder(attribute string) error {
+	return fmt.Errorf("%s is the text that the provider has in place of a secret it does not know: set the secret itself", attribute)
 }
 
 // leaveHidden tells whether an update must leave a value out, because the state

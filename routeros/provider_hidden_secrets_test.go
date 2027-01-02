@@ -394,6 +394,7 @@ func TestHiddenSecretsOfAllResources(t *testing.T) {
 
 // The asterisks are never a new secret: the plan refuses them, and a create and
 // an update do before they send anything, where the plan did not know the value.
+// So is writeOnlyPlaceholder, which nothing would send.
 func TestHiddenSecretRefused(t *testing.T) {
 	staticTestSetVersion(t)
 	resources := Provider().ResourcesMap
@@ -406,6 +407,10 @@ func TestHiddenSecretRefused(t *testing.T) {
 		{"routeros_wifi_configuration", "security.passphrase",
 			map[string]string{"security.%": "2", "security.passphrase": "key", "security.wps": "disable"},
 			cty.MapVal(map[string]cty.Value{"passphrase": cty.StringVal(hiddenSecret), "wps": cty.StringVal("disable")})},
+		{"routeros_ppp_secret", "password", map[string]string{"password": "key"}, cty.StringVal(writeOnlyPlaceholder)},
+		{"routeros_wifi_configuration", "security.passphrase",
+			map[string]string{"security.%": "2", "security.passphrase": "key", "security.wps": "disable"},
+			cty.MapVal(map[string]cty.Value{"passphrase": cty.StringVal(writeOnlyPlaceholder), "wps": cty.StringVal("disable")})},
 		{"routeros_system_certificate", "import.passphrase", nil, cty.SetVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
 			"cert_file_content": cty.NullVal(cty.String), "cert_file_name": cty.StringVal("a.pem"),
 			"key_file_content": cty.NullVal(cty.String), "key_file_name": cty.NullVal(cty.String),
@@ -416,6 +421,10 @@ func TestHiddenSecretRefused(t *testing.T) {
 	} {
 		r := resources[tc.resource]
 		name, _, _ := strings.Cut(tc.attribute, ".")
+		says := tc.attribute + ` is "*****"`
+		if hasText(tc.value, writeOnlyPlaceholder) {
+			says = tc.attribute + " is the text that the provider has in place of a secret"
+		}
 		for _, id := range []string{"", "*1"} {
 			state := &terraform.InstanceState{ID: id}
 			if id != "" && tc.state == nil {
@@ -430,7 +439,7 @@ func TestHiddenSecretRefused(t *testing.T) {
 				config["common_name"] = cty.StringVal("u")
 			}
 			_, err := staticTestDiff(r, state, config)
-			if err == nil || !strings.Contains(err.Error(), tc.attribute+` is "*****"`) {
+			if err == nil || !strings.Contains(err.Error(), says) {
 				t.Errorf("%s of %q: the plan has the error %v", tc.attribute, id, err)
 			}
 
@@ -439,7 +448,7 @@ func TestHiddenSecretRefused(t *testing.T) {
 			plan.CustomizeDiff = nil
 			c := &staticTestClient{transport: TransportREST, items: []MikrotikItem{{".id": "*1", "name": "u"}}}
 			after, diags := staticTestApplyTo(t, &plan, state, config, c)
-			if !diags.HasError() || !strings.Contains(diags[0].Summary, tc.attribute+` is "*****"`) || len(c.writes) != 0 {
+			if !diags.HasError() || !strings.Contains(diags[0].Summary, says) || len(c.writes) != 0 {
 				t.Errorf("%s of %q: %v, sent %v", tc.attribute, id, diags, c.writes)
 			}
 			if id == "" && after != nil && after.ID != "" {

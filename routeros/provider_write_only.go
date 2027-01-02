@@ -40,6 +40,9 @@ const (
 	// writeOnlyUnsure is the version in the state after an apply that failed. Maybe the router has
 	// the new secret, maybe the old one: the next plan shows a change from it, and sends again.
 	writeOnlyUnsure = 0
+
+	// shimKey is where the SDK has the values from before a StateFunc in the private data of a plan.
+	shimKey = "_new_extra_shim"
 )
 
 // writeOnlyResource are the secrets of a resource that have a twin.
@@ -112,13 +115,8 @@ func writeOnlyTwin(name string, secret schema.Schema) (with, twin, version *sche
 		Description: fmt.Sprintf("`%[1]s` for a secret that Terraform keeps neither in the state nor in a plan. Needs `%[1]s_wo_version`, and "+
 			"Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).", name),
 	}
-	if secret.ValidateDiagFunc != nil {
-		twin.ValidateDiagFunc = validation.AllDiag(validation.ToDiagFunc(writeOnlyNotEmpty), secret.ValidateDiagFunc)
-	} else if secret.ValidateFunc != nil {
-		twin.ValidateFunc = validation.All(writeOnlyNotEmpty, secret.ValidateFunc)
-	} else {
-		twin.ValidateFunc = writeOnlyNotEmpty
-	}
+	twin.ValidateFunc, twin.ValidateDiagFunc = withCheck(secret, writeOnlyNotEmpty)
+	secret.ValidateFunc, secret.ValidateDiagFunc = withCheck(secret, writeOnlyNoPlaceholder)
 	if secret.Required {
 		secret.Required, secret.Optional = false, true
 		secret.ExactlyOneOf = []string{name, name + writeOnlySuffix}
@@ -132,14 +130,31 @@ func writeOnlyTwin(name string, secret schema.Schema) (with, twin, version *sche
 	}
 }
 
+// withCheck returns the check of a secret together with another one.
+func withCheck(secret schema.Schema, check func(any, string) ([]string, []error)) (func(any, string) ([]string, []error), schema.SchemaValidateDiagFunc) {
+	switch {
+	case secret.ValidateDiagFunc != nil:
+		return nil, validation.AllDiag(validation.ToDiagFunc(check), secret.ValidateDiagFunc)
+	case secret.ValidateFunc != nil:
+		return validation.All(check, secret.ValidateFunc), nil
+	}
+	return check, nil
+}
+
 // writeOnlyNotEmpty refuses an empty secret, which no plan would show: where the secret comes
 // from, something is missing.
 func writeOnlyNotEmpty(v interface{}, name string) ([]string, []error) {
 	if v == "" {
 		return nil, []error{fmt.Errorf("%s is empty. To have no secret, remove %[1]s and %[1]s_version", name)}
 	}
+	return writeOnlyNoPlaceholder(v, name)
+}
+
+// writeOnlyNoPlaceholder is hiddenSecretError for a secret with a twin. The resource can have the
+// placeholder in its state, and would take the same one from a configuration for no change.
+func writeOnlyNoPlaceholder(v interface{}, name string) ([]string, []error) {
 	if v == writeOnlyPlaceholder {
-		return nil, []error{fmt.Errorf("%s is the text that the provider has in place of a secret it does not know", name)}
+		return nil, []error{refusedPlaceholder(name)}
 	}
 	return nil, nil
 }
@@ -159,8 +174,9 @@ func withoutWriteOnly(s map[string]*schema.Schema) map[string]*schema.Schema {
 // writeOnlyValues are what the resource gets in place of what Terraform has.
 type writeOnlyValues struct {
 	prior, config, planned map[string]cty.Value
-	sent, removed          []string // the secrets that this change sends, also as the secret itself, and those whose twin has gone
-	values                 []string // the secrets themselves, for hide
+	sent, removed          []string          // the secrets that this change sends, also as the secret itself, and those whose twin has gone
+	twins                  []string          // the secrets that come from their twin after this change
+	values                 map[string]string // the twins of the configuration, for hide and leaks
 }
 
 // values returns what to put into the state before the change, the configuration, and the plan
@@ -168,27 +184,33 @@ type writeOnlyValues struct {
 // apply with all values known: a twin has a version, and none is empty.
 func (w writeOnlyResource) values(prior, config cty.Value) (out writeOnlyValues) {
 	out.prior, out.config, out.planned = map[string]cty.Value{}, map[string]cty.Value{}, map[string]cty.Value{}
-	out.values = []string{writeOnlyPlaceholder}
+	out.values = map[string]string{}
 	placeholder := cty.StringVal(writeOnlyPlaceholder)
 	for _, name := range w.secrets {
 		value, version := config.GetAttr(name+writeOnlySuffix), config.GetAttr(name+writeOnlyVersionSuffix)
 		if !value.IsNull() {
 			out.config[name+writeOnlySuffix] = cty.NullVal(cty.String)
 			if value.IsKnown() {
-				out.values = append(out.values, value.AsString())
+				out.values[name] = value.AsString()
 			}
 		}
 		managed := w.managed(prior, name)
 		if managed {
 			out.prior[name] = placeholder
 		}
+		same := version.IsNull() || !prior.IsNull() && version.RawEquals(prior.GetAttr(name+writeOnlyVersionSuffix))
+		// The secret itself is in the configuration. With another version it is the old one: a plan with ignore_changes for both.
+		itself := value.IsNull() && !config.GetAttr(name).IsNull() && same
+		if !itself && (!value.IsNull() || !version.IsNull()) {
+			out.twins = append(out.twins, name)
+		}
 		switch {
-		case value.IsNull() && !config.GetAttr(name).IsNull(): // The secret itself is in the configuration.
+		case itself:
 			if managed {
 				out.sent = append(out.sent, name)
 			}
 			continue
-		case managed && version.RawEquals(prior.GetAttr(name+writeOnlyVersionSuffix)): // Also with ignore_changes for it.
+		case managed && same && !version.IsNull(): // Also with ignore_changes for it.
 			value = placeholder
 		case !value.IsNull():
 			out.sent = append(out.sent, name)
@@ -212,13 +234,13 @@ func (w writeOnlyResource) managed(state cty.Value, name string) bool {
 	return !state.IsNull() && !state.GetAttr(name+writeOnlyVersionSuffix).IsNull() && state.GetAttr(name).IsNull()
 }
 
-// taken returns what takes the secrets out of a plan or a state, for a configuration or the state before a refresh.
-func (w writeOnlyResource) taken(object, by cty.Value) map[string]cty.Value {
+// taken returns what takes the secrets that come from twins out of a plan or a state. by, the configuration or the state
+// before a refresh, has the versions.
+func (w writeOnlyResource) taken(object, by cty.Value, twins []string) map[string]cty.Value {
 	taken := map[string]cty.Value{}
 	for _, name := range w.secrets {
-		version := by.GetAttr(name + writeOnlyVersionSuffix)
-		taken[name+writeOnlyVersionSuffix] = version // The SDK has a 0 for a number that has gone.
-		used := !version.IsNull() && (by.GetAttr(name).IsNull() || !by.GetAttr(name+writeOnlySuffix).IsNull())
+		taken[name+writeOnlyVersionSuffix] = by.GetAttr(name + writeOnlyVersionSuffix) // The SDK has a 0 for a number that has gone.
+		used := slices.Contains(twins, name)
 		if used || object.GetAttr(name).RawEquals(cty.StringVal(writeOnlyPlaceholder)) {
 			taken[name] = cty.NullVal(cty.String)
 		}
@@ -235,7 +257,7 @@ func (w writeOnlyResource) taken(object, by cty.Value) map[string]cty.Value {
 // that an attribute had before its StateFunc, and makes the same of it in the apply.
 func (w writeOnlyResource) withoutShim(private []byte) ([]byte, error) {
 	m, err := privateData(private)
-	shim, ok := m["_new_extra_shim"].(map[string]any)
+	shim, ok := m[shimKey].(map[string]any)
 	if err != nil || !ok {
 		return private, err
 	}
@@ -247,8 +269,102 @@ func (w writeOnlyResource) withoutShim(private []byte) ([]byte, error) {
 
 // hide takes the secrets out of what the provider says.
 func (v writeOnlyValues) hide(diags []*tfprotov5.Diagnostic) {
+	secrets := append(slices.Collect(maps.Values(v.values)), writeOnlyPlaceholder)
 	for _, d := range diags {
-		d.Summary, d.Detail = hideSecrets(d.Summary, v.values...), hideSecrets(d.Detail, v.values...)
+		d.Summary, d.Detail = hideSecrets(d.Summary, secrets...), hideSecrets(d.Detail, secrets...)
+	}
+}
+
+// ignoredVersion refuses a twin without a version in a plan. The configuration has one: with ignore_changes for it
+// Terraform shows that of the state, which has none yet. Nothing would tell later that the router has the secret.
+func (w writeOnlyResource) ignoredVersion(config cty.Value) (diags []*tfprotov5.Diagnostic) {
+	for _, name := range w.secrets {
+		if config.GetAttr(name+writeOnlySuffix).IsNull() || !config.GetAttr(name+writeOnlyVersionSuffix).IsNull() {
+			continue
+		}
+		diags = append(diags, &tfprotov5.Diagnostic{
+			Severity: tfprotov5.DiagnosticSeverityError,
+			Summary:  fmt.Sprintf("%[1]s_wo needs %[1]s_wo_version in the state", name),
+			Detail: fmt.Sprintf("ignore_changes has %[1]s_wo_version, and the state has no version yet, so %[1]s_wo would be sent without one. Take "+
+				"%[1]s_wo_version out of ignore_changes for the first apply. After it you can put it back.", name),
+			Attribute: tftypes.NewAttributePath().WithAttributeName(name + writeOnlyVersionSuffix),
+		})
+	}
+	return diags
+}
+
+// leaks returns the secrets that an answer still has after all: in the attribute of the secret or its twin, or in the
+// private data. Another attribute can have the same text in the configuration, such as a name.
+func (w writeOnlyResource) leaks(v writeOnlyValues, config, object cty.Value, private []byte) (names []string) {
+	for _, name := range w.secrets {
+		secret, ok := v.values[name]
+		if !ok {
+			continue
+		}
+		if !object.IsNull() && (isSecretText(object.GetAttr(name), secret) || isSecretText(object.GetAttr(name+writeOnlySuffix), secret)) ||
+			inPrivate(private, secret, config) {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func isSecretText(v cty.Value, secret string) bool {
+	return v.RawEquals(cty.StringVal(secret))
+}
+
+// inPrivate tells whether private data has a secret, but for what this provider saves there itself: names of attributes, one of
+// which can be the secret of somebody.
+func inPrivate(private []byte, secret string, config cty.Value) bool {
+	m, err := privateData(private)
+	if err != nil {
+		return strings.Contains(string(private), secret)
+	}
+	for _, key := range []string{recordKey, firstApplyKey, hiddenKey, switchesKey, normalisedKey, unreadKey, "schema_version"} {
+		delete(m, key)
+	}
+	shim, _ := m[shimKey].(map[string]any)
+	shim = maps.Clone(shim)
+	for path, value := range shim {
+		name, _, _ := strings.Cut(path, ".")
+		if text, ok := value.(string); ok && config.Type().HasAttribute(name) && hasText(config.GetAttr(name), text) {
+			delete(shim, path) // Somebody wrote it there.
+		}
+	}
+	delete(m, shimKey)
+	return hasSecretText(m, secret) || hasSecretText(shim, secret)
+}
+
+// hasText tells whether a value of a configuration has this text in it.
+func hasText(v cty.Value, text string) (found bool) {
+	_ = cty.Walk(v, func(_ cty.Path, v cty.Value) (bool, error) {
+		found = found || v.RawEquals(cty.StringVal(text))
+		return !found, nil
+	})
+	return found
+}
+
+// hasSecretText tells whether a value of JSON has the secret in it. A short one only counts as a whole text, as in hideSecrets.
+func hasSecretText(v any, secret string) bool {
+	switch v := v.(type) {
+	case string:
+		return v == secret || len(secret) > 3 && strings.Contains(v, secret)
+	case []any:
+		return slices.ContainsFunc(v, func(v any) bool { return hasSecretText(v, secret) })
+	case map[string]any:
+		return slices.ContainsFunc(slices.Collect(maps.Values(v)), func(v any) bool { return hasSecretText(v, secret) })
+	}
+	return false
+}
+
+// writeOnlyLeak is the error in place of an answer with a secret.
+func writeOnlyLeak(resource, name, where string) *tfprotov5.Diagnostic {
+	return &tfprotov5.Diagnostic{
+		Severity: tfprotov5.DiagnosticSeverityError,
+		Summary:  name + "_wo of " + resource + " would be saved in the " + where,
+		Detail: "This is a mistake in the provider: please report it, with the attributes of the resource and its lifecycle block, and without the " +
+			"secret. The provider has stopped here, so that Terraform does not save it.",
+		Attribute: tftypes.NewAttributePath().WithAttributeName(name + writeOnlySuffix),
 	}
 }
 
@@ -282,10 +398,11 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 	if err != nil {
 		return nil, err
 	}
-	known := map[string]cty.Value{}
+	known, twins := map[string]cty.Value{}, []string{}
 	for _, name := range w.secrets {
 		if w.managed(before, name) {
 			known[name] = cty.StringVal(writeOnlyPlaceholder)
+			twins = append(twins, name)
 		}
 	}
 	with := *req
@@ -300,7 +417,7 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 	if err != nil || now.IsNull() {
 		return resp, err
 	}
-	resp.NewState, err = w.encode(now, w.taken(now, before))
+	resp.NewState, err = w.encode(now, w.taken(now, before, twins))
 	return resp, err
 }
 
@@ -313,6 +430,9 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	prior, config, proposed, err := w.decode3(req.PriorState, req.Config, req.ProposedNewState)
 	if err != nil {
 		return nil, err
+	}
+	if diags := w.ignoredVersion(config); len(diags) > 0 {
+		return &tfprotov5.PlanResourceChangeResponse{PlannedState: req.PriorState, PlannedPrivate: req.PriorPrivate, Diagnostics: diags}, nil
 	}
 	v := w.values(prior, config)
 	changed := *req
@@ -331,7 +451,14 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	if err != nil || planned.IsNull() {
 		return resp, err
 	}
-	resp.PlannedState, err = w.encode(planned, w.taken(planned, config))
+	planned = withValues(planned, w.taken(planned, config, v.twins))
+	if leaks := w.leaks(v, config, planned, resp.PlannedPrivate); len(leaks) > 0 {
+		for _, name := range leaks {
+			resp.Diagnostics = append(resp.Diagnostics, writeOnlyLeak(req.TypeName, name, "plan"))
+		}
+		return &tfprotov5.PlanResourceChangeResponse{PlannedState: req.PriorState, PlannedPrivate: req.PriorPrivate, Diagnostics: resp.Diagnostics}, nil
+	}
+	resp.PlannedState, err = w.encode(planned, nil)
 	for _, name := range v.removed {
 		// The loss of an encryption has a warning of its own.
 		if !hasError(resp.Diagnostics) && len(resp.RequiresReplace) == 0 && encryptions[s.resources[req.TypeName].path()].by != name {
@@ -372,6 +499,9 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 	shown := map[string]cty.Value{}
 	for _, name := range w.secrets {
 		shown[name+writeOnlyVersionSuffix] = planned.GetAttr(name + writeOnlyVersionSuffix)
+		if shown[name+writeOnlyVersionSuffix].IsNull() { // With ignore_changes for both, the plan had no twin.
+			shown[name+writeOnlySuffix] = cty.NullVal(cty.String)
+		}
 	}
 	config = withValues(config, shown)
 	v := w.values(prior, config)
@@ -391,17 +521,30 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 	if err != nil || now.IsNull() {
 		return resp, err
 	}
-	taken := w.taken(now, config)
-	if unsure := slices.Concat(v.sent, v.removed); hasError(resp.Diagnostics) && len(unsure) > 0 {
-		for _, name := range unsure {
-			taken[name], taken[name+writeOnlyVersionSuffix] = cty.NullVal(cty.String), cty.NumberIntVal(writeOnlyUnsure)
+	return resp, s.withoutSecrets(req.TypeName, resp, v, config, now)
+}
+
+// withoutSecrets takes the secrets out of the answer to an apply, whose state is now.
+func (s *leftOutServer) withoutSecrets(resource string, resp *tfprotov5.ApplyResourceChangeResponse, v writeOnlyValues, config, now cty.Value) (err error) {
+	w := s.writeOnly[resource]
+	taken, unsure := w.taken(now, config, v.twins), slices.Concat(v.sent, v.removed)
+	if leaks := w.leaks(v, config, withValues(now, taken), resp.Private); len(leaks) > 0 {
+		for _, name := range leaks {
+			resp.Diagnostics = append(resp.Diagnostics, writeOnlyLeak(resource, name, "state"))
 		}
-		if resp.Private, err = s.resources[req.TypeName].recorded(resp.Private, unsure); err != nil {
-			return resp, err
+		resp.Private, unsure = nil, slices.Concat(unsure, leaks) // The state stays, without the secret: it has the ID.
+	}
+	if hasError(resp.Diagnostics) && len(unsure) > 0 {
+		for _, name := range unsure {
+			taken[name], taken[name+writeOnlySuffix] = cty.NullVal(cty.String), cty.NullVal(cty.String)
+			taken[name+writeOnlyVersionSuffix] = cty.NumberIntVal(writeOnlyUnsure)
+		}
+		if resp.Private, err = s.resources[resource].recorded(resp.Private, unsure); err != nil {
+			return err
 		}
 	}
 	resp.NewState, err = w.encode(now, taken)
-	return resp, err
+	return err
 }
 
 func (w writeOnlyResource) decode3(prior, config, planned *tfprotov5.DynamicValue) (a, b, c cty.Value, err error) {

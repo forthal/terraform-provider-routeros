@@ -44,7 +44,7 @@ resource "routeros_wifi_network" "guests" {
 
 - `aaa_called_format` (String) Format of the `Called-Station-Id` RADIUS attribute. RouterOS 7.25+.
 - `aaa_calling_format` (String) Format of the `Calling-Station-Id` RADIUS attribute. RouterOS 7.25+.
-- `aaa_interim_update` (String) Time between the interim updates with the traffic of a client that go to the RADIUS server, or `disabled`. RouterOS 7.25+.
+- `aaa_interim_update` (String) Time between the interim updates with the traffic of a client that go to the RADIUS server, at least `1s`, or `disabled`. RouterOS 7.25+.
 - `aaa_mac_caching` (String) How long to keep the answers of the RADIUS server when clients are authenticated by their MAC address, or `disabled`. RouterOS 7.25+.
 - `aaa_nas_identifier` (String) Value of the `NAS-Identifier` RADIUS attribute. RouterOS 7.25+.
 - `aaa_password_format` (String) Format of the MAC address in the `User-Password` RADIUS attribute. RouterOS 7.25+.

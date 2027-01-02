@@ -1553,6 +1553,20 @@ func TestSafeModeTimeoutCountsDown(t *testing.T) {
 	}
 }
 
+// Without an answer on the item after the undo, the error says nothing of what the router kept: that is not known.
+func TestSafeModeKeptNotKnown(t *testing.T) {
+	c := &safeModeClient{ApiClient: &ApiClient{}}
+	w := &safeModeWrite{method: crudUpdate, url: &URL{Path: safeModeFilter}, item: MikrotikItem{".id": "*1", "comment": "new"},
+		before: &MikrotikItem{".id": "*1", "comment": "old"}}
+	if got := c.keptByRouter(safeModeError{cause: true, undone: true}, w); got != "" {
+		t.Errorf("says %q", got)
+	}
+	w.noUndo = true
+	if got := c.keptByRouter(safeModeError{cause: true, undone: true}, w); !strings.Contains(got, "may have no undo") {
+		t.Errorf("without an undo: %q", got)
+	}
+}
+
 // A stream of writes does not keep the first one waiting without end.
 func TestSafeModeGroupEnds(t *testing.T) {
 	t.Parallel()

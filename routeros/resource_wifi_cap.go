@@ -2,7 +2,6 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -30,11 +29,9 @@ func ResourceWifiCap() *schema.Resource {
 		"caps_man_addresses": {
 			Type:     schema.TypeList,
 			Optional: true,
-			Elem: &schema.Schema{
-				Type:         schema.TypeString,
-				ValidateFunc: validation.IsIPAddress,
-			},
-			Description: "List of Manager IP addresses that CAP will attempt to contact during discovery.",
+			Elem:     ListElem(),
+			Description: "List of the managers that the CAP contacts during discovery: an IP address, a host name or an " +
+				"interface, also an address with the interface behind it (`fe80::1%ether1`).",
 		},
 		"caps_man_certificate_common_names": {
 			Type:        schema.TypeList,

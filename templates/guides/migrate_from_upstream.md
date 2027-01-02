@@ -42,6 +42,9 @@ terraform {
 }
 ```
 
+With OpenTofu, write `source = "registry.terraform.io/forthal/routeros"`: the fork
+is not in the OpenTofu Registry, where OpenTofu looks for the short form.
+
 The `provider "routeros"` block stays as it is. If a
 module of yours has its own `required_providers`, change it there too.
 
@@ -83,6 +86,15 @@ Terraform lists the resources it will change and asks for confirmation
 it. With a remote backend, run it where `terraform init` has already been
 run for that backend. The short form `terraform-routeros/routeros
 forthal/routeros` does the same.
+
+With OpenTofu, the address in the state is another one, and the short form does not
+work, as OpenTofu reads it as an address in its own registry:
+
+```shell
+tofu state replace-provider \
+  registry.opentofu.org/terraform-routeros/routeros \
+  registry.terraform.io/forthal/routeros
+```
 
 Run it once in every configuration and workspace whose state holds
 `terraform-routeros/routeros` resources. `terraform providers` shows which

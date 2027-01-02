@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -278,6 +279,17 @@ func fileCreate(ctx context.Context, name, contents string, m interface{}) (id s
 	}
 
 	id = res.GetID(Id)
+	if id == "" { // The answer of REST can be cut off.
+		// Without .proplist the reply has the contents.
+		files, err := PrintItems("/file", []string{KeyName + "=" + fileName(name)}, MikrotikItem{".proplist": ".id,name"}, m.(Client))
+		if err != nil {
+			return "", diag.FromErr(err)
+		}
+		files = slices.DeleteFunc(files, func(f MikrotikItem) bool { return f[KeyName] != fileName(name) })
+		if len(files) == 1 { // As in createdItem: with two, one was there before.
+			id = files[0].GetID(Id)
+		}
+	}
 	if id == "" {
 		diags = diag.Diagnostics{
 			diag.Diagnostic{

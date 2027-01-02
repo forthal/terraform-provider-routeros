@@ -85,10 +85,10 @@ func ResourceInterfaceEthernetSwitchCrsIngressVlanTranslation() *schema.Resource
 			Description: "Matching switch ports for VLAN translation rule.",
 		},
 		"protocol": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "Matching Ethernet protocol (only for Ingress VLAN Translation).",
-			ValidateFunc: validation.StringInSlice([]string{"protocols"}, false),
+			Type:     schema.TypeString,
+			Optional: true,
+			// The manual names no values, and no router to ask has this switch chip (CRS1xx, CRS2xx).
+			Description: "Matching Ethernet protocol (only for Ingress VLAN Translation). The provider passes the text on, and RouterOS checks it.",
 		},
 		"sa_learning": {
 			Type:             schema.TypeBool,

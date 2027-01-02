@@ -463,6 +463,24 @@ func TestAddressListEqual(t *testing.T) {
 	}
 }
 
+// The networks of BFD: a single address is a network of its own, and 2001:db8::77/64 is its network.
+func TestNetworkListEqual(t *testing.T) {
+	r := ResourceRoutingBfdConfiguration()
+	for _, c := range []struct {
+		old, new []string
+		change   bool
+	}{
+		{[]string{"192.0.2.1/32", "2001:db8::1/128"}, []string{"2001:DB8::1", "192.0.2.1"}, false},
+		{[]string{"2001:db8::/64"}, []string{"2001:db8::77/64"}, false},
+		{[]string{"192.0.2.0/24"}, []string{"192.0.2.0/25"}, true},
+		{[]string{"192.0.2.0/24"}, nil, true},
+	} {
+		if got := listAttributePlans(t, r, "addresses", c.old, c.new); got != c.change {
+			t.Errorf("%v to %v: a change is planned: %v, want %v", c.old, c.new, got, c.change)
+		}
+	}
+}
+
 // The plan of a list or a set of prefixes, old in the state and new in the
 // configuration.
 func TestPrefixListEqual(t *testing.T) {

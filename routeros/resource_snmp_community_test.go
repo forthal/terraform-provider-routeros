@@ -28,6 +28,11 @@ func TestAccSNMPCommunityTest_basic(t *testing.T) {
 						),
 					},
 					{
+						// The example of the page and of the error for an empty list: the plan after it is empty.
+						Config: strings.Replace(testAccSNMPCommunityConfig(), "comment ", "addresses = [\"192.0.2.10\", \"2001:db8::/64\"]\n\tcomment ", 1),
+						Check:  resource.TestCheckResourceAttr(testSNMPCommunityAddress, "addresses.#", "2"),
+					},
+					{
 						// SHA-2 authentication, RouterOS 7.25 and newer.
 						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
 						Config:   strings.Replace(testAccSNMPCommunityConfig(), `"MD5"`, `"SHA256"`, 1),

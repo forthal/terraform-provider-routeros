@@ -1154,6 +1154,18 @@ func validateAddressOrNetwork(i interface{}, k string) ([]string, []error) {
 	return nil, nil
 }
 
+// validateNetwork is for an argument that RouterOS keeps as a network: 192.0.2.1 is 192.0.2.1/32, and 192.0.2.77/24 is
+// refused. It takes 2001:db8::77/64, and keeps 2001:db8::/64 (the graphs and BFD, measured on 7.24.8 and 7.25.3).
+func validateNetwork(i interface{}, k string) ([]string, []error) {
+	if warnings, errs := validateAddressOrNetwork(i, k); len(errs) > 0 {
+		return warnings, errs
+	}
+	if network, _, _ := addressOrNetwork(i.(string)); network.Addr().Is4() && network != network.Masked() {
+		return nil, []error{fmt.Errorf("%s: %q is an address in the network %s: write the network", k, i, network.Masked())}
+	}
+	return nil, nil
+}
+
 // AddressRule is a comparison or a check of addresses, and how a resource names it.
 type AddressRule struct {
 	Go    string

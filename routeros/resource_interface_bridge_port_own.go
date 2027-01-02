@@ -12,7 +12,7 @@ import (
 
 func resourceInterfaceBridgePortPriorityValidateDiagFunc() schema.SchemaValidateDiagFunc {
 	return func(i interface{}, p cty.Path) diag.Diagnostics {
-		min, max := 0, 240
+		min, max := int64(0), int64(240)
 
 		v, ok := i.(string)
 		if !ok {
@@ -36,7 +36,7 @@ func resourceInterfaceBridgePortPriorityValidateDiagFunc() schema.SchemaValidate
 			}
 		}
 
-		if int(value) < min || int(value) > max {
+		if value < min || value > max {
 			return diag.Diagnostics{
 				diag.Diagnostic{
 					Severity: diag.Error,
@@ -46,7 +46,7 @@ func resourceInterfaceBridgePortPriorityValidateDiagFunc() schema.SchemaValidate
 			}
 		}
 
-		if int(value)&0xF > 0 {
+		if value&0xF > 0 {
 			return diag.Diagnostics{
 				diag.Diagnostic{
 					Severity: diag.Error,

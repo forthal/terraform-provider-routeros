@@ -89,7 +89,9 @@ func ResourceInterfaceVxlan() *schema.Resource {
 			ValidateFunc:     validation.StringInSlice([]string{"auto", "disabled", "enabled", "inherit"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		// ValidateFunc (old): The check that the resource has always had.
+		// ValidateFunc (own): RouterOS takes only the address of a multicast group.
+		// DiffSuppressFunc (own): RouterOS shows an IPv6 address in its short form.
+		// RequiredWith (own): RouterOS refuses one without the other.
 		"group": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -98,7 +100,9 @@ func ResourceInterfaceVxlan() *schema.Resource {
 				"The interface will use IGMP or MLD to join the specified multicast group, make sure to add the " +
 				"necessary PIM and IGMP/MDL configuration. When this property is set, the vteps-ip-version " +
 				"automatically gets updated to the used multicast IP version.",
-			ValidateFunc: validation.StringInSlice([]string{"IPv4", "IPv6"}, false),
+			ValidateFunc:     validateMulticast,
+			DiffSuppressFunc: ipTextEqual,
+			RequiredWith:     []string{"interface"},
 		},
 		"hw": {
 			Type:             schema.TypeBool,
@@ -111,11 +115,13 @@ func ResourceInterfaceVxlan() *schema.Resource {
 			Computed:    true,
 			Description: "Indicates whether the route is eligible to be hardware offloaded on supported hardware.",
 		},
+		// RequiredWith (own): RouterOS refuses one without the other.
 		"interface": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Interface name used for multicast forwarding. This property requires specifying the group " +
 				"setting.",
+			RequiredWith: []string{"group"},
 		},
 		"l2mtu": {
 			Type:     schema.TypeInt,

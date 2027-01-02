@@ -35,10 +35,7 @@ func ResourceInterfaceEthernetSwitchVlan() *schema.Resource {
 			Type:        schema.TypeList,
 			Required:    true,
 			Description: "Interface member list for the respective VLAN.",
-			Elem: &schema.Schema{
-				Type:             schema.TypeString,
-				DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			},
+			Elem:        ListElem(),
 		},
 		"switch": {
 			Type:        schema.TypeString,

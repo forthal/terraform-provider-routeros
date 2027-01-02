@@ -102,6 +102,11 @@ func isEmpty(propName string, schemaProp *schema.Schema, d *schema.ResourceData,
 	}
 }
 
+// noNumber is true for a number that RouterOS shows without a value: it is not set. A 0 would be one.
+func noNumber(attribute *schema.Schema, value string) bool {
+	return value == "" && (attribute.Type == schema.TypeInt || attribute.Type == schema.TypeFloat)
+}
+
 // loadTransformSet Converting the metadata of the 'MetaTransformSet' field into a map for forward and reverse
 // transformation. This map should be applied before the logical processing of fields at the beginning of
 // serialization/deserialization.
@@ -608,7 +613,10 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 		}
 
 		if skipFields != nil {
-			if _, ok := skipFields[terraformSnakeName]; ok {
+			// A required one picks the item, such as the name of a port of a switch, and is not sent. An import has
+			// no value for it yet. Later the one of the configuration stays.
+			_, skipped := skipFields[terraformSnakeName]
+			if a := s[terraformSnakeName]; skipped && (a == nil || !a.Required || d.Get(terraformSnakeName) != "") {
 				continue
 			}
 		}
@@ -630,6 +638,13 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 					terraformSnakeName, maskValue(s[MetaResourcePath].Default.(string), mikrotikKebabName, mikrotikValue)),
 			})
 			// Catch all fields.
+			continue
+		}
+
+		if noNumber(s[terraformSnakeName], mikrotikValue) {
+			if err = d.Set(terraformSnakeName, nil); err != nil {
+				diags = append(diags, diag.FromErr(err)...)
+			}
 			continue
 		}
 
@@ -721,6 +736,10 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 							Detail: fmt.Sprintf("[MikrotikResourceDataToTerraform] the datasource Schema sub-field was lost during development: ▷ '%s.%s' ◁",
 								terraformSnakeName, subFieldSnakeName),
 						})
+						continue
+					}
+
+					if noNumber(s[terraformSnakeName].Elem.(*schema.Resource).Schema[subFieldSnakeName], mikrotikValue) {
 						continue
 					}
 
@@ -935,6 +954,10 @@ func MikrotikResourceDataToTerraformDatasource(items *[]MikrotikItem, resourceDa
 						terraformSnakeName, maskValue(path, mikrotikKebabName, mikrotikValue)),
 				})
 				// Catch all fields.
+				continue
+			}
+
+			if noNumber(s[terraformSnakeName], mikrotikValue) {
 				continue
 			}
 

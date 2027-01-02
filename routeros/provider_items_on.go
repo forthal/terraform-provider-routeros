@@ -76,6 +76,9 @@ func (r leftOutResource) switchedSentence(value cty.Value) string {
 	if made := r.routerMade(); len(made) > 0 {
 		text += fmt.Sprintf(" One that RouterOS made itself stays as it is: `%s` says so.", strings.Join(made, "` or `"))
 	}
+	if strings.HasSuffix(r.path(), "/firewall/address-list") {
+		text += " So does an entry with a `timeout`, whoever added it: RouterOS marks it as `dynamic`, too."
+	}
 	return text
 }
 

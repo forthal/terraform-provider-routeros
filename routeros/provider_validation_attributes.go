@@ -304,6 +304,22 @@ func ValidationTimeOr(words ...string) schema.SchemaValidateFunc {
 	}
 }
 
+// ValidationTimeFrom is ValidationTimeOr for an argument that refuses a shorter time: interim-update takes disabled, and
+// not 0. Text that ValidationTimeOr takes and that cannot be compared passes.
+func ValidationTimeFrom(shortest string, words ...string) func(any, string) ([]string, []error) {
+	return func(i interface{}, k string) ([]string, []error) {
+		if warnings, errs := ValidationTimeOr(words...)(i, k); len(errs) > 0 || i == "" || slices.Contains(words, i.(string)) {
+			return warnings, errs
+		}
+		least, errLeast := ParseDuration(shortest, time.Second)
+		if d, err := ParseDuration(i.(string), time.Second); errLeast != nil || err == nil && d < least {
+			return nil, []error{fmt.Errorf("expected %s to be a time of at least %s or one of %s, got %q",
+				k, shortest, strings.Join(words, ", "), i)}
+		}
+		return nil, nil
+	}
+}
+
 // numberNames is an argument that takes a number or one of the names RouterOS
 // has for some of them, and reads a number back as its name, or in hexadecimal
 // (2048 as ip, 5 as 0x5). A matcher takes a "!" in front.

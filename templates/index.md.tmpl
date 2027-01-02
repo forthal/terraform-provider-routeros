@@ -182,7 +182,7 @@ provider "routeros" {
 
 Turn it on for changes of the firewall, addresses, bridges, VLANs, routes and services. It needs `apis://` or `api://`; with `https://` the provider refuses it. The login needs the policies `api`, `read` and `write`. If the provider cannot connect after a change:
 
-- The apply fails with an error that starts with `Safe Mode:`, the change is undone, and the state does not have it: a new resource is not in the state, and one that was to be changed keeps its old values there. Attributes that are sets, such as the ports of a firewall rule, are an exception: the state has the new values until the next plan reads the router, so do not use `-refresh=false` then. Changes of the same apply that were confirmed before stay.
+- The apply fails with an error that contains `Safe Mode:`, the change is undone, and the state does not have it: a new resource is not in the state, and one that was to be changed keeps its old values there. Attributes that are sets, such as the ports of a firewall rule, are an exception: the state has the new values until the next plan reads the router, so do not use `-refresh=false` then. Changes of the same apply that were confirmed before stay.
 - The router stays out of reach until the undo, for up to `safe_mode_timeout` seconds (60 by default, at least 30). The provider tries to connect until ten seconds before that, because a changed bridge port, for example, may need some seconds. If it is cut off completely, the router undoes the change by itself at that time, also when Terraform was killed. **Wait for it, and do not restart the router: RouterOS keeps the change over a restart.**
 
 What to know:

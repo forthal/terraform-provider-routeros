@@ -225,6 +225,22 @@ const (
 	unreadKey = "unread"
 )
 
+// renamedAttributes are names that the private data of an older release can have: until 2.24 these began with a digit.
+// No other attribute may have one of them.
+var renamedAttributes = map[string]string{
+	"3gpp_info":      "three_gpp_info",
+	"3gpp_info_raw":  "three_gpp_info_raw",
+	"6to4_interface": "six_to_four_interface",
+}
+
+func nameNow(name string) string {
+	if now, ok := renamedAttributes[name]; ok {
+		return now
+	}
+	return name
+}
+
+// privateData has the attributes under the names of today.
 func privateData(private []byte) (map[string]any, error) {
 	m := map[string]any{}
 	if len(private) == 0 {
@@ -233,6 +249,23 @@ func privateData(private []byte) (map[string]any, error) {
 	err := json.Unmarshal(private, &m)
 	if m == nil {
 		m = map[string]any{}
+	}
+	for _, v := range m {
+		switch v := v.(type) {
+		case []any:
+			for i, name := range v {
+				if name, ok := name.(string); ok {
+					v[i] = nameNow(name)
+				}
+			}
+		case map[string]any:
+			for old, now := range renamedAttributes {
+				if value, ok := v[old]; ok {
+					delete(v, old)
+					v[now] = value
+				}
+			}
+		}
 	}
 	return m, err
 }
@@ -449,6 +482,7 @@ func (r leftOutResource) settled(private []byte, hidden map[string]*bool, now ct
 		return
 	}
 	for name, b := range unread {
+		name = nameNow(name)
 		if !slices.Contains(r.hidden, name) {
 			continue
 		}

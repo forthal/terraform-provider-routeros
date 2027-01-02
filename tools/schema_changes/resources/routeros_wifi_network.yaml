@@ -188,9 +188,10 @@ attributes:
     description: "Format of the `Calling-Station-Id` RADIUS attribute."
     since: "7.25"
   aaa_interim_update:
-    description: "Time between the interim updates with the traffic of a client that go to the RADIUS server, or `disabled`."
+    description: "Time between the interim updates with the traffic of a client that go to the RADIUS server, at least `1s`, or `disabled`."
     since: "7.25"
     own:
+      - {kind: own, set: ValidateFunc, to: 'ValidationTimeFrom("1s", "disabled")', why: RouterOS refuses 0.}
       - {kind: own, set: DiffSuppressFunc, to: TimeValueEqual, why: "Another form of the same time is no change, and the plan shows a removal."}
   aaa_mac_caching:
     description: "How long to keep the answers of the RADIUS server when clients are authenticated by their MAC address, or `disabled`."

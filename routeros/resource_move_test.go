@@ -708,7 +708,7 @@ func TestMoveItemsStray(t *testing.T) {
 	for name, tt := range map[string]struct {
 		rows, list    string
 		before, after string
-		gone          []string // before each move; with a + the item is added at the end
+		gone          []string // before each move; with a + the item is added at the end, with a ^ at the start
 		want, moves   string
 		err           string
 	}{
@@ -718,6 +718,7 @@ func TestMoveItemsStray(t *testing.T) {
 		"none is left":               {"*1 *A *2", "*1", "", "*A", []string{"*2"}, "*A *1", "*1>*2", ""},
 		"a new last one instead":     {"*1 *A *D", "*1", "", "*A", []string{"*D +*E"}, "*A *1 *E", "*1>*D *1>*E", ""},
 		"a new one, and none before": {"*1 *A", "*1", "", "*A", []string{"+*E"}, "*A *1 *E", "*1> *1>*E", ""},
+		"not before a new first one": {"*1 *A *D", "*1", "", "*A", []string{"*D ^*E"}, "*E *A *1", "*1>*D", ""},
 		"not before a dynamic one":   {"*1 *A *2 !*F *D", "*1", "", "*A", []string{"*2"}, "*A *F *1 *D", "*1>*2 *1>*D", ""},
 		"those that follow it":       {"*1 *3 *A *2 *D", "*1 *3", "", "*A", []string{"*2"}, "*A *1 *3 *D", "*3>*2 *1>*3 *1,*3>*D", ""},
 		"after the move":             {"*1 *3 *A *2 *D", "*1 *3", "", "*A", []string{"", "*2"}, "*A *1 *3 *D", "*3>*2 *1>*3", ""},
@@ -740,6 +741,10 @@ func TestMoveItemsStray(t *testing.T) {
 					for _, id := range strings.Fields(gone) {
 						if id, ok := strings.CutPrefix(id, "+"); ok {
 							f.menus[menu] = append(f.menus[menu], MikrotikItem{".id": id})
+							continue
+						}
+						if id, ok := strings.CutPrefix(id, "^"); ok {
+							f.menus[menu] = slices.Insert(slices.Clone(f.menus[menu]), 0, MikrotikItem{".id": id})
 							continue
 						}
 						f.menus[menu] = slices.DeleteFunc(slices.Clone(f.menus[menu]), func(i MikrotikItem) bool { return i[".id"] == id })

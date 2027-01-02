@@ -1243,7 +1243,7 @@ func (o *ownPart) makes() bool {
 }
 
 // adoptsByName is for the resources that were there before: DefaultCreateUpdate looks
-// for the name, and an import does not read it.
+// for the name, which is in MetaSkipFields: only an import reads it.
 func (o *ownPart) adoptsByName() bool { return o.Existing && o.Adopted.By == "name" && o.adopts() }
 
 // serviceOff is the value that turns off what a menu of settings runs, for its enabled or

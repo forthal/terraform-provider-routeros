@@ -60,9 +60,7 @@ resource "routeros_ip_vrf" "b" {
 }
 `},
 		untested: why{
-			"RouterOS takes it with a group only, and the provider refuses every address in group.": {"interface"},
-			"The provider takes the words IPv4 and IPv6 only, and RouterOS an address.":             {"group"},
-			"it does not go together with the others: it has a test of its own":                     {"bridge_pvid", "vteps_ip_version"},
+			"it does not go together with the others: it has a test of its own": {"bridge_pvid", "group", "interface", "vteps_ip_version"},
 		},
 	})
 }
@@ -152,6 +150,52 @@ resource "routeros_ip_vrf" "b" {
 		},
 		fixed: why{
 			"RouterOS shows it only together with a bridge.": {"bridge"},
+			"add requires it": {"name", "vni"},
+		},
+	})
+}
+
+// RouterOS takes one only together with the other.
+var lifecycleInterfaceVxlanApart3 = lifecycle{
+	resource: "routeros_interface_vxlan",
+	path:     "/interface/vxlan",
+	values: map[string]pair{
+		"comment":   {"lifecycle", "lifecycle changed"},
+		"group":     {"239.0.0.2", "239.0.0.3"},
+		"interface": {ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}},
+		"name":      {"lifecycle", "lifecycle"},
+		"vni":       {4711, 4711},
+	},
+}
+
+func TestAccInterfaceVxlanTest_apart3(t *testing.T) {
+	testLifecycle(t, lifecycleInterfaceVxlanApart3, lifecycleOwn{
+		config: ownConfig{why: "Bridges and VRFs that the values name.", hcl: `
+resource "routeros_interface_bridge" "a" {
+  name = "lifecycle-a"
+}
+resource "routeros_interface_bridge" "b" {
+  name = "lifecycle-b"
+}
+resource "routeros_interface_bridge" "vrf_a" {
+  name = "lifecycle-vrf-port-a"
+}
+resource "routeros_ip_vrf" "a" {
+  name       = "lifecycle-vrf-a"
+  interfaces = [routeros_interface_bridge.vrf_a.name]
+}
+resource "routeros_interface_bridge" "vrf_b" {
+  name = "lifecycle-vrf-port-b"
+}
+resource "routeros_ip_vrf" "b" {
+  name       = "lifecycle-vrf-b"
+  interfaces = [routeros_interface_bridge.vrf_b.name]
+}
+`},
+		untested: why{
+			"in the other tests of the resource": {"allow_fast_path", "arp", "arp_accept", "arp_timeout", "bridge", "bridge_pvid", "checksum", "disabled", "dont_fragment", "hw", "learning", "local_address", "loop_protect", "loop_protect_disable_time", "loop_protect_send_interval", "mac_address", "max_fdb_size", "mtu", "port", "rem_csum", "ttl", "vrf", "vteps_ip_version"},
+		},
+		fixed: why{
 			"add requires it": {"name", "vni"},
 		},
 	})

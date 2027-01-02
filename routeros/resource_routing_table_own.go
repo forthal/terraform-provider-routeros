@@ -31,6 +31,11 @@ func routingTableCreate(resSchema map[string]*schema.Schema) schema.CreateContex
 			return diag.FromErr(err)
 		}
 
+		// The answer has no id if it was cut off, and the table is on the router all the same.
+		if res, err = createdItem(res, item, metadata.Path, m.(Client)); err != nil {
+			return diag.FromErr(err)
+		}
+
 		// ... If no ID is set, Terraform assumes the resource was not created successfully;
 		// as a result, no state will be saved for that resource.
 		if res.GetID(Id) == "" {

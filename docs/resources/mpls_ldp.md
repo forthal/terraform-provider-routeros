@@ -20,7 +20,7 @@ variable "ldp_key" {
   sensitive = true
 }
 
-# RouterOS 7.26 and later: the same with a key for the connections to the neighbors.
+# RouterOS 7.26 and later: instead of the one above, with a key for the connections to the neighbors.
 resource "routeros_mpls_ldp" "signed" {
   afi                 = ["ip"]
   lsr_id              = "10.255.255.1"

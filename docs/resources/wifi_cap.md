@@ -14,7 +14,7 @@ resource "routeros_wifi_cap" "settings" {
 
 ### Optional
 
-- `caps_man_addresses` (List of String) List of Manager IP addresses that CAP will attempt to contact during discovery.
+- `caps_man_addresses` (List of String) List of the managers that the CAP contacts during discovery: an IP address, a host name or an interface, also an address with the interface behind it (`fe80::1%ether1`).
 - `caps_man_certificate_common_names` (List of String) List of manager certificate common names that CAP will connect to.
 - `caps_man_names` (List of String) An ordered list of CAPs Manager names that the CAP will connect to.
 - `certificate` (String) Certificate to use for authentication.

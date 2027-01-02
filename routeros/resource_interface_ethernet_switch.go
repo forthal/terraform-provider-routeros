@@ -173,8 +173,8 @@ func ResourceInterfaceEthernetSwitch() *schema.Resource {
 			Optional:    true,
 			Default:     "*0",
 			Description: "Switch-chip id. Default .id = *0",
-			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^\*\d+$`),
-				"The string must contain an identifier in MikroTik format: '*0'"),
+			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^\*[0-9A-F]+$`),
+				"The string must contain an identifier in MikroTik format, a hexadecimal number: '*0' or '*A'"),
 		},
 		"type": {
 			Type:        schema.TypeString,

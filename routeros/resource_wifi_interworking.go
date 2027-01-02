@@ -14,19 +14,8 @@ func ResourceWifiInterworking() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/interface/wifi/interworking"),
 		MetaId:           PropId(Id),
+		MetaTransformSet: PropTransformSet("three_gpp_info: 3gpp-info", "three_gpp_info_raw: 3gpp-info-raw"),
 
-		// Old: unchecked (tools/schema_changes/habits.go).
-		"3gpp_info": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "Cellular network advertisement information - country and network codes.",
-			Elem:        &schema.Schema{Type: schema.TypeString},
-		},
-		"3gpp_info_raw": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Cellular network advertisement information - country and network codes.",
-		},
 		// Old: unchecked (tools/schema_changes/habits.go).
 		"authentication_types": {
 			Type:        schema.TypeList,
@@ -131,6 +120,18 @@ func ResourceWifiInterworking() *schema.Resource {
 			Optional:    true,
 			Description: "A list of Organization Identifiers (OI).",
 			Elem:        &schema.Schema{Type: schema.TypeString},
+		},
+		"three_gpp_info": {
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "The networks of mobile operators that the access point can reach, each as its country and " +
+				"network code, such as `260/01`. In RouterOS the field is `3gpp-info`.",
+			Elem: ListElem(),
+		},
+		"three_gpp_info_raw": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "The same as `three_gpp_info` as hexadecimal digits. In RouterOS the field is `3gpp-info-raw`.",
 		},
 		"uesa": {
 			Type:        schema.TypeBool,

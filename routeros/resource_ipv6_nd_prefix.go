@@ -24,17 +24,8 @@ func ResourceIpv6NdPrefix() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/ipv6/nd/prefix"),
 		MetaId:           PropId(Id),
+		MetaTransformSet: PropTransformSet("six_to_four_interface:6to4-interface"),
 
-		"6to4_interface": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Description: "If this option is specified, this prefix will be combined with the IPv4 address of the interface " +
-				"name to produce a valid 6to4 prefix. The first 16 bits of this prefix will be replaced by 2002 and the " +
-				"next 32 bits of this prefix will be replaced by the IPv4 address assigned to the interface name at configuration " +
-				"time. The remaining 80 bits of the prefix (including the SLA ID) will be advertised as specified in " +
-				"the configuration file.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
 		"autonomous": {
 			Type:     schema.TypeBool,
 			Optional: true,
@@ -77,6 +68,17 @@ func ResourceIpv6NdPrefix() *schema.Resource {
 			Type:        schema.TypeString,
 			Required:    true,
 			Description: "A prefix from which stateless address autoconfiguration generates the valid address.",
+		},
+		"six_to_four_interface": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "If this option is specified, this prefix will be combined with the IPv4 address of the interface " +
+				"name to produce a valid 6to4 prefix. The first 16 bits of this prefix will be replaced by 2002 and the " +
+				"next 32 bits of this prefix will be replaced by the IPv4 address assigned to the interface name at configuration " +
+				"time. The remaining 80 bits of the prefix (including the SLA ID) will be advertised as specified in " +
+				"the configuration file. RouterOS takes it only with a `prefix` whose first 48 bits are zero, such as " +
+				"`0:0:0:1::/64`. In RouterOS the field is `6to4-interface`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"valid_lifetime": {
 			Type:     schema.TypeString,

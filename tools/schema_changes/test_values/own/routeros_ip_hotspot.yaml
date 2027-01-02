@@ -46,10 +46,9 @@ test:
     disabled: [true, true]
     idle_timeout: [6m, 7m]
     interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    keepalive_timeout: [2m, 3m]
     login_timeout: [6m, 7m]
     name: [lifecycle, lifecycle-changed]
     profile: [{ref: routeros_ip_hotspot_profile.a.name, is: lifecycle-a}, {ref: routeros_ip_hotspot_profile.b.name, is: lifecycle-b}]
-  untested:
-    keepalive_timeout: 'The provider never sends it: MetaSkipFields has it.'
   fixed:
     disabled: Enabled, it takes over the traffic of the interface.

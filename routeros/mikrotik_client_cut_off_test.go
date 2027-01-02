@@ -68,6 +68,10 @@ func TestRESTWriteAnswerCutOff(t *testing.T) {
 		attribute, want    string            // after it
 	}{
 		{"create", http.MethodPut, "/interface/vlan", ResourceInterfaceVlan(), vlan, nil, "vlan_id", "20"},
+		{"create of a table", http.MethodPut, "/routing/table", ResourceRoutingTable(),
+			map[string]cty.Value{"name": cty.StringVal("isp"), "fib": cty.True}, nil, "name", "isp"},
+		{"create of a file", http.MethodPut, "/file", ResourceFile(),
+			map[string]cty.Value{"name": cty.StringVal("a.txt"), "contents": cty.StringVal("a")}, nil, "contents", "a"},
 		{"generate-key", http.MethodPost, "/generate-key", ResourceIpIpsecKey(),
 			map[string]cty.Value{"name": cty.StringVal("key"), "key_size": cty.NumberIntVal(2048)}, nil, "name", "key"},
 		{"sign", http.MethodPost, "/sign", ResourceSystemCertificate(),
@@ -109,6 +113,12 @@ func TestRESTWriteAnswerCutOff(t *testing.T) {
 		d := r.Data(&terraform.InstanceState{ID: "*1", Attributes: map[string]string{"name": "web"}})
 		if diags := r.DeleteContext(t.Context(), d, c); diags.HasError() || d.Id() != "" || len(router.menus["/certificate"]) != 0 {
 			t.Errorf("id %q in the state, on the router: %v: %v", d.Id(), router.menus, diags)
+		}
+	})
+	t.Run("a file for a command", func(t *testing.T) {
+		_, c := newCutOffRouter(t, http.MethodPut, "/file")
+		if id, diags := fileCreate(t.Context(), "a.pem", "a", c); diags.HasError() || id != "*1" {
+			t.Errorf("id %q, want *1: %v", id, diags)
 		}
 	})
 	t.Run("an error", func(t *testing.T) {

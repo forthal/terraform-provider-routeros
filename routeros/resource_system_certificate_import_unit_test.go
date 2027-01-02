@@ -338,7 +338,7 @@ func TestCertificateImportRemovesItsFiles(t *testing.T) {
 		{"the import of the certificate fails", func(c *certImportTestClient) { c.failImport = testCertContent }, true, false, true},
 		{"the import of the key fails", func(c *certImportTestClient) { c.failImport = testKeyContent }, true, false, false},
 		{"the upload of the key fails once it is written", func(c *certImportTestClient) { c.failCreate = testKeyContent }, true, false, false},
-		{"the reply has no id of the file", func(c *certImportTestClient) { c.noFileID = true }, true, false, true},
+		{"the reply has no id of the file", func(c *certImportTestClient) { c.noFileID = true }, false, false, false},
 		{"a failed import and a file that stays", func(c *certImportTestClient) {
 			c.failImport, c.failRemoves = testKeyContent, 100
 		}, true, true, false},

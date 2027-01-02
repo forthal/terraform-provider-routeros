@@ -278,6 +278,18 @@ func fileCreate(ctx context.Context, name, contents string, m interface{}) (id s
 	}
 
 	id = res.GetID(Id)
+	if id == "" { // The answer of REST can be cut off.
+		// Without .proplist the reply has the contents.
+		files, err := PrintItems("/file", []string{KeyName + "=" + fileName(name)}, MikrotikItem{".proplist": ".id,name"}, m.(Client))
+		if err != nil {
+			return "", diag.FromErr(err)
+		}
+		for _, f := range files {
+			if f[KeyName] == fileName(name) {
+				id = f.GetID(Id)
+			}
+		}
+	}
 	if id == "" {
 		diags = diag.Diagnostics{
 			diag.Diagnostic{

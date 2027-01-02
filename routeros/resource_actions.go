@@ -67,17 +67,8 @@ func ResourceCreate(ctx context.Context, s map[string]*schema.Schema, d *schema.
 		return diag.FromErr(err)
 	}
 
-	// Some resources may return an empty array as a response when executing commands other than 'create'.
-	// For these cases, we will try to find the created element by name (if available).
-	if res.GetID(Id) == "" && item[KeyName] != "" {
-		items, err := ReadItems(&ItemId{Name, item[KeyName]}, metadata.Path, m.(Client))
-		if err != nil {
-			return diag.FromErr(err)
-		}
-
-		if items != nil && len(*items) == 1 {
-			res = (*items)[0]
-		}
+	if res, err = createdItem(res, item, metadata.Path, m.(Client)); err != nil {
+		return diag.FromErr(err)
 	}
 
 	// ... If no ID is set, Terraform assumes the resource was not created successfully;
@@ -136,6 +127,22 @@ func sessionEnded(err error) bool {
 	msg := err.Error()
 	return strings.Contains(msg, context.DeadlineExceeded.Error()) || strings.Contains(msg, "Session closed") ||
 		strings.Contains(msg, "action timed out - try again")
+}
+
+// createdItem returns the new item, which is looked for by its name (if it has one) where the answer to its creation has no
+// id: some commands other than 'create' return an empty array, and the answer of REST can be cut off.
+func createdItem(res, item MikrotikItem, path string, c Client) (MikrotikItem, error) {
+	if res.GetID(Id) != "" || item[KeyName] == "" {
+		return res, nil
+	}
+	items, err := ReadItems(&ItemId{Name, item[KeyName]}, path, c)
+	if err != nil {
+		return nil, err
+	}
+	if items != nil && len(*items) == 1 {
+		return (*items)[0], nil
+	}
+	return res, nil
 }
 
 func ResourceCreateAndWait(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}, timeout time.Duration) diag.Diagnostics {

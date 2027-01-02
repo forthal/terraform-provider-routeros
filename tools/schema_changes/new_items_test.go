@@ -17,6 +17,7 @@ func TestNewItems(t *testing.T) {
 		{"/a 7.24.8=-/false 7.25.3=false", "false", ""},
 		{"/a 7.24.8=-/true", "true", ""},
 		{"/a 7.24.8=-/false 7.25.3=-/", "", ""}, // No answer in the second one.
+		{"/a 7.24.8=-/ 7.25.3=-/false", "", ""}, // Nor in the first one.
 		{"/a 7.24.8=false 7.25.3=true", "", ""}, // The releases differ.
 		{"/a", "", "want a menu"},
 		{"a 7.24.8=false", "", "want a menu"},

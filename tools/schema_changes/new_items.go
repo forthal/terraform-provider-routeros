@@ -3,8 +3,10 @@ package main
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -56,7 +58,8 @@ func loadNewItems(file string) (map[string]newItem, error) {
 // disabled is what a removed line sets disabled to: what a new item has. ok is false where the releases differ, and where
 // one has no answer.
 func (n newItem) disabled() (value string, ok bool) {
-	for _, says := range n {
+	for _, release := range slices.Sorted(maps.Keys(n)) {
+		says := n[release]
 		if says == "" || value != "" && value != says {
 			return "", false
 		}

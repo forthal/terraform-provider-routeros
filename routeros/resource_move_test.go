@@ -3,6 +3,7 @@ package routeros
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -14,6 +15,8 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-exec/tfexec"
+	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -502,61 +505,56 @@ func TestMoveItemsAnchor(t *testing.T) {
 		config := func(sequence, anchor string) string {
 			return fmt.Sprintf("resource \"routeros_move_items\" \"test\" {\n  resource_path = %q\n  sequence = [%s]\n%s\n}\n", menu, sequence, anchor)
 		}
-		tf := testTerraform{t, t.TempDir()}
-		run := func(config, command string, want ...string) {
-			t.Helper()
-			tf.contains(tf.run(NewProviderServer, config, command), want...)
-		}
+		tf, test := newTerraformCLI(t), "routeros_move_items.test"
 		first := config(`"*1", "*2"`, `place_before = "*D"`)
 
 		set("!*F", "*9", "*D", "*2", "*8", "*1")
-		run(first, "apply -auto-approve", "1 added", "!Warning")
+		tf.apply(first).does("create " + test).quiet()
 		has("*F *9 *1 *2 *D *8", 2)
-		run(first, "plan", "No changes", "!Warning")
+		tf.plan(first).does().quiet()
 
 		// Others in between, and others that move, are no difference.
 		set("!*F", "*1", "*9", "*2", "*8", "*D")
-		run(first, "plan", "No changes", "!Warning")
+		tf.plan(first).does().quiet()
 
 		// By hand: the order, one behind the anchor, the anchor.
 		set("*2", "*1", "*D")
-		run(first, "plan", "1 to change", `~ sequence = [ - "*2", "*1", + "*2", ]`, "!Warning")
-		run(first, "apply -auto-approve", "1 changed")
+		tf.plan(first).does("update "+test).quiet().changes(test, planned{"sequence": {[]string{"*2", "*1"}, []string{"*1", "*2"}}})
+		tf.apply(first).does("update " + test)
 		has("*1 *2 *D", 1)
 		set("*1", "*D", "*2")
-		run(first, "plan", "1 to change", `+ place_before = "*D"`, "The items are not where place_before places them",
-			"on the router *2 is on the other side of *D. It has changed since the last apply")
-		run(first, "apply -auto-approve", "1 changed")
+		tf.plan(first).does("update "+test).changes(test, planned{"place_before": {"", "*D"}}).warns(test, "The items are not where place_before places them", "on the router *2 is on the other side of *D. It has changed since the last apply")
+		tf.apply(first).does("update " + test)
 		has("*1 *2 *D", 1)
 		set("*D", "*1", "*2")
-		run(first, "apply -auto-approve", "1 changed")
+		tf.apply(first).does("update " + test)
 		has("*1 *2 *D", 2)
 		set("*1", "*2")
-		run(first, "!plan", `place_before has the item "*D", and the menu /ip/firewall/filter has none with this id`)
+		tf.planFails(first).errors().refuses(test, `place_before has the item "*D", and the menu /ip/firewall/filter has none with this id`)
 		has("*1 *2", 0)
 
 		// Behind the anchor, and without one: the last of the list is it then, as before there was one.
 		set("*1", "*2", "*D", "*8")
 		after := config(`"*1", "*2"`, `place_after = "*D"`)
-		run(after, "apply -auto-approve", "1 changed", `+ place_after = "*D"`)
+		tf.updates(after, test, planned{"place_after": {nil, "*D"}, "place_before": {"*D", nil}})
 		has("*D *1 *2 *8", 2)
 		set("*1", "*D", "*2")
-		run(after, "plan", "1 to change", `+ place_after = "*D"`, "on the router *1 is on the other side of *D")
+		tf.plan(after).does("update "+test).changes(test, planned{"place_after": {"", "*D"}}).warns(test, "on the router *1 is on the other side of *D")
 		set("*D", "*1", "*2")
-		run(config(`"*1", "*2"`, ""), "apply -auto-approve", `- place_after = "*D" -> null`, "1 changed")
+		tf.updates(config(`"*1", "*2"`, ""), test, planned{"place_after": {"*D", nil}})
 		has("*D *1 *2", 0)
 		for _, name := range []string{KeyPlaceBefore, KeyPlaceAfter} {
-			run(config(`"*1", "*2"`, name+` = ""`), "!plan", name+" is an empty text, which names no item")
+			tf.planFails(config(`"*1", "*2"`, name+` = ""`)).refuses(test, name+" is an empty text, which names no item")
 		}
-		run(config(`"*2", "*1"`, ""), "apply -auto-approve", "1 changed")
+		tf.apply(config(`"*2", "*1"`, "")).does("update " + test)
 		has("*D *2 *1", 1)
-		run(config(`"*1"`, `place_before = "*D"`), "apply -auto-approve", "1 changed", "!Warning")
+		tf.apply(config(`"*1"`, `place_before = "*D"`)).does("update " + test).quiet()
 		has("*1 *D *2", 1)
-		run(config("", `place_before = "*D"`), "apply -auto-approve", "1 changed", "Nothing to move")
-		run(config("", `place_before = "*D"`), "plan", "No changes", "!Warning")
+		tf.apply(config("", `place_before = "*D"`)).does("update "+test).warns(test, "Nothing to move")
+		tf.plan(config("", `place_before = "*D"`)).does().quiet()
 		// Without a change there is nothing to check: the refresh is what finds out that the anchor is gone.
 		set("*1", "*2")
-		run(config("", `place_before = "*D"`), "plan -refresh=false", "No changes")
+		tf.plan(config("", `place_before = "*D"`), tfexec.Refresh(false)).does()
 
 		// What the plan refuses.
 		set("!*F", "*1", "*2", "*D")
@@ -568,9 +566,11 @@ func TestMoveItemsAnchor(t *testing.T) {
 			{`"*1", "*F"`, `place_after = "*D"`, "sequence has the item *F, which is dynamic"},
 			{`"*1", "*7"`, `place_after = "*D"`, `sequence has the item "*7", and the menu`},
 			{`"*1", "*2"`, `place_after = "0"`, `place_after has the item "0", and the menu`},
-			{`"*1", "*2"`, "place_after = \"*D\"\nplace_before = \"*D\"", "conflicts with"},
 		} {
-			run(config(tt[0], tt[1]), "!plan", tt[2])
+			tf.planFails(config(tt[0], tt[1])).refuses(test, tt[2])
+		}
+		for _, each := range tf.planFails(config(`"*1", "*2"`, "place_after = \"*D\"\nplace_before = \"*D\"")).split(2) {
+			each.refuses(test, "conflicts with") // A text of the plugin SDK, which is part of the provider.
 		}
 		has("*F *1 *2 *D", 0)
 
@@ -579,8 +579,8 @@ func TestMoveItemsAnchor(t *testing.T) {
 			return "resource \"routeros_ip_firewall_filter\" \"last\" {\n  chain = \"input\"\n  action = \"drop\"\n}\n" +
 				config(sequence, "place_before = routeros_ip_firewall_filter.last.id")
 		}
-		run(made(`"*1", "*1"`), "!plan", "sequence has the item *1 twice")
-		run(made(`"*2", "*1"`), "apply -auto-approve", "1 added, 1 changed")
+		tf.planFails(made(`"*1", "*1"`)).refuses(test, "sequence has the item *1 twice")
+		tf.apply(made(`"*2", "*1"`)).does("create routeros_ip_firewall_filter.last", "update "+test)
 		f.mu.Lock()
 		last := f.menus[menu][len(f.menus[menu])-1][".id"]
 		f.mu.Unlock()
@@ -597,25 +597,25 @@ func TestMoveItemsAnchor(t *testing.T) {
 		}
 		f.mu.Unlock()
 		after = config(`"*1", "*2"`, `place_after = "*D"`)
-		run(after, "!apply -auto-approve", "moving items in the menu /ip/firewall/filter (move 2 of 2)")
+		tf.applyFails(after).errors().refuses(test, "moving items in the menu /ip/firewall/filter (move 2 of 2)")
 		has("*1 *D *2", 1)
 		f.mu.Lock()
 		f.broken = nil
 		f.mu.Unlock()
-		run(after, "plan -refresh=false", "1 to change", `+ place_after = "*D"`)
-		run(after, "apply -auto-approve", "1 changed")
+		tf.plan(after, tfexec.Refresh(false)).does("update "+test).changes(test, planned{"place_after": {nil, "*D"}, "place_before": {"", nil}})
+		tf.apply(after).does("update " + test)
 		has("*D *1 *2", 1)
 
 		// Without an anchor of its own the plan is as before, and the apply refuses what RouterOS would do halfway, or
 		// at the end of the menu.
 		set("*1", "*2", "*D", "*8")
-		run(config(`"*2", "*1", "*7"`, ""), "plan", "1 to change")
-		run(config(`"*2", "*1", "*7"`, ""), "!apply -auto-approve", "nothing was moved in the menu /ip/firewall/filter: sequence has the item")
+		tf.plan(config(`"*2", "*1", "*7"`, "")).does("update " + test)
+		tf.applyFails(config(`"*2", "*1", "*7"`, "")).errors().refuses(test, "nothing was moved in the menu /ip/firewall/filter: sequence has the item")
 		has("*1 *2 *D *8", 0)
 
 		// The state of a release without the two arguments.
-		run(config(`"*1", "*2", "*D"`, ""), "apply -auto-approve", "1 changed")
-		file := filepath.Join(tf.dir, "terraform.tfstate")
+		tf.apply(config(`"*1", "*2", "*D"`, "")).does("update " + test)
+		file := tf.stateFile()
 		b, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
@@ -627,8 +627,8 @@ func TestMoveItemsAnchor(t *testing.T) {
 		if err := os.WriteFile(file, old, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		run(config(`"*1", "*2", "*D"`, ""), "plan", "No changes", "!Warning")
-		run(config(`"*1", "*2", "*D"`, ""), "destroy -auto-approve", "1 destroyed")
+		tf.plan(config(`"*1", "*2", "*D"`, "")).does().quiet()
+		tf.destroy(config(`"*1", "*2", "*D"`, "")).does("delete " + test)
 		has("*1 *2 *D *8", 0)
 	}
 }
@@ -874,15 +874,17 @@ func TestMoveItemsExample(t *testing.T) {
 			t.Errorf("nat: %v", got)
 		}
 	}
-	tf := testTerraform{t, t.TempDir()}
-	example := string(b)
-	tf.contains(tf.run(NewProviderServer, example, "apply -auto-approve"), "14 added", "!Warning")
+	tf, example := newTerraformCLI(t), string(b)
+	did := tf.apply(example).quiet().did
+	if maps.DeleteFunc(did, func(_ string, a tfjson.Actions) bool { return !a.Create() }); len(did) != 14 {
+		t.Errorf("the apply made %v, want 14 resources", did)
+	}
 	has("accept established", "drop invalid", "accept ICMP", "accept management", "drop the rest")
-	tf.contains(tf.run(NewProviderServer, example, "plan"), "No changes", "!Warning")
+	tf.plan(example).does().quiet()
 
 	const before = `    { name = "accept ICMP"`
 	added := strings.Replace(example, before, `    { name = "drop a network", action = "drop", src_address = "192.0.2.0/24" },`+"\n"+before, 1)
-	tf.contains(tf.run(NewProviderServer, added, "apply -auto-approve"), "1 added, 1 changed, 0 destroyed")
+	tf.apply(added).does("create routeros_ip_firewall_filter.input[\"drop a network\"]", "update routeros_move_items.input")
 	has("accept established", "drop invalid", "drop a network", "accept ICMP", "accept management", "drop the rest")
 }
 

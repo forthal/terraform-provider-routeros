@@ -181,7 +181,7 @@ func TestRemovedSmsSecret(t *testing.T) {
 		return
 	}
 	const name, on, secret, number = "routeros_tool_sms", "receive_enabled = true", `secret = "t055-secret"`, `allowed_number = ["+447700900001"]`
-	const refusal, none, off = "goes on receiving messages", "No changes", "receive_enabled = true -> null"
+	const refusal = "goes on receiving messages"
 	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleToolSms})
 	have := f.menus["/tool/sms"][0]
 	byHand := func(item MikrotikItem) {
@@ -210,41 +210,36 @@ func TestRemovedSmsSecret(t *testing.T) {
 	sms := func(args ...string) string {
 		return fmt.Sprintf("resource %q \"test\" {\n  %s\n}\n", name, strings.Join(args, "\n  "))
 	}
-	tf := testTerraform{t, t.TempDir()}
-	run := func(command, config string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, config, command), append(want, "!t055-secret")...)
-	}
-	const plan, refused, apply = "plan", "!plan", "apply -auto-approve"
+	tf, test, off := newTerraformCLI(t).hiding("t055-secret", "by-hand"), name+".test", planned{"receive_enabled": {true, nil}}
 
-	run(apply, sms(on, secret, number), "1 added")
+	tf.apply(sms(on, secret, number)).does("create " + test)
 	onRouter("yes", "t055-secret", "+447700900001")
 
 	// One of them.
-	run(refused, sms(on, number), refusal, `Set secret = ""`)
-	run(plan, sms(on, secret), `- "+447700900001"`)
-	run(plan, sms(secret, number), off)
-	run(apply, sms(secret, number), "1 changed")
+	tf.planFails(sms(on, number)).refuses(test, refusal, `Set secret = ""`)
+	tf.plan(sms(on, secret)).changes(test, planned{"allowed_number": {[]string{"+447700900001"}, nil}})
+	tf.plan(sms(secret, number)).changes(test, off)
+	tf.apply(sms(secret, number)).does("update " + test)
 	onRouter("no", "t055-secret", "+447700900001")
 
 	// What somebody turns on by hand stays, and counts.
 	byHand(MikrotikItem{"receive-enabled": "yes"})
-	run(plan, sms(secret, number), none)
-	run(refused, sms(number), refusal)
+	tf.plan(sms(secret, number)).does()
+	tf.planFails(sms(number)).refuses(test, refusal)
 	byHand(MikrotikItem{"receive-enabled": "no"})
-	run(apply, sms(number), "1 changed")
+	tf.apply(sms(number)).does("update " + test)
 	onRouter("no", "", "+447700900001")
 
 	// No way around it with two applies: the secret is gone, and receive_enabled comes back.
 	const missing = "neither the configuration nor the router"
-	run(refused, sms(on, number), missing, `set secret = ""`)
+	tf.planFails(sms(on, number)).refuses(test, missing, `set secret = ""`)
 	byHand(MikrotikItem{"secret": "by-hand"})
-	run(plan, sms(on, number), "1 to change", "!by-hand")
+	tf.plan(sms(on, number)).does("update " + test)
 	byHand(MikrotikItem{"secret": hiddenSecret}) // as an account without the policy sensitive reads it
-	run(refused, sms(on, number), "hidden from", "the policy sensitive")
+	tf.planFails(sms(on, number)).refuses(test, "hidden from", "the policy sensitive")
 	byHand(MikrotikItem{"secret": ""})
-	run(plan, sms(on, number, `secret = ""`), "1 to change")
-	run(plan, sms("receive_enabled = false", number), "receive_enabled = false")
+	tf.plan(sms(on, number, `secret = ""`)).does("update " + test)
+	tf.plan(sms("receive_enabled = false", number)).changes(test, planned{"receive_enabled": {nil, false}})
 
 	// What the plan does not know yet, the apply does.
 	input := func(value string, args ...string) string {
@@ -252,27 +247,29 @@ func TestRemovedSmsSecret(t *testing.T) {
 	}
 	const known = "terraform_data.it.output"
 	enabled, theSecret := input("true", "receive_enabled = "+known, number), input(`"t055-unknown"`, on, number, "secret = "+known)
-	run(plan, enabled, "1 to add, 1 to change")
-	run("!"+apply, enabled, missing)
+	tf.plan(enabled).does("create terraform_data.it", "update "+test)
+	tf.applyFails(enabled).refuses(test, missing)
 	onRouter("no", "", "+447700900001")
-	run(plan, theSecret, "2 to change")
-	run(apply, theSecret, "2 changed")
+	tf.plan(theSecret).does("update terraform_data.it", "update "+test)
+	tf.apply(theSecret).does("update terraform_data.it", "update "+test)
 	onRouter("yes", "t055-unknown", "+447700900001")
-	run(apply, sms(number), off)
+	tf.plan(sms(number)).changes(test, planned{"receive_enabled": {true, nil}, "secret": {"t055-unknown", nil}})
+	tf.apply(sms(number)).does("delete terraform_data.it", "update "+test)
 
 	// Two of them, and all.
-	run(apply, sms(on, secret, number, "channel = 1"), "1 changed")
-	run(refused, sms(on, "channel = 1"), refusal)
-	run(apply, sms("channel = 1"), off, "1 changed")
+	tf.apply(sms(on, secret, number, "channel = 1")).does("update " + test)
+	tf.planFails(sms(on, "channel = 1")).refuses(test, refusal)
+	tf.updates(sms("channel = 1"), test, planned{"receive_enabled": {true, nil}, "secret": {"t055-secret", nil}, "allowed_number": {[]string{"+447700900001"}, nil}})
 	onRouter("no", "", "")
-	run(plan, sms("channel = 1"), none)
+	tf.plan(sms("channel = 1")).does()
 
 	// After an import, too.
-	run(apply, sms(on, secret, number), "1 changed")
-	run("state rm "+name+".test", sms(on, secret, number))
-	run("import "+name+".test .", sms(on, secret, number))
-	run(refused, sms(on, number), refusal)
-	run(apply, sms(number), off, "Warning", "1 changed")
+	tf.apply(sms(on, secret, number)).does("update " + test)
+	tf.stateRm(test)
+	tf.imports(sms(on, secret, number), test, ".")
+	tf.planFails(sms(on, number)).refuses(test, refusal)
+	tf.plan(sms(number)).includes(test, planned{"receive_enabled": {true, nil}, "secret": {"t055-secret", nil}})
+	tf.apply(sms(number)).does("update "+test).warns(test, "cleared on the router")
 	onRouter("no", "", "+447700900001")
 
 	f.mu.Lock()
@@ -282,10 +279,10 @@ func TestRemovedSmsSecret(t *testing.T) {
 	f.mu.Unlock()
 
 	// Who asks for it gets it.
-	run(apply, sms(on, secret), "1 changed")
-	run(apply, sms(on, `secret = ""`), "1 changed")
+	tf.apply(sms(on, secret)).does("update " + test)
+	tf.apply(sms(on, `secret = ""`)).does("update " + test)
 	onRouter("yes", "", "")
-	run(plan, sms(on, `secret = ""`), none)
+	tf.plan(sms(on, `secret = ""`)).does()
 }
 
 // The same on RouterOS: the secret does not go while the router receives, and receive_enabled goes off with its line.
@@ -349,37 +346,34 @@ func TestSmsNumbersStay(t *testing.T) {
 	sms := func(args ...string) string {
 		return fmt.Sprintf("resource \"routeros_tool_sms\" \"test\" {\n  %s\n}\n", strings.Join(args, "\n  "))
 	}
-	tf := testTerraform{t, t.TempDir()}
-	run := func(command, config string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, config, command), want...)
-	}
-	const apply, two = "apply -auto-approve", "+447700900002,+447700900001"
+	tf, test := newTerraformCLI(t), "routeros_tool_sms.test"
+
+	const two = "+447700900002,+447700900001"
 	have.set(MikrotikItem{"secret": "", "receive-enabled": "no", "channel": "0"})
 
 	byHand(two)
-	run(apply, sms("channel = 1", `secret = "t055"`), "1 added")
+	tf.apply(sms("channel = 1", `secret = "t055"`)).does("create " + test)
 	numbers(two)
-	run(apply, sms("channel = 2", `secret = "t055"`), "1 changed")
+	tf.apply(sms("channel = 2", `secret = "t055"`)).does("update " + test)
 	numbers(two)
-	run(apply, sms("channel = 2"), "secret", "1 changed") // a write that clears
+	tf.updates(sms("channel = 2"), test, planned{"secret": {"t055", nil}}) // a write that clears
 	numbers(two)
 	byHand("+447700900003") // since the last apply
-	run(apply, sms("channel = 3"), "1 changed", "!447700900003")
+	tf.updates(sms("channel = 3"), test, planned{"channel": {2, 3}})
 	numbers("+447700900003")
-	run("destroy -auto-approve", sms("channel = 3"), "1 destroyed")
+	tf.destroy(sms("channel = 3")).does("delete " + test)
 	numbers("+447700900003")
 
 	// In the configuration they are its own, also none.
 	const number = `allowed_number = ["+447700900001"]`
-	run(apply, sms("channel = 3", number), "1 added")
+	tf.apply(sms("channel = 3", number)).does("create " + test)
 	numbers("+447700900001")
-	run(apply, sms("channel = 4", number), "1 changed")
+	tf.apply(sms("channel = 4", number)).does("update " + test)
 	numbers("+447700900001")
-	run(apply, sms("channel = 5"), `- "+447700900001"`, "1 changed")
+	tf.updates(sms("channel = 5"), test, planned{"channel": {4, 5}, "allowed_number": {[]string{"+447700900001"}, nil}})
 	numbers("")
 	byHand("+447700900003")
-	run(apply, sms("channel = 5", "allowed_number = []"), "1 changed")
+	tf.apply(sms("channel = 5", "allowed_number = []")).does("update " + test)
 	numbers("")
 }
 

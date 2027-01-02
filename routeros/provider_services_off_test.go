@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hashicorp/terraform-exec/tfexec"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -53,12 +54,8 @@ func TestServicesOff(t *testing.T) {
 			config := func(lines ...string) string {
 				return fmt.Sprintf("resource %q \"test\" {\n  %s\n}\n", name, strings.Join(append(lines, serviceArguments[name][0]), "\n  "))
 			}
-			const on, off, none = "enabled = true", "enabled = false", "No changes"
-			tf := testTerraform{t, t.TempDir()}
-			run := func(config, command string, want ...string) {
-				t.Helper()
-				tf.contains(tf.run(NewProviderServer, config, command), want...)
-			}
+			const on, off = "enabled = true", "enabled = false"
+			tf, test := newTerraformCLI(t), name+".test"
 			router := func(change string) (is bool) {
 				f.mu.Lock()
 				defer f.mu.Unlock()
@@ -83,34 +80,38 @@ func TestServicesOff(t *testing.T) {
 			if list {
 				of = " office"
 			}
-			warning := []string{services[path][1:] + of + " of " + host + " goes off: enabled was removed from this " + name, "with " + name + ".test", services[path], "put this line back into the resource: enabled = true", "safe_mode"}
+			var gone any // The plan shows the false of a new router, or nothing.
+			if !shown {
+				gone = false
+			}
+			warning := []string{services[path][1:] + of + " of " + host + " goes off: enabled was removed from this " + name, services[path], "put this line back into the resource: enabled = true", "safe_mode"}
 
-			run(config(on), "apply -auto-approve", "1 added")
+			tf.apply(config(on)).does("create " + test)
 			wantOn(true)
-			run(config(on), "plan", none, "!Warning")
-			run(config(), "plan", append(warning, "enabled = true ->", "1 to change")...)
-			run(config(on), "plan", none, "!Warning") // The line is back: nothing happens.
-			run(config(), "apply -auto-approve", append(warning, "1 changed")...)
+			tf.plan(config(on)).does().quiet()
+			tf.plan(config()).does("update "+test).warns(test, warning...).changes(test, planned{"enabled": {true, gone}})
+			tf.plan(config(on)).does().quiet() // The line is back: nothing happens.
+			tf.apply(config()).does("update "+test).warns(test, warning...)
 			wantOn(false)
-			run(config(), "plan", none, "!Warning")
+			tf.plan(config()).does().quiet()
 
 			// Turned on by hand, and never configured since.
 			router("yes")
-			run(config(), "plan", none, "!Warning")
+			tf.plan(config()).does().quiet()
 
 			// Turned off with a line: no warning. Then by hand on, and the line goes.
-			run(config(off), "apply -auto-approve", "1 changed", "!Warning")
+			tf.apply(config(off)).does("update " + test).quiet()
 			wantOn(false)
 			if !shown {
 				router("yes")
-				run(config(), "plan", none, "!Warning")
+				tf.plan(config()).does().quiet()
 				return
 			}
 			// Of an import, nobody knows whether the line was ever there: the warning of the first apply names it.
 			router("yes")
-			run(config(), "state rm "+name+".test")
-			run(config(), "import "+name+".test .")
-			run(config(), "plan", "cleared on the router: enabled", "!goes off")
+			tf.stateRm(test)
+			tf.imports(config(), test, ".")
+			tf.plan(config()).warns(test, "cleared on the router: enabled").omits("goes off")
 		})
 	}
 }
@@ -124,15 +125,17 @@ func TestServiceOffRemovedBeforeUpdate(t *testing.T) {
 	}
 	testFakeRouter(t, &lifecycleRun{path: "/snmp", settings: true})
 	const with, without = "resource \"routeros_snmp\" \"test\" {\n  enabled = true\n}\n", "resource \"routeros_snmp\" \"test\" {\n}\n"
-	tf := testTerraform{t, t.TempDir()}
+	const test = "routeros_snmp.test"
+	tf := newTerraformCLI(t)
 	now := services
 	services = nil
 	defer func() { services = now }()
-	tf.contains(tf.run(NewProviderServer, with, "apply -auto-approve"), "1 added")
-	tf.contains(tf.run(NewProviderServer, without, "apply -auto-approve"), "No changes", "!Warning")
+	tf.apply(with).does("create " + test)
+	tf.apply(without).does().quiet()
 	services = now
-	tf.contains(tf.run(NewProviderServer, without, "plan"), "enabled = true -> false", "SNMP of ", "goes off")
-	tf.contains(tf.run(NewProviderServer, with, "plan"), "No changes", "!Warning")
+	tf = tf.with(NewProviderServer) // Of the later release.
+	tf.plan(without).does("update "+test).warns(test, "SNMP of ", "goes off").changes(test, planned{"enabled": {true, false}})
+	tf.plan(with).does().quiet()
 }
 
 // An apply of release 2.24 that changed the resource after the line was gone has written down that there is none. The
@@ -143,15 +146,17 @@ func TestServiceOffChangedBeforeUpdate(t *testing.T) {
 	}
 	f := testFakeRouter(t, &lifecycleRun{path: "/snmp", settings: true})
 	config := func(lines string) string { return "resource \"routeros_snmp\" \"test\" {\n  " + lines + "\n}\n" }
-	tf := testTerraform{t, t.TempDir()}
+	const test = "routeros_snmp.test"
+	tf := newTerraformCLI(t)
 	now := services
 	services = nil
 	defer func() { services = now }()
-	tf.contains(tf.run(NewProviderServer, config("enabled = true"), "apply -auto-approve"), "1 added")
-	tf.contains(tf.run(NewProviderServer, config(`contact = "office"`), "apply -auto-approve"), "1 changed", "!enabled", "!Warning")
+	tf.apply(config("enabled = true")).does("create " + test)
+	tf.updates(config(`contact = "office"`), test, planned{"contact": {nil, "office"}}).quiet()
 	services = now
-	tf.contains(tf.run(NewProviderServer, config(`contact = "office"`), "plan"), "No changes", "!Warning")
-	tf.contains(tf.run(NewProviderServer, config("contact = \"office\"\n  enabled = false"), "apply -auto-approve"), "enabled = true -> false", "1 changed")
+	tf = tf.with(NewProviderServer) // Of the later release.
+	tf.plan(config(`contact = "office"`)).does().quiet()
+	tf.updates(config("contact = \"office\"\n  enabled = false"), test, planned{"enabled": {true, false}})
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if BoolFromMikrotikJSON(f.menus["/snmp"][0]["enabled"]) {
@@ -185,11 +190,9 @@ func TestServicesReplaced(t *testing.T) {
 			path := r.Schema[MetaResourcePath].Default.(string)
 			list := path == "/interface/ovpn-server/server"
 			f := testFakeRouter(t, &lifecycleRun{path: path, settings: !list})
-			tf := testTerraform{t, t.TempDir()}
-			run := func(line, command string, want ...string) {
-				t.Helper()
-				config := fmt.Sprintf("resource %q \"test\" {\n  %s\n  %s\n}\n", name, line, serviceArguments[name][0])
-				tf.contains(tf.run(NewProviderServer, config, command), want...)
+			tf, test := newTerraformCLI(t), name+".test"
+			config := func(line string) string {
+				return fmt.Sprintf("resource %q \"test\" {\n  %s\n  %s\n}\n", name, line, serviceArguments[name][0])
 			}
 			wantOn := func(want bool) {
 				t.Helper()
@@ -203,15 +206,15 @@ func TestServicesReplaced(t *testing.T) {
 					t.Errorf("the service is on: %v, want %v", on, want)
 				}
 			}
-			const on, replaced = "enabled = true", "1 added, 0 changed, 1 destroyed"
-			run(on, "apply -auto-approve")
+			on, replaced := config("enabled = true"), []string{"delete " + test, "create " + test}
+			tf.apply(on)
 			wantOn(true)
-			run("", "apply -auto-approve -replace="+name+".test", "goes off", replaced)
+			tf.apply(config(""), tfexec.Replace(test)).does(replaced...).about(test).warns(test, "goes off") // Most warn about the delete, too.
 			wantOn(!off)
-			run(on, "apply -auto-approve")
+			tf.apply(on)
 			wantOn(true)
-			run(on, "taint "+name+".test")
-			run("", "apply -auto-approve", "!goes off", replaced)
+			tf.taint(test)
+			tf.apply(config("")).does(replaced...).omits("goes off")
 			wantOn(!off)
 		})
 	}
@@ -297,10 +300,11 @@ func TestServiceOffKnownLate(t *testing.T) {
 	config := func(v string) string {
 		return fmt.Sprintf("resource \"terraform_data\" \"it\" {\n  input = %q\n}\nresource \"routeros_ip_upnp\" \"test\" {\n  enabled = terraform_data.it.output == \"on\" ? true : null\n}\n", v)
 	}
-	tf := testTerraform{t, t.TempDir()}
-	tf.contains(tf.run(NewProviderServer, config("on"), "apply -auto-approve"), "2 added")
-	tf.contains(tf.run(NewProviderServer, config("off"), "plan"), "enabled = true -> (known after apply)", "!Warning")
-	tf.contains(tf.run(NewProviderServer, config("off"), "apply -auto-approve"), "UPnP of 127.0.0.1", "goes off", "2 changed")
+	const it, test = "terraform_data.it", "routeros_ip_upnp.test"
+	tf := newTerraformCLI(t)
+	tf.apply(config("on")).does("create "+it, "create "+test)
+	tf.plan(config("off")).does("update "+it, "update "+test).quiet().changes(test, planned{"enabled": {true, unknownValue}})
+	tf.apply(config("off")).does("update "+it, "update "+test).warns(test, "UPnP of 127.0.0.1", "goes off")
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if BoolFromMikrotikJSON(f.menus["/ip/upnp"][0]["enabled"]) {
@@ -339,7 +343,8 @@ func TestServicesOffTwoRouters(t *testing.T) {
 	if !testInFakeProcess(t) {
 		return
 	}
-	dir := t.TempDir()
+	tf := newTerraformCLI(t).with(nil)
+	dir := tf.exec.WorkingDir()
 	write := func(path, text string) {
 		t.Helper()
 		path = filepath.Join(dir, path)
@@ -356,31 +361,24 @@ func TestServicesOffTwoRouters(t *testing.T) {
 	write("terraformrc", fmt.Sprintf("provider_installation {\n  dev_overrides {\n    \"forthal/routeros\" = %q\n  }\n  direct {}\n}\n", filepath.Join(dir, "bin")))
 	t.Setenv("TF_CLI_CONFIG_FILE", filepath.Join(dir, "terraformrc"))
 	const needs = "terraform {\n  required_providers {\n    routeros = {\n      source = \"forthal/routeros\"\n    }\n  }\n}\n"
-	main, hosts := needs, []string{}
+	main, hosts := needs, map[string]string{}
 	for _, name := range []string{"a", "b"} {
 		testFakeRouter(t, &lifecycleRun{path: "/ip/upnp", settings: true})
 		url := os.Getenv("ROS_HOSTURL")
-		hosts = append(hosts, strings.TrimPrefix(url, "http://"))
+		hosts["module."+name+".routeros_ip_upnp.it"] = strings.TrimPrefix(url, "http://")
 		main += fmt.Sprintf("provider \"routeros\" {\n  alias   = %[1]q\n  hosturl = %[2]q\n}\nmodule %[1]q {\n  source = \"./upnp\"\n  providers = {\n    routeros = routeros.%[1]s\n  }\n}\n", name, url)
 	}
-	write("main.tf", main)
-	run := func(line string, args ...string) string {
+	upnp := func(line string) {
 		t.Helper()
 		write("upnp/main.tf", needs+"resource \"routeros_ip_upnp\" \"it\" {\n  "+line+"\n}\n")
-		cmd := exec.Command("terraform", append(args, "-no-color")...)
-		cmd.Dir = dir
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatalf("terraform %v: %v\n%s", args, err, out)
-		}
-		return string(out)
 	}
-	run("enabled = true", "get")
-	run("enabled = true", "apply", "-auto-approve")
-	out := run("", "plan")
-	for _, host := range hosts {
-		if !strings.Contains(out, "UPnP of "+host+" goes off") {
-			t.Errorf("no warning for %s in:\n%s", host, out)
-		}
+	upnp("enabled = true")
+	tf.write(main)
+	tf.works(tf.exec.Get(t.Context()))
+	tf.apply(main)
+	upnp("")
+	plan := tf.plan(main)
+	for address, host := range hosts { // Terraform warns about the dev_overrides, too.
+		plan.about(address).warns(address, "UPnP of "+host+" goes off")
 	}
 }

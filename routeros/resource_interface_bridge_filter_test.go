@@ -650,8 +650,7 @@ func TestBridgeFilterPassthroughFirstApply(t *testing.T) {
 	config := func(action, comment, passthrough string) string {
 		return "resource \"" + name + "\" \"test\" {\n  chain = \"forward\"\n  comment = \"" + comment + "\"\n  " + action + "\n  " + passthrough + "\n}\n"
 	}
-	const no, removal, warning = "passthrough = false", "- passthrough = false -> null",
-		"Warning: Not in the configuration, and cleared on the router: passthrough"
+	const no, test, warning = "passthrough = false", name + ".test", "Not in the configuration, and cleared on the router: passthrough"
 	for _, tt := range []struct {
 		action   string
 		imported bool
@@ -667,29 +666,30 @@ func TestBridgeFilterPassthroughFirstApply(t *testing.T) {
 			if tt.action == testMarkPacket {
 				f.hides = map[string]string{"passthrough": "no"}
 			}
-			tf := testTerraform{t, t.TempDir()}
-			tf.run(released, config(tt.action, "a", no), "apply -auto-approve")
+			tf := newTerraformCLI(t)
+			tf.with(released).apply(config(tt.action, "a", no))
 			if tt.imported {
-				tf = testTerraform{t, t.TempDir()}
-				tf.run(NewProviderServer, config(tt.action, "a", ""), "import "+name+".test "+f.menus[path][0][".id"])
+				tf = newTerraformCLI(t)
+				tf.imports(config(tt.action, "a", ""), test, f.menus[path][0][".id"])
 			} else {
-				tf.contains(tf.run(NewProviderServer, config(tt.action, "a", no), "plan"), "No changes", "!cleared on the router")
+				tf.plan(config(tt.action, "a", no)).does().omits("cleared on the router")
 			}
-			out := tf.run(NewProviderServer, config(tt.action, comment, ""), "apply -auto-approve")
-			onRouter := "no"
-			switch {
-			case tt.shown:
-				onRouter = "yes"
-				tf.contains(out, warning, removal, "1 changed")
-			case comment == "a":
-				tf.contains(out, "No changes", "!Warning", "!passthrough")
-			default:
-				tf.contains(out, "1 changed", "!Warning", "!passthrough")
+			onRouter, want := "no", planned{}
+			if comment != "a" {
+				want["comment"] = attributeChange{"a", comment}
+			}
+			if tt.shown {
+				onRouter, want["passthrough"] = "yes", attributeChange{false, nil}
+				tf.updates(config(tt.action, comment, ""), test, want).warns(test, warning)
+			} else if comment == "a" {
+				tf.apply(config(tt.action, comment, "")).does().quiet()
+			} else {
+				tf.updates(config(tt.action, comment, ""), test, want).quiet()
 			}
 			if item := f.menus[path][0]; item["passthrough"] != onRouter || item["comment"] != comment {
 				t.Errorf("%+v, comment %q: %v on the router, want passthrough=%s", tt, comment, item, onRouter)
 			}
-			tf.contains(tf.run(NewProviderServer, config(tt.action, comment, ""), "plan"), "No changes", "!Warning")
+			tf.plan(config(tt.action, comment, "")).does().quiet()
 		}
 	}
 }

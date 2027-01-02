@@ -15,18 +15,18 @@ func TestAppSettingsDiskRemoved(t *testing.T) {
 	const path = "/app/settings"
 	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleAppSettings})
 	f.refuses["disk"] = "input does not match any value of disk"
-	tf := testTerraform{t, t.TempDir()}
+	tf := newTerraformCLI(t)
 	for _, step := range []struct{ disk, want string }{{"usb1", "usb1"}, {"", "none"}, {"usb1-part1", "usb1-part1"}, {"none", "none"}, {"", "none"}} {
 		line := ""
 		if step.disk != "" {
 			line = fmt.Sprintf("  disk = %q\n", step.disk)
 		}
 		config := "resource \"routeros_app_settings\" \"test\" {\n  router_ip = \"192.0.2.1\"\n" + line + "}\n"
-		tf.run(NewProviderServer, config, "apply -auto-approve")
+		tf.apply(config)
 		if got := strings.TrimSpace(f.menus[path][0]["disk"]); got != step.want {
 			t.Errorf("with disk = %q the router has %q, want %q", step.disk, got, step.want)
 		}
-		tf.contains(tf.run(NewProviderServer, config, "plan"), "No changes")
+		tf.plan(config).does()
 	}
 }
 

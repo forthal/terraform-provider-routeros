@@ -24,12 +24,14 @@ func ResourceWifiAaa() *schema.Resource {
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
-		// Old: unchecked (tools/schema_changes/habits.go).
+		// ValidateFunc (own): RouterOS refuses 0.
 		// DiffSuppressFunc (old): Another form of the same time is no change; RouterOS shows 90 as 1m30s.
 		"interim_update": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Interval at which to send interim updates about traffic accounting to the RADIUS server.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Interval at which to send interim updates about traffic accounting to the RADIUS server, at " +
+				"least `1s`, or `disabled`.",
+			ValidateFunc:     ValidationTimeFrom("1s", "disabled"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		// Old: unchecked (tools/schema_changes/habits.go).

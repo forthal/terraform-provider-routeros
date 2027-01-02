@@ -136,7 +136,6 @@ list-elem resource_user_manager_user_group.go attributes
 list-elem resource_user_manager_user_group.go inner_auths
 list-elem resource_user_manager_user_group.go offered_eap_methods
 list-elem resource_user_manager_user_group.go outer_auths
-list-elem resource_wifi_cap.go caps_man_addresses
 list-elem resource_wifi_cap.go caps_man_certificate_common_names
 list-elem resource_wifi_cap.go caps_man_names
 list-elem resource_wifi_cap.go discovery_interfaces

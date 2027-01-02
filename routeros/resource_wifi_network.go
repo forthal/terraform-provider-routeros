@@ -26,13 +26,14 @@ func ResourceWifiNetwork() *schema.Resource {
 			Optional:    true,
 			Description: "Format of the `Calling-Station-Id` RADIUS attribute. RouterOS 7.25+.",
 		},
+		// ValidateFunc (own): RouterOS refuses 0.
 		// DiffSuppressFunc (own): Another form of the same time is no change, and the plan shows a removal.
 		"aaa_interim_update": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Time between the interim updates with the traffic of a client that go to the RADIUS server, or " +
-				"`disabled`. RouterOS 7.25+.",
-			ValidateFunc:     ValidationTimeOr("disabled"),
+			Description: "Time between the interim updates with the traffic of a client that go to the RADIUS server, at " +
+				"least `1s`, or `disabled`. RouterOS 7.25+.",
+			ValidateFunc:     ValidationTimeFrom("1s", "disabled"),
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		// DiffSuppressFunc (own): RouterOS shows 0 as disabled, and the plan shows a removal.

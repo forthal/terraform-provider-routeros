@@ -57,9 +57,9 @@ attributes:
   calling_format:
     description: Format of the `Calling-Station-Id` RADIUS attribute.
   interim_update:
-    description: Interval at which to send interim updates about traffic accounting to the RADIUS server.
-    habits: [unchecked]
+    description: "Interval at which to send interim updates about traffic accounting to the RADIUS server, at least `1s`, or `disabled`."
     own:
+      - {kind: own, set: ValidateFunc, to: 'ValidationTimeFrom("1s", "disabled")', why: RouterOS refuses 0.}
       - {kind: old, set: DiffSuppressFunc, to: TimeValueEqual, why: Another form of the same time is no change; RouterOS shows 90 as 1m30s.}
   mac_caching:
     description: Time to cache RADIUS server replies when MAC address authentication is enabled.

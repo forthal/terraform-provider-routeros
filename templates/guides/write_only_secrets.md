@@ -41,7 +41,9 @@ password_wo_version = 2                # was 1
 
 The plan shows only the number, and the apply sends the secret. **Without another number nothing is sent, and no plan says so:** Terraform has no old secret to compare with. A change of something else, such as `comment`, does not send it either. A new item always gets it, also one that replaces another.
 
-If the apply fails, the state keeps the old number, and the next apply sends the secret again.
+If the apply fails, nobody knows which secret the router has: it can have taken the new one before the connection broke. The state then has the number `0`, and the next apply sends what the configuration has, whichever number that is.
+
+An error of RouterOS can repeat the value it refuses. The provider puts `(sensitive)` in its place, but **not for a secret of up to three characters**: it would be part of too many words.
 
 ## What the plan does not see
 
@@ -59,6 +61,8 @@ password_wo_version = 1
 
 The plan shows `password` with `-> null` and the new number. It does not clear the secret: the apply sends the one of `password_wo`, and nothing else changes on the router. From then on the state has no secret.
 
+What the provider itself makes of a secret, and has in another attribute, is empty from then on, too.
+
 **Older versions of the state still have it**, as `terraform.tfstate.backup` and in the history of a remote backend, and so has the saved plan of this step. Set a new secret when you move, or delete them.
 
 To go back, write `password` in place of the two lines.
@@ -67,6 +71,8 @@ To go back, write `password` in place of the two lines.
 
 The state of an import has the secret of the router, if the login of Terraform may read it (policy `sensitive`). The first apply with `password_wo` sends yours and takes the other one out of the state, as above.
 
+With an `import` block a saved plan (`terraform plan -out`) has it, too: delete the file after the apply.
+
 To keep it out of the state from the beginning, import with a login without the policy `sensitive`: RouterOS then does not tell the secret.
 
 ## Remove a secret
@@ -74,3 +80,7 @@ To keep it out of the state from the beginning, import with a login without the 
 Remove both lines. That does the same as removing the line of `password` ([Removing a line](removing_a_line.md)): for `routeros_ppp_secret` the apply clears the password. The plan shows only the number with `-> null`, so a warning says what goes.
 
 An empty `password_wo` is an error: most often something is missing where the secret comes from.
+
+## After an update of the provider
+
+Terraform saves in the state which attributes are secret, and only a refresh brings that up to date. So the first plan with `-refresh=false` after the update can show an update in place without a change. Plan once without the option, and it is gone. If you apply it, the router gets the same values again.

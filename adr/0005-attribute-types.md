@@ -232,7 +232,10 @@ Where the types can come from:
 
 8. *Amended 2027-01-02 (proposed):* **Each secret that the provider sends has a
    write-only twin** (T-064; the owner: a must, for 3.1.0). The secret itself stays as it
-   is, so no configuration and no state changes.
+   is, so no configuration has to change. Nor does a state, with one exception: the first plan with
+   `-refresh=false` after the update of the provider shows an update without a change, as
+   the twin is `Sensitive`. It stays so: without that, a plan would show a value that
+   somebody writes into it.
 
    **The secrets today.** The provider sends 121 `Sensitive` attributes, 6 of them in the
    second names of five resources (such as `routeros_gre`). 13 more are only read.
@@ -256,8 +259,15 @@ Where the types can come from:
    one: without a version nothing would tell later that the secret is managed.
 
    **When it is sent.** When the item is new, and when the version is another one than in the
-   state. Not with other changes, and not when only the secret is another one. A change that
-   failed leaves the version as it was, so the next plan shows it again.
+   state. Not with other changes, and not when only the secret is another one. With
+   `ignore_changes` for the version, Terraform gives the version of the state to the plan and the one of the
+   configuration to the apply. The apply takes that of the plan, and so does only what was shown.
+
+   **After a change that failed** nobody knows whether the router took the secret: the answer can be lost.
+   The state then has the version 0, which no configuration can have, and no secret. So
+   each next plan shows the version and sends again, also with the old one, and a refresh does not read the
+   secret into the state. Saving the old version and a mark in the private data was the other way: the
+   plan would then have nothing to show for the old version, as Terraform compares only the state.
 
    **Drift.** Nobody sees that the router has another secret, and the documentation says so.
    The provider never saves what the router reports while the state has a version.
@@ -283,9 +293,29 @@ Where the types can come from:
    checked, sent, logged and refused like the secret itself. The generator writes the table of the secrets from the schemas
    (`provider_write_only_table.go`, `make generate`), so a new secret gets its twin with the next one. `Provider()` has no twins:
    the checks against the dumps compare only what RouterOS has.
-   A resource with its own function for a change has to leave out a secret that is null in the
-   configuration, also one that is `Required`: otherwise a change of something else would send
-   an empty one. The common code does, and the next step checks each of the others.
+
+   **A secret that stays** is not known to the provider, and the resource must not take it for
+   missing: a check such as "no fast path with IPsec" would pass in the plan and fail in the apply, and
+   a change of something else would send an empty one. So the resource gets a fixed text in its place,
+   in the state, the configuration and the plan. It is never sent (the serializer leaves it out, and both clients
+   drop a field with it) and is in no plan, state or message. A configuration that has it is refused.
+   `TestWriteOnlySecretsOfAllResources` goes through every resource with such a secret, those
+   with functions of their own included, and looks into each request and each byte of the answers.
+
+   **Where else a secret can be.**
+   - In the private data of a plan, where the SDK has the value before a `StateFunc` (the key of WireGuard): it is
+     taken out. The apply makes the value again.
+   - In what the provider reads and only shows, such as `default_credentials` of an app or `env_current` of a
+     container: each `Sensitive` attribute that is only `Computed` is null while the resource uses a twin. Nobody can
+     tell in general whether one of them has the secret in it, so this is for all of them, and it costs
+     those outputs.
+   - In the rules of other attributes (`AtLeastOneOf`, `ExactlyOneOf`, `ConflictsWith`, such as the
+     two keys of a WireGuard peer): the twin is added. For `RequiredWith` the SDK has no "one of two", so the
+     generator refuses such a secret. There is none today.
+
+   **For the next step.** A secret that is also `Computed` stays on the router when both lines go, and a
+   refresh would then read it into the state. The generator refuses a twin for it until that is solved. It prints
+   each secret without a twin, with the reason.
 
    **Not done:**
    - *A hash of the secret in the state, to see a change of it.* Whoever has the state could

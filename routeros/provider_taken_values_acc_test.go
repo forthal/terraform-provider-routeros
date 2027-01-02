@@ -52,7 +52,7 @@ func TestAccTakenValues(t *testing.T) {
 			{`keepalive_timeout = "90"`, "keepalive-timeout", "1m30s"},
 			{`keepalive_timeout = "none"`, "keepalive-timeout", "none"},
 			{`keepalive_timeout = "2m"`, "keepalive-timeout", "2m"},
-			{"", "keepalive-timeout", "none"},
+			{"", "keepalive-timeout", "2m"}, // The line that is removed changes nothing.
 		}},
 		{"ip_hotspot_walled_garden", "/ip/hotspot/walled-garden", "dst_host = \"taken.example\"\n disabled = true", []step{
 			{`dst_port = []`, "dst-port", ""},

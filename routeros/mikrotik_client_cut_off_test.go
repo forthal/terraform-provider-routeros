@@ -130,12 +130,14 @@ func TestRESTWriteAnswerCutOff(t *testing.T) {
 		"/routing/table":  {ResourceRoutingTable(), map[string]cty.Value{"name": cty.StringVal("vlan1"), "fib": cty.True}},
 		"/file":           {ResourceFile(), map[string]cty.Value{"name": cty.StringVal("vlan1"), "contents": cty.StringVal("a")}},
 	} {
+		// RouterOS refuses a second one with the name, or there are two of them now.
 		for _, refused := range []bool{false, true} {
 			t.Run(fmt.Sprintf("another one with the name in %s/refused=%v", path, refused), func(t *testing.T) {
 				router, c := newCutOffRouter(t, http.MethodPut, path)
 				router.menus[path] = []MikrotikItem{{".id": "*7", "name": "vlan1"}}
-				if refused {
-					router.refuses = map[string]string{"name": "already exists"}
+				if !refused {
+					router.menus[path] = append(router.menus[path], MikrotikItem{".id": "*8", "name": "vlan1"})
+					router.broken = func(method, _ string, _ MikrotikItem) bool { return method == http.MethodPut } // It has answered.
 				}
 				diff, err := staticTestDiff(tt.resource, &terraform.InstanceState{}, tt.config)
 				if err != nil {

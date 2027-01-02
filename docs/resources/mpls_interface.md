@@ -22,7 +22,7 @@ resource "routeros_mpls_interface" "core" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `builtin` says so.
 - `input` (Boolean) The manual of RouterOS has only the name of the argument. By its name it says whether the router takes MPLS packets that come in on the interface.
 - `mpls_mtu` (Number) The most bytes of an MPLS packet with its labels that the router sends on the interface. What does not fit is cut into parts by a VPLS with the control word, and lost by one without.
 - `place_before` (String) Before which position the rule will be inserted.  
@@ -33,6 +33,7 @@ resource "routeros_mpls_interface" "core" {
 
 ### Read-Only
 
+- `builtin` (Boolean) `true` for the entry that RouterOS has from the start, which an import can bring into Terraform.
 - `id` (String) The ID of this resource.
 
 ## Import

@@ -20,9 +20,10 @@ setup:
     - {menu: /interface/bridge, set: {name: lifecycle-b}}
   set: {interface: lifecycle-a}
   other: {interface: lifecycle-b, mpls-mtu: "1500"}
-skipped:
-  builtin: It is true only for the entry that RouterOS has by itself, and that is not one of Terraform.
 attributes:
+  builtin:
+    read_only: Bool
+    description: "`true` for the entry that RouterOS has from the start, which an import can bring into Terraform."
   input:
     description: >-
       The manual of RouterOS has only the name of the argument. By its name it says whether the router takes MPLS packets

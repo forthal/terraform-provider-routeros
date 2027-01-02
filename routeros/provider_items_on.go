@@ -12,10 +12,10 @@ import (
 // is off, a removed disabled = false turns it off. What a new item has is measured (generatedNewValues): without that, and
 // for an item that RouterOS made itself, the value stays.
 
-// routerMade are the attributes that tell an item of RouterOS from one that somebody added: a default entry, a dynamic one,
-// and an interface of the hardware, which has the name of its factory. RouterOS does not mark each of its own: nothing tells
+// routerMade are the attributes that tell an item of RouterOS from one that somebody added: a default or built-in entry, a
+// dynamic one, and an interface of the hardware, which has the name of its factory. RouterOS does not mark each of its own: nothing tells
 // the user admin from others.
-var routerMade = []string{"default", "dynamic", "default_name"}
+var routerMade = []string{"default", "builtin", "dynamic", "default_name"}
 
 // madeByRouter tells whether RouterOS says that it made the item.
 func (r leftOutResource) madeByRouter(state cty.Value) bool {

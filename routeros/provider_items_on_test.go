@@ -339,6 +339,12 @@ func TestItemOfRouterStays(t *testing.T) {
 			t.Errorf("%s: goes on: %v, want %v", name, goes, tt.goes)
 		}
 	}
+	mpls := switchedTestResource(t, "routeros_mpls_interface")
+	entry := nullAttributes(mpls.stateType)
+	entry[KeyDisabled], entry["builtin"] = cty.True, cty.True
+	if _, goes := mpls.reset(private, cty.ObjectVal(entry), cty.ObjectVal(nullAttributes(mpls.stateType)))[KeyDisabled]; goes {
+		t.Error("the entry of MPLS that RouterOS has from the start goes on")
+	}
 	wifi := switchedTestResource(t, "routeros_interface_wireless")
 	if !slices.Contains(wifi.routerMade(), "default_name") {
 		t.Error("an interface of the hardware looks like a new one")

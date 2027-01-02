@@ -133,7 +133,7 @@ func (c newItemsClient) SendRequest(method crudMethod, url *URL, item MikrotikIt
 		return nil // The provider reads it, too, and says what is wrong.
 	}
 	// An item that RouterOS has made is no new one.
-	if it := (*items)[0]; !BoolFromMikrotikJSON(it["dynamic"]) && !BoolFromMikrotikJSON(it["default"]) {
+	if it := (*items)[0]; !BoolFromMikrotikJSON(it["dynamic"]) && !BoolFromMikrotikJSON(it["default"]) && !BoolFromMikrotikJSON(it["builtin"]) {
 		shown, ok := it[KeyDisabled]
 		if !ok {
 			shown = "-/" + c.get(url.Path, id)

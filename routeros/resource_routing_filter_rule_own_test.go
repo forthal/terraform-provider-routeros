@@ -10,12 +10,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hashicorp/terraform-exec/tfexec"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 // testChains has the settings and the rules of Terraform and of an artificial router.
 type testChains struct {
-	testTerraform
+	terraformCLI
 	f *fakeRouter
 }
 
@@ -23,12 +24,7 @@ func newTestChains(t *testing.T) testChains {
 	wait := filterChainWait
 	filterChainWait = 200 * time.Millisecond
 	t.Cleanup(func() { filterChainWait = wait })
-	return testChains{testTerraform{t, t.TempDir()}, testFakeRouter(t, &lifecycleRun{path: "/routing/settings", settings: true})}
-}
-
-func (c testChains) want(config, command string, want ...string) {
-	c.t.Helper()
-	c.contains(c.run(NewProviderServer, config, command), want...)
+	return testChains{newTerraformCLI(t), testFakeRouter(t, &lifecycleRun{path: "/routing/settings", settings: true})}
 }
 
 // rules returns the rules of the router, as chain: rule.
@@ -58,6 +54,17 @@ func testFilterRule(name, chain, rule, more string) string {
 	return "resource \"routeros_routing_filter_rule\" \"" + name + "\" {\n  chain = " + chain + "\n  rule = \"" + rule + "\"\n" + more + "}\n"
 }
 
+// The addresses of the resources. ruleOf is followed by the name of a rule.
+const ruleOf, settingsOfTest = "routeros_routing_filter_rule.", "routeros_routing_settings.test"
+
+// each is an action of several resources, for terraformResult.does.
+func each(action string, addresses ...string) (all []string) {
+	for _, address := range addresses {
+		all = append(all, action+" "+address)
+	}
+	return all
+}
+
 const (
 	testGuestRule = "if (dst in 192.0.2.0/24) { reject }"
 	testRestChain = "routeros_routing_filter_rule.rest.chain"
@@ -78,7 +85,7 @@ func TestFilterChainInUse(t *testing.T) {
 			testFilterRule("rest", "routeros_routing_filter_rule.guest.chain", "accept", rest) +
 			testRoutingSettings("  dynamic_in_chain = "+testRestChain)
 	}
-	c := newTestChains(t)
+	c, rest := newTestChains(t), ruleOf+"rest"
 	both := []string{"a: accept", "a: " + testGuestRule}
 	stays := func(want ...string) {
 		t.Helper()
@@ -86,28 +93,28 @@ func TestFilterChainInUse(t *testing.T) {
 			t.Errorf("the router has the rules %q and the settings %v, want %q and the chain a", got, c.setting(nil), want)
 		}
 	}
-	c.want(example("a", "", ""), "apply -auto-approve", "3 added")
+	c.apply(example("a", "", "")).does(each("create", ruleOf+"guest", rest, settingsOfTest)...)
 	stays(both...)
-	c.want(example("b", "", ""), "!plan", "dynamic_in_chain in /routing/settings uses the chain", "this rule cannot go to the chain", "second apply")
-	c.want(example("a", "", "  disabled = true\n"), "!plan", "after this change no rule that is on accepts a route there")
-	c.want(example("a", "  disabled = true\n", ""), "plan", "1 to change")
+	c.planFails(example("b", "", "")).refuses(rest, "dynamic_in_chain in /routing/settings uses the chain", "this rule cannot go to the chain", "second apply")
+	c.planFails(example("a", "", "  disabled = true\n")).refuses(rest, "after this change no rule that is on accepts a route there")
+	c.plan(example("a", "  disabled = true\n", "")).does("update " + ruleOf + "guest")
 	// The name is known only in the apply.
 	later := "resource \"terraform_data\" \"later\" {\n  input = \"b\"\n}\n" + strings.Replace(example("b", "", ""), `"b"`, "terraform_data.later.output", 1)
-	c.want(later, "plan", "1 to add, 3 to change")
-	c.want(later, "!apply -auto-approve", "this rule cannot go to the chain")
+	c.plan(later).does("create terraform_data.later", "update "+ruleOf+"guest", "update "+rest, "update "+settingsOfTest)
+	c.applyFails(later).refuses(rest, "this rule cannot go to the chain")
 	stays("a: accept", "b: "+testGuestRule) // That one accepts nothing, and could go.
-	c.want(example("a", "", ""), "apply -auto-approve", "1 changed")
+	c.apply(example("a", "", "")).does("delete terraform_data.later", "update "+ruleOf+"guest")
 	stays(both...)
-	// A plan does not show the provider what Terraform alone wants to replace.
-	c.want(example("a", "", ""), "!apply -auto-approve -replace=routeros_routing_filter_rule.rest", "so it cannot be removed or replaced", "The rule is still there")
+	// A plan does not show the provider what Terraform alone wants to replace. For a delete, Terraform names no resource.
+	c.applyFails(example("a", "", ""), tfexec.Replace(rest)).refuses("", "so it cannot be removed or replaced", "The rule is still there")
 	stays(both...)
 	// The way that the error names.
 	old := strings.NewReplacer(`"guest"`, `"old_guest"`, `"rest"`, `"old_rest"`, "_rule.guest.", "_rule.old_guest.").Replace(
 		testFilterRule("guest", `"a"`, testGuestRule, "") + testFilterRule("rest", "routeros_routing_filter_rule.guest.chain", "accept", ""))
-	c.want(example("a", "", ""), "state mv routeros_routing_filter_rule.guest routeros_routing_filter_rule.old_guest")
-	c.want(example("a", "", ""), "state mv routeros_routing_filter_rule.rest routeros_routing_filter_rule.old_rest")
-	c.want(old+example("b", "", ""), "apply -auto-approve", "2 added, 1 changed, 0 destroyed")
-	c.want(example("b", "", ""), "apply -auto-approve", "0 added, 0 changed, 2 destroyed")
+	c.stateMv(ruleOf+"guest", ruleOf+"old_guest")
+	c.stateMv(rest, ruleOf+"old_rest")
+	c.apply(old+example("b", "", "")).does("create "+ruleOf+"guest", "create "+rest, "update "+settingsOfTest)
+	c.apply(example("b", "", "")).does(each("delete", ruleOf+"old_guest", ruleOf+"old_rest")...)
 	if got := c.rules(); !slices.Equal(got, []string{"b: accept", "b: " + testGuestRule}) || c.setting(nil)["dynamic-in-chain"] != "b" {
 		t.Errorf("the router has the rules %q and the settings %v, want those of the chain b", got, c.setting(nil))
 	}
@@ -124,15 +131,23 @@ func TestFilterChainLastOfTwo(t *testing.T) {
 	for name, change := range map[string]string{"turned off": two("  disabled = true\n"), "removed": ""} {
 		t.Run(name, func(t *testing.T) {
 			c := newTestChains(t)
-			c.want(two(""), "apply -auto-approve", "2 added")
+			c.apply(two("")).does(each("create", ruleOf+"one", ruleOf+"two")...)
 			c.setting(MikrotikItem{"connected-in-chain": "a"})
-			c.want(change, "plan", "!Error")
-			c.want(change, "!apply -auto-approve", "connected_in_chain in /routing/settings uses", "no rule that is on accepts a route there")
+			c.plan(change)
+			failed := c.applyFails(change)
+			by := []string{ruleOf + "one", ruleOf + "two"} // Whichever comes last.
+			if change == "" {
+				by = []string{""} // For a delete, Terraform names no resource.
+			}
+			if len(failed.said) == 0 || !slices.Contains(by, failed.said[0].Address) {
+				t.Fatalf("Terraform says %q, want an error about one of %q", failed.summaries(), by)
+			}
+			failed.refuses(failed.said[0].Address, "connected_in_chain in /routing/settings uses", "no rule that is on accepts a route there")
 			if on := slices.DeleteFunc(c.rules(), func(r string) bool { return strings.HasPrefix(r, "off ") }); len(on) != 1 {
 				t.Errorf("the router has the rules %q, want one that is on", c.rules())
 			}
 			c.setting(MikrotikItem{"connected-in-chain": ""})
-			c.want(change, "apply -auto-approve")
+			c.apply(change)
 		})
 	}
 }
@@ -145,7 +160,7 @@ func TestRoutingSettingsDestroy(t *testing.T) {
 	c := newTestChains(t)
 	config := testFilterRule("rest", `"a"`, "accept", "") +
 		testRoutingSettings("  dynamic_in_chain = "+testRestChain+"\n  connected_in_chain = "+testRestChain+"\n  check_gateway_ping_count = 4")
-	c.want(config, "apply -auto-approve", "2 added")
+	c.apply(config).does(each("create", ruleOf+"rest", settingsOfTest)...)
 	var used []string // What a chain was named for when a rule went.
 	removed := 0
 	c.f.broken = func(method, path string, _ MikrotikItem) bool {
@@ -159,7 +174,7 @@ func TestRoutingSettingsDestroy(t *testing.T) {
 		}
 		return false
 	}
-	c.want(config, "destroy -auto-approve", "2 destroyed")
+	c.destroy(config).does(each("delete", ruleOf+"rest", settingsOfTest)...)
 	if now := c.setting(nil); removed != 1 || len(used) > 0 || now["connected-in-chain"] != "" || now["dynamic-in-chain"] != "" || now["check-gateway-ping-count"] != "4" {
 		t.Errorf("%d rules removed while %q named the chain; the settings are %v", removed, used, now)
 	}
@@ -173,7 +188,7 @@ func TestRoutingSettingsDestroyByHand(t *testing.T) {
 	c := newTestChains(t)
 	filterChainWait = 10 * time.Second
 	config := testFilterRule("rest", `"a"`, "accept", "") + testRoutingSettings("  check_gateway_ping_count = 4")
-	c.want(config, "apply -auto-approve", "2 added")
+	c.apply(config).does(each("create", ruleOf+"rest", settingsOfTest)...)
 	c.setting(MikrotikItem{"connected-in-chain": "a", "dynamic-in-chain": "a"})
 	// The settings go only after the rule was refused: it asks twice each time, so the third question is from another try.
 	asked, held := 0, false
@@ -190,7 +205,7 @@ func TestRoutingSettingsDestroyByHand(t *testing.T) {
 		}
 		return false
 	}
-	c.want(config, "destroy -auto-approve", "2 destroyed")
+	c.destroy(config).does(each("delete", ruleOf+"rest", settingsOfTest)...)
 	if asked < 3 {
 		t.Errorf("the rule asked %d times for the settings, want it to try again", asked)
 	}
@@ -216,12 +231,11 @@ func TestRoutingSettingsFirstRule(t *testing.T) {
 		last = name
 	}
 	config += testRoutingSettings("  connected_in_chain = routeros_routing_filter_rule.guest.chain")
-	c.want(config, "!apply -auto-approve", `connected_in_chain: the chain "in" would refuse every route: no rule that is on accepts a route there`,
-		"Refer here to the rule that accepts the rest")
+	c.applyFails(config).refuses(settingsOfTest, `connected_in_chain: the chain "in" would refuse every route: no rule that is on accepts a route there`, "Refer here to the rule that accepts the rest")
 	if got := c.setting(nil)["connected-in-chain"]; got != "" {
 		t.Errorf("the settings name the chain %q", got)
 	}
-	c.want(config, "apply -auto-approve", "1 added")
+	c.apply(config).does("create " + settingsOfTest)
 	if got := c.setting(nil)["connected-in-chain"]; got != "in" {
 		t.Errorf("the settings name the chain %q, want in", got)
 	}
@@ -235,15 +249,14 @@ func TestRoutingSettingsUpdate(t *testing.T) {
 	c := newTestChains(t)
 	rule := testFilterRule("rest", `"a"`, "accept", "")
 	settings := func(lines string) string { return rule + testRoutingSettings("  check_gateway_ping_count = "+lines) }
-	c.want(settings("3"), "apply -auto-approve", "2 added")
+	c.apply(settings("3")).does(each("create", ruleOf+"rest", settingsOfTest)...)
 	for _, attribute := range []string{"connected_in_chain", "dynamic_in_chain"} {
-		c.want(settings("4\n  "+attribute+" = \"missing\""), "!apply -auto-approve", attribute+": the chain \"missing\" would refuse every route", "Refer here to the rule that accepts the rest")
+		c.applyFails(settings("4\n  "+attribute+" = \"missing\"")).refuses(settingsOfTest, attribute+": the chain \"missing\" would refuse every route", "Refer here to the rule that accepts the rest")
 		if now := c.setting(nil); now[SnakeToKebab(attribute)] != "" || now["check-gateway-ping-count"] != "3" {
 			t.Errorf("%s: the settings are %v", attribute, now)
 		}
-		c.want(settings("3"), "plan", "No changes")
-		c.want(testFilterRule("no", `"no"`, "reject", "")+settings("4\n  "+attribute+" = routeros_routing_filter_rule.no.chain"), "!apply -auto-approve",
-			attribute+": the chain \"no\" would refuse every route: no rule that is on accepts a route there")
+		c.plan(settings("3")).does()
+		c.applyFails(testFilterRule("no", `"no"`, "reject", "")+settings("4\n  "+attribute+" = routeros_routing_filter_rule.no.chain")).refuses(settingsOfTest, attribute+": the chain \"no\" would refuse every route: no rule that is on accepts a route there")
 		if now := c.setting(nil); now[SnakeToKebab(attribute)] != "" || now["check-gateway-ping-count"] != "3" {
 			t.Errorf("%s: the settings are %v", attribute, now)
 		}
@@ -258,7 +271,7 @@ func TestRoutingSettingsUpdate(t *testing.T) {
 		}
 		return false
 	}
-	c.want(settings("3\n  dynamic_in_chain = "+testRestChain), "apply -auto-approve", "1 changed")
+	c.apply(settings("3\n  dynamic_in_chain = "+testRestChain)).does("delete "+ruleOf+"no", "update "+settingsOfTest)
 	if !alone {
 		t.Error("a rule can change while the settings get its chain")
 	}
@@ -285,36 +298,36 @@ func TestFilterChainJumps(t *testing.T) {
 			t.Errorf("the router has the rules %q and the settings %v, want %q", got, c.setting(nil), want)
 		}
 	}
-	c.want(testJumps("sub", settings), "apply -auto-approve", "3 added")
+	c.apply(testJumps("sub", settings)).does(each("create", ruleOf+"sub", ruleOf+"jump", settingsOfTest)...)
 	stays("in: jump sub", "sub: accept")
 	const used = `connected_in_chain in /routing/settings uses the chain "in", and its rules jump to the chain "sub"`
-	c.want(testJumps("sub2", settings), "!plan", used, `this rule cannot go to the chain "sub2"`, "or the rule that jumps there", "second apply")
+	c.planFails(testJumps("sub2", settings)).refuses(ruleOf+"sub", used, `this rule cannot go to the chain "sub2"`, "or the rule that jumps there", "second apply")
 	// The name is known only in the apply.
 	later := "resource \"terraform_data\" \"later\" {\n  input = \"sub2\"\n}\n" + strings.Replace(testJumps("sub2", settings), `"sub2"`, "terraform_data.later.output", 1)
-	c.want(later, "plan", "1 to add")
-	c.want(later, "!apply -auto-approve", `this rule cannot go to the chain "sub2"`)
+	c.plan(later).does("create terraform_data.later", "update "+ruleOf+"sub", "update "+ruleOf+"jump")
+	c.applyFails(later).refuses(ruleOf+"sub", `this rule cannot go to the chain "sub2"`)
 	stays("in: jump sub", "sub: accept")
-	c.want(testJumps("sub", settings), "!apply -auto-approve -replace=routeros_routing_filter_rule.sub", used, "so it cannot be removed or replaced")
+	c.applyFails(testJumps("sub", settings), tfexec.Replace(ruleOf+"sub")).refuses("", used, "so it cannot be removed or replaced")
 	alone := testFilterRule("jump", `"in"`, "jump sub", "") + settings
-	c.want(alone, "!apply -auto-approve", used, `the rule "jump sub" of the chain "in" jumps to the chain "sub", which has no rule that is on`, "The rule is still there")
+	c.applyFails(alone).refuses("", used, `the rule "jump sub" of the chain "in" jumps to the chain "sub", which has no rule that is on`, "The rule is still there")
 	stays("in: jump sub", "sub: accept")
 	// The way that the error names: a new chain next to the old one, and the jump to it.
 	old := testFilterRule("sub", `"sub"`, "accept", "")
 	next := testFilterRule("sub2", `"sub2"`, "accept", "") + testFilterRule("jump", `"in"`, "jump ${routeros_routing_filter_rule.sub2.chain}", "") + settings
-	c.want(old+next, "apply -auto-approve", "1 added, 1 changed")
-	c.want(next, "apply -auto-approve", "1 destroyed")
+	c.apply(old+next).does("delete terraform_data.later", "create "+ruleOf+"sub2", "update "+ruleOf+"jump")
+	c.apply(next).does("delete " + ruleOf + "sub")
 	stays("in: jump sub2", "sub2: accept")
 	// The plan allows a jump to a chain that can come first, and the apply asks.
 	wrong := strings.Replace(next, "jump ${routeros_routing_filter_rule.sub2.chain}", "jump missing", 1)
-	c.want(wrong, "plan", "1 to change")
-	c.want(wrong, "!apply -auto-approve", `the rule "jump missing" of the chain "in" jumps to the chain "missing", which has no rule that is on`)
+	c.plan(wrong).does("update " + ruleOf + "jump")
+	c.applyFails(wrong).refuses(ruleOf+"jump", `the rule "jump missing" of the chain "in" jumps to the chain "missing", which has no rule that is on`)
 	more := testFilterRule("more", `"sub2"`, "jump missing", "")
-	c.want(next+more, "!apply -auto-approve", `"jump missing" of the chain "sub2"`, "Nothing was changed")
+	c.applyFails(next+more).refuses(ruleOf+"more", `"jump missing" of the chain "sub2"`, "Nothing was changed")
 	stays("in: jump sub2", "sub2: accept")
-	c.want(next+testFilterRule("more", `"sub2"`, "jump missing", "  disabled = true\n"), "apply -auto-approve", "1 added")
-	c.want(next+testFilterRule("more", `"sub2"`, "jump missing", "  disabled = false\n"), "!apply -auto-approve", `"jump missing" of the chain "sub2"`)
-	c.want(next+testFilterRule("end", `"missing"`, "return", "")+testFilterRule("more", `"sub2"`, "jump ${routeros_routing_filter_rule.end.chain}", "  disabled = false\n"), "apply -auto-approve", "1 added, 1 changed")
-	c.want(next, "destroy -auto-approve", "5 destroyed")
+	c.apply(next + testFilterRule("more", `"sub2"`, "jump missing", "  disabled = true\n")).does("create " + ruleOf + "more")
+	c.applyFails(next+testFilterRule("more", `"sub2"`, "jump missing", "  disabled = false\n")).refuses(ruleOf+"more", `"jump missing" of the chain "sub2"`)
+	c.apply(next+testFilterRule("end", `"missing"`, "return", "")+testFilterRule("more", `"sub2"`, "jump ${routeros_routing_filter_rule.end.chain}", "  disabled = false\n")).does("create "+ruleOf+"end", "update "+ruleOf+"more")
+	c.destroy(next).does(each("delete", ruleOf+"sub2", ruleOf+"jump", ruleOf+"end", ruleOf+"more", settingsOfTest)...)
 }
 
 // What a plan may let through, and what it refuses, by the text of a rule and by a move.
@@ -322,29 +335,29 @@ func TestFilterChainText(t *testing.T) {
 	if !testInFakeProcess(t) {
 		return
 	}
-	c := newTestChains(t)
+	c, rest := newTestChains(t), ruleOf+"rest"
 	rules := func(guest, rest, text, more string) string {
 		return testFilterRule("guest", `"`+guest+`"`, testGuestRule, "") + testFilterRule("rest", `"`+rest+`"`, text, more)
 	}
-	c.want(rules("a", "a", "accept", ""), "apply -auto-approve", "2 added")
-	c.want(rules("b", "b", "reject", "  disabled = true\n"), "plan", "2 to change") // No setting uses the chain.
+	c.apply(rules("a", "a", "accept", "")).does(each("create", ruleOf+"guest", rest)...)
+	c.plan(rules("b", "b", "reject", "  disabled = true\n")).does(each("update", ruleOf+"guest", rest)...) // No setting uses the chain.
 	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
-	c.want(rules("a", "a", "reject", ""), "!plan", "after this change no rule that is on accepts a route there")
-	c.want(rules("a", "a", "set comment \\\"we accept all\\\"", ""), "!plan", "no rule that is on accepts a route there")
-	c.want(rules("a", "a", "jump later", ""), "plan", "1 to change")
-	c.want(rules("b", "b", "accept", ""), "!plan", `this rule cannot go to the chain "b"`)
-	c.want(rules("b", "a", "accept", ""), "apply -auto-approve", "1 changed") // The other rule accepts the rest.
+	c.planFails(rules("a", "a", "reject", "")).refuses(rest, "after this change no rule that is on accepts a route there")
+	c.planFails(rules("a", "a", "set comment \\\"we accept all\\\"", "")).refuses(rest, "no rule that is on accepts a route there")
+	c.plan(rules("a", "a", "jump later", "")).does("update " + rest)
+	c.planFails(rules("b", "b", "accept", "")).refuses(rest, `this rule cannot go to the chain "b"`)
+	c.apply(rules("b", "a", "accept", "")).does("update " + ruleOf + "guest") // The other rule accepts the rest.
 	if got := c.rules(); !slices.Equal(got, []string{"a: accept", "b: " + testGuestRule}) {
 		t.Errorf("the router has the rules %q", got)
 	}
 	later := "resource \"terraform_data\" \"later\" {\n  input = \"reject\"\n}\n" + strings.Replace(rules("b", "a", "LATER", ""), `"LATER"`, "terraform_data.later.output", 1)
-	c.want(later, "!apply -auto-approve", "no rule that is on accepts a route there")
+	c.applyFails(later).refuses(rest, "no rule that is on accepts a route there")
 	// A rule that is off is not in use, and goes where it wants.
 	c.setting(MikrotikItem{"dynamic-in-chain": ""})
-	c.want(rules("b", "a", "accept", "  disabled = true\n"), "apply -auto-approve")
-	c.want(testFilterRule("more", `"a"`, "accept", "")+rules("b", "a", "accept", "  disabled = true\n"), "apply -auto-approve", "1 added")
+	c.apply(rules("b", "a", "accept", "  disabled = true\n"))
+	c.apply(testFilterRule("more", `"a"`, "accept", "") + rules("b", "a", "accept", "  disabled = true\n")).does("create " + ruleOf + "more")
 	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
-	c.want(testFilterRule("more", `"a"`, "accept", "")+rules("b", "c", "accept", "  disabled = true\n"), "apply -auto-approve", "1 changed")
+	c.apply(testFilterRule("more", `"a"`, "accept", "") + rules("b", "c", "accept", "  disabled = true\n")).does("update " + rest)
 }
 
 // What a plan leaves alone, by the rules in the chain a, which is in use. One in another chain is "b".
@@ -355,16 +368,16 @@ func TestFilterChainPlans(t *testing.T) {
 	for _, tt := range []struct {
 		name, before, after string
 		set                 MikrotikItem // What the router says about the rule that is off.
-		want                string
+		refused             string       // Without one, the plan changes the first rule.
 	}{
-		{name: "another text in a chain that refuses every route", before: "a: reject", after: "a: return", want: "1 to change"},
-		{name: "a repair of one of two", before: "a: jump no | a: jump missing", after: "a: accept | a: jump missing", want: "1 to change"},
-		{name: "a rule leaves a chain that refuses every route", before: "a: accept | a: jump missing", after: "b: accept | a: jump missing", want: "1 to change"},
-		{name: "one of two that accept", before: "a: accept | a: accept", after: "b: accept | a: accept", want: `this rule cannot go to the chain "b"`},
-		{name: "one that is off goes on", before: "-a: accept | a: accept", after: "a: accept | a: accept", set: MikrotikItem{"inactive": "true"}, want: "1 to change"},
-		{name: "a jump that is off", before: "b: accept | -a: jump b | a: accept", after: "c: accept | -a: jump b | a: accept", want: "1 to change"},
-		{name: "a list gets a rule before the last", before: "a: accept", after: "a: reject | a: accept", want: "first add a second rule at the end"},
-		{name: "after a second one at the end", before: "a: accept | a: accept", after: "a: reject | a: accept", want: "1 to change"},
+		{name: "another text in a chain that refuses every route", before: "a: reject", after: "a: return"},
+		{name: "a repair of one of two", before: "a: jump no | a: jump missing", after: "a: accept | a: jump missing"},
+		{name: "a rule leaves a chain that refuses every route", before: "a: accept | a: jump missing", after: "b: accept | a: jump missing"},
+		{name: "one of two that accept", before: "a: accept | a: accept", after: "b: accept | a: accept", refused: `this rule cannot go to the chain "b"`},
+		{name: "one that is off goes on", before: "-a: accept | a: accept", after: "a: accept | a: accept", set: MikrotikItem{"inactive": "true"}},
+		{name: "a jump that is off", before: "b: accept | -a: jump b | a: accept", after: "c: accept | -a: jump b | a: accept"},
+		{name: "a list gets a rule before the last", before: "a: accept", after: "a: reject | a: accept", refused: "first add a second rule at the end"},
+		{name: "after a second one at the end", before: "a: accept | a: accept", after: "a: reject | a: accept"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			c := newTestChains(t)
@@ -376,7 +389,7 @@ func TestFilterChainPlans(t *testing.T) {
 				}
 				return all
 			}
-			c.want(config(tt.before), "apply -auto-approve")
+			c.apply(config(tt.before))
 			c.setting(MikrotikItem{"connected-in-chain": "a"})
 			if tt.set != nil {
 				c.f.mu.Lock()
@@ -387,11 +400,11 @@ func TestFilterChainPlans(t *testing.T) {
 				}
 				c.f.mu.Unlock()
 			}
-			command := "plan"
-			if tt.want != "1 to change" {
-				command = "!plan"
+			if tt.refused != "" {
+				c.planFails(config(tt.after)).refuses(ruleOf+"r0", tt.refused)
+			} else {
+				c.plan(config(tt.after)).does("update " + ruleOf + "r0")
 			}
-			c.want(config(tt.after), command, tt.want)
 		})
 	}
 }
@@ -415,11 +428,11 @@ func TestFilterChainRequests(t *testing.T) {
 		}
 		return false
 	}
-	c.want(config("one", "b"), "apply -auto-approve", "2 added")
+	c.apply(config("one", "b")).does(each("create", ruleOf+"a", ruleOf+"b")...)
 	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
-	c.want(config("one", "b"), "plan", "No changes")
+	c.plan(config("one", "b")).does()
 	before := all
-	c.want(config("one", "b"), "plan", "No changes")
+	c.plan(config("one", "b")).does()
 	if settings != 0 {
 		t.Errorf("%d requests for the settings without a change", settings)
 	}
@@ -427,20 +440,20 @@ func TestFilterChainRequests(t *testing.T) {
 	func() { // Somebody else changes a chain in use.
 		writesFilterRule.Lock()
 		defer writesFilterRule.Unlock()
-		c.want(config("two", "b"), "apply -auto-approve", "1 changed")
+		c.apply(config("two", "b")).does("update " + ruleOf + "a")
 	}()
 	if settings != 0 {
 		t.Errorf("%d requests for the settings with a new comment", settings)
 	}
 	before = all
-	c.want(config("two", "c"), "plan", "1 to change")
+	c.plan(config("two", "c")).does("update " + ruleOf + "b")
 	if settings != 1 || all-before != without+1 {
 		t.Errorf("%d requests for the settings and %d for the rules, want one more of each", settings, all-before-without)
 	}
 	func() { // And this one is in no chain in use.
 		writesFilterRule.RLock()
 		defer writesFilterRule.RUnlock()
-		c.want(config("two", "c"), "apply -auto-approve", "1 changed")
+		c.apply(config("two", "c")).does("update " + ruleOf + "b")
 	}()
 }
 
@@ -450,7 +463,7 @@ func TestFilterRuleRefusedState(t *testing.T) {
 		return
 	}
 	c := newTestChains(t)
-	c.want(testFilterRule("a", `"a"`, "accept", ""), "apply -auto-approve", "1 added")
+	c.apply(testFilterRule("a", `"a"`, "accept", "")).does("create " + ruleOf + "a")
 	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
 	client, done, err := testRouterClient()
 	if err != nil {
@@ -535,8 +548,8 @@ func TestFilterChainRemovedDisabled(t *testing.T) {
 	config := func(more string) string {
 		return testFilterRule("rest", `"a"`, "accept", "") + testFilterRule("off", `"a"`, "jump nowhere", more)
 	}
-	c := newTestChains(t)
-	c.want(config("  disabled = true\n"), "apply -auto-approve", "2 added")
+	c, rest, off := newTestChains(t), ruleOf+"rest", ruleOf+"off"
+	c.apply(config("  disabled = true\n")).does(each("create", rest, off)...)
 	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
 	stays := func(want ...string) {
 		t.Helper()
@@ -544,18 +557,18 @@ func TestFilterChainRemovedDisabled(t *testing.T) {
 			t.Errorf("the router has the rules %q, want %q", got, want)
 		}
 	}
-	c.want(config(""), "plan", "No changes")
-	c.want(config("  comment = \"x\"\n"), "apply -auto-approve", "1 changed")
+	c.plan(config("")).does()
+	c.apply(config("  comment = \"x\"\n")).does("update " + off)
 	stays("a: accept", "off a: jump nowhere")
-	c.want(strings.Replace(config("  comment = \"x\"\n"), "nowhere", "elsewhere", 1), "apply -auto-approve", "1 changed")
+	c.apply(strings.Replace(config("  comment = \"x\"\n"), "nowhere", "elsewhere", 1)).does("update " + off)
 	stays("a: accept", "off a: jump elsewhere")
-	c.want(config("  disabled = false\n"), "!apply -auto-approve", "after this change the rule")
+	c.applyFails(config("  disabled = false\n")).refuses(off, "after this change the rule")
 	stays("a: accept", "off a: jump elsewhere")
 
 	// The last rule that accepts a route, which is on, keeps its value, too.
 	c = newTestChains(t)
-	c.want(testFilterRule("rest", `"a"`, "accept", "  disabled = false\n"), "apply -auto-approve", "1 added")
+	c.apply(testFilterRule("rest", `"a"`, "accept", "  disabled = false\n")).does("create " + rest)
 	c.setting(MikrotikItem{"dynamic-in-chain": "a"})
-	c.want(testFilterRule("rest", `"a"`, "accept", "  comment = \"x\"\n"), "apply -auto-approve", "1 changed")
+	c.apply(testFilterRule("rest", `"a"`, "accept", "  comment = \"x\"\n")).does("update " + rest)
 	stays("a: accept")
 }

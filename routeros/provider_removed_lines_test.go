@@ -7,7 +7,6 @@ import (
 	"maps"
 	"net/http"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -26,7 +25,7 @@ func TestRemovedLines(t *testing.T) {
 		return
 	}
 	f := testFakeRouter(t, &lifecycleRun{})
-	const none, bridges, ports = "No changes", "/interface/bridge", "/interface/bridge/port"
+	const bridges, ports = "/interface/bridge", "/interface/bridge/port"
 	config := func(bridge, port string) string {
 		return fmt.Sprintf(`
 resource "routeros_interface_bridge" "test" {
@@ -40,11 +39,8 @@ resource "routeros_interface_bridge_port" "test" {
 }
 `, bridge, port)
 	}
-	tf := testTerraform{t, t.TempDir()}
-	run := func(config, command string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, config, command), want...)
-	}
+	tf := newTerraformCLI(t)
+	const bridge, port = "routeros_interface_bridge.test", "routeros_interface_bridge_port.test"
 	onRouter := func(path string, want MikrotikItem) {
 		t.Helper()
 		f.mu.Lock()
@@ -62,64 +58,64 @@ resource "routeros_interface_bridge_port" "test" {
 			f.menus[path][0][field] = value
 		}
 	}
-	const plan, apply = "plan", "apply -auto-approve"
 	full := config("arp = \"disabled\"\n  priority = \"0x1000\"\n  ageing_time = \"10m\"\n  mtu = \"1400\"\n  vlan_filtering = true\n  fast_forward = false\n  dhcpv6_snooping = true\n  ra_guard = false",
 		"pvid = 20\n  path_cost = \"10\"\n  internal_path_cost = 12\n  learn = \"no\"\n  trusted_ra = true")
-	run(full, apply, "2 added")
-	run(full, plan, none)
+	tf.apply(full).does("create "+bridge, "create "+port)
+	tf.plan(full).does()
 	left := config("", "")
-	run(left, plan, `arp = "disabled" -> "enabled"`, `priority = "0x1000" -> "0x8000"`, `ageing_time = "10m" -> "5m"`,
-		"vlan_filtering = true -> false", "fast_forward = false -> true", "dhcpv6_snooping = true -> false",
-		"pvid = 20 -> 1", `path_cost = "10" -> null`, "internal_path_cost = 12 -> null", `learn = "no" -> "auto"`, "trusted_ra = true -> false",
-		"!mtu", "2 to change", "!Warning")
-	run(left, apply, "2 changed")
+	goes := tf.plan(left).does("update "+bridge, "update "+port).quiet().changes(bridge, planned{"arp": {"disabled", "enabled"}, "priority": {"0x1000", "0x8000"}, "ageing_time": {"10m", "5m"},
+		"vlan_filtering": {true, false}, "fast_forward": {false, true}, "dhcpv6_snooping": {true, false}})
+	goes.changes(port, planned{"pvid": {20, 1}, "path_cost": {"10", nil}, "internal_path_cost": {12, nil}, "learn": {"no", "auto"}, "trusted_ra": {true, false}})
+	tf.apply(left).does("update "+bridge, "update "+port)
 	onRouter(bridges, MikrotikItem{"arp": "enabled", "priority": "0x8000", "ageing-time": "5m", "mtu": "1400",
 		"vlan-filtering": "no", "fast-forward": "yes", "dhcpv6-snooping": "no"})
 	onRouter(ports, MikrotikItem{"pvid": "1", "learn": "auto", "path-cost": "", "internal-path-cost": "", "trusted-ra": "no"})
-	run(left, plan, none)
+	tf.plan(left).does()
 
 	// What somebody sets by hand after that, or never was in the configuration, stays.
 	byHand(bridges, MikrotikItem{"arp": "proxy-arp", "vlan-filtering": "yes"})
 	byHand(ports, MikrotikItem{"pvid": "30", "path-cost": "40"})
-	run(left, plan, none)
-	run(config("comment = \"a\"", "comment = \"a\""), apply, "2 changed", "!arp", "!pvid")
+	tf.plan(left).does()
+	commented := config("comment = \"a\"", "comment = \"a\"")
+	tf.plan(commented).changes(bridge, planned{"comment": {nil, "a"}}).changes(port, planned{"comment": {nil, "a"}})
+	tf.apply(commented).does("update "+bridge, "update "+port)
 	onRouter(bridges, MikrotikItem{"arp": "proxy-arp", "vlan-filtering": "yes"})
 	onRouter(ports, MikrotikItem{"pvid": "30", "path-cost": "40"})
 
 	// A bool that somebody has switched since stays, and a text that somebody has changed goes.
-	run(full, apply, "2 changed")
+	tf.apply(full).does("update "+bridge, "update "+port)
 	byHand(bridges, MikrotikItem{"ra-guard": "yes", "arp": "reply-only"})
-	run(config("ageing_time = \"10m\"", "path_cost = \"10\""), plan, `arp = "reply-only" -> "enabled"`, "!ra_guard")
+	tf.plan(config("ageing_time = \"10m\"", "path_cost = \"10\"")).includes(bridge, planned{"arp": {"reply-only", "enabled"}, "ra_guard": {}})
 
 	// The same value in another form is no change.
-	run(full, apply)
+	tf.apply(full)
 	byHand(bridges, MikrotikItem{"ageing-time": "300s", "priority": "0x8000", "arp": "enabled"})
-	run(left, plan, "!ageing_time", "!priority", "!arp ")
+	tf.plan(left).includes(bridge, planned{"ageing_time": {}, "priority": {}, "arp": {}, "vlan_filtering": {true, false}})
 
 	// The router refuses it: the next plan has it again.
-	run(full, apply)
+	tf.apply(full)
 	f.mu.Lock()
 	f.refuses["pvid=1"] = "not now"
 	f.mu.Unlock()
-	run(left, "!"+apply, "not now")
+	tf.applyFails(left).refuses(port, "not now")
 	f.mu.Lock()
 	delete(f.refuses, "pvid=1")
 	f.mu.Unlock()
-	run(left, plan, "pvid = 20 -> 1", `path_cost = "10" -> null`)
-	run(left, apply, "1 changed")
+	tf.plan(left).does("update "+port).includes(port, planned{"pvid": {20, 1}, "path_cost": {"10", nil}})
+	tf.apply(left).does("update " + port)
 	onRouter(ports, MikrotikItem{"pvid": "1", "path-cost": ""})
 
 	// ignore_changes leaves it.
-	run(full, apply)
-	run(config("lifecycle { ignore_changes = all }", "lifecycle { ignore_changes = all }"), plan, none)
+	tf.apply(full)
+	tf.plan(config("lifecycle { ignore_changes = all }", "lifecycle { ignore_changes = all }")).does()
 
 	// Nobody knows whether an import, or a state of an older release, had the line.
-	run(left, "state rm routeros_interface_bridge.test")
+	tf.stateRm(bridge)
 	f.mu.Lock()
 	id := f.menus[bridges][0][".id"]
 	f.mu.Unlock()
-	run(left, "import routeros_interface_bridge.test "+id)
-	run(left, plan, "!arp", "!vlan_filtering")
+	tf.imports(left, bridge, id)
+	tf.plan(left).includes(bridge, planned{"arp": {}, "vlan_filtering": {}})
 }
 
 // A router that went back to an older release does not know the newer attributes any more, and refuses the whole update for
@@ -132,32 +128,27 @@ func TestRemovedLineAfterDowngrade(t *testing.T) {
 	config := func(lines string) string {
 		return fmt.Sprintf("resource \"routeros_interface_bridge_port\" \"test\" {\n  bridge    = \"lan\"\n  interface = \"ether2\"\n  %s\n}\n", lines)
 	}
-	tf := testTerraform{t, t.TempDir()}
-	run := func(config, command string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, config, command), want...)
-	}
-	const plan, apply = "plan", "apply -auto-approve"
+	tf, test := newTerraformCLI(t), "routeros_interface_bridge_port.test"
 	newer := "trusted_arp = true"
-	run(config(newer+"\n  pvid = 20"), apply, "1 added")
-	run(config(""), plan, "trusted_arp = true -> false", "pvid = 20 -> 1")
+	tf.apply(config(newer + "\n  pvid = 20")).does("create " + test)
+	tf.plan(config("")).changes(test, planned{"trusted_arp": {true, false}, "pvid": {20, 1}})
 	f.mu.Lock()
 	f.version = "7.24.8"
 	delete(f.menus["/interface/bridge/port"][0], "trusted-arp")
 	f.refuses["trusted-arp=no"] = "unknown parameter trusted-arp"
 	f.mu.Unlock()
-	run(config(""), plan, "!trusted_arp", "pvid = 20 -> 1")
-	run(config(""), apply, "1 changed")
-	run(config(""), plan, "No changes")
+	tf.plan(config("")).changes(test, planned{"pvid": {20, 1}})
+	tf.apply(config("")).does("update " + test)
+	tf.plan(config("")).does()
 	// Back on the newer release, the router has the value again, and the line is still gone.
 	f.mu.Lock()
 	f.version = "7.25.3"
 	f.menus["/interface/bridge/port"][0]["trusted-arp"] = "yes"
 	delete(f.refuses, "trusted-arp=no")
 	f.mu.Unlock()
-	run(config(""), plan, "trusted_arp = true -> false", "!pvid")
-	run(config(""), apply, "1 changed")
-	run(config(""), plan, "No changes")
+	tf.plan(config("")).changes(test, planned{"trusted_arp": {true, false}})
+	tf.apply(config("")).does("update " + test)
+	tf.plan(config("")).does()
 }
 
 // A removed line with an empty text takes nothing away, so there is no change to plan.
@@ -166,7 +157,8 @@ func TestRemovedLineWithEmptyText(t *testing.T) {
 		return
 	}
 	testFakeRouter(t, &lifecycleRun{})
-	tf := testTerraform{t, t.TempDir()}
+	tf := newTerraformCLI(t)
+	const gre, netwatch = "routeros_interface_gre.test", "routeros_tool_netwatch.test"
 	config := func(gre, netwatch string) string {
 		return fmt.Sprintf(`
 resource "routeros_interface_gre" "test" {
@@ -182,14 +174,11 @@ resource "routeros_tool_netwatch" "test" {
 }
 `, gre, netwatch)
 	}
-	for _, lines := range [][2]string{{`ipsec_secret = ""`, `certificate = ""`}, {`ipsec_secret = "a-secret"`, `certificate = "a"`}} {
-		tf.run(NewProviderServer, config(lines[0], lines[1]), "apply -auto-approve")
-		want := []string{"No changes"}
-		if !strings.Contains(lines[0], `""`) {
-			want = []string{"- ipsec_secret", "- certificate", "2 to change"}
-		}
-		tf.contains(tf.run(NewProviderServer, config("", ""), "plan"), want...)
-	}
+	tf.apply(config(`ipsec_secret = ""`, `certificate = ""`)).does("create "+gre, "create "+netwatch)
+	tf.plan(config("", "")).does()
+	tf.apply(config(`ipsec_secret = "a-secret"`, `certificate = "a"`)).does("update "+gre, "update "+netwatch)
+	tf.plan(config("", "")).does("update "+gre, "update "+netwatch).
+		changes(gre, planned{"ipsec_secret": {"a-secret", nil}}).changes(netwatch, planned{"certificate": {"a", nil}})
 }
 
 // An apply that wrote and got no answer does not know what the router has. The next refresh does.
@@ -198,15 +187,11 @@ func TestRemovedLineAfterNoAnswer(t *testing.T) {
 		return
 	}
 	f := testFakeRouter(t, &lifecycleRun{})
-	const menu, plan, apply = "/interface/bridge/port", "plan", "apply -auto-approve"
+	const menu = "/interface/bridge/port"
 	config := func(lines string) string {
 		return fmt.Sprintf("resource \"routeros_interface_bridge_port\" \"test\" {\n  bridge    = \"lan\"\n  interface = \"ether2\"\n  %s\n}\n", lines)
 	}
-	tf := testTerraform{t, t.TempDir()}
-	run := func(config, command string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, config, command), want...)
-	}
+	tf, test := newTerraformCLI(t), "routeros_interface_bridge_port.test"
 	// write changes what the router does with the next writes.
 	write := func(takes, answers bool) {
 		f.mu.Lock()
@@ -229,40 +214,40 @@ func TestRemovedLineAfterNoAnswer(t *testing.T) {
 		defer f.mu.Unlock()
 		f.menus[menu][0]["pvid"] = pvid
 	}
-	run(config(""), apply, "1 added")
+	tf.apply(config("")).does("create " + test)
 	byHand("1")
 
 	write(true, false)
-	run(config("pvid = 20"), "!"+apply, "no answer")
-	run(config("pvid = 20"), plan, "No changes")
+	tf.applyFails(config("pvid = 20")).refuses(test, "no answer")
+	tf.plan(config("pvid = 20")).does()
 	write(true, true)
-	run(config(""), plan, "pvid = 20 -> 1") // The line was there, and the router had taken it.
+	tf.plan(config("")).changes(test, planned{"pvid": {20, 1}}) // The line was there, and the router had taken it.
 
 	write(true, false)
-	run(config(""), "!"+apply, "no answer")
+	tf.applyFails(config("")).refuses(test, "no answer")
 	write(true, true)
-	run(config(""), "apply -auto-approve -refresh-only")
+	tf.refresh(config(""))
 	byHand("30")
-	run(config(""), plan, "No changes") // The line was gone, and somebody has set this since.
+	tf.plan(config("")).does() // The line was gone, and somebody has set this since.
 
 	byHand("1")
 	write(false, false)
-	run(config("pvid = 20"), "!"+apply, "no answer")
+	tf.applyFails(config("pvid = 20")).refuses(test, "no answer")
 	write(true, true)
-	run(config(""), "apply -auto-approve -refresh-only")
+	tf.refresh(config(""))
 	byHand("20")
-	run(config(""), plan, "No changes") // The router had not taken it.
+	tf.plan(config("")).does() // The router had not taken it.
 
 	byHand("30")
 	ignored := "pvid = 20\n  lifecycle { ignore_changes = [pvid] }\n  "
-	run(config(ignored), plan, "No changes")
+	tf.plan(config(ignored)).does()
 	f.mu.Lock()
 	f.refuses = map[string]string{"comment=a": "no answer"}
 	f.mu.Unlock()
-	run(config(ignored+"comment = \"a\""), "!"+apply, "no answer")
+	tf.applyFails(config(ignored+"comment = \"a\"")).refuses(test, "no answer")
 	write(true, true)
-	run(config(""), "apply -auto-approve -refresh-only")
-	run(config(""), plan, "!pvid") // The provider never wrote the line.
+	tf.refresh(config(""))
+	tf.plan(config("")).changes(test, planned{"comment": {"", nil}}) // The provider never wrote the line with pvid.
 }
 
 // What an apply without an answer writes down is in clear text in the state, and no secret is in there.
@@ -271,16 +256,18 @@ func TestNoSecretAfterNoAnswer(t *testing.T) {
 		return
 	}
 	f := testFakeRouter(t, &lifecycleRun{})
-	tf := testTerraform{t, t.TempDir()}
+	tf, test := newTerraformCLI(t).hiding("a-secret"), "routeros_interface_gre.test"
 	config := func(lines string) string {
 		return "resource \"routeros_interface_gre\" \"test\" {\n  name = \"branch\"\n  remote_address = \"192.0.2.1\"\n  allow_fast_path = false\n  " + lines + "\n}\n"
 	}
-	tf.run(NewProviderServer, config(""), "apply -auto-approve")
+	tf.apply(config("")).does("create " + test)
 	f.mu.Lock()
 	f.refuses = map[string]string{"ipsec-secret=a-secret": "no answer"}
 	f.mu.Unlock()
-	tf.contains(tf.run(NewProviderServer, config("ipsec_secret = \"a-secret\"\n  dont_fragment = \"inherit\""), "!apply -auto-approve"), "no answer")
-	b, err := os.ReadFile(filepath.Join(tf.dir, "terraform.tfstate"))
+	both := config("ipsec_secret = \"a-secret\"\n  dont_fragment = \"inherit\"")
+	tf.plan(both).changes(test, planned{"ipsec_secret": {nil, "a-secret"}, "dont_fragment": {nil, "inherit"}})
+	tf.applyFails(both).refuses(test, "no answer")
+	b, err := os.ReadFile(tf.stateFile())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -678,17 +665,13 @@ func TestEmptyTimeoutIsNoTimeout(t *testing.T) {
 		"routeros_firewall_addr_list": "/ip/firewall/address-list", "routeros_ipv6_firewall_addr_list": "/ipv6/firewall/address-list"} {
 		f := testFakeRouter(t, &lifecycleRun{})
 		f.refuses = map[string]string{"timeout": "invalid value for argument timeout"}
-		tf := testTerraform{t, t.TempDir()}
+		tf, test := newTerraformCLI(t), resource+".test"
 		config := func(lines string) string {
 			address := "192.0.2.1"
 			if strings.Contains(resource, "ipv6") {
 				address = "2001:db8::1"
 			}
 			return fmt.Sprintf("resource %q \"test\" {\n  list    = \"a\"\n  address = %q\n  %s\n}\n", resource, address, lines)
-		}
-		run := func(lines, command string, want ...string) {
-			t.Helper()
-			tf.contains(tf.run(NewProviderServer, config(lines), command), want...)
 		}
 		onRouter := func(timeout, comment string) {
 			t.Helper()
@@ -698,24 +681,26 @@ func TestEmptyTimeoutIsNoTimeout(t *testing.T) {
 				t.Errorf("%s: the router has %v, want one entry with timeout %q and comment %q", resource, items, timeout, comment)
 			}
 		}
-		const plan, apply, empty = "plan", "apply -auto-approve", `timeout = ""`
+		const empty = `timeout = ""`
 
 		// A new entry.
-		run(empty, apply, "1 added")
+		tf.apply(config(empty)).does("create " + test)
 		onRouter("", "")
-		run(empty, plan, "No changes")
-		run("", plan, "No changes")
-		run(empty+"\ncomment = \"b\"", apply, "1 changed")
+		tf.plan(config(empty)).does()
+		tf.plan(config("")).does()
+		tf.updates(config(empty+"\ncomment = \"b\""), test, planned{"comment": {nil, "b"}})
 		onRouter("", "b")
 
 		// It had a timeout.
-		run(`timeout = "1h"`, apply, "1 changed")
+		tf.updates(config(`timeout = "1h"`), test, planned{"timeout": {nil, "1h"}, "comment": {"b", nil}})
 		onRouter("1h", "")
-		run(empty, apply, `- timeout = "1h" -> null # forces replacement`, "1 added, 0 changed, 1 destroyed")
+		tf.plan(config(empty)).does("replace "+test).because(test, "cannot_update").forcedBy(test, "timeout").includes(test, planned{"timeout": {"1h", nil}})
+		tf.apply(config(empty)).does("create "+test, "delete "+test)
 		onRouter("", "")
-		run(empty, plan, "No changes")
+		tf.plan(config(empty)).does()
 
 		// A state of release 2.24, with a record and without one.
+		none := any(nil) // What the state has of a comment: an update that removes one leaves an empty text.
 		for _, record := range []bool{true, false} {
 			testEditState(t, tf, func(attributes, private map[string]any) {
 				attributes["timeout"] = ""
@@ -724,13 +709,16 @@ func TestEmptyTimeoutIsNoTimeout(t *testing.T) {
 					delete(private, recordKey)
 				}
 			})
-			run(empty, plan, "No changes")
-			run("", plan, "No changes")
+			tf.plan(config(empty)).does()
+			tf.plan(config("")).does()
 			comment := fmt.Sprintf("record %t", record)
-			run(fmt.Sprintf("comment = %q", comment), apply, "1 changed", "!timeout")
+			commented := config(fmt.Sprintf("comment = %q", comment))
+			tf.plan(commented).does("update "+test).changes(test, planned{"comment": {none, comment}, "timeout": {"", nil}}) // Terraform hides that one.
+			tf.apply(commented).does("update " + test).omits("timeout")
 			onRouter("", comment)
-			run(fmt.Sprintf("comment = %q", comment), plan, "No changes")
-			run(empty, apply, "1 changed")
+			tf.plan(commented).does()
+			tf.apply(config(empty)).does("update " + test)
+			none = ""
 		}
 
 		// No timeout in the state, and no record: a refresh by an older release, and an import.
@@ -738,20 +726,20 @@ func TestEmptyTimeoutIsNoTimeout(t *testing.T) {
 			attributes["timeout"] = nil
 			delete(private, recordKey)
 		})
-		run(empty, plan, "No changes")
+		tf.plan(config(empty)).does()
 		f.mu.Lock()
 		id := f.menus[menu][0][".id"]
 		f.mu.Unlock()
-		run(empty, "state rm "+resource+".test")
-		run(empty, "import "+resource+".test "+id, "Import successful!")
-		run(empty, plan, "No changes")
+		tf.stateRm(test)
+		tf.imports(config(empty), test, id)
+		tf.plan(config(empty)).does()
 	}
 }
 
 // testEditState changes the attributes and the private data of the only resource in the state.
-func testEditState(t *testing.T, tf testTerraform, edit func(attributes, private map[string]any)) {
+func testEditState(t *testing.T, tf terraformCLI, edit func(attributes, private map[string]any)) {
 	t.Helper()
-	file := filepath.Join(tf.dir, "terraform.tfstate")
+	file := tf.stateFile()
 	b, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-exec/tfexec"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -119,17 +120,18 @@ func TestDiskArguments(t *testing.T) {
 
 // testDisk is a disk of Terraform and of an artificial router.
 type testDisk struct {
-	testTerraform
+	terraformCLI
 	f *fakeRouter
 }
 
 func newTestDisk(t *testing.T) testDisk {
-	return testDisk{testTerraform{t, t.TempDir()}, testFakeRouter(t, &lifecycleRun{path: "/disk"})}
+	return testDisk{newTerraformCLI(t), testFakeRouter(t, &lifecycleRun{path: "/disk"})}
 }
 
-func (d testDisk) want(lines, command string, want ...string) {
-	d.t.Helper()
-	d.contains(d.run(NewProviderServer, "resource \"routeros_disk\" \"test\" {\n"+lines+"\n}\n", command), want...)
+const diskOfTest = "routeros_disk.test"
+
+func diskConfig(lines string) string {
+	return "resource \"routeros_disk\" \"test\" {\n" + lines + "\n}\n"
 }
 
 // router changes the disk as somebody else would, and returns what it has.
@@ -163,35 +165,35 @@ func TestDiskShareOff(t *testing.T) {
 		t.Run(tt.share, func(t *testing.T) {
 			d := newTestDisk(t)
 			on, off, name := "  "+tt.share+" = true\n", "  "+tt.share+" = false\n", "  "+tt.attribute+" = \"name-a\"\n"
-			d.want(disk+on+name, "apply -auto-approve", "1 added")
-			d.want(disk+on, "!plan", "cannot be removed", tt.attribute, "while "+tt.share+" is \"true\"", "Or change "+tt.share+", too")
-			d.want(disk+off+name, "!plan", tt.attribute+" needs "+tt.share+" = true")
+			d.apply(diskConfig(disk + on + name)).does("create " + diskOfTest)
+			d.planFails(diskConfig(disk+on)).refuses(diskOfTest, "cannot be removed", tt.attribute, "while "+tt.share+" is \"true\"", "Or change "+tt.share+", too")
+			d.planFails(diskConfig(disk+off+name)).refuses(diskOfTest, tt.attribute+" needs "+tt.share+" = true")
 			for _, without := range []string{off, ""} {
-				d.want(disk+without, "apply -auto-approve", "1 changed")
+				d.apply(diskConfig(disk + without)).does("update " + diskOfTest)
 				if now := d.router(nil); now[tt.field] != "name-a" || BoolFromMikrotikJSON(now[SnakeToKebab(tt.share)]) {
 					t.Errorf("after %q the router has %v", without, now)
 				}
 				d.hide(tt.field)
-				d.want(disk+without, "plan", "No changes")
+				d.plan(diskConfig(disk + without)).does()
 				d.hide()
 				// RouterOS has the old name again, and that is no change.
-				d.want(disk+on, "apply -auto-approve", "1 changed")
-				d.want(disk+on, "plan", "No changes")
-				d.want(disk+on+name, "apply -auto-approve")
+				d.apply(diskConfig(disk + on)).does("update " + diskOfTest)
+				d.plan(diskConfig(disk + on)).does()
+				d.apply(diskConfig(disk + on + name))
 			}
 		})
 	}
 	t.Run("from iSCSI to NVMe", func(t *testing.T) {
 		d := newTestDisk(t)
-		d.want(disk+"  iscsi_export = true\n  iscsi_server_iqn = \"name-a\"\n", "apply -auto-approve", "1 added")
+		d.apply(diskConfig(disk + "  iscsi_export = true\n  iscsi_server_iqn = \"name-a\"\n")).does("create " + diskOfTest)
 		other := disk + "  nvme_tcp_export = true\n  nvme_tcp_server_nqn = \"name-b\"\n"
-		d.want(other, "apply -auto-approve", "1 changed")
+		d.apply(diskConfig(other)).does("update " + diskOfTest)
 		now := d.router(nil)
 		if BoolFromMikrotikJSON(now["iscsi-export"]) || !BoolFromMikrotikJSON(now["nvme-tcp-export"]) || now["iscsi-server-iqn"] != "name-a" || now["nvme-tcp-server-nqn"] != "name-b" {
 			t.Errorf("the router has %v", now)
 		}
 		d.hide("iscsi-server-iqn")
-		d.want(other, "plan", "No changes")
+		d.plan(diskConfig(other)).does()
 	})
 }
 
@@ -201,15 +203,15 @@ func TestDiskDiff(t *testing.T) {
 		return
 	}
 	d := newTestDisk(t)
-	d.want("  type = \"file\"", "!plan", "needs file_path")
-	d.want("  type = \"tmpfs\"\n  ramdisk_size = 4194304", "!plan", "ramdisk_size is only for a disk with type")
-	d.want("  type = \"ramdisk\"\n  iscsi_server_port = 3261", "!plan", "iscsi_server_port needs iscsi_export = true")
+	d.planFails(diskConfig("  type = \"file\"")).refuses(diskOfTest, "needs file_path")
+	d.planFails(diskConfig("  type = \"tmpfs\"\n  ramdisk_size = 4194304")).refuses(diskOfTest, "ramdisk_size is only for a disk with type")
+	d.planFails(diskConfig("  type = \"ramdisk\"\n  iscsi_server_port = 3261")).refuses(diskOfTest, "iscsi_server_port needs iscsi_export = true")
 	later := func(value string) string {
 		return "  type = \"tmpfs\"\n  nfs_share = terraform_data.later.output == \"x\" ? \"/a\" : null\n}\nresource \"terraform_data\" \"later\" {\n  input = \"" + value + "\""
 	}
-	d.want(later("x"), "plan", "2 to add")
-	d.want(later("x"), "!apply -auto-approve", "nfs_share is only for a disk with type")
-	d.want(later("y"), "apply -auto-approve", "1 added")
+	d.plan(diskConfig(later("x"))).does("create "+diskOfTest, "create terraform_data.later")
+	d.applyFails(diskConfig(later("x"))).refuses(diskOfTest, "nfs_share is only for a disk with type")
+	d.apply(diskConfig(later("y"))).does("create "+diskOfTest, "update terraform_data.later")
 }
 
 // Another file without file_size keeps its own size, and the plan says what takes data away.
@@ -231,23 +233,23 @@ func TestDiskData(t *testing.T) {
 		}
 	}
 	const cut = "This change of a routeros_disk deletes data"
-	d.want(file("/a.img", "8388608"), "apply -auto-approve", "1 added", "!Warning")
-	d.want(file("/a.img", "4194304"), "plan", cut, "from 8388608 to 4194304", "the end of /a.img")
-	d.want(file("a.img", "4194304"), "plan", cut)
-	d.want(file("/a.img", "9437184"), "plan", "1 to change", "!Warning")
-	d.want(file("/a.img", ""), "plan", "No changes", "!Warning")
-	d.want(file("/b.img", ""), "apply -auto-approve", "1 changed", "!Warning")
+	d.apply(diskConfig(file("/a.img", "8388608"))).does("create " + diskOfTest).quiet()
+	d.plan(diskConfig(file("/a.img", "4194304"))).warns(diskOfTest, cut, "from 8388608 to 4194304", "the end of /a.img")
+	d.plan(diskConfig(file("a.img", "4194304"))).warns(diskOfTest, cut)
+	d.plan(diskConfig(file("/a.img", "9437184"))).does("update " + diskOfTest).quiet()
+	d.plan(diskConfig(file("/a.img", ""))).does().quiet()
+	d.apply(diskConfig(file("/b.img", ""))).does("update " + diskOfTest).quiet()
 	size("auto")
 	d.router(MikrotikItem{"file-size": "8388608"})
-	d.want(file("/b.img", ""), "plan", "No changes", "!Warning")
-	d.want(file("/b.img", "4194304"), "plan", cut)
-	d.want(file("/c.img", "4194304"), "apply -auto-approve", "1 changed", "!"+cut)
+	d.plan(diskConfig(file("/b.img", ""))).does().quiet()
+	d.plan(diskConfig(file("/b.img", "4194304"))).warns(diskOfTest, cut)
+	d.apply(diskConfig(file("/c.img", "4194304"))).does("update " + diskOfTest).omits(cut)
 	size("4194304")
-	d.want(file("/c.img", "4194304"), "plan -destroy", "1 to destroy", "!Warning")
+	d.plan(diskConfig(file("/c.img", "4194304")), tfexec.Destroy(true)).does("delete " + diskOfTest).quiet()
 	const lost = "this routeros_disk deletes its data"
-	d.want("  type = \"tmpfs\"\n  slot = \"data\"", "apply -auto-approve", "1 added, 0 changed, 1 destroyed", "!Warning")
-	d.want("  type = \"ramdisk\"\n  slot = \"data\"\n  ramdisk_size = 4194304", "apply -auto-approve", "Replacing "+lost, "The disk data is in the memory")
-	d.want("  type = \"ramdisk\"\n  slot = \"data\"\n  ramdisk_size = 4194304", "plan -destroy", "Destroying "+lost)
+	d.apply(diskConfig("  type = \"tmpfs\"\n  slot = \"data\"")).does("delete "+diskOfTest, "create "+diskOfTest).quiet()
+	d.apply(diskConfig("  type = \"ramdisk\"\n  slot = \"data\"\n  ramdisk_size = 4194304")).warns(diskOfTest, "Replacing "+lost, "The disk data is in the memory")
+	d.plan(diskConfig("  type = \"ramdisk\"\n  slot = \"data\"\n  ramdisk_size = 4194304"), tfexec.Destroy(true)).warns(diskOfTest, "Destroying "+lost)
 }
 
 // testDiskSteps changes one disk from the first lines to the next ones.

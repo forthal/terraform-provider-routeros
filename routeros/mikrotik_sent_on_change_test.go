@@ -70,24 +70,17 @@ func testPinSentOnce(t *testing.T, l lifecycle, head, attribute, other, transpor
 		}
 		return false
 	}
-	tf := testTerraform{t, t.TempDir()}
-	run := func(command, pin string, n int) string {
-		t.Helper()
-		config := fmt.Sprintf("resource %q \"test\" {\n%s%s = %q\n%s = %d\n}\n", l.resource, head, attribute, pin, other, n)
-		out := tf.run(NewProviderServer, config, command)
-		tf.contains(out, "!"+one, "!"+two, "!"+three)
-		return out
-	}
+	tf := newTerraformCLI(t).hiding(one, two, three)
 	apply := func(why, pin string, n int, fails bool, want ...string) {
 		t.Helper()
+		config := fmt.Sprintf("resource %q \"test\" {\n%s%s = %q\n%s = %d\n}\n", l.resource, head, attribute, pin, other, n)
+		if !fails {
+			tf.plan(config) // Only a plan has the values, and so a PIN that Terraform would show.
+		}
 		f.mu.Lock()
 		pins = nil
 		f.mu.Unlock()
-		command, says := "apply -auto-approve", "Apply complete"
-		if fails {
-			command, says = "!"+command, "Error"
-		}
-		tf.contains(run(command, pin, n), says)
+		tf.runApply(config, fails, nil)
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		f.down = false
@@ -112,10 +105,8 @@ func testPinSentOnce(t *testing.T, l lifecycle, head, attribute, other, transpor
 	refuse(field + "=" + one)
 	apply("the first apply, refused", one, 1, true, one)
 	// The interface is there, so the state has it, and the next apply replaces it. The settings for SMS are not in the state.
-	if l.path == "/interface/lte" {
-		tf.contains(run("state show "+l.resource+".test", one, 1), l.resource+".test: (tainted)")
-	} else {
-		tf.contains(run("state list", one, 1), "!"+l.resource)
+	if has := tf.resource(l.resource + ".test"); l.path == "/interface/lte" && (has == nil || !has.Tainted) || l.path != "/interface/lte" && has != nil {
+		t.Errorf("the state has %v", has)
 	}
 	refuse()
 	apply("the first apply again", one, 1, false, one)
@@ -171,8 +162,8 @@ func TestPinOfAnotherModem(t *testing.T) {
 					}
 					return false
 				}
-				tf := testTerraform{t, t.TempDir()}
-				apply := func(name string, mtu int, refused string, says string, want ...string) {
+				tf := newTerraformCLI(t)
+				apply := func(name string, mtu int, refused string, want ...string) {
 					t.Helper()
 					f.mu.Lock()
 					pins, f.refuses = nil, map[string]string{}
@@ -180,24 +171,24 @@ func TestPinOfAnotherModem(t *testing.T) {
 						f.refuses[refused] = "failure: refused"
 					}
 					f.mu.Unlock()
-					command := "apply -auto-approve"
+					config := fmt.Sprintf("resource \"routeros_interface_lte\" \"test\" {\nname = %q\npin = \"1355\"\nmtu = %d\n}\n", name, mtu)
 					if refused != "" {
-						command = "!" + command
+						tf.applyFails(config).refuses("routeros_interface_lte.test", "refused")
+					} else if r := tf.apply(config); len(want) == 0 {
+						r.does()
 					}
-					tf.contains(tf.run(NewProviderServer, fmt.Sprintf(
-						"resource \"routeros_interface_lte\" \"test\" {\nname = %q\npin = \"1355\"\nmtu = %d\n}\n", name, mtu), command), says)
 					f.mu.Lock()
 					defer f.mu.Unlock()
 					if !slices.Equal(pins, want) {
 						t.Errorf("%s with mtu %d: the writes were %q, want %q", name, mtu, pins, want)
 					}
 				}
-				apply("lte1", 1400, "", "Apply complete", "lte1:1355")
-				apply("lte1", 1401, "", "Apply complete", "lte1:")
-				apply("lte2", 1401, "pin=1355", "refused", "lte2:1355")
-				apply("lte2", 1401, "", "Apply complete", "lte2:1355")
-				apply("lte2", 1401, "", "No changes")
-				apply("lte2", 1402, "", "Apply complete", "lte2:")
+				apply("lte1", 1400, "", "lte1:1355")
+				apply("lte1", 1401, "", "lte1:")
+				apply("lte2", 1401, "pin=1355", "lte2:1355")
+				apply("lte2", 1401, "", "lte2:1355")
+				apply("lte2", 1401, "")
+				apply("lte2", 1402, "", "lte2:")
 				if second["pin"] != "1355" {
 					t.Errorf("the second modem has the PIN %q", second["pin"])
 				}
@@ -224,13 +215,13 @@ func TestEmptyPinInFirstApply(t *testing.T) {
 				if shown == "hidden" {
 					f.hides = map[string]string{field: "*"}
 				}
-				tf := testTerraform{t, t.TempDir()}
+				tf := newTerraformCLI(t)
 				config := fmt.Sprintf("resource %q \"test\" {\n%s%s = \"\"\n}\n", l.resource, head, attribute)
-				tf.contains(tf.run(NewProviderServer, config, "apply -auto-approve"), "Apply complete")
+				tf.apply(config)
 				if item[field] != "" {
 					t.Errorf("the router still has the PIN %q", item[field])
 				}
-				tf.contains(tf.run(NewProviderServer, config, "plan"), "No changes")
+				tf.plan(config).does()
 			})
 		}
 	}

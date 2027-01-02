@@ -46,7 +46,7 @@ versions should work, but nobody checks them.
 
 | Command | Needs a router | What it checks |
 |---|---|---|
-| `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers; `testLifecycle` on a fake router |
+| `go test -timeout=30m ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers; `testLifecycle` on a fake router |
 | `go test ./tools/...` | no | The tools themselves: the test environment, the schema check and the CI steps (`tools/ci`) |
 | `make generate` | no | Writes the resources that have an own part (`tools/schema_changes/README.md`, "Generated resources"). `go test ./tools/...` fails when it would change a file, or an own part has a gap. |
 | `make lint` | no | Static analysis with golangci-lint, only issues that are new since `origin/main`, the use of the shared helpers, and a build for a 32-bit system. See "Static analysis". |
@@ -401,7 +401,9 @@ what the provider sends, not what RouterOS does with it. `go test -short` leaves
 it out, at about three seconds for a resource. Each of these tests runs in a
 process of its own (`testFakeProcess`), as many at a time as there are CPUs
 (`go test -parallel`): the provider, the RouterOS version and the environment
-belong to a whole process.
+belong to a whole process. All of them take about ten minutes with four CPUs,
+which is where `go test` stops by default, so give it more time:
+`go test -timeout=30m ./routeros`.
 
 Terraform reads the schema of the whole provider for each of its commands, and
 a test has dozens of them. So a unit test that runs Terraform calls
@@ -409,6 +411,37 @@ a test has dozens of them. So a unit test that runs Terraform calls
 that the steps name. `testLifecycle` does the same on a router, too, with
 `testWithUsed`. One that takes more than a few seconds starts with
 `if !testInOwnProcess(t) { return }` and then runs next to others.
+
+`terraformCLI` (`routeros/provider_terraform_test.go`) runs Terraform itself
+against the fake router, for what terraform-plugin-testing does not show: the
+warnings, a plan by its values, an import, a second provider on the same state.
+**Tests read what Terraform says as data, and never look for a text of
+Terraform**, such as `1 changed` or `No changes`: that changes with its version.
+
+```go
+tf := newTerraformCLI(t).hiding("the-secret")
+tf.apply(config).does("create " + test).quiet()
+tf.plan(config).does() // No changes.
+tf.plan(other).does("update "+test).changes(test, planned{"comment": {"a", nil}})
+tf.plan(removed).warns(test, "goes off")
+tf.applyFails(wrong).refuses(test, "cannot be removed")
+```
+
+- `does` compares all actions of a plan or an apply, and `because` the reason
+  that Terraform gives for one, such as `tainted`.
+- `changes` compares all attributes that a plan changes in a resource, and
+  `includes` only the named ones. An apply does not say the values: `updates`
+  plans first.
+- `forcedBy` compares the attributes for which a plan replaces a resource.
+- `warns` and `refuses` want exactly one warning or one error, with our text in
+  its summary or its detail. `split`, `about` and `errors` are for a command
+  that says more, and `quiet` for one that says nothing.
+- `hiding` fails the test when Terraform says the secret, or when a plan has it
+  in an attribute that is not sensitive. An apply says no values, only messages:
+  such a test needs a plan as well.
+- What only Terraform refuses, such as `prevent_destroy`, has one error without
+  a text of ours. The test also shows that the plan works without that line.
+- Where terraform-plugin-testing is enough (`plancheck`, `ExpectError`), use that.
 
 `TestLifecycleCoverage` fails for a resource without `testLifecycle`.
 `withoutLifecycle` has the exceptions: hardware that no test router has, and the

@@ -127,7 +127,7 @@ func (p removalPlan) compare(description string) {
 		if own := ownRemovalTexts[path+" "+p.name]; own != nil {
 			for _, o := range own {
 				with := map[string]cty.Value{o.with: p.value(o.with, o.value)}
-				if got := p.plan(before, with); got != planned(o.plans, before) {
+				if got := p.plan(before, with); got != plannedBy(o.plans, before) {
 					fail(with, before, got)
 				}
 			}
@@ -152,14 +152,14 @@ func (p removalPlan) compare(description string) {
 			}
 			continue
 		}
-		if got := p.plan(before, nil); got != planned(description, before) {
+		if got := p.plan(before, nil); got != plannedBy(description, before) {
 			fail(nil, before, got)
 		}
 	}
 }
 
-// planned is what the plan has to do for what the page says, in the words of removalPlan.plan.
-func planned(says string, before cty.Value) string {
+// plannedBy is what the plan has to do for what the page says, in the words of removalPlan.plan.
+func plannedBy(says string, before cty.Value) string {
 	back := ""
 	if m := reBringsBack.FindStringSubmatch(says); m != nil {
 		back = m[1]

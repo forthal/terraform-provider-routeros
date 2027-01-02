@@ -1,14 +1,12 @@
 package routeros
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -16,57 +14,13 @@ import (
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-cty/cty/msgpack"
-	"github.com/hashicorp/go-hclog"
-	"github.com/hashicorp/go-plugin"
+	"github.com/hashicorp/terraform-exec/tfexec"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
-	"github.com/hashicorp/terraform-plugin-go/tfprotov5/tf5server"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
-
-// testTerraform is Terraform itself, for what the test framework does not show:
-// the warnings, and -refresh-only.
-type testTerraform struct {
-	t   *testing.T
-	dir string
-}
-
-// run runs a command with a provider, and returns what Terraform prints. It has
-// to fail if the command starts with "!".
-func (tf testTerraform) run(server func() tfprotov5.ProviderServer, config, command string) string {
-	tf.t.Helper()
-	const name = "registry.terraform.io/hashicorp/routeros"
-	ctx, cancel := context.WithCancel(tf.t.Context())
-	started, closed := make(chan *plugin.ReattachConfig), make(chan struct{})
-	go func() {
-		if err := tf5server.Serve(name, server, tf5server.WithDebug(ctx, started, closed),
-			tf5server.WithGoPluginLogger(hclog.NewNullLogger()), tf5server.WithLoggingSink(tf.t)); err != nil {
-			tf.t.Error(err)
-		}
-	}()
-	at := <-started
-	defer func() { cancel(); <-closed }()
-	reattach, err := json.Marshal(map[string]any{name: map[string]any{"Protocol": string(at.Protocol), "ProtocolVersion": at.ProtocolVersion,
-		"Pid": at.Pid, "Test": true, "Addr": map[string]string{"Network": at.Addr.Network(), "String": at.Addr.String()}}})
-	if err != nil {
-		tf.t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(tf.dir, "main.tf"), []byte(providerConfig+config), 0o600); err != nil {
-		tf.t.Fatal(err)
-	}
-	command, fails := strings.CutPrefix(command, "!")
-	// The provider runs already, so there is nothing to init.
-	cmd := exec.CommandContext(ctx, "terraform", append(strings.Fields(command), "-no-color")...)
-	cmd.Dir = tf.dir
-	cmd.Env = append(os.Environ(), "TF_REATTACH_PROVIDERS="+string(reattach))
-	b, err := cmd.CombinedOutput()
-	if (err != nil) != fails {
-		tf.t.Fatalf("terraform %s: %v\n%s", command, err, b)
-	}
-	return string(b)
-}
 
 // testInFakeProcess tells whether this is the process of testFakeProcess, and
 // otherwise starts it.
@@ -93,18 +47,6 @@ func released() tfprotov5.ProviderServer {
 	p := Provider()
 	maps.DeleteFunc(p.ResourcesMap, func(name string, _ *schema.Resource) bool { return testAccProvider.ResourcesMap[name] == nil })
 	return schema.NewGRPCProviderServer(p)
-}
-
-// contains tells what of want is not in the output, or, with a "!", is.
-func (tf testTerraform) contains(out string, want ...string) {
-	tf.t.Helper()
-	out = strings.Join(strings.Fields(out), " ")
-	for _, text := range want {
-		text, no := strings.CutPrefix(text, "!")
-		if strings.Contains(out, text) == no {
-			tf.t.Errorf("want %v of %q in:\n%s", !no, text, out)
-		}
-	}
 }
 
 // The first apply with a state from a release before the record: the plan warns
@@ -139,44 +81,40 @@ func TestFirstApply(t *testing.T) {
 	f.menus[path][lte1].set(MikrotikItem{"comment": "by hand", "band": "3,7", "pin": pin})
 	before := MikrotikItem{"comment": "by hand", "band": "3,7", "pin": pin}
 
-	tf := testTerraform{t, t.TempDir()}
-	contains := func(out string, want ...string) {
-		t.Helper()
-		tf.contains(out, append(want, "!"+pin)...)
-	}
+	tf, test := newTerraformCLI(t).hiding(pin), "routeros_interface_lte.test"
+	old := tf.with(released)
 	modem := func(args string) string {
 		return "resource \"routeros_interface_lte\" \"test\" {\n  name = \"lte1\"\n" + args + "}\n"
 	}
 	const warning = "Not in the configuration, and cleared on the router: comment; kept on the router: band, pin"
 
-	tf.run(released, modem(""), "apply -auto-approve")
+	old.apply(modem(""))
 	onRouter(before)
-	contains(tf.run(NewProviderServer, modem(""), "plan"), warning, `- comment = "by hand" -> null`, `!  comment = "by hand"`,
-		"The provider cannot clear band, pin.", "- band = [", "Plan: 0 to add, 1 to change")
-	contains(tf.run(NewProviderServer, modem(""), "plan -refresh-only"), "No changes", "!Warning")
-	contains(tf.run(NewProviderServer, modem("  comment = \"by hand\"\n"), "plan"), "No changes", "!Warning")
-	contains(tf.run(NewProviderServer, modem(""), "destroy -auto-approve"), "Destroy complete! Resources: 1 destroyed.")
+	tf.plan(modem("")).does("update "+test).warns(test, warning, "The provider cannot clear band, pin.").
+		changes(test, planned{"comment": {"by hand", nil}, "band": {[]int{3, 7}, nil}, "pin": {pin, nil}})
+	tf.planRefresh(modem("")).does().quiet()
+	tf.plan(modem("  comment = \"by hand\"\n")).does().quiet()
+	tf.destroy(modem("")).does("delete " + test)
 	onRouter(before)
 
-	tf.run(released, modem(""), "apply -auto-approve")
-	contains(tf.run(NewProviderServer, modem(""), "apply -auto-approve"), "1 changed")
+	old.apply(modem(""))
+	tf.apply(modem("")).does("update " + test)
 	after := MikrotikItem{"comment": "", "band": "3,7", "pin": pin}
 	onRouter(after)
-	contains(tf.run(NewProviderServer, modem(""), "plan"), "No changes", "!Warning")
+	tf.plan(modem("")).does().quiet()
 	f.menus[path][lte1].set(before) // By hand, again: not in the configuration.
-	contains(tf.run(NewProviderServer, modem(""), "plan"), "No changes", "!Warning")
-	contains(tf.run(NewProviderServer, modem(""), "plan -refresh-only"), "No changes", "!Warning")
+	tf.plan(modem("")).does().quiet()
+	tf.planRefresh(modem("")).does().quiet()
 
 	// Back to the release, which writes the values of the router into the state again.
-	contains(tf.run(released, modem(""), "apply -auto-approve"), "1 changed")
+	old.apply(modem("")).does("update " + test)
 	f.menus[path][lte1].set(before)
-	tf.run(released, modem(""), "apply -refresh-only -auto-approve")
-	contains(tf.run(NewProviderServer, modem(""), "plan"), warning, "The provider cannot clear band, pin.", "!Error")
-	contains(tf.run(NewProviderServer, modem("  band = [3]\n"), "apply -auto-approve"),
-		"Not in the configuration, and cleared on the router: comment; kept on the router: pin")
-	contains(tf.run(NewProviderServer, modem(""), "!plan"), "!Warning", "band cannot be removed from the configuration", "The router has band = [3].")
-	contains(tf.run(NewProviderServer, modem(""), "!destroy -auto-approve"), "band cannot be removed", "terraform destroy -refresh=false")
-	contains(tf.run(NewProviderServer, modem(""), "destroy -auto-approve -refresh=false"), "Destroy complete!")
+	old.refresh(modem(""))
+	tf.plan(modem("")).warns(test, warning, "The provider cannot clear band, pin.")
+	tf.apply(modem("  band = [3]\n")).warns(test, "Not in the configuration, and cleared on the router: comment; kept on the router: pin")
+	tf.planFails(modem("")).refuses(test, "band cannot be removed from the configuration", "The router has band = [3].")
+	tf.destroyFails(modem("")).refuses(test, "band cannot be removed", "terraform destroy -refresh=false")
+	tf.destroy(modem(""), tfexec.Refresh(false)).does("delete " + test)
 }
 
 // Another resource refers to what a first apply takes out of the state: a false of
@@ -191,19 +129,23 @@ func TestFirstApplyReferences(t *testing.T) {
 		return "resource \"routeros_ip_dhcp_server_network\" \"" + name + "\" {\n  address = \"192.0.2." + args + "\n}\n"
 	}
 	const text = "resource \"terraform_data\" \"text\" {\n  input = \"new\"\n}\n"
-	for _, tt := range []struct{ before, comment, want string }{
-		{"old", `"new"`, "2 added, 1 changed"},
-		{"old", "terraform_data.text.output", "2 added, 1 changed"},
-		{"new", "terraform_data.text.output", "2 added, 0 changed"}, // It turns out to be the old one.
+	const a, b = "routeros_ip_dhcp_server_network.a", "create routeros_ip_dhcp_server_network.b"
+	for _, tt := range []struct {
+		before, comment string
+		does            []string
+	}{
+		{"old", `"new"`, []string{"create terraform_data.text", "update " + a, b}},
+		{"old", "terraform_data.text.output", []string{"create terraform_data.text", "update " + a, b}},
+		{"new", "terraform_data.text.output", []string{"create terraform_data.text", b}}, // It turns out to be the old one.
 	} {
 		f.menus[path] = nil
-		tf := testTerraform{t, t.TempDir()}
-		tf.run(released, network("a", "0/25\"\n  comment = \""+tt.before+"\"\n"), "apply -auto-approve")
+		tf := newTerraformCLI(t)
+		tf.with(released).apply(network("a", "0/25\"\n  comment = \""+tt.before+"\"\n"))
 		f.menus[path][0].set(MikrotikItem{"dns-none": "no"})
 		both := text + network("a", "0/25\"\n  comment = "+tt.comment) +
 			network("b", "128/25\"\n  dns_none = routeros_ip_dhcp_server_network.a.dns_none\n  comment = \"b\"")
-		tf.contains(tf.run(NewProviderServer, both, "apply -auto-approve"), tt.want, "!Warning")
-		tf.contains(tf.run(NewProviderServer, both, "plan"), "No changes")
+		tf.apply(both).does(tt.does...).quiet()
+		tf.plan(both).does()
 		if a, b := f.menus[path][0], f.menus[path][1]; a["comment"] != "new" || a["dns-none"] != "no" || len(f.menus[path]) != 2 {
 			t.Errorf("on the router: %v and %v", a, b)
 		}
@@ -222,7 +164,7 @@ func TestFirstApplyDefaults(t *testing.T) {
 		{"routeros_snmp_community", "/snmp/community", "name = \"a\"", "security", "security = \"private\"", "private", "none"},
 		{"routeros_interface_bridge_settings", "/interface/bridge/settings", "", "use-ip-firewall", "use_ip_firewall = true", "yes", "no"},
 	} {
-		tf := testTerraform{t, t.TempDir()}
+		tf, test := newTerraformCLI(t), tt.name+".test"
 		config := func(args string) string {
 			return fmt.Sprintf("resource %q \"test\" {\n  %s\n  %s\n}\n", tt.name, tt.required, args)
 		}
@@ -235,13 +177,13 @@ func TestFirstApplyDefaults(t *testing.T) {
 		}
 		attribute, _, _ := strings.Cut(tt.attribute, " ")
 		warning := "Not in the configuration. These protect the router or its clients, and are set to a default of the provider: " + attribute
-		tf.run(released, config(""), "apply -auto-approve")
+		tf.with(released).apply(config(""))
 		byHand(tt.now)
-		tf.contains(tf.run(NewProviderServer, config(tt.attribute), "plan"), "!Warning")
-		tf.contains(tf.run(NewProviderServer, config(""), "plan"), warning, "1 to change")
-		tf.contains(tf.run(NewProviderServer, config(""), "apply -auto-approve"), warning, "1 changed")
+		tf.plan(config(tt.attribute)).quiet()
+		tf.plan(config("")).does("update "+test).warns(test, warning)
+		tf.apply(config("")).does("update "+test).warns(test, warning)
 		byHand(tt.now)
-		tf.contains(tf.run(NewProviderServer, config(""), "apply -auto-approve"), "!Warning", "1 changed")
+		tf.apply(config("")).does("update " + test).quiet()
 		byHand(tt.now)
 	}
 }
@@ -308,42 +250,42 @@ func TestFirstApplyFalse(t *testing.T) {
 		config := func(args string) string {
 			return fmt.Sprintf("resource %q \"test\" {\n  %s\n  %s\n}\n", tt.name, tt.args, args)
 		}
-		zero := tt.attribute + " = " + tt.zero
-		warning, removal := "cleared on the router: "+tt.attribute, "- "+zero+" -> null"
+		zero, test := tt.attribute+" = "+tt.zero, tt.name+".test"
+		warning, removal := "cleared on the router: "+tt.attribute, planned{tt.attribute: {json.RawMessage(tt.zero), nil}}
 		onRouter := func(want string) {
 			t.Helper()
 			if got := f.menus[tt.path][0][tt.field]; got != want {
 				t.Errorf("%s on the router is %q, want %q", tt.field, got, want)
 			}
 		}
-		first := func(tf testTerraform) {
+		first := func(tf terraformCLI) {
 			t.Helper()
-			tf.contains(tf.run(NewProviderServer, config(zero), "plan"), "!Warning", "!"+tt.attribute)
-			tf.contains(tf.run(NewProviderServer, config(""), "apply -auto-approve"), warning, removal, "1 changed")
+			tf.plan(config(zero)).does().quiet()
+			tf.updates(config(""), test, removal).warns(test, warning)
 			onRouter(tt.cleared)
-			tf.contains(tf.run(NewProviderServer, config(""), "plan"), "No changes", "!Warning")
+			tf.plan(config("")).does().quiet()
 			f.menus[tt.path][0].set(MikrotikItem{tt.field: tt.onRouter}) // By hand: not in the configuration.
-			tf.contains(tf.run(NewProviderServer, config(""), "plan"), "No changes", "!Warning")
+			tf.plan(config("")).does().quiet()
 		}
-		imported := func() testTerraform {
-			tf := testTerraform{t, t.TempDir()}
-			tf.run(NewProviderServer, config(""), "import "+tt.name+".test "+f.menus[tt.path][0][".id"])
+		imported := func() terraformCLI {
+			tf := newTerraformCLI(t)
+			tf.imports(config(""), test, f.menus[tt.path][0][".id"])
 			return tf
 		}
-		tf := testTerraform{t, t.TempDir()}
-		tf.run(released, config(zero), "apply -auto-approve")
+		tf := newTerraformCLI(t)
+		tf.with(released).apply(config(zero))
 		onRouter(tt.onRouter)
-		tf.contains(tf.run(released, config(""), "apply -auto-approve"), "0 changed") // The release does not see it.
+		tf.with(released).apply(config("")).does() // The release does not see it.
 		first(tf)
 		first(imported())
 
 		if delete(f.menus[tt.path][0], tt.field); tt.cleared != "" {
 			f.menus[tt.path][0][tt.field] = tt.cleared
 		}
-		tf.contains(imported().run(NewProviderServer, config(""), "plan"), "No changes", "!Warning")
-		f.menus[tt.path], tf = nil, testTerraform{t, t.TempDir()}
-		tf.run(released, config(""), "apply -auto-approve")
-		tf.contains(tf.run(NewProviderServer, config(""), "plan"), "No changes", "!Warning")
+		imported().plan(config("")).does().quiet()
+		f.menus[tt.path], tf = nil, newTerraformCLI(t)
+		tf.with(released).apply(config(""))
+		tf.plan(config("")).does().quiet()
 	}
 }
 
@@ -366,11 +308,13 @@ func TestReportedAfterClearing(t *testing.T) {
 		}
 		return item
 	}
-	quiet := func(tf testTerraform, args string) {
+	const test = "routeros_routing_id.test"
+	quiet := func(tf terraformCLI, args string) {
 		t.Helper()
-		for _, command := range []string{"plan", "plan -refresh-only", "apply -auto-approve", "plan"} {
-			tf.contains(tf.run(NewProviderServer, config(args), command), "No changes", "!Warning")
-		}
+		tf.plan(config(args)).does().quiet()
+		tf.planRefresh(config(args)).does().quiet()
+		tf.apply(config(args)).does().quiet()
+		tf.plan(config(args)).does().quiet()
 	}
 	onRouter := func(want string, reported bool) {
 		t.Helper()
@@ -378,38 +322,42 @@ func TestReportedAfterClearing(t *testing.T) {
 			t.Errorf("disabled on the router is %q (%v), want %q (%v)", got, ok, want, reported)
 		}
 	}
-	const removal = "- disabled = true -> null"
+	removal := planned{"disabled": {true, nil}}
 	for i, by := range []func() tfprotov5.ProviderServer{NewProviderServer, released} {
 		f.menus[path] = nil
-		tf := testTerraform{t, t.TempDir()}
-		tf.run(by, config(""), "apply -auto-approve")
+		tf := newTerraformCLI(t)
+		tf.with(by).apply(config(""))
 		onRouter("", false)
 		quiet(tf, "")
 		f.menus[path][0]["disabled"] = "false" // RouterOS reports it from now on.
 		if i == 0 {
 			quiet(tf, "")
 		} else { // Without a record, a refresh takes each value of the router into the state.
-			tf.contains(tf.run(NewProviderServer, config(""), "plan"), "No changes", "!Warning")
-			tf.contains(tf.run(NewProviderServer, config(""), "plan -refresh-only"), "+ disabled = false")
-			tf.run(NewProviderServer, config(""), "apply -refresh-only -auto-approve")
+			tf.plan(config("")).does().quiet()
+			tf.planRefresh(config("")).changes(test, planned{"disabled": {nil, false}})
+			tf.refresh(config(""))
 			quiet(tf, "")
 		}
 
-		f.menus[path], tf = nil, testTerraform{t, t.TempDir()}
-		tf.run(by, config("disabled = true"), "apply -auto-approve")
-		tf.contains(tf.run(NewProviderServer, config(""), "apply -auto-approve"), removal, "1 changed")
+		f.menus[path], tf = nil, newTerraformCLI(t)
+		tf.with(by).apply(config("disabled = true"))
+		tf.updates(config(""), test, removal)
 		onRouter("no", true)
 		quiet(tf, "")
 	}
 	for _, disabled := range []string{"", "false", "true"} {
 		set(item(disabled))
-		tf := testTerraform{t, t.TempDir()}
-		tf.run(NewProviderServer, config(""), "import routeros_routing_id.test *A1")
+		tf := newTerraformCLI(t)
+		tf.imports(config(""), test, "*A1")
 		if disabled == "true" {
-			tf.contains(tf.run(NewProviderServer, config(""), "apply -auto-approve"), removal, "cleared on the router: disabled", "1 changed")
+			tf.updates(config(""), test, removal).warns(test, "cleared on the router: disabled")
 			onRouter("no", true)
 		} else { // Another change does not touch it.
-			tf.contains(tf.run(NewProviderServer, config("comment = \"b\""), "apply -auto-approve"), "!Warning", "!- disabled = true", "1 changed")
+			change := planned{"comment": {nil, "b"}}
+			if disabled == "false" {
+				change["disabled"] = attributeChange{false, nil} // Only out of the state.
+			}
+			tf.updates(config("comment = \"b\""), test, change).quiet()
 			onRouter(disabled, disabled != "")
 		}
 		args := map[bool]string{false: "comment = \"b\""}[disabled == "true"]
@@ -460,51 +408,49 @@ func TestFirstApplyAdvertise(t *testing.T) {
 		}
 	}
 	const off, warning = "advertise = false", "These protect the router or its clients, and are cleared: advertise"
-	const removal = "- advertise = false -> null"
+	const test = "routeros_ipv6_address.test"
 	for _, tt := range []struct{ address, cleared string }{{own, "yes"}, {other, "no"}} {
-		start := func(args string, by func() tfprotov5.ProviderServer) testTerraform {
+		start := func(args string, by func() tfprotov5.ProviderServer) terraformCLI {
 			f.menus[path] = nil
-			tf := testTerraform{t, t.TempDir()}
-			tf.run(by, config(tt.address, args), "apply -auto-approve")
+			tf := newTerraformCLI(t)
+			tf.with(by).apply(config(tt.address, args))
 			return tf
 		}
-		imported := func() testTerraform {
-			tf := testTerraform{t, t.TempDir()}
-			tf.run(NewProviderServer, config(tt.address, ""), "import routeros_ipv6_address.test "+f.menus[path][0][".id"])
+		imported := func() terraformCLI {
+			tf := newTerraformCLI(t)
+			tf.imports(config(tt.address, ""), test, f.menus[path][0][".id"])
 			return tf
 		}
 		// Nobody set the no of a /128: neither the state of a release nor an import shows it.
 		if tt.address == other {
-			for _, tf := range []testTerraform{start("", released), imported()} {
+			for _, tf := range []terraformCLI{start("", released), imported()} {
 				onRouter("no")
-				tf.contains(tf.run(NewProviderServer, config(other, ""), "plan"), "No changes", "!Warning")
+				tf.plan(config(other, "")).does().quiet()
 				sent = nil
-				tf.contains(tf.run(NewProviderServer, config(other, "comment = \"b\""), "apply -auto-approve"), "!Warning", "1 changed")
+				tf.apply(config(other, "comment = \"b\"")).does("update " + test).quiet()
 				if len(sent) != 1 || slices.Contains(slices.Collect(maps.Keys(sent[0])), "advertise") {
 					t.Errorf("sent %v", sent)
 				}
-				tf.contains(tf.run(NewProviderServer, config(other, "comment = \"b\""), "plan"), "No changes", "!Warning")
+				tf.plan(config(other, "comment = \"b\"")).does().quiet()
 				delete(f.menus[path][0], "comment")
 			}
 		}
 		// A configured one that is removed: by the first apply, and by a later one.
 		start(off, released)
-		tf := imported()
-		out := tf.run(NewProviderServer, config(tt.address, ""), "apply -auto-approve")
-		if tt.address == own {
-			tf.contains(out, warning, removal, "1 changed")
+		if tf := imported(); tt.address == own {
+			tf.updates(config(own, ""), test, planned{"advertise": {false, nil}}).warns(test, warning)
 		} else {
-			tf.contains(out, "No changes", "!Warning")
+			tf.apply(config(other, "")).does().quiet()
 		}
 		onRouter(tt.cleared)
-		tf = start(off, released)
-		tf.run(NewProviderServer, config(tt.address, ""), "apply -auto-approve")
+		tf := start(off, released)
+		tf.apply(config(tt.address, ""))
 		onRouter(tt.cleared)
 		for _, configured := range []string{off, "advertise = " + map[string]string{"yes": "true", "no": "false"}[tt.cleared]} {
 			tf = start(configured, NewProviderServer)
-			tf.contains(tf.run(NewProviderServer, config(tt.address, ""), "apply -auto-approve"), "!Warning", "1 changed")
+			tf.apply(config(tt.address, "")).does("update " + test).quiet()
 			onRouter(tt.cleared)
-			tf.contains(tf.run(NewProviderServer, config(tt.address, ""), "plan"), "No changes", "!Warning")
+			tf.plan(config(tt.address, "")).does().quiet()
 		}
 	}
 	// Together with another prefix length, with or without a line before.
@@ -516,9 +462,9 @@ func TestFirstApplyAdvertise(t *testing.T) {
 	} {
 		for name, by := range map[string]func() tfprotov5.ProviderServer{"by this": NewProviderServer, "by a release": released} {
 			f.menus[path] = nil
-			tf := testTerraform{t, t.TempDir()}
+			tf := newTerraformCLI(t)
 			sent = nil
-			tf.run(by, config(tt.from, tt.args), "apply -auto-approve")
+			tf.with(by).apply(config(tt.from, tt.args))
 			if _, ok := sent[0]["advertise"]; ok != (tt.args != "") {
 				t.Errorf("%s with %q %s: created with %v", tt.from, tt.args, name, sent[0])
 			}
@@ -526,11 +472,11 @@ func TestFirstApplyAdvertise(t *testing.T) {
 			if want["address"], want["advertise"] = tt.to, tt.want; name == "by a release" {
 				want["advertise"] = tt.afterRelease
 			}
-			tf.contains(tf.run(NewProviderServer, config(tt.to, ""), "apply -auto-approve"), "1 changed")
+			tf.apply(config(tt.to, "")).does("update " + test)
 			if got := f.menus[path][0]; !maps.Equal(got, want) {
 				t.Errorf("%s with %q %s to %s: the item is %v, want %v", tt.from, tt.args, name, tt.to, got, want)
 			}
-			tf.contains(tf.run(NewProviderServer, config(tt.to, ""), "plan"), "No changes", "!Warning")
+			tf.plan(config(tt.to, "")).does().quiet()
 		}
 	}
 }
@@ -572,10 +518,10 @@ func TestRecordAndTimeouts(t *testing.T) {
 		return
 	}
 	f := testFakeRouter(t, &lifecycleRun{})
-	tf := testTerraform{t, t.TempDir()}
+	tf, test := newTerraformCLI(t), "routeros_system_certificate.test"
 	inState := func(create float64, want bool) {
 		t.Helper()
-		b, err := os.ReadFile(filepath.Join(tf.dir, "terraform.tfstate"))
+		b, err := os.ReadFile(tf.stateFile())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -594,15 +540,15 @@ func TestRecordAndTimeouts(t *testing.T) {
 		return "resource \"routeros_system_certificate\" \"test\" {\n  name = \"a\"\n  common_name = \"a\"\n  trusted = " + trusted +
 			"\n  timeouts {\n    create = \"" + create + "\"\n  }\n}\n"
 	}
-	tf.run(released, config("false", "7m"), "apply -auto-approve")
+	tf.with(released).apply(config("false", "7m"))
 	inState(7, false)
-	tf.contains(tf.run(NewProviderServer, config("false", "7m"), "plan"), "No changes", "!Warning")
-	tf.contains(tf.run(NewProviderServer, config("true", "7m"), "apply -auto-approve"), "1 changed", "!Warning")
+	tf.plan(config("false", "7m")).does().quiet()
+	tf.apply(config("true", "7m")).does("update " + test).quiet()
 	inState(7, true)
-	tf.contains(tf.run(NewProviderServer, config("true", "7m"), "plan"), "No changes")
-	tf.contains(tf.run(NewProviderServer, config("false", "9m"), "apply -auto-approve"), "1 changed")
+	tf.plan(config("true", "7m")).does()
+	tf.apply(config("false", "9m")).does("update " + test)
 	inState(9, true)
-	tf.contains(tf.run(NewProviderServer, config("false", "9m"), "plan"), "No changes")
+	tf.plan(config("false", "9m")).does()
 	if n := len(f.menus["/certificate"]); n != 1 {
 		t.Errorf("%d certificates on the router, want 1", n)
 	}
@@ -622,31 +568,31 @@ func TestFirstApplyFails(t *testing.T) {
 			t.Errorf("%s %s on the router is %q, want %q", path, field, got, want)
 		}
 	}
-	tf := testTerraform{t, t.TempDir()}
+	tf, test := newTerraformCLI(t), "routeros_radius.test"
 	radius := func(args string) string {
 		return "resource \"routeros_radius\" \"test\" {\n  address = \"192.0.2.1\"\n" + args + "}\n"
 	}
 	const warning = "Not in the configuration, and cleared on the router: domain"
-	tf.run(released, radius("  domain = \"a\"\n"), "apply -auto-approve")
+	tf.with(released).apply(radius("  domain = \"a\"\n"))
 	f.refuses["domain"] = "invalid value for argument domain"
-	tf.contains(tf.run(NewProviderServer, radius(""), "!apply -auto-approve"), "invalid value for argument domain")
+	tf.applyFails(radius("")).errors().refuses(test, "invalid value for argument domain")
 	onRouter("/radius", "domain", "a")
-	tf.contains(tf.run(NewProviderServer, radius(""), "plan"), warning) // Still no record.
+	tf.plan(radius("")).warns(test, warning) // Still no record.
 	delete(f.refuses, "domain")
-	tf.contains(tf.run(NewProviderServer, radius(""), "apply -auto-approve"), warning, "1 changed")
+	tf.apply(radius("")).does("update "+test).warns(test, warning)
 	onRouter("/radius", "domain", "")
-	tf.contains(tf.run(NewProviderServer, radius(""), "plan"), "No changes", "!Warning")
+	tf.plan(radius("")).does().quiet()
 
 	// A new empty value that was not written is not forgotten.
 	f.menus["/radius"][0]["domain"] = "by hand"
 	f.refuses["domain"] = "invalid value for argument domain"
 	for range 2 {
-		tf.contains(tf.run(NewProviderServer, radius("  domain = \"\"\n"), "!apply -auto-approve"), "invalid value for argument domain")
+		tf.applyFails(radius("  domain = \"\"\n")).refuses(test, "invalid value for argument domain")
 	}
 	delete(f.refuses, "domain")
-	tf.contains(tf.run(NewProviderServer, radius("  domain = \"\"\n"), "apply -auto-approve"), "1 changed")
+	tf.apply(radius("  domain = \"\"\n")).does("update " + test)
 	onRouter("/radius", "domain", "")
-	tf.contains(tf.run(NewProviderServer, radius("  domain = \"\"\n"), "plan"), "No changes")
+	tf.plan(radius("  domain = \"\"\n")).does()
 
 	// Nor is one for which the router reports nothing, as it has the default. And a
 	// removal that failed is still one: the state stays a record.
@@ -654,36 +600,46 @@ func TestFirstApplyFails(t *testing.T) {
 		return "resource \"routeros_ip_dhcp_server\" \"test\" {\n  name = \"a\"\n  interface = \"ether4\"\n" + args + "}\n"
 	}
 	const off, on = "  conflict_detection = false\n", "  conflict_detection = false\n  lease_script = \"a\"\n"
-	tf = testTerraform{t, t.TempDir()}
-	tf.run(NewProviderServer, server(""), "apply -auto-approve")
+	tf, test = newTerraformCLI(t), "routeros_ip_dhcp_server.test"
+	tf.apply(server(""))
 	f.refuses["conflict-detection=no"] = "failure: not now"
 	for range 2 {
-		tf.contains(tf.run(NewProviderServer, server(off), "!apply -auto-approve"), "failure: not now")
+		tf.applyFails(server(off)).refuses(test, "failure: not now")
 	}
 	delete(f.refuses, "conflict-detection=no")
-	tf.contains(tf.run(NewProviderServer, server(on), "apply -auto-approve"), "1 changed")
+	tf.apply(server(on)).does("update " + test)
 	onRouter("/ip/dhcp-server", "conflict-detection", "no")
-	tf.contains(tf.run(NewProviderServer, server(on), "plan"), "No changes")
+	tf.plan(server(on)).does()
 	f.refuses["lease-script"] = "failure: not now"
 	for range 2 {
-		tf.contains(tf.run(NewProviderServer, server(off), "!apply -auto-approve"), "failure: not now", "!Warning")
+		tf.applyFails(server(off)).refuses(test, "failure: not now")
 	}
 
 	// The plan does not know the action, and the router needs reject-with for one of them.
-	for i, action := range []string{"reject", "accept"} {
-		tf = testTerraform{t, t.TempDir()}
+	test = "routeros_ip_firewall_filter.test"
+	for action, does := range map[string][]string{"reject": {"create terraform_data.action"}, "accept": {"create terraform_data.action", "update " + test}} {
+		tf = newTerraformCLI(t)
 		rule := func(value, args string) string {
 			return "resource \"routeros_ip_firewall_filter\" \"test\" {\n  chain = \"input\"\n  action = " + value + "\n" + args + "}\n" +
 				"resource \"terraform_data\" \"action\" {\n  input = \"" + action + "\"\n}\n"
 		}
-		tf.run(released, rule(`"reject"`, "  reject_with = \"icmp-admin-prohibited\"\n"), "apply -auto-approve -target=routeros_ip_firewall_filter.test")
+		tf.with(released).apply(rule(`"reject"`, "  reject_with = \"icmp-admin-prohibited\"\n"), tfexec.Target(test))
 		unknown := rule("terraform_data.action.output", "")
-		tf.contains(tf.run(NewProviderServer, unknown, "apply -auto-approve"),
-			`reject_with = "icmp-admin-prohibited" -> (known after apply)`, "Not in the configuration, and maybe cleared on the router: reject_with",
-			"Whether the provider can clear reject_with depends", fmt.Sprintf("1 added, %d changed", i))
+		warning := []string{"Not in the configuration, and maybe cleared on the router: reject_with", "Whether the provider can clear reject_with depends"}
+		tf.plan(unknown).warns(test, warning...).
+			changes(test, planned{"action": {"reject", unknownValue}, "reject_with": {"icmp-admin-prohibited", unknownValue}})
+		count := 1
+		if action == "accept" { // The apply knows the action in the end, and says it without the maybe.
+			count = 2
+		}
+		applied := tf.apply(unknown).does(does...).split(count)
+		applied[0].warns(test, warning...)
+		if count == 2 {
+			applied[1].warns(test, "Not in the configuration, and cleared on the router: reject_with").omits("maybe")
+		}
 		onRouter("/ip/firewall/filter", "reject-with", "icmp-admin-prohibited") // This router keeps what nobody sends.
-		tf.contains(tf.run(NewProviderServer, unknown, "plan"), "No changes", "!Warning")
-		tf.run(NewProviderServer, unknown, "destroy -auto-approve")
+		tf.plan(unknown).does().quiet()
+		tf.destroy(unknown)
 	}
 }
 
@@ -695,22 +651,18 @@ func TestSensitiveVariableStaysHidden(t *testing.T) {
 	}
 	const secret = "lifecycle-Test-1"
 	f := testFakeRouter(t, &lifecycleRun{})
-	tf := testTerraform{t, t.TempDir()}
+	tf, test := newTerraformCLI(t).hiding(secret), "routeros_ip_dns_record.test"
 	record := func(args string) string {
 		return "variable \"s\" {\n  type = string\n  sensitive = true\n  default = \"" + secret + "\"\n}\n" +
 			"resource \"routeros_ip_dns_record\" \"test\" {\n  name = \"a\"\n  type = \"CNAME\"\n" + args + "}\n"
 	}
 	all := record("  cname = var.s\n  comment = var.s\n")
-	tf.contains(tf.run(released, all, "apply -auto-approve"), "1 added", "!"+secret)
-	// Terraform keeps the mark of the values in the state.
-	const warning = "Not in the configuration, and cleared on the router: comment"
-	for _, command := range []string{"plan", "apply -auto-approve"} {
-		tf.contains(tf.run(NewProviderServer, record("  cname = var.s\n"), command), warning, "- comment = (sensitive value)", "!"+secret)
-	}
-	tf.contains(tf.run(NewProviderServer, all, "apply -auto-approve"), "1 changed", "!"+secret)
-	for _, command := range []string{"!plan", "!apply -auto-approve"} {
-		tf.contains(tf.run(NewProviderServer, record("  comment = var.s\n"), command), "cname cannot be removed from the configuration",
-			"The router has a value for cname. It is not shown here", "it is cname in the menu /ip/dns/static", "!"+secret)
+	tf.with(released).apply(all).does("create " + test)
+	// Terraform keeps the mark of the values in the state: hiding looks for it in the plan.
+	tf.updates(record("  cname = var.s\n"), test, planned{"comment": {secret, nil}}).warns(test, "Not in the configuration, and cleared on the router: comment")
+	tf.apply(all).does("update " + test)
+	for _, r := range []terraformResult{tf.planFails(record("  comment = var.s\n")), tf.applyFails(record("  comment = var.s\n"))} {
+		r.refuses(test, "cname cannot be removed from the configuration", "The router has a value for cname. It is not shown here", "it is cname in the menu /ip/dns/static")
 	}
 	if got := f.menus["/ip/dns/static"][0]["cname"]; got != secret {
 		t.Errorf("cname on the router is %q", got)

@@ -144,14 +144,14 @@ func TestRemovedWebserverParts(t *testing.T) {
 	web := func(off ...string) string {
 		return fmt.Sprintf("resource \"routeros_ip_service_webserver\" \"test\" {\n  %s = false\n}\n", strings.Join(off, " = false\n  "))
 	}
-	tf := testTerraform{t, t.TempDir()}
-	const apply = "apply -auto-approve"
-	tf.contains(tf.run(NewProviderServer, web("webfig_plain", "graphs_plain"), apply), "1 added")
+	tf := newTerraformCLI(t)
+	const test = "routeros_ip_service_webserver.test"
+	tf.apply(web("webfig_plain", "graphs_plain")).does("create " + test)
 	parts("no no yes")
-	tf.contains(tf.run(NewProviderServer, web("graphs_plain"), apply), "webfig_plain = false -> null", "!graphs_plain = false ->", "1 changed")
+	tf.updates(web("graphs_plain"), test, planned{"webfig_plain": {false, nil}})
 	parts("yes no yes")
-	tf.contains(tf.run(NewProviderServer, web("graphs_plain"), "plan"), "No changes")
-	tf.contains(tf.run(NewProviderServer, web("graphs_plain"), "destroy -auto-approve"), "1 destroyed")
+	tf.plan(web("graphs_plain")).does()
+	tf.destroy(web("graphs_plain")).does("delete " + test)
 	parts("yes no yes")
 }
 
@@ -162,7 +162,7 @@ func TestWebserverIndexStays(t *testing.T) {
 	}
 	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleIpServiceWebserver})
 	have := f.menus[webserverPath][0]
-	tf := testTerraform{t, t.TempDir()}
+	tf := newTerraformCLI(t)
 	for _, index := range []string{"no", "yes"} {
 		for _, by := range []string{"webfig_plain", "graphs_plain", "webfig_secure", "graphs_secure"} {
 			field := "index-" + strings.Split(by, "_")[1]
@@ -173,15 +173,15 @@ func TestWebserverIndexStays(t *testing.T) {
 					f.mu.Unlock()
 				}
 				config := fmt.Sprintf("resource \"routeros_ip_service_webserver\" \"test\" {\n  %s = %s\n}\n", by, on)
-				tf.contains(tf.run(NewProviderServer, config, "apply -auto-approve"), "Apply complete")
-				tf.contains(tf.run(NewProviderServer, config, "plan"), "No changes")
+				tf.apply(config)
+				tf.plan(config).does()
 				f.mu.Lock()
 				if have[field] != index {
 					t.Errorf("%s = %s: %s is %s, want %s", by, on, field, have[field], index)
 				}
 				f.mu.Unlock()
 			}
-			tf.contains(tf.run(NewProviderServer, "", "apply -auto-approve"), "1 destroyed")
+			tf.apply("").does("delete routeros_ip_service_webserver.test")
 		}
 	}
 }
@@ -203,38 +203,33 @@ func TestWebserverIndexRefused(t *testing.T) {
 	web := func(args ...string) string {
 		return fmt.Sprintf("resource \"routeros_ip_service_webserver\" \"test\" {\n  %s\n}\n", strings.Join(args, "\n  "))
 	}
-	tf := testTerraform{t, t.TempDir()}
-	run := func(command, config string, want ...string) {
-		t.Helper()
-		tf.contains(tf.run(NewProviderServer, config, command), want...)
-	}
-	const plan, refused, apply, address = "plan", "!plan", "apply -auto-approve", "routeros_ip_service_webserver.test"
+	tf, test := newTerraformCLI(t), "routeros_ip_service_webserver.test"
+
 	const index, off = "index_plain = false", "Remove index_plain, or set webfig_plain = false and graphs_plain = false."
 
-	run(plan, web(index), "1 to add")
-	run(refused, web(index, "webfig_plain = true"), "again: webfig_plain is true. "+off, "!index_secure")
-	run(refused, web(index, "webfig_plain = true", "graphs_plain = true"), "webfig_plain is true, and graphs_plain is true. "+off)
+	tf.plan(web(index)).does("create " + test)
+	tf.planFails(web(index, "webfig_plain = true")).refuses(test, "again: webfig_plain is true. "+off).omits("index_secure")
+	tf.planFails(web(index, "webfig_plain = true", "graphs_plain = true")).refuses(test, "webfig_plain is true, and graphs_plain is true. "+off)
 	byHand(MikrotikItem{"graphs-plain": "yes"})
-	run(refused, web(index, "webfig_plain = false"), "again: graphs_plain is on, on the router. "+off)
-	run(refused, web("index_secure = false", index, "webfig_plain = false", "graphs_plain = false"),
-		"webfig_secure is on, on the router, and graphs_secure is on, on the router. Remove index_secure", "!index_plain = false has")
+	tf.planFails(web(index, "webfig_plain = false")).refuses(test, "again: graphs_plain is on, on the router. "+off)
+	tf.planFails(web("index_secure = false", index, "webfig_plain = false", "graphs_plain = false")).refuses(test, "webfig_secure is on, on the router, and graphs_secure is on, on the router. Remove index_secure").omits("index_plain = false has")
 	byHand(MikrotikItem{"graphs-plain": "no"})
-	run(apply, web(index, "webfig_plain = false", "graphs_plain = false"), "1 added")
-	run(refused, web(index, "graphs_plain = false"), "webfig_plain comes on, as its line was removed")
-	run(plan, web("graphs_plain = false"), "index_plain = false -> null", "1 to change")
+	tf.apply(web(index, "webfig_plain = false", "graphs_plain = false")).does("create " + test)
+	tf.planFails(web(index, "graphs_plain = false")).refuses(test, "webfig_plain comes on, as its line was removed")
+	tf.plan(web("graphs_plain = false")).does("update "+test).changes(test, planned{"index_plain": {false, nil}, "webfig_plain": {false, nil}})
 
 	// What the plan does not know yet, the apply does.
 	unknown := func(args ...string) string {
 		return "resource \"terraform_data\" \"it\" {\n  input = false\n}\n" + web(args...)
 	}
-	run(plan, unknown(index, "graphs_plain = false", "webfig_plain = !terraform_data.it.output"), "1 to add, 1 to change")
-	run("!"+apply, unknown(index, "graphs_plain = false", "webfig_plain = !terraform_data.it.output"), "webfig_plain is true. "+off)
-	run("state rm terraform_data.it", web(index, "webfig_plain = false", "graphs_plain = false"))
-	run(plan, unknown("index_plain = terraform_data.it.output", "graphs_plain = false", "webfig_plain = true"), "1 to add, 1 to change")
+	tf.plan(unknown(index, "graphs_plain = false", "webfig_plain = !terraform_data.it.output")).does("create terraform_data.it", "update "+test)
+	tf.applyFails(unknown(index, "graphs_plain = false", "webfig_plain = !terraform_data.it.output")).refuses(test, "webfig_plain is true. "+off)
+	tf.stateRm("terraform_data.it")
+	tf.plan(unknown("index_plain = terraform_data.it.output", "graphs_plain = false", "webfig_plain = true")).does("create terraform_data.it", "update "+test)
 
-	run("state rm "+address, web(index, "graphs_plain = false"))
-	run("import "+address+" .", web(index, "graphs_plain = false"))
-	run(refused, web(index, "graphs_plain = false"), "is missing after an import")
+	tf.stateRm(test)
+	tf.imports(web(index, "graphs_plain = false"), test, ".")
+	tf.planFails(web(index, "graphs_plain = false")).refuses(test, "is missing after an import")
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if have["index-plain"] != "no" || have["webfig-plain"] != "no" {
@@ -250,7 +245,8 @@ func TestWebserverIndexOffAgain(t *testing.T) {
 	}
 	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleIpServiceWebserver})
 	have := f.menus[webserverPath][0]
-	tf := testTerraform{t, t.TempDir()}
+	tf := newTerraformCLI(t)
+	const test = "routeros_ip_service_webserver.test"
 	const config = "resource \"routeros_ip_service_webserver\" \"test\" {\n  webfig_plain = true\n}\n"
 	var writes []string
 	lost, unread := false, false
@@ -267,24 +263,33 @@ func TestWebserverIndexOffAgain(t *testing.T) {
 		return false
 	}
 	const first, second = "map[webfig-plain:yes]", "map[index-plain:no]"
-	try := func(name, index, command, left string, want []string, says ...string) {
+	// try applies to a new state. With says, the apply has to fail, with these texts in each error.
+	try := func(name, index, left string, want []string, says ...[]string) (r terraformResult) {
 		t.Helper()
 		f.mu.Lock()
 		have.set(MikrotikItem{"index-plain": index, "webfig-plain": "no"})
 		writes = nil
 		f.mu.Unlock()
-		tf.dir = t.TempDir()
-		tf.contains(tf.run(NewProviderServer, config, command), says...)
+		if tf = newTerraformCLI(t); len(says) > 0 {
+			r = tf.applyFails(config)
+			for i, failed := range r.split(len(says)) {
+				failed.refuses(test, says[i]...)
+			}
+		} else {
+			r = tf.apply(config).does("create " + test)
+		}
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		if !slices.Equal(writes, want) || have["index-plain"] != left {
 			t.Errorf("%s: wrote %v and left index-plain=%s, want %v and %s", name, writes, have["index-plain"], want, left)
 		}
+		return r
 	}
-	const apply = "apply -auto-approve"
-	try("on", "yes", apply, "yes", []string{first}, "1 added")
-	try("off", "no", apply, "no", []string{first, second}, "1 added")
-	tf.contains(tf.run(NewProviderServer, config, "state show routeros_ip_service_webserver.test"), "webfig_plain", "!index_plain")
+	try("on", "yes", "yes", []string{first})
+	try("off", "no", "no", []string{first, second})
+	if has := tf.resource(test).AttributeValues; has["webfig_plain"] != true || has["index_plain"] != nil {
+		t.Errorf("the state has %v", has)
+	}
 
 	// WebFig goes off, which needs one write, and then its line goes, which turns it on.
 	with := func(line string) string {
@@ -300,7 +305,7 @@ func TestWebserverIndexOffAgain(t *testing.T) {
 		f.mu.Lock()
 		writes = nil
 		f.mu.Unlock()
-		tf.contains(tf.run(NewProviderServer, with(step.lines), apply), "1 changed")
+		tf.apply(with(step.lines)).does("update " + test)
 		f.mu.Lock()
 		if !slices.Equal(writes, step.want) || have["index-plain"] != "no" {
 			t.Errorf("%s: wrote %v and left index-plain=%s, want %v and no", step.lines, writes, have["index-plain"], step.want)
@@ -309,32 +314,34 @@ func TestWebserverIndexOffAgain(t *testing.T) {
 	}
 
 	lost = true
-	try("the first answer is lost", "no", "!"+apply, "no", []string{first, second}, "interrupted", "!turning it off again failed")
+	try("the first answer is lost", "no", "no", []string{first, second}, []string{"interrupted"}).omits("turning it off again failed")
 	lost = false
 	unread = true
-	try("the router is not read", "no", "!"+apply, "no", nil, "nothing was written", "interrupted")
+	try("the router is not read", "no", "no", nil, []string{"nothing was written", "interrupted"})
 	unread = false
 	f.refuses["index-plain=no"] = "failure: refused"
-	try("the second write is refused", "no", "!"+apply, "yes", []string{first, second}, "turning it off again failed", webserverPath)
+	try("the second write is refused", "no", "yes", []string{first, second}, []string{"turning it off again failed", webserverPath})
 	const guarded = "resource \"routeros_ip_service_webserver\" \"test\" {\n  webfig_plain = true\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"
-	tf.contains(tf.run(NewProviderServer, guarded, "plan"), "1 to add, 0 to change, 0 to destroy", "!tainted")
+	tf.plan(guarded).does("create " + test) // And no tainted one to replace.
 	lost = true
-	try("both writes fail", "no", "!"+apply, "yes", []string{first, second}, "interrupted", "turning it off again failed")
+	try("both writes fail", "no", "yes", []string{first, second}, []string{"interrupted"}, []string{"turning it off again failed"})
 	lost = false
 
 	// A resource that was there before stays in the state.
 	delete(f.refuses, "index-plain=no")
-	tf.contains(tf.run(NewProviderServer, with("webfig_plain = false"), apply), "1 added")
+	tf.apply(with("webfig_plain = false")).does("create " + test)
 	f.mu.Lock()
 	have.set(MikrotikItem{"index-plain": "no"})
 	f.refuses["index-plain=no"] = "failure: refused"
 	f.mu.Unlock()
-	tf.contains(tf.run(NewProviderServer, config, "!"+apply), "turning it off again failed")
-	tf.contains(tf.run(NewProviderServer, config, "state list"), "routeros_ip_service_webserver.test")
+	tf.applyFails(config).refuses(test, "turning it off again failed")
+	if tf.resource(test) == nil {
+		t.Error("the state does not have it any more")
+	}
 	delete(f.refuses, "index-plain=no")
 
 	testFakeAPI(t, f)
-	try("off, over the API", "no", apply, "no", []string{first, second}, "1 added")
+	try("off, over the API", "no", "no", []string{first, second})
 }
 
 // A second write that fails leaves out of the state only what the apply created.
@@ -374,31 +381,35 @@ func TestWebserverImportAdvice(t *testing.T) {
 		onRouter MikrotikItem // besides index-plain, which is off
 		config   []string
 		says     []string
+		omits    string
 		follows  []string // the lines that the warning asks for
 	}{
 		"WebFig on in the configuration": {MikrotikItem{"webfig-plain": "yes", "graphs-plain": "no"}, []string{"webfig_plain = true"},
-			[]string{"clients: graphs_plain, index_plain. ", "Write graphs_plain " + write, out + "index_plain:"}, []string{"graphs_plain = false"}},
+			[]string{"clients: graphs_plain, index_plain. ", "Write graphs_plain " + write, out + "index_plain:"}, "", []string{"graphs_plain = false"}},
 		"WebFig not known yet": {MikrotikItem{"webfig-plain": "no", "graphs-plain": "no"}, []string{"webfig_plain = !terraform_data.it.output"},
-			[]string{"clients: graphs_plain, index_plain. ", "Write graphs_plain " + write, out + "index_plain:"}, []string{"graphs_plain = false"}},
+			[]string{"clients: graphs_plain, index_plain. ", "Write graphs_plain " + write, out + "index_plain:"}, "", []string{"graphs_plain = false"}},
 		"WebFig on only on the router": {MikrotikItem{"webfig-plain": "yes", "graphs-plain": "no"}, []string{"graphs_plain = false"},
-			[]string{"clients: index_plain. ", "!Write", out + "index_plain:"}, nil},
+			[]string{"clients: index_plain. ", out + "index_plain:"}, "Write", nil},
 		"all off, and not in the configuration": {MikrotikItem{"webfig-plain": "no", "graphs-plain": "no"}, []string{"crl_plain = true"},
-			[]string{"clients: graphs_plain, index_plain, webfig_plain. ", "Write them " + write, "!" + out},
+			[]string{"clients: graphs_plain, index_plain, webfig_plain. ", "Write them " + write}, out,
 			[]string{"graphs_plain = false", "index_plain = false", "webfig_plain = false"}},
 		"all off, and in the configuration": {MikrotikItem{"webfig-plain": "no", "graphs-plain": "no"}, []string{"webfig_plain = false", "graphs_plain = false"},
-			[]string{"clients: index_plain. ", "Write them " + write, "!" + out}, []string{"index_plain = false"}},
+			[]string{"clients: index_plain. ", "Write them " + write}, out, []string{"index_plain = false"}},
 	} {
 		have.set(MikrotikItem{"index-plain": "no"})
 		have.set(tt.onRouter)
-		tf := testTerraform{t, t.TempDir()}
+		tf := newTerraformCLI(t)
 		config := func(lines ...string) string {
 			return unknown + "resource \"routeros_ip_service_webserver\" \"test\" {\n  " + strings.Join(slices.Concat(tt.config, lines), "\n  ") + "\n}\n"
 		}
-		tf.run(NewProviderServer, config(), "import routeros_ip_service_webserver.test .")
-		out := tf.run(NewProviderServer, config(), "plan")
-		tf.contains(out, tt.says...)
-		if tf.contains(tf.run(NewProviderServer, config(tt.follows...), "plan"), "!Error", "!no effect"); t.Failed() {
-			t.Fatalf("%s:\n%s", name, out)
+		const test = "routeros_ip_service_webserver.test"
+		tf.imports(config(), test, ".")
+		says := tf.plan(config()).warns(test, tt.says...)
+		if tt.omits != "" {
+			says.omits(tt.omits)
+		}
+		if tf.plan(config(tt.follows...)).omits("no effect"); t.Failed() {
+			t.Fatalf("%s: %+v", name, says.said)
 		}
 	}
 }

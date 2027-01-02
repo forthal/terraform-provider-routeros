@@ -100,7 +100,7 @@ func TestExcludedAttributeUnknown(t *testing.T) {
 	}
 	const path = "/routing/filter/community-list"
 	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleRoutingFilterCommunityList})
-	tf := testTerraform{t, t.TempDir()}
+	tf := newTerraformCLI(t)
 	config := func(output string) string {
 		return `
 resource "terraform_data" "it" {
@@ -114,14 +114,15 @@ resource "routeros_routing_filter_community_list" "test" {
 }
 `
 	}
-	const both = "terraform_data.it.output"
-	tf.contains(tf.run(NewProviderServer, config(both), "plan"), "2 to add")
-	tf.contains(tf.run(NewProviderServer, config(both), "!apply -auto-approve"), "only one of `communities,regexp` can be specified")
+	const both, it, test = "terraform_data.it.output", "create terraform_data.it", "routeros_routing_filter_community_list.test"
+	tf.plan(config(both)).does(it, "create "+test)
+	for _, each := range tf.applyFails(config(both)).split(2) { // One for each of the two attributes, with the text of the plugin SDK, which is part of the provider.
+		each.refuses(test, "only one of `communities,regexp` can be specified")
+	}
 	f.mu.Lock()
 	if len(f.menus[path]) != 0 {
 		t.Errorf("the router has %v", f.menus[path])
 	}
 	f.mu.Unlock()
-	tf.dir = t.TempDir()
-	tf.contains(tf.run(NewProviderServer, config(both+` == "" ? "a" : null`), "apply -auto-approve"), "2 added")
+	newTerraformCLI(t).apply(config(both+` == "" ? "a" : null`)).does(it, "create "+test)
 }

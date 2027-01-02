@@ -36,11 +36,11 @@ the tests on a router.
 ### Checks without a router
 
 ```sh
-go test ./routeros     # unit tests of the provider
-go test ./tools/...    # unit tests of the tools; some compare the provider with their tables
-make lint              # static analysis of what you changed; run "git fetch" first
-make examples          # validates every example
-make schema-check      # compares the provider with the RouterOS schemas
+go test -timeout=30m ./routeros   # unit tests of the provider, about ten minutes with four CPUs
+go test ./tools/...               # unit tests of the tools; some compare the provider with their tables
+make lint                         # static analysis of what you changed; run "git fetch" first
+make examples                     # validates every example
+make schema-check                 # compares the provider with the RouterOS schemas
 ```
 
 `make lint` compares with `origin/main`. In a clone of your own fork, add this

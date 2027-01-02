@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -146,7 +147,7 @@ func TestAccWriteOnlySecretsOfOlderTests(t *testing.T) {
 	for i := range 4 {
 		wep += fmt.Sprintf(" static_algo_%d = \"40bit-wep\"\n", i)
 	}
-	testWriteOnlyOnRouter(t, []writeOnlyOnRouter{
+	testWriteOnlyOnRouter(t, false, []writeOnlyOnRouter{
 		{"user", "routeros_system_user", "/user", "", `name = "write-only"
   group = "read"`, `name = "write-only"
   group = "write"
@@ -244,22 +245,83 @@ func TestAccWriteOnlySecretsOfOlderTests(t *testing.T) {
 func TestAccContainerConfigTest_writeOnly(t *testing.T) {
 	testRequireDeviceMode(t, "container")
 	t.Setenv("ROS_STRICT_SCHEMA", "") // As in TestAccContainerConfigTest_directories.
-	testWriteOnlyOnRouter(t, []writeOnlyOnRouter{
+	testWriteOnlyOnRouter(t, false, []writeOnlyOnRouter{
 		{"container registry", "routeros_container_config", "/container/config", "", `registry_url = "https://192.0.2.1"`, `registry_url = "https://192.0.2.2"`,
 			[]string{"password password"}},
 	})
 }
 
-func testWriteOnlyOnRouter(t *testing.T, cases []writeOnlyOnRouter) {
+// The secrets that RouterOS keeps without their lines: those go, too, and the state does not get the secret.
+func TestAccWriteOnlySecretsLeftOnRouter(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	const interfaces = "resource \"routeros_interface_wireguard\" \"of\" {\n  name = \"write-only-of\"\n  disabled = true\n}\n"
+	const peer = "interface = routeros_interface_wireguard.of.name\n allowed_address = [\"192.0.2.1/32\"]\n "
+	const keys = "private_key private-key " + peerKeyOne + " " + peerKeyTwo
+	peerKeys := []string{"preshared_key preshared-key " + testKey256 + " " + otherKey, keys}
+	const ether = "name = \"write-only\"\n connect_to = \"192.0.2.1\"\n disabled = true\n cookie_length = \"4-bytes\"\n allow_fast_path = false\n use_ipsec = true\n "
+	const ospf = "resource \"routeros_routing_ospf_instance\" \"test\" {\n  name = \"write-only\"\n  router_id = \"192.0.2.1\"\n}\n" +
+		"resource \"routeros_routing_ospf_area\" \"test\" {\n  name = \"write-only\"\n  area_id = \"0.0.0.0\"\n  instance = routeros_routing_ospf_instance.test.name\n}\n"
+	const ospfInterface = "area = routeros_routing_ospf_area.test.name\n interface = \"ether3\"\n auth = \"sha256\"\n auth_id = 7\n "
+	const macsec = "resource \"routeros_interface_macsec_profile\" \"test\" {\n  name = \"write-only\"\n  ciphers = [\"aes-gcm-128\"]\n}\n"
+	ckn := "name = \"write-only\"\n interface = \"ether2\"\n profile = routeros_interface_macsec_profile.test.name\n ckn = \"" + strings.Repeat("11", 32) + "\"\n "
+	const keymat = "name = \"write-only\"\n type = \"hkdf\"\n "
+	const apn = "name = \"write-only\"\n authentication = \"pap\"\n user = \"a\"\n "
+	testWriteOnlyOnRouter(t, true, []writeOnlyOnRouter{
+		{"wireguard", "routeros_interface_wireguard", "/interface/wireguard", "", "name = \"write-only\"\n disabled = true\n mtu = 1400",
+			"name = \"write-only\"\n disabled = true\n mtu = 1420", []string{keys}},
+		{"wireguard, second name", "routeros_wireguard", "/interface/wireguard", "", "name = \"write-only\"\n disabled = true\n mtu = 1400",
+			"name = \"write-only\"\n disabled = true\n mtu = 1420", []string{keys}},
+		{"wireguard peer", "routeros_interface_wireguard_peer", wireguardPeersPath, interfaces, peer + "comment = \"a\"", peer + "comment = \"b\"", peerKeys},
+		{"wireguard peer, second name", "routeros_wireguard_peer", wireguardPeersPath, interfaces, peer + "comment = \"a\"", peer + "comment = \"b\"", peerKeys},
+		{"ipsec peer", "routeros_ip_ipsec_peer", "/ip/ipsec/peer", "", "name = \"write-only\"\n address = \"192.0.2.1/32\"\n disabled = true\n exchange_mode = \"ike2\"\n comment = \"a\"",
+			"name = \"write-only\"\n address = \"192.0.2.1/32\"\n disabled = true\n exchange_mode = \"ike2\"\n comment = \"b\"", []string{"ppk_secret ppk-secret"}},
+		{"ipipv6", "routeros_interface_ipipv6", "/interface/ipipv6", "", "name = \"write-only\"\n remote_address = \"2001:db8::1\"\n disabled = true\n comment = \"a\"",
+			"name = \"write-only\"\n remote_address = \"2001:db8::1\"\n disabled = true\n comment = \"b\"", []string{"ipsec_secret ipsec-secret"}},
+		{"l2tp ethernet", "routeros_interface_l2tp_ether", "/interface/l2tp-ether", "", ether + "comment = \"a\"", ether + "comment = \"b\"",
+			[]string{"ipsec_secret ipsec-secret", "peer_cookie peer-cookie 11111111 22222222", "send_cookie send-cookie 33333333 44444444"}},
+		{"l2tp server", "routeros_interface_l2tp_server", "/interface/l2tp-server/server", "", "keepalive_timeout = \"20\"", "keepalive_timeout = \"40\"", []string{"ipsec_secret ipsec-secret"}},
+		{"lte apn", "routeros_interface_lte_apn", "/interface/lte/apn", "", apn + "apn = \"a\"", apn + "apn = \"b\"", []string{"password password"}},
+		{"macsec", "routeros_interface_macsec", "/interface/macsec", macsec, ckn + "mtu = 1400", ckn + "mtu = 1450",
+			[]string{"cak cak " + strings.Repeat("11", 16) + " " + strings.Repeat("22", 16)}},
+		{"wireless profile", "routeros_interface_wireless_security_profiles", "/interface/wireless/security-profiles", "", "name = \"write-only\"\n group_key_update = \"6m\"",
+			"name = \"write-only\"\n group_key_update = \"7m\"", []string{"supplicant_identity supplicant-identity"}},
+		{"hotspot user", "routeros_ip_hotspot_user", "/ip/hotspot/user", "", "name = \"write-only\"", "name = \"write-only\"\n comment = \"b\"",
+			[]string{"otp_secret otp-secret JBSWY3DPEHPK3PXP GEZDGNBVGY3TQOJQ"}},
+		{"ospf interface", "routeros_routing_ospf_interface", "/routing/ospf/interface", ospf, ospfInterface + "cost = 10", ospfInterface + "cost = 20", []string{"auth_key auth-key"}},
+		{"keymat provider", "routeros_system_keymat_provider", "/system/keymat-provider", "", keymat + "key_size = 128", keymat + "key_size = 256",
+			[]string{"hkdf_secret hkdf-secret " + strings.Repeat("11", 32) + " " + strings.Repeat("22", 32)}},
+	})
+}
+
+// RouterOS takes only the name of a community.
+func TestAccWriteOnlyTrapCommunity(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeClient)
+	const first, second = "First-Secret-1", "Second-Secret-2"
+	for _, name := range []string{first, second} {
+		testAddItem(t, c, "/snmp/community", MikrotikItem{"name": name, "disabled": "yes"})
+	}
+	testWriteOnlyOnRouter(t, true, []writeOnlyOnRouter{{"snmp", "routeros_snmp", "/snmp", "", "contact = \"a\"", "contact = \"b\"",
+		[]string{"trap_community trap-community " + first + " " + second}}})
+}
+
+// testWriteOnlyOnRouter writes each case. stays says that RouterOS keeps the secrets without their lines.
+func testWriteOnlyOnRouter(t *testing.T, stays bool, cases []writeOnlyOnRouter) {
 	t.Helper()
 	for _, tt := range cases {
 		for _, transport := range testNames {
 			t.Run(tt.name+"/"+transport, func(t *testing.T) {
 				testSetTransportEnv(t, transport)
 				settings := writeOnlySettings[tt.menu] != nil
-				if settings {
-					testRestoreItem(t, tt.menu, nil, "password", map[string]string{"/tool/e-mail": "user", "/container/config": "registry-url"}[tt.menu])
-				}
 				address := tt.resource + ".test"
 				attributes, fields := []string{}, []string{}
 				values, all := [2][]string{}, planWithout{}
@@ -272,13 +334,22 @@ func testWriteOnlyOnRouter(t *testing.T, cases []writeOnlyOnRouter) {
 					values[0], values[1] = append(values[0], words[2]), append(values[1], words[3])
 					all = append(all, words[2], words[3])
 				}
+				if settings {
+					testRestoreItem(t, tt.menu, nil, append(slices.Clone(fields), map[string]string{"/tool/e-mail": "user", "/container/config": "registry-url",
+						"/interface/l2tp-server/server": "keepalive-timeout", "/snmp": "contact"}[tt.menu])...)
+				}
+				// Without a version there are no lines for the secrets.
 				step := func(secrets, onRouter []string, others string, version int, action plancheck.ResourceActionType) resource.TestStep {
 					var twins strings.Builder
 					checks := []resource.TestCheckFunc{}
 					for i, name := range attributes {
+						checks = append(checks, resource.TestCheckNoResourceAttr(address, name), resource.TestCheckNoResourceAttr(address, name+"_wo"))
+						if version == 0 {
+							checks = append(checks, resource.TestCheckNoResourceAttr(address, name+"_wo_version"))
+							continue
+						}
 						fmt.Fprintf(&twins, "  %[1]s_wo = var.secrets[%[2]d]\n  %[1]s_wo_version = %[3]d\n", name, i, version)
-						checks = append(checks, resource.TestCheckNoResourceAttr(address, name), resource.TestCheckNoResourceAttr(address, name+"_wo"),
-							resource.TestCheckResourceAttr(address, name+"_wo_version", fmt.Sprint(version)))
+						checks = append(checks, resource.TestCheckResourceAttr(address, name+"_wo_version", fmt.Sprint(version)))
 					}
 					checks = append(checks, func(s *terraform.State) error {
 						c, closeClient, err := testRouterClient()
@@ -311,14 +382,19 @@ func testWriteOnlyOnRouter(t *testing.T, cases []writeOnlyOnRouter) {
 						Check: resource.ComposeTestCheckFunc(checks...),
 					}
 				}
+				steps := []resource.TestStep{
+					step(values[0], values[0], tt.first, 1, plancheck.ResourceActionCreate),
+					step(values[1], values[0], tt.second, 1, plancheck.ResourceActionUpdate),
+					step(values[1], values[1], tt.second, 2, plancheck.ResourceActionUpdate),
+				}
+				if stays {
+					steps = append(steps, step(values[1], values[1], tt.second, 0, plancheck.ResourceActionUpdate),
+						step(values[1], values[1], tt.first, 0, plancheck.ResourceActionUpdate))
+				}
 				testWithUsed(t, resource.TestCase{
 					ProtoV5ProviderFactories: testAccProviderFactories,
 					TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_11_0)},
-					Steps: []resource.TestStep{
-						step(values[0], values[0], tt.first, 1, plancheck.ResourceActionCreate),
-						step(values[1], values[0], tt.second, 1, plancheck.ResourceActionUpdate),
-						step(values[1], values[1], tt.second, 2, plancheck.ResourceActionUpdate),
-					},
+					Steps:                    steps,
 				})
 			})
 		}

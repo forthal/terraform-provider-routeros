@@ -119,6 +119,14 @@ resource "routeros_ppp_secret" "test" {
 	}
 }
 
+// writeOnlyOnRouter is a resource and two ways to write it, next to the twins of its secrets.
+type writeOnlyOnRouter struct {
+	name, resource, menu string
+	config               string   // of other resources
+	first, second        string   // the other lines, before and after the change
+	secrets              []string // with the field of the router, such as "password password", and two values where RouterOS takes no other text
+}
+
 // The twins of the resources whose test is older than testLifecycle, which has the same steps for the others
 // (writeOnlySteps): what RouterOS makes of an update without the secret that is there.
 func TestAccWriteOnlySecretsOfOlderTests(t *testing.T) {
@@ -138,12 +146,7 @@ func TestAccWriteOnlySecretsOfOlderTests(t *testing.T) {
 	for i := range 4 {
 		wep += fmt.Sprintf(" static_algo_%d = \"40bit-wep\"\n", i)
 	}
-	for _, tt := range []struct {
-		name, resource, menu string
-		config               string   // of other resources
-		first, second        string   // the other lines, before and after the change
-		secrets              []string // with the field of the router, such as "password password", and two values where RouterOS takes no other text
-	}{
+	testWriteOnlyOnRouter(t, []writeOnlyOnRouter{
 		{"user", "routeros_system_user", "/user", "", `name = "write-only"
   group = "read"`, `name = "write-only"
   group = "write"
@@ -221,8 +224,6 @@ func TestAccWriteOnlySecretsOfOlderTests(t *testing.T) {
 		{"capsman security", "routeros_capsman_security", "/caps-man/security", "", `name = "write-only"
   authentication_types = ["wpa2-psk"]`, `name = "write-only"
   authentication_types = ["wpa-psk", "wpa2-psk"]`, []string{"passphrase passphrase"}},
-		{"container registry", "routeros_container_config", "/container/config", "", `registry_url = "https://192.0.2.1"`, `registry_url = "https://192.0.2.2"`,
-			[]string{"password password"}},
 		{"multi passphrase", "routeros_wifi_security_multi_passphrase", "/interface/wifi/security/multi-passphrase", "", `group = "write-only"`, `group = "write-only"
   comment = "b"`, []string{"passphrase passphrase"}},
 		{"wireless profile", "routeros_interface_wireless_security_profiles", "/interface/wireless/security-profiles", "", profile + "mode = \"dynamic-keys\"\n group_key_update = \"6m\"",
@@ -236,14 +237,25 @@ func TestAccWriteOnlySecretsOfOlderTests(t *testing.T) {
   private_algo = "40bit-wep"`, `mac_address = "02:00:00:00:00:02"
   private_algo = "40bit-wep"`, []string{"management_protection_key management-protection-key", "private_key private-key 1000000001 2000000001",
 			"private_pre_shared_key private-pre-shared-key"}},
-	} {
+	})
+}
+
+// The password of the registry needs a router that can run containers.
+func TestAccContainerConfigTest_writeOnly(t *testing.T) {
+	testRequireDeviceMode(t, "container")
+	t.Setenv("ROS_STRICT_SCHEMA", "") // As in TestAccContainerConfigTest_directories.
+	testWriteOnlyOnRouter(t, []writeOnlyOnRouter{
+		{"container registry", "routeros_container_config", "/container/config", "", `registry_url = "https://192.0.2.1"`, `registry_url = "https://192.0.2.2"`,
+			[]string{"password password"}},
+	})
+}
+
+func testWriteOnlyOnRouter(t *testing.T, cases []writeOnlyOnRouter) {
+	t.Helper()
+	for _, tt := range cases {
 		for _, transport := range testNames {
 			t.Run(tt.name+"/"+transport, func(t *testing.T) {
 				testSetTransportEnv(t, transport)
-				if tt.resource == "routeros_container_config" {
-					testRequireDeviceMode(t, "container")
-					t.Setenv("ROS_STRICT_SCHEMA", "") // As in TestAccContainerConfigTest_directories.
-				}
 				settings := writeOnlySettings[tt.menu] != nil
 				if settings {
 					testRestoreItem(t, tt.menu, nil, "password", map[string]string{"/tool/e-mail": "user", "/container/config": "registry-url"}[tt.menu])

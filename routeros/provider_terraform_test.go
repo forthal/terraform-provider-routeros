@@ -25,7 +25,7 @@ import (
 // terraformCLI is Terraform itself, for what the test framework does not show, such as the warnings. Its answers are data
 // (-json), and no test looks for a text of Terraform: that changes with its version.
 type terraformCLI struct {
-	t       *testing.T
+	t       testing.TB // A *testing.T, but in the tests of the helper.
 	exec    *tfexec.Terraform
 	server  func() tfprotov5.ProviderServer // nil for a provider that Terraform starts itself.
 	shows   func() tfprotov5.ProviderServer // The same one, made once: a plan or a state needs only its schemas.
@@ -279,7 +279,7 @@ func (tf terraformCLI) serve(server func() tfprotov5.ProviderServer, command fun
 	started, closed, ended := make(chan *plugin.ReattachConfig), make(chan struct{}), make(chan error, 1)
 	go func() {
 		ended <- tf5server.Serve(name, server, tf5server.WithDebug(ctx, started, closed),
-			tf5server.WithGoPluginLogger(hclog.NewNullLogger()), tf5server.WithLoggingSink(tf.t))
+			tf5server.WithGoPluginLogger(hclog.NewNullLogger()), tf5server.WithLoggingSink(tf.t.(*testing.T)))
 	}()
 	var at *plugin.ReattachConfig
 	select {

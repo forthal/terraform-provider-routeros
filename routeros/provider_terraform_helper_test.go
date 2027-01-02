@@ -41,6 +41,7 @@ const (
 	messageApplied = `{"@level":"info","@message":"m","type":"apply_start","hook":{"resource":{"addr":"a.b"},"action":"update"}}` + "\n" +
 		`{"@level":"info","@message":"m","type":"apply_complete","hook":{"resource":{"addr":"a.b"},"action":"update"}}` + "\n"
 	messageWarning = `{"@level":"warn","@message":"m","type":"diagnostic","diagnostic":{"severity":"warning","summary":"Goes\n off","detail":"d","address":"a.b"}}` + "\n"
+	messageError   = `{"@level":"error","@message":"m","type":"diagnostic","diagnostic":{"severity":"error","summary":"Fails","detail":"d","address":"a.b"}}` + "\n"
 )
 
 func messageSummary(operation string, add, change, remove int) string {
@@ -78,6 +79,9 @@ func TestTerraformMessages(t *testing.T) {
 		"about an unknown address":          {out: messageUpdate + messageSummary("plan", 0, 1, 0), check: func(r terraformResult) { r.about("a.c").quiet() }, want: "says nothing of a.c"},
 		"because of an unknown address":     {out: messageUpdate + messageSummary("plan", 0, 1, 0), check: func(r terraformResult) { r.because("a.c", "") }, want: "the reason for a.c"},
 		"another reason":                    {out: messageReplace + messageSummary("plan", 1, 0, 1), check: func(r terraformResult) { r.because("a.b", "tainted") }, want: `want "tainted"`},
+		"about one of two":                  {out: messageWarning + strings.ReplaceAll(messageWarning, "a.b", "a.c") + messageSummary("plan", 0, 0, 0), check: func(r terraformResult) { r.about("a.b").warns("a.b", "Goes off") }},
+		"only errors":                       {out: messageWarning + messageError, failed: true, check: func(r terraformResult) { r.errors().refuses("a.b", "Fails") }},
+		"errors, and there is none":         {out: messageWarning + messageSummary("plan", 0, 0, 0), check: func(r terraformResult) { r.errors().quiet() }},
 		"fewer warnings than split":         {out: messageWarning + messageSummary("plan", 0, 0, 0), check: func(r terraformResult) { r.split(2) }, want: "want 2 of them"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -156,6 +160,25 @@ func TestTerraformShownSecret(t *testing.T) {
 	} {
 		if got := shownSecret(tt.v, tt.marks, "1234567"); got != tt.want {
 			t.Errorf("%s: %q, want %q", name, got, tt.want)
+		}
+	}
+}
+
+// Each of the secrets is looked for in what Terraform says, and one that the JSON writes in another way is refused.
+func TestTerraformSaysSecret(t *testing.T) {
+	for name, tt := range map[string]struct {
+		secrets   []string
+		out, want string
+	}{
+		"none":           {[]string{"1234567", "hunter22"}, "another text", ""},
+		"the first":      {[]string{"1234567", "hunter22"}, "a 1234567", "says the secret 1234567"},
+		"the last":       {[]string{"1234567", "hunter22"}, `{"a":"hunter22"}`, "says the secret hunter22"},
+		"with a quote":   {[]string{"1234567", `a"b`}, "", "in another way"},
+		"with a bracket": {[]string{"<abc>"}, "", "in another way"},
+	} {
+		got := errorsOf(func(tb testing.TB) { terraformCLI{t: tb}.hiding(tt.secrets...).saysNoSecret(tt.out) })
+		if (got == "") != (tt.want == "") || !strings.Contains(got, tt.want) {
+			t.Errorf("%s: the helper says %q, want %q", name, got, tt.want)
 		}
 	}
 }

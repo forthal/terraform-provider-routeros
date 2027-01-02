@@ -334,7 +334,7 @@ func TestReportedAfterClearing(t *testing.T) {
 			quiet(tf, "")
 		} else { // Without a record, a refresh takes each value of the router into the state.
 			tf.plan(config("")).does().quiet()
-			tf.planRefresh(config("")).changes(test, planned{"disabled": {nil, false}})
+			tf.planRefresh(config("")).does("update "+test).changes(test, planned{"disabled": {nil, false}})
 			tf.refresh(config(""))
 			quiet(tf, "")
 		}

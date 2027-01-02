@@ -1,5 +1,5 @@
 # routeros_ip_hotspot_ip_binding (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -18,7 +18,7 @@ resource "routeros_ip_hotspot_ip_binding" "test" {
 
 - `address` (String) The original IP address of the client.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `mac_address` (String) MAC address of the client. Removing the line sets it back to `00:00:00:00:00:00`.
 - `server` (String) Name of the HotSpot server. `all` - will be applied to all hotspot servers. Removing the line changes nothing on the router.
 - `to_address` (String) New IP address of the client, translation occurs on the router (client does not know anything about the translation).

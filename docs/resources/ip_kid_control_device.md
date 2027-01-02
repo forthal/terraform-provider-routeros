@@ -1,6 +1,8 @@
 # routeros_ip_kid_control_device (Resource)
 A device of a child, by its MAC address, for a profile of Kid Control. The router then blocks it outside the hours of the profile. Many phones change their MAC address for each network, and then the profile does not reach them.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ip_kid_control" "anna" {
@@ -25,7 +27,7 @@ resource "routeros_ip_kid_control_device" "tablet" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 
 ### Read-Only
 

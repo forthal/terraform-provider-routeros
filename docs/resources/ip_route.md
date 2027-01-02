@@ -1,5 +1,5 @@
 # routeros_ip_route (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -22,7 +22,7 @@ resource "routeros_ip_route" "a_route" {
 - `blackhole` (Boolean) Whether the route is a blackhole: packets that match it are dropped, also if it has a gateway. `false`, or removing the attribute, makes it a normal route again.
 - `check_gateway` (String) Currently used check-gateway option.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `distance` (Number) Value used in route selection. Routes with smaller distance value are given preference. Removing the line sets it back to `1`.
 - `dst_address` (String) IP prefix of route, specifies destination addresses that this route can be used for. Removing the line sets it back to `0.0.0.0/0`.
 - `pref_src` (String) Which of the local IP addresses to use for locally originated packets that are sent via this route. Value of this property has no effect on forwarded packets. If value of this property is set to IP address that is not local address of this router then the route will be inactive (in ROS v6, ROS v7 allows IP spoofing).

@@ -1,6 +1,8 @@
 # routeros_tool_traffic_monitor (Resource)
 Runs a script when the traffic of an interface goes over a rate or below it.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_tool_traffic_monitor" "uplink" {
@@ -24,7 +26,7 @@ resource "routeros_tool_traffic_monitor" "uplink" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `on_event` (String) The script to run, as text or as the name of a script of the router.
 - `threshold` (Number) The rate, in bits per second. Removing the line sets it back to `1000000`.
 - `traffic` (String) Which traffic to watch, `transmitted` or `received`. Removing the line sets it back to `transmitted`.

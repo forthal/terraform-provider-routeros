@@ -1,5 +1,5 @@
 # routeros_wifi_datapath (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -25,7 +25,7 @@ resource "routeros_wifi_datapath" "datapath1" {
 - `bridge_horizon` (String) Bridge horizon to use when adding as a bridge port.
 - `client_isolation` (Boolean) An option to toggle communication between clients connected to the same AP.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `interface_list` (String) List to which add the interface as a member.
 - `openflow_switch` (String) OpenFlow switch to add the interface to as a port. The router needs the package `openflow`.
 - `traffic_processing` (String) Removing the line changes nothing on the router.

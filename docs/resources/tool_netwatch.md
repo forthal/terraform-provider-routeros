@@ -1,5 +1,5 @@
 # routeros_tool_netwatch (Resource)
--> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `accept_icmp_time_exceeded`, `certificate`, `check_certificate`, `dns_server`, `http_codes`, `http_host`, `http_path`, `ignore_initial_down`, `ignore_initial_up`, `interval`, `packet_count`, `packet_interval`, `packet_size`, `port`, `record_type`, `sni`, `start_delay`, `startup_delay`, `thr_avg`, `thr_fail_count`, `thr_http_time`, `thr_jitter`, `thr_loss_count`, `thr_loss_percent`, `thr_max`, `thr_resolve_time`, `thr_stdev`, `thr_tcp_conn_time`, `timeout`, `type`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `accept_icmp_time_exceeded`, `certificate`, `check_certificate`, `disabled`, `dns_server`, `http_codes`, `http_host`, `http_path`, `ignore_initial_down`, `ignore_initial_up`, `interval`, `packet_count`, `packet_interval`, `packet_size`, `port`, `record_type`, `sni`, `start_delay`, `startup_delay`, `thr_avg`, `thr_fail_count`, `thr_http_time`, `thr_jitter`, `thr_loss_count`, `thr_loss_percent`, `thr_max`, `thr_resolve_time`, `thr_stdev`, `thr_tcp_conn_time`, `timeout`, `type`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -31,7 +31,7 @@ resource "routeros_tool_netwatch" "test" {
 - `certificate` (String) Certificate from the local store to verify the host with (`https-get` probes).
 - `check_certificate` (Boolean) Whether to validate the host's trust chain against the local certificate store (`https-get` probes).
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `dns_server` (String) The DNS server that the probe should send its requests to, if not specified it will use the value from `/ip dns`.
 - `down_script` (String) Script to execute on the event of probe state change `OK` --> `fail`.
 - `early_failure_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `down`.

@@ -1,5 +1,5 @@
 # routeros_interface_vxlan (Resource)
--> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `allow_fast_path`, `arp`, `arp_accept`, `arp_timeout`, `dont_fragment`, `hw`, `learning`, `loop_protect`, `loop_protect_disable_time`, `loop_protect_send_interval`, `max_fdb_size`, `mtu`, `port`, `rem_csum`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `allow_fast_path`, `arp`, `arp_accept`, `arp_timeout`, `disabled`, `dont_fragment`, `hw`, `learning`, `loop_protect`, `loop_protect_disable_time`, `loop_protect_send_interval`, `max_fdb_size`, `mtu`, `port`, `rem_csum`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -37,7 +37,7 @@ resource "routeros_interface_vxlan" "test" {
     - `yes` - the UDP checksum is calculated in transmitted outer packets.
 If hardware offloading is used for packet transmission, this setting is ignored, and the behavior defaults to sending packets with a zero UDP checksum.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `dont_fragment` (String) The Don't Fragment (DF) flag controls whether a packet can be broken into smaller packets, called fragments, before being sent over a network. When configuring VXLAN, this setting determines the presence of the DF flag on the outer IPv4 header and can control packet fragmentation if the encapsulated packet exceeds the outgoing interface MTU. This setting has three options:
   * disabled - the DF flag is not set on the outer IPv4 header, which means that packets can be fragmented if they are too large to be sent over the outgoing interface. This also allows packet fragmentation when VXLAN uses IPv6 underlay. 
   * enabled - the DF flag is always set on the outer IPv4 header, which means that packets will not be fragmented and will be dropped if they exceed the outgoing interface's MTU. This also avoids packet fragmentation when VXLAN uses IPv6 underlay.

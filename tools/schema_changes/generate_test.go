@@ -64,6 +64,7 @@ func testFacts(t *testing.T) *facts {
 		t.Fatal(err)
 	}
 	f.reads = restRead(t, f, nil) // A run of the probe changes no test.
+	f.newItems = nil              // Nor does one of the tests that compare them.
 	f.measuredAs([]string{"/ip/dhcp-server/alert", "/ip/pool", "/ip/upnp", "/queue/interface", "/radius"}, m.probes, m.cleared)
 	return f
 }

@@ -1,5 +1,5 @@
 # routeros_interface_bridge_filter (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -75,7 +75,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `arp_src_address` (String) ARP source IP address. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length.
 - `arp_src_mac_address` (String) ARP source MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `dst_address` (String) Destination IP address (only if MAC protocol is set to IP). A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`.
 - `dst_mac_address` (String) Destination MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `dst_port` (String) List of destination port numbers or port number ranges.

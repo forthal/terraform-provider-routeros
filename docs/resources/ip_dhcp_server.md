@@ -1,5 +1,5 @@
 # routeros_ip_dhcp_server (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -37,7 +37,7 @@ resource "routeros_ip_dhcp_server" "server" {
 - `conflict_detection` (Boolean) Allows to disable/enable conflict detection. If option is enabled, then whenever server tries to assign a lease it will send ICMP and ARP messages to detect whether such address in the network already exist. If any of above get reply address is considered already used. Conflict detection must be disabled when any kind of DHCP client limitation per port or per mac is used. Removing the line sets it back to `true`.
 - `delay_threshold` (String) If secs field in DHCP packet is smaller than delay-threshold, then this packet is ignored. If set to none - there is no threshold (all DHCP packets are processed).
 - `dhcp_option_set` (String) Use custom set of DHCP options defined in option sets menu.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `dynamic_lease_identifiers` (Set of String) What identifies the client of a dynamic lease (`client-mac`, `client-id`). Removing the line changes nothing on the router.
 - `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with rate-limit parameter set. Removing the line sets it back to `first`.
 - `ipv6_only_preferred` (Boolean) Whether to send the IPv6-Only Preferred option (option 108, RFC 8925) to clients that request it; such a client then gets no IPv4 address. RouterOS 7.25+. Removing the line changes nothing on the router.

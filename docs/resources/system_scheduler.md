@@ -1,5 +1,5 @@
 # routeros_system_scheduler (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -22,7 +22,7 @@ resource "routeros_system_scheduler" "schedule1" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `interval` (String) Interval between two script executions, if time interval is set to zero, the script is only executed at its start time, otherwise it is executed repeatedly at the time interval is specified. Removing the line changes nothing on the router.
 - `policy` (Set of String) List of applicable policies:
     * dude - Policy that grants rights to log in to dude server.  

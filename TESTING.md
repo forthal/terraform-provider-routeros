@@ -101,10 +101,11 @@ names the helper.
   comparison counts only when all it does is compare the two parsed values.
 - The helper gives the same plan as the code it replaces, with two exceptions
   that the message names. `PropDisabledRw` and `PropEnabled` keep the router's
-  value when the attribute is left out (ADR-0003, decision 8), so removing
-  `disabled = true` from a configuration then plans nothing. The `enabled` of
-  a menu in `services` (`routeros/provider_services_off.go`) is the exception:
-  the plan turns it off. `BitsEqual` and
+  value when the attribute is left out (ADR-0003, decision 8). What the
+  configuration had is another matter: removing `disabled = true` turns an item on
+  where a new one is on (`routeros/provider_items_on.go`), and removing the
+  `enabled = true` of a menu in `services` (`routeros/provider_services_off.go`)
+  turns the service off. `BitsEqual` and
   `BytesEqual` keep it, too. In a released attribute that is a change of
   behaviour, which the pull request has to say.
 - `tools/helpers/known.txt` has the places from before their rule. A line that

@@ -1,5 +1,5 @@
 # routeros_wifi_channel (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -26,7 +26,7 @@ resource "routeros_wifi_channel" "channel1" {
 - `band` (String) Frequency band and wireless standard that will be used by the AP.
 - `comment` (String)
 - `deprioritize_unii_3_4` (Boolean) Whether to assign lower priority to channels with a control frequency of 5720 or 5825-5885 MHz. These channels are unsupported by some client devices, making their automatic selection undesirable. Defaults to `yes` in ETSI regulatory domains, elsewhere to `no`. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `frequency` (List of String) Channel frequency value or range in MHz on which AP or station will operate.
 - `preamble_puncturing` (Boolean) Whether an 802.11be (Wi-Fi 7) access point may leave out a part of a wide channel that is not usable, for example because of radar, and keep the rest. It needs a Wi-Fi 7 radio; the provider is tested without one.
 - `reselect_interval` (String) An option that specifies when the interface should rescan channel availability and select the most appropriate one to use. Removing the line changes nothing on the router.

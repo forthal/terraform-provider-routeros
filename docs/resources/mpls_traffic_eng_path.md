@@ -1,6 +1,8 @@
 # routeros_mpls_traffic_eng_path (Resource)
 A path for the tunnels of `routeros_mpls_traffic_eng_tunnel`: one that the router calculates from what OSPF knows of the links, or fixed hops.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_mpls_traffic_eng_path" "dynamic" {
@@ -30,7 +32,7 @@ resource "routeros_mpls_traffic_eng_path" "via_r1" {
 - `affinity_include_all` (Number) Take only links that have all of these bits in `resource_class`. A decimal number.
 - `affinity_include_any` (Number) Take only links that have one of these bits in `resource_class`. A decimal number.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `holding_priority` (Number) How well the tunnel keeps its bandwidth when another one wants it, `0` to `7`. `0` keeps it best.
 - `hops` (List of String) The routers on the way. Behind each address is `/strict` (it is the next router, on a common network) or `/loose` (other routers may be between), such as `10.0.12.1/strict`.
 - `record_route` (Boolean) Whether the tunnel writes down the routers and labels on its way.

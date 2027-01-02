@@ -1,5 +1,5 @@
 # routeros_ip_ipsec_proposal (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -21,7 +21,7 @@ resource "routeros_ip_ipsec_proposal" "test" {
 
 - `auth_algorithms` (Set of String) Allowed algorithms for authorization. SHA (Secure Hash Algorithm) is stronger but slower. MD5 uses a 128-bit key, sha1-160bit key. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `default` says so.
 - `enc_algorithms` (Set of String) Allowed algorithms and key lengths to use for SAs. Removing the line changes nothing on the router.
 - `lifetime` (String) How long to use SA before throwing it out. Removing the line changes nothing on the router.
 - `pfs_group` (String) The diffie-Helman group used for Perfect Forward Secrecy. Removing the line changes nothing on the router.

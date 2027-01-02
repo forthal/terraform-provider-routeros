@@ -697,7 +697,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 6/6.*RouterOS reports disabled = "true" .*want "false": left out: the router keeps it`,
+		want: `Step 6/6.*RouterOS reports disabled = "true" .*want "false": left out, and set to what a new item has`,
 	},
 	"left out and not cleared": {
 		lifecycle: lifecycleWifiSteering,

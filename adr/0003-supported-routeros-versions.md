@@ -312,6 +312,32 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
       One does so already: the plan has always shown the removal of `disabled` of
       `routeros_routing_id`, and the apply clears it.
 
+      *Amended 2027-01-02, by decision of the owner:* this step is in release 3.0.0, with
+      step 3, and not in a release of its own. People then read the first plan after a major
+      update once, and not twice. What belongs to it:
+      - The value is what RouterOS shows for an item that was added without `disabled`, on
+        each release that the tests run on (`tools/schema_changes/new_items.txt`). Nothing is written for
+        that, as the probe does not turn items on in many menus. Where that says that a new
+        item is off, as in `/app` and the PPPoE client, it is a removed `disabled = false` that turns it off.
+        Without a measurement, or with different answers, the value stays, and the page says so.
+      - The record is that of step 1, and nothing else: a bool is set back only if the last
+        apply had the line, and the router still has its value. So an import, an update from a
+        release before 2.24, `ignore_changes` and a switch by hand turn nothing on.
+        A plan that replaces the resource is another thing: the new item is what a new
+        one is, and with `ignore_changes` nobody is warned. Terraform gives the first
+        plan the value of the state as if the line was there, and then plans the new
+        item without it, but shows only errors of that second plan.
+      - An item that RouterOS made itself never was a new item. What its state marks as
+        `default`, `builtin`, `dynamic` or with a `default_name` stays (`routerMade`). RouterOS does not
+        mark each one: nothing tells the user `admin` from others.
+      - The SDK gets the value before its plan, as if the line said so (`withSwitched`). The
+        checks of a resource in a `CustomizeDiff` run there: a rule of a routing filter that
+        goes on is judged as one that is on, and an XFRM interface is replaced.
+      - The warning has the name or the comment of the item, its `.id` and the host in its
+        summary, so that each of several items is named, and says in plain words what it means
+        (`switchedItems`). It is also there for a plan that replaces an item without the line:
+        the new one is on, whoever turned the old one off.
+
    The plan is there to be read, so only three kinds get a warning, too: a service that
    goes off, an item that goes on, and a connection that goes on without encryption
    (`encryptions`), because its line was removed or has an empty text now. The third came on
@@ -325,7 +351,7 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    others. So the summary has the host of the router, for one module with several of them.
    What stays merged is two routers behind one host name and the usual ports, and a
    `hosturl` that is not known in the plan; the lines of the plan show each resource. An
-   `enabled` or a secret that is known only in the apply warns there. The pages of the services
+   `enabled`, a `disabled` or a secret that is known only in the apply warns there. The pages of the services
    recommend `safe_mode` (ADR-0006), and say what it does not cover. Those of the tunnels,
    the L2TP client and the file sync do not: a connection without encryption goes on, so
    Safe Mode undoes nothing.

@@ -1,5 +1,5 @@
 # routeros_ip_ipsec_identity (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -47,7 +47,7 @@ resource "routeros_ip_ipsec_identity" "test" {
   Removing the line changes nothing on the router.
 - `certificate` (List of String) Name of a certificate listed in System/Certificates (signing packets; the certificate must have the private key). Applicable if digital signature authentication method (`auth-method=digital-signature`) or EAP (a`uth-method=eap`) is used. Removing the line gives an error in the plan while `auth_method` is `digital-signature`.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `eap_methods` (List of String) All EAP methods requires whole certificate chain including intermediate and root CA certificates to be present in System/Certificates menu. Also, the username and password (if required by the authentication server) must be specified. Multiple EAP methods may be specified and will be used in a specified order. Currently supported EAP methods:
   * eap-mschapv2;
   * eap-peap - also known as PEAPv0/EAP-MSCHAPv2;

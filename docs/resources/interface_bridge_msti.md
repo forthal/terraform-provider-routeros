@@ -1,6 +1,8 @@
 # routeros_interface_bridge_msti (Resource)
 A spanning tree instance (MSTI) of a bridge with MSTP: a group of VLANs with a regional root bridge and a path of its own. A change of the priority or of the VLANs can block ports for a moment, while the spanning tree settles.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_interface_bridge" "bridge" {
@@ -30,7 +32,7 @@ resource "routeros_interface_bridge_msti" "servers" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `priority` (String) Priority of the bridge in the election of the regional root bridge of the instance, in steps of 4096: `0x0000`, `0x1000` to `0xf000`, or the same as a decimal number. Removing it from the configuration does not change it on the router. Removing the line changes nothing on the router.
 
 ### Read-Only

@@ -1,5 +1,5 @@
 # routeros_ipv6_address (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -23,7 +23,7 @@ resource "routeros_ipv6_address" "ipv6_address" {
 - `advertise` (Boolean) Whether to enable stateless address configuration. The prefix of that address is automatically advertised to hosts using ICMPv6 protocol. The option is set by default for addresses with prefix length 64. Removing the line sets it back to `true` for a prefix length of 64, and to `false` for another.
 - `auto_link_local` (Boolean) If newly created address is manual link-local address this setting allows to override dynamically created IPv6 link-local address. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `eui_64` (Boolean) Whether to calculate EUI-64 address and use it as last 64 bits of the IPv6 address.
 - `from_pool` (String) Name of the pool from which prefix will be taken to construct IPv6 address taking last part of the address from address property.
 - `from_pool_policy` (String) How the prefix is taken from `from_pool`: `recommended` (the default) uses the requested subnet ID or, if it is taken, a free one; `strict` fails if the requested subnet ID is taken; `without-acquire` leaves the requested subnet ID available to other subsystems. Removing the attribute keeps the policy on the router: set `recommended` to go back to the default. Removing the line changes nothing on the router.

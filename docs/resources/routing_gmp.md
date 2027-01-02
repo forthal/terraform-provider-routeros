@@ -1,6 +1,8 @@
 # routeros_routing_gmp (Resource)
 Multicast groups that the router joins on its interfaces, as a host does, with IGMP for IPv4 and MLD for IPv6. The traffic then comes to the router, for example to try out multicast routing or snooping.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_gmp" "stream" {
@@ -21,7 +23,7 @@ resource "routeros_routing_gmp" "stream" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `exclude` (Boolean) Take the groups from all sources but those in `sources`. Without it, or with `false`, only from those in `sources`, or from all where that is empty.
 - `sources` (Set of String) Addresses of the senders. They count only with IGMPv3 and MLDv2. RouterOS uses these, until a router on the network asks with an older version.
 

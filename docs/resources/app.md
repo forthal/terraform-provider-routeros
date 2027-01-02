@@ -1,6 +1,8 @@
 # routeros_app (Resource)
 An app of one's own: one or more containers that RouterOS sets up from a YAML text, with their network and firewall rules. A new app is off; `disabled = false` downloads its images and starts it. The router needs the package `container`, device-mode `container`, a disk and an address in `routeros_app_settings`, and a DNS server (`routeros_ip_dns`): without one the containers do not start, and only the log of the router says why. This resource is only for your own apps: RouterOS cannot add or remove an app of the MikroTik catalog. **`terraform destroy` and a change of `yaml` delete the data of the app**, the directory `apps/NAME` on the disk, which cannot be undone. The plan warns of both. It does not warn when something else replaces the app: `-replace`, `replace_triggered_by`, or a create that failed half way (the resource is tainted). `lifecycle { prevent_destroy = true }` refuses all of these, but only as long as the block is in the configuration. It does not help when the block is removed, or gets another name without a `moved` block.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 variable "admin_password" {
@@ -45,7 +47,7 @@ resource "routeros_app" "editor" {
 ### Optional
 
 - `auto_update` (Boolean) Look for a new image when the app starts after a restart of the router. Without it `auto_update` of `routeros_app_settings` counts.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns.
 - `environment` (Set of String, Sensitive) Environment variables, as `container:NAME=value`, with a container of the YAML text. An empty name of the container stands for all of them. They are written before the app is turned on. A change restarts an app that is on, and keeps its data.
 - `network` (String) `internal` for a network of its own behind NAT, `lan` for `lan_bridge` of `routeros_app_settings`, `default` for the one in the YAML text, or the name of a bridge. Removing the line sets it back to `default`.
 - `network_outgoing_access` (Boolean) The app can open connections to the outside. `false` adds a rule to `/ip/firewall/mangle` that drops them. Removing the line sets it back to `true`.

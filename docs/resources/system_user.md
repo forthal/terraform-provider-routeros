@@ -1,6 +1,8 @@
 # routeros_system_user (Resource)
 The provider checks that the user at the saved ID still has the saved name. If it has another name, because the user was renamed outside Terraform or because RouterOS gave the ID of a deleted user to a new one, refresh fails and says how to fix the state. A destroy then removes the user from the state and leaves the user on the router alone.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_system_user" "test" {
@@ -24,7 +26,7 @@ resource "routeros_system_user" "test" {
 
 - `address` (Set of String) Host or network addresses from which the user is allowed to log in.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `inactivity_policy` (String) Inactivity policy. Removing the line changes nothing on the router.
 - `inactivity_timeout` (String) Inactivity timeout for non-GUI sessions. Removing the line changes nothing on the router.
 - `password` (String, Sensitive) User  password. If not specified, it is left blank (hit [Enter] when logging  in). It conforms to standard Unix characteristics of passwords and may  contain letters, digits, '*' and '_' symbols. Removing the line gives an error in the plan.

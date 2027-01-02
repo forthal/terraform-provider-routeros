@@ -459,8 +459,9 @@ func TestDescribeRemovals(t *testing.T) {
 	}
 	back := func(value string) string { return fmt.Sprintf(removalBringsBack, value) }
 	for resource, attributes := range map[string]map[string]string{
-		"routeros_interface_bridge": {"priority": back("0x8000"), "fast_forward": back("true"), "disabled": removalChangesNothing, "vlan_filtering": "",
-			"comment": "", "name": ""},
+		"routeros_interface_bridge": {"priority": back("0x8000"), "fast_forward": back("true"), "vlan_filtering": "",
+			"disabled": "Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.",
+			"comment":  "", "name": ""},
 		"routeros_interface_l2tp_server": {"keepalive_timeout": removalChangesNothing}, // A default that a removed line does not bring back.
 		"routeros_interface_gre": {"ipsec_secret": "Removing the line turns the encryption of the tunnel off, and the plan warns.",
 			"allow_fast_path": back("true") + " With `ipsec_secret` in the resource, that is an error in the plan: write `allow_fast_path = false`."},
@@ -470,6 +471,9 @@ func TestDescribeRemovals(t *testing.T) {
 		"routeros_ip_dhcp_server":        {"conflict_detection": back("true"), "insert_queue_before": back("first"), "add_arp": ""},
 		"routeros_ip_hotspot_ip_binding": {"type": back("regular")},
 		"routeros_system_user":           {"password": removalRefused + "."},
+		"routeros_ip_vrf":                {"disabled": "Removing the line `disabled = true` turns it on, and the plan warns."},
+		"routeros_app":                   {"disabled": "Removing the line `disabled = false` turns it off, and the plan warns."},
+		"routeros_ip_service":            {"disabled": removalChangesNothing},
 		"routeros_interface_lte":         {"band": removalRefused + ".", "pin": removalRefused + "."},
 		"routeros_ip_dns_record": {"cname": removalRefused + " while `type` is `CNAME`.", "regexp": removalRefused + " while `name` is not set.",
 			"address": removalRefused + " while `type` is not set or `A` or `AAAA`."},
@@ -491,7 +495,7 @@ func TestDescribeRemovals(t *testing.T) {
 	}
 	// Which lines need the record of an apply, and where to read more.
 	for resource, want := range map[string]string{"routeros_interface_vlan": "`arp`, `arp_accept`, `arp_timeout`, ", "routeros_system_logging": "`action`", "routeros_ip_upnp": "",
-		"routeros_ip_firewall_filter": "", "routeros_ip_route": ""} {
+		"routeros_ip_firewall_filter": "`disabled`", "routeros_ip_route": "`disabled`", "routeros_ip_service": ""} {
 		d, note := blocks[resource].Description, strings.Split(removalNeedsRecord, "%s")
 		if has := strings.Contains(d, note[0]+want) && strings.Contains(d, note[1]); has != (want != "") || strings.Contains(d, "`enabled`, ") {
 			t.Errorf("%s: %q", resource, d)
@@ -637,7 +641,7 @@ func TestGuideNamesWhatProtects(t *testing.T) {
 		path, lines := r.Schema[MetaResourcePath].Default.(string), []string{}
 		for attribute := range resetsOf(r.Schema) {
 			switch {
-			case slices.Contains(switches(r.Schema), attribute): // They have a table of their own.
+			case attribute == KeyDisabled || slices.Contains(switches(r.Schema), attribute): // They have sections of their own.
 			case ProtectsOff(path, attribute):
 				lines = append(lines, attribute+" = false")
 			case Protects(path, attribute):

@@ -1,5 +1,5 @@
 # routeros_radius (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -24,7 +24,7 @@ resource "routeros_radius" "user_manager" {
 - `called_id` (String) RADIUS calling station identifier.
 - `certificate` (String) Certificate to use for communication with RADIUS Server with RadSec enabled.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `domain` (String) Microsoft Windows domain of client passed to RADIUS servers that require domain validation.
 - `protocol` (String) An option specifies the protocol to use when communicating with the RADIUS Server. Removing the line sets it back to `udp`.
 - `radsec_timeout` (String) Timeout after which the request should be resent over RadSec protocol. Removing the line changes nothing on the router.

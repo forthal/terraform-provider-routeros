@@ -1,5 +1,5 @@
 # routeros_zerotier_controller (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -35,7 +35,7 @@ resource "routeros_zerotier_controller" "test" {
 
 - `broadcast` (Boolean) An option to allow receiving broadcast packets. Removing the line sets it back to `true`.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `ip6_6plane` (Boolean) An option to assign every member a `/80` address within a `/40` network with using NDP emulation.
 - `ip6_range` (String) The IPv6 range of the ZeroTier network.
 - `ip6_rfc4193` (Boolean) An option to assign every member a `/128` address within a `/88` network.

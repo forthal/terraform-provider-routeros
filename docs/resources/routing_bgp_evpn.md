@@ -1,5 +1,5 @@
 # routeros_routing_bgp_evpn (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -33,7 +33,7 @@ resource "routeros_routing_bgp_evpn" "test" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `export` (Block List, Max: 1) A group of parameters associated with the route export. Leaving the block out of the configuration clears its fields on the router. (see [below for nested schema](#nestedblock--export))
 - `import` (Block List, Max: 1) A group of parameters associated with the route import. Leaving the block out of the configuration clears its fields on the router. (see [below for nested schema](#nestedblock--import))
 - `rd` (String) Specifies the value that gets attached to route so that receiving routers can distinguish advertisements that may otherwise look the same. Used to distinguish between tenants using overlapping IP ranges. Also can be used to simplify convergence and redundancy within Virtual Network. RDs form MLAG pairs should be unique, too.

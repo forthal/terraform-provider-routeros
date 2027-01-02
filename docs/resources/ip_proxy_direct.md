@@ -1,6 +1,8 @@
 # routeros_ip_proxy_direct (Resource)
 A rule for which requests the web proxy (`routeros_ip_proxy`) sends to the server itself, and not through its parent proxy. The first rule that matches decides, and what no rule matches goes through the parent proxy. Without `parent_proxy` the rules do nothing. `routeros_move_items` sets the order of the rules.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 # The servers of the company, without the archive, which goes through the parent proxy.
@@ -33,7 +35,7 @@ resource "routeros_move_items" "proxy_direct" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `dst_address` (String) Address of the server, which the proxy has looked up: an IPv4 address, network or range, or an IPv6 network. With `!` in front, all others.
 - `dst_host` (String) Name of the server in the request. It has to match as a whole, with `*` for any text and `?` for one character; a `:` in front makes it a regular expression. With `!` in front, all others.
 - `dst_port` (String) Port of the server, a range, or several with a comma, such as `80,8000-8999`. With `!` in front, all others.

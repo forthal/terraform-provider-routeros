@@ -1,5 +1,5 @@
 # routeros_user_manager_user (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -42,7 +42,7 @@ resource "routeros_user_manager_user" "test" {
 - `attributes` (List of String, Sensitive) A custom set of colon-separated attributes with their values will be added to `Access-Accept` messages for users in this group.
 - `caller_id` (String) Allow user's authentication with a specific Calling-Station-Id value.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `group` (String) Name of the group the user is associated with. Removing the line changes nothing on the router.
 - `otp_secret` (String, Sensitive) A token of a one-time code that will be attached to the password.
 - `password` (String, Sensitive) The password of the user for session authentication.

@@ -112,7 +112,7 @@ func testWithClients(t *testing.T, test func(t *testing.T, c Client)) {
 				t.Fatal(err)
 			}
 			t.Cleanup(closeClient)
-			test(t, c)
+			test(t, testSeesNewItems(t, c))
 		})
 	}
 }

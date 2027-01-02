@@ -1,5 +1,5 @@
 # routeros_ipv6_neighbor_discovery (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -34,7 +34,7 @@ resource "routeros_ipv6_neighbor_discovery" "test" {
 - `advertise_dns` (String) Option to redistribute DNS server information using RADVD. You will need a running client-side software with Router Advertisement DNS support to take advantage of the advertised DNS information. `true`, `false` or `self`. Removing the line sets it back to `true`.
 - `advertise_mac_address` (Boolean) When set, the link-layer address of the outgoing interface is included in the RA. Removing the line sets it back to `true`.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `default` says so.
 - `dns` (List of String) IPv6 addresses of the DNS servers provided to the hosts, in order of use.
 - `hop_limit` (String) The default value that should be placed in the Hop Count field of the IP header for outgoing (unicast) IP packets. A number from 0 to 255 or `unspecified`, which is `0`. Removing the line changes nothing on the router.
 - `managed_address_configuration` (Boolean) Name of the IPv6 pool in which received IPv6 prefix will be added

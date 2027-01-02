@@ -12,8 +12,13 @@ func ResourceMplsInterface() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/mpls/interface"),
 		MetaId:           PropId(Id),
-		MetaSkipFields:   PropSkipFields("builtin"),
 
+		"builtin": {
+			Type:     schema.TypeBool,
+			Computed: true,
+			Description: "`true` for the entry that RouterOS has from the start, which an import can bring into " +
+				"Terraform.",
+		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"input": {

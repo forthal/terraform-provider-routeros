@@ -1,6 +1,8 @@
 # routeros_routing_filter_community_ext_list (Resource)
 An entry of a list of extended BGP communities, such as route targets, which the rules of the routing filters refer to by its name.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_filter_community_ext_list" "customers" {
@@ -26,7 +28,7 @@ resource "routeros_routing_filter_rule" "customers" {
 
 - `comment` (String)
 - `communities` (Set of String) The communities, each with its type in front: `rt:` for a route target or `soo:` for a site of origin, and then `as:number` or `address:number`. Other types are one number of 64 bits, which RouterOS shows as a decimal one: `9225060886715039744` for 0x8006000000000000.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `regexp` (String) A regular expression in place of the communities, such as `^rt:65001:`. Filters use it only to match and to remove communities: `append` and `set` take those of `communities`.
 
 ### Read-Only

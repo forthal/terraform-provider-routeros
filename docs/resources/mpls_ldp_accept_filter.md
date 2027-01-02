@@ -1,6 +1,8 @@
 # routeros_mpls_ldp_accept_filter (Resource)
 A rule for the labels that come from the neighbors. The first rule that matches decides, and **what no rule matches is accepted**: write a last rule without `prefix` to refuse the rest. `routeros_move_items` sets the order of the rules. A change works after the next start of the LDP instance.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_mpls_ldp_accept_filter" "loopbacks" {
@@ -21,7 +23,7 @@ resource "routeros_mpls_ldp_accept_filter" "rest" {
 
 - `accept` (Boolean) Whether to take from the neighbors the labels that the rule matches. Without it the rule refuses them, too.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `neighbor` (String) The neighbor, an address or a network. Without it the rule is for all.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  

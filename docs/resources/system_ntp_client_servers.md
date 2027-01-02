@@ -1,6 +1,8 @@
 # routeros_system_ntp_client_servers (Resource)
 A server of the NTP client, with its own polling and key. The client itself is `routeros_system_ntp_client`, whose `servers` writes to the same list: use one of the two and not both.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_system_ntp_client_servers" "first" {
@@ -25,7 +27,7 @@ resource "routeros_system_ntp_client_servers" "second" {
 
 - `auth_key` (String) The `key_id` of the `routeros_system_ntp_key` that both sides know, or `none`. RouterOS removes a key that is in use here, and the server then names a key that does not exist. Nobody has measured whether the client then still takes the time of this server, without authentication: write another key and apply that before you remove the old one. After `terraform apply -replace` of the key apply once more, which gives the server the new one.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `iburst` (Boolean) Send several requests at the start, so that the clock is set sooner. Removing the line sets it back to `true`.
 - `max_poll` (Number) The longest time between two requests, as a power of 2 in seconds, `10` for 1024 seconds. Removing the line sets it back to `10`.
 - `min_poll` (Number) The shortest time between two requests, as a power of 2 in seconds, `6` for 64 seconds. RouterOS refuses more than `max_poll`. Removing the line sets it back to `6`.

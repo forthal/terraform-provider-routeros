@@ -1,6 +1,8 @@
 # routeros_routing_pimsm_igmp_interface_template (Resource)
 On which interfaces an instance of PIM-SM asks the hosts for the groups that they want, with IGMPv3 for IPv4 and MLDv2 for IPv6. RouterOS 7.25+.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_routing_pimsm_instance" "lan" {
@@ -22,7 +24,7 @@ resource "routeros_routing_pimsm_igmp_interface_template" "lan" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `interfaces` (Set of String) The interfaces, and interface lists. **Without it these are all interfaces of the router**, also the one to the internet.
 - `last_member_query_interval` (String) How long hosts have to answer after one has left a group. RouterOS has `1s` without it: write `1s` to go back. Removing the line changes nothing on the router.
 - `place_before` (String) Before which position the rule will be inserted.  

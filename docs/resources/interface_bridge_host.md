@@ -1,6 +1,8 @@
 # routeros_interface_bridge_host (Resource)
 A static entry of the MAC address table of a bridge (`/interface/bridge/host`). It ties the MAC address to one port: behind another one the host is not reached, the computer you manage the router from included.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_interface_bridge_host" "printer" {
@@ -23,7 +25,7 @@ resource "routeros_interface_bridge_host" "printer" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `vid` (Number) VLAN ID the entry is for, from 1 to 4094. It has an effect only on a bridge with `vlan_filtering = true`. Removing it from the configuration does not change it on the router; replace the resource for an entry without one. Removing the line changes nothing on the router.
 
 ### Read-Only

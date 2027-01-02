@@ -1,5 +1,5 @@
 # routeros_ip_traffic_flow_target (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -19,7 +19,7 @@ resource "routeros_ip_traffic_flow_target" "test" {
 
 ### Optional
 
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `port` (Number) Port (UDP) of the host which receives Traffic-Flow statistic packets from the router. Removing the line changes nothing on the router.
 - `src_address` (String) IP address used as source when sending Traffic-Flow statistics. Removing the line changes nothing on the router.
 - `v9_template_refresh` (Number) Number of packets after which the template is sent to the receiving host (only for NetFlow version 9 and IPFIX). Removing the line changes nothing on the router.

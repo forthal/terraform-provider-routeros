@@ -1,6 +1,8 @@
 # routeros_interface_l2tp_ether (Resource)
 An L2TPv3 Ethernet pseudowire (`/interface/l2tp-ether`).
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_interface_l2tp_ether" "site_b" {
@@ -40,7 +42,7 @@ resource "routeros_interface_l2tp_ether" "site_c" {
 - `connect_to` (String) Address or DNS name of the remote end, with a VRF (`192.0.2.1@vrf1`) where needed. `0.0.0.0` waits for incoming connections. A change from an address to a DNS name or back, or from a name to `0.0.0.0`, replaces the interface: RouterOS keeps the old address or name otherwise. Where the new value is known only during the apply, such a change fails with an inconsistent plan; the next apply makes it. Removing it from the configuration does not change it on the router. Removing the line changes nothing on the router.
 - `cookie_length` (String) Length of the cookie: `0`, `4-bytes` or `8-bytes`. Outgoing connections only. Removing the line changes nothing on the router.
 - `digest_hash` (String) Hash of the control messages: `md5`, `sha1` or `none`. Outgoing connections only. Removing the line changes nothing on the router.
-- `disabled` (Boolean) Whether the interface is disabled. RouterOS adds a new interface disabled when it is left out. Removing the line changes nothing on the router.
+- `disabled` (Boolean) Whether the interface is disabled. RouterOS adds a new interface disabled when it is left out. Removing the line `disabled = false` turns it off, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `ipsec_secret` (String, Sensitive) Pre-shared key of `use_ipsec`. Outgoing connections only. RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the attribute out does not change it on the router. Removing the line changes nothing on the router.
 - `l2tp_proto_version` (String) Encapsulation: `l2tpv3-ip` or `l2tpv3-udp`. Removing the line changes nothing on the router.
 - `local_address` (String) IPv4 or IPv6 address of the router to send the tunnel packets from. Only with `unmanaged_mode`. Removing the line changes nothing on the router.

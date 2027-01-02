@@ -1,5 +1,5 @@
 # routeros_tool_graphing_interface (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -19,7 +19,7 @@ resource "routeros_tool_graphing_interface" "test" {
 
 - `allow_address` (String) IP address range from which is allowed to access graphing information. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `store_on_disk` (Boolean) Defines whether to store collected information on system drive. Removing the line changes nothing on the router.
 
 ### Read-Only

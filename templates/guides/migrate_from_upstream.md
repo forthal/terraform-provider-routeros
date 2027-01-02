@@ -56,7 +56,11 @@ release, which gets no more fixes.
 
 The release notes say what to change, under "BREAKING CHANGES". Read them before
 you upgrade. From 3.0 on, a line that you remove from a resource sets many more
-attributes back on the router: see [Removing a line](removing_a_line.md). For 2.8
+attributes back on the router: see [Removing a line](removing_a_line.md). **A removed
+`disabled = true` turns the item on**, such as a firewall rule or a user, also if you removed
+the line while you used release 2.24: read the first plan after that update before you apply
+it. A few items go off without the line `disabled = false`, such as a PPPoE client, or a
+HotSpot, whose network is then open without a login. For 2.8
 there is a guide, too, [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8).
 The published versions are on the
 [Registry page](https://registry.terraform.io/providers/forthal/routeros/latest).
@@ -183,7 +187,11 @@ keeps it. Write the values to keep into the configuration before. The start
 page has more about
 [the first apply](../index.md#the-first-apply-after-an-import-or-an-update-of-the-provider),
 and [Removing a line](removing_a_line.md) says what happens to a line that you
-remove after that.
+remove after that. An item that is off on the router, and has no line for `disabled`, stays
+off. Write `disabled = true` into the configuration before anyway: if a later plan replaces
+the item, the new one is on. In the
+[few menus where a new item is off](removing_a_line.md#items-that-go-off), such as a PPPoE
+client, write `disabled = false` for one that is on.
 
 The first plan can also add a `false`, a `0` or an empty text that has been in
 your configuration for a long time. Older releases, also of the upstream

@@ -1,5 +1,5 @@
 # routeros_wifi_provisioning (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -28,7 +28,7 @@ resource "routeros_wifi_provisioning" "provisioning1" {
 - `address_ranges` (List of String) Match CAPs by IPs within configured address ranges.
 - `comment` (String)
 - `common_name_regexp` (String) Regular expression to match radios by common name.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `identity_regexp` (String) Regular expression to match radios by router identity.
 - `master_configuration` (String) If action specifies to create interfaces, then a new master interface with its configuration set to this configuration profile will be created.
 - `multi_link_mode` (String) Multi-link operation (MLO) of Wi-Fi 7 radios: with `auto` and `all` the master and the slave interfaces become links of MLD interfaces, with `master` only the master interface, with `disabled` none. The provider is tested without a Wi-Fi 7 radio.

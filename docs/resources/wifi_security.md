@@ -1,5 +1,5 @@
 # routeros_wifi_security (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -28,7 +28,7 @@ resource "routeros_wifi_security" "security1" {
 - `connect_priority` (String) An option to determine how a connection is handled if the MAC address of the client device is the same as that of another active connection to another AP.
 - `dh_groups` (Set of Number) Identifiers of elliptic curve cryptography groups to use in SAE (WPA3) authentication.
 - `disable_pmkid` (Boolean) An option to disable inclusion of a PMKID in EAPOL frames.
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `eap_accounting` (Boolean) An option to send accounting information to RADIUS server for EAP-authenticated peers.
 - `eap_anonymous_identity` (String) An option to specify anonymous identity for EAP outer authentication.
 - `eap_certificate_mode` (String) A policy for handling the TLS certificate of the RADIUS server.

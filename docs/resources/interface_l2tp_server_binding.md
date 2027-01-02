@@ -1,6 +1,8 @@
 # routeros_interface_l2tp_server_binding (Resource)
 An interface with a fixed name for the L2TP session of one user, so that firewall rules and routes can name it. Without it RouterOS makes a dynamic interface for each session. The settings of the server are `routeros_interface_l2tp_server`, and the user is one of `routeros_ppp_secret` or of a RADIUS server.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_interface_l2tp_server_binding" "branch" {
@@ -20,7 +22,7 @@ resource "routeros_interface_l2tp_server_binding" "branch" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 
 ### Read-Only
 

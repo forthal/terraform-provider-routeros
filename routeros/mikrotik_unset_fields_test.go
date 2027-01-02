@@ -652,6 +652,7 @@ func TestAccUnsettableFields(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(closeClient)
+			c = testSeesNewItems(t, c)
 			low := testUserWithoutSensitive(t, c, "read,api,rest-api")
 			for _, path := range slices.Sorted(maps.Keys(unsettableMenus)) {
 				r, ok := resources[path]

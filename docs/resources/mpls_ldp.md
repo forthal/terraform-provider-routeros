@@ -1,6 +1,8 @@
 # routeros_mpls_ldp (Resource)
 An instance of LDP, which gives the neighbors the labels for the routes of the router. It runs on the interfaces of `routeros_mpls_ldp_interface`. **Without `tcp_md5_key`, which needs RouterOS 7.26, nothing checks who a neighbor is.**
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_mpls_ldp" "core" {
@@ -34,7 +36,7 @@ resource "routeros_mpls_ldp" "signed" {
 
 - `afi` (Set of String) The address families, `ip` and `ipv6`, that the instance has labels for.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `distribute_for_default` (Boolean) The manual of RouterOS says little about it. By its name it says whether the neighbors get a label for the default route.
 - `hop_limit` (Number) The most hops of a path that `loop_detect` takes.
 - `loop_detect` (Boolean) Whether to look for loops. All routers of the network need it. The manual has it only for networks without a TTL, such as ATM.

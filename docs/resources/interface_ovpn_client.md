@@ -1,5 +1,5 @@
 # routeros_interface_ovpn_client (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -32,7 +32,7 @@ resource "routeros_interface_ovpn_client" "office" {
 - `certificate` (String) Name of the client certificate. Removing the line changes nothing on the router.
 - `cipher` (String) Allowed ciphers. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `mac_address` (String) Mac address of OVPN interface. Will be automatically generated if not specified. Removing the line changes nothing on the router.
 - `max_mtu` (Number) Maximum Transmission Unit. Max packet size that the OVPN interface will be able to send without packet fragmentation. Removing the line changes nothing on the router.
 - `mode` (String) Layer3 or layer2 tunnel mode (alternatively tun, tap). Removing the line changes nothing on the router.

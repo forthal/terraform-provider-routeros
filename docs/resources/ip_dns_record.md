@@ -1,6 +1,8 @@
 # routeros_ip_dns_record (Resource)
 Creates a DNS record on the MikroTik device.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 resource "routeros_ip_dns_record" "name_record" {
@@ -80,7 +82,7 @@ resource "routeros_dns_record" "txt_record" {
 - `address_list` (String) Name of the Firewall address list to which address must be dynamically added when some request matches the entry.
 - `cname` (String) Alias name for a domain name. Removing the line gives an error in the plan while `type` is `CNAME`.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `forward_to` (String) The IP address of a domain name server to which a particular DNS request must be forwarded. Removing the line gives an error in the plan while `type` is `FWD`.
 - `match_subdomain` (Boolean) Whether the record will match requests for subdomains.
 - `mx_exchange` (String) The domain name of the MX server. Removing the line gives an error in the plan while `type` is `MX`.

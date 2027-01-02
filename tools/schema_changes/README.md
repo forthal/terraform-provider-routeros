@@ -683,6 +683,25 @@ in part counts as well: one of two values, one item of three. The probe
 writes its files after each menu, so that a run that is stopped, or takes more than
 three hours, keeps the menus that are done.
 
+### What a new item has for disabled
+
+`new_items.txt` has one line a menu, for the resources by hand, too:
+
+```
+/interface/vlan 7.24.8=false 7.25.3=false 7.26rc4=false
+/ip/route 7.24.8=-/false 7.25.3=-/false 7.26rc4=-/false
+```
+
+`-` is no answer: many menus show `disabled` only for an item that somebody has turned on
+or off. Behind the `/` is what `get value-name=disabled` says then. From this the generator
+writes what a removed line sets `disabled` to. A menu without a line, or with different
+answers, keeps its value. `removal: {keep: [disabled]}` in an own part does that, too.
+
+The probe does not measure this, as it would turn items on in each menu. The acceptance
+tests do: each one that adds an item without `disabled` compares it with the file, and
+fails with the answer to write (`routeros/provider_new_items_test.go`). A new resource with
+`disabled` gets its line that way: run its tests in CI, and write what they say.
+
 ### The tests of the generator
 
 `testdata/resources` has the own parts of three resources that the provider had by

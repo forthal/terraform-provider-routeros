@@ -1,5 +1,5 @@
 # routeros_user_manager_router (Resource)
-
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
 
 ## Example Usage
 ```terraform
@@ -22,7 +22,7 @@ resource "routeros_user_manager_router" "test" {
 
 - `coa_port` (Number) Port number of CoA (Change of Authorization) communication. Removing the line sets it back to `3799`.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `protocol` (String) How the RADIUS client connects: `udp`, or `radsec` (RADIUS over TLS). To go back to the default, write `udp`. Removing the line changes nothing on the router.
 - `shared_secret` (String, Sensitive) The shared secret to secure communication.
 

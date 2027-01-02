@@ -1,6 +1,8 @@
 # routeros_ip_dhcp_server_alert (Resource)
 Looks for DHCP servers that do not belong on a network. A new alert is disabled: write `disabled = false` to have it watch. The router sends DHCP requests of its own for that, so do not use it on an interface with a DHCP client.
 
+-> The plan shows that a line was removed only if an apply of release 2.24 or later has created or changed the resource with this line in it: `disabled`. Otherwise it shows no change, and the value stays: write the value that you want. See [Removing a line](../guides/removing_a_line.md).
+
 ## Example Usage
 ```terraform
 # A new alert is off: disabled = false turns it on.
@@ -23,7 +25,7 @@ resource "routeros_ip_dhcp_server_alert" "lan" {
 
 - `alert_timeout` (String) How long the router remembers a server it found before it raises the alert again; `none` for ever. Removing the line changes nothing on the router.
 - `comment` (String)
-- `disabled` (Boolean) Removing the line changes nothing on the router.
+- `disabled` (Boolean) Removing the line `disabled = false` turns it off, and the plan warns.
 - `on_alert` (String) Script to run when an unknown DHCP server answers.
 - `valid_server` (Set of String) MAC addresses of the DHCP servers that are allowed and raise no alert.
 

@@ -160,6 +160,7 @@ var lifecycleInterfaceVxlanApart3 = lifecycle{
 	resource: "routeros_interface_vxlan",
 	path:     "/interface/vxlan",
 	values: map[string]pair{
+		"comment":   {"lifecycle", "lifecycle changed"},
 		"group":     {"239.0.0.2", "239.0.0.3"},
 		"interface": {ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}},
 		"name":      {"lifecycle", "lifecycle"},
@@ -192,7 +193,7 @@ resource "routeros_ip_vrf" "b" {
 }
 `},
 		untested: why{
-			"in the other tests of the resource": {"allow_fast_path", "arp", "arp_accept", "arp_timeout", "bridge", "bridge_pvid", "checksum", "comment", "disabled", "dont_fragment", "hw", "learning", "local_address", "loop_protect", "loop_protect_disable_time", "loop_protect_send_interval", "mac_address", "max_fdb_size", "mtu", "port", "rem_csum", "ttl", "vrf", "vteps_ip_version"},
+			"in the other tests of the resource": {"allow_fast_path", "arp", "arp_accept", "arp_timeout", "bridge", "bridge_pvid", "checksum", "disabled", "dont_fragment", "hw", "learning", "local_address", "loop_protect", "loop_protect_disable_time", "loop_protect_send_interval", "mac_address", "max_fdb_size", "mtu", "port", "rem_csum", "ttl", "vrf", "vteps_ip_version"},
 		},
 		fixed: why{
 			"add requires it": {"name", "vni"},

@@ -145,6 +145,7 @@ test:
         bridge_pvid: [35, 36]
     - why: RouterOS takes one only together with the other.
       values:
+        comment: [lifecycle, lifecycle changed]
         group: [239.0.0.2, 239.0.0.3]
         interface:
           - {ref: routeros_interface_bridge.a.name, is: lifecycle-a}
@@ -183,6 +184,7 @@ attributes:
     own:
       - {kind: own, set: ValidateFunc, to: validateMulticast, why: RouterOS takes only the address of a multicast group.}
       - {kind: own, set: DiffSuppressFunc, to: ipTextEqual, why: RouterOS shows an IPv6 address in its short form.}
+      - {kind: own, set: RequiredWith, to: '[]string{"interface"}', why: RouterOS refuses one without the other.}
   hw:
     description: Whether the switch chip handles the interface, where it can.
   hw_offloaded:
@@ -190,6 +192,8 @@ attributes:
     read_only: Bool
   interface:
     description: Interface name used for multicast forwarding. This property requires specifying the group setting.
+    own:
+      - {kind: own, set: RequiredWith, to: '[]string{"group"}', why: RouterOS refuses one without the other.}
   l2mtu:
     description: Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).
     read_only: Int

@@ -21,7 +21,7 @@ resource "routeros_ip_firewall_addr_list" "example_list" {
 ### Optional
 
 - `comment` (String)
-- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
+- `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so. So does an entry with a `timeout`, whoever added it: RouterOS marks it as `dynamic`, too.
 - `timeout` (String) Time after address will be removed from address list. If timeout is not specified,
 the address will be stored into the address list permanently. An empty text is the same as no line.  
 	> Please plan your work logic based on the fact that after the timeout    

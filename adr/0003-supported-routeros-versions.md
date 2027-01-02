@@ -355,7 +355,8 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    others. So the summary has the host of the router, for one module with several of them.
    What stays merged is two routers behind one host name and the usual ports, and a
    `hosturl` that is not known in the plan; the lines of the plan show each resource. An
-   `enabled`, a `disabled` or a secret that is known only in the apply warns there. The pages of the services
+   `enabled`, a `disabled` or a secret that is known only in the apply warns there. Where the plan replaces an item with such a
+   `disabled`, the plan warns and not the apply, which no longer knows the old item. The pages of the services
    recommend `safe_mode` (ADR-0006), and say what it does not cover. Those of the tunnels,
    the L2TP client and the file sync do not: a connection without encryption goes on, so
    Safe Mode undoes nothing.

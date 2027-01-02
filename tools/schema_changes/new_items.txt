@@ -3,7 +3,7 @@
 # RouterOS does not use (inactive, invalid) is not off.
 #
 # The generator takes from here what a removed line sets disabled to (routeros/provider_items_on.go). A menu that is not
-# here, or whose releases differ, keeps its value. Items that RouterOS makes itself (dynamic, default) do not count.
+# here, or whose releases differ, keeps its value. Items that RouterOS makes itself (dynamic, default, builtin) do not count.
 #
 # Measured in CI with the tests of the provider, which add such items anyway: the probe would turn items on in every menu.
 # Each test that adds one reads it at once and compares it with this file, on every release that it runs on

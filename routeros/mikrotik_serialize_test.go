@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"maps"
 	"reflect"
 	"testing"
 
@@ -98,6 +99,58 @@ func Test_terraformResourceDataToMikrotik(t *testing.T) {
 
 	if !reflect.DeepEqual(actual, expected) {
 		t.Fatalf("bad: expected:%#v\nactual:%#v", expected, actual)
+	}
+}
+
+// RouterOS can show a number without a value: it is not set, and the read goes on.
+func TestEmptyNumberIsNotSet(t *testing.T) {
+	number := map[string]*schema.Schema{
+		"int": {Type: schema.TypeInt, Optional: true}, "float": {Type: schema.TypeFloat, Optional: true}, "text": {Type: schema.TypeString, Optional: true}}
+	s := maps.Clone(number)
+	s[MetaResourcePath], s[MetaId] = PropResourcePath("/test"), PropId(Id)
+	s["block"] = &schema.Schema{Type: schema.TypeList, Optional: true, MaxItems: 1, Elem: &schema.Resource{Schema: number}}
+	r := &schema.Resource{Schema: s}
+	d := r.Data(&terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1", "int": "5", "float": "0.5"}})
+	item := MikrotikItem{".id": "*1", "int": "", "float": "", "text": "a", "block.int": "", "block.float": "", "block.text": "b"}
+	if diags := MikrotikResourceDataToTerraform(item, s, d); len(diags) > 0 {
+		t.Fatal(diags)
+	}
+	state := d.State().Attributes
+	if state["text"] != "a" || state["block.0.text"] != "b" {
+		t.Errorf("state %v, want the other values", state)
+	}
+	for _, name := range []string{"int", "float"} {
+		if v, ok := state[name]; ok && v != "0" {
+			t.Errorf("%s = %q stays in the state", name, v)
+		}
+	}
+
+	fields := maps.Clone(number)
+	fields[MetaResourcePath], fields[MetaId] = PropResourcePath("/test"), PropId(Id)
+	fields["items"] = &schema.Schema{Type: schema.TypeList, Computed: true, Elem: &schema.Resource{Schema: number}}
+	data := (&schema.Resource{Schema: fields}).TestResourceData()
+	if diags := MikrotikResourceDataToTerraformDatasource(&[]MikrotikItem{{"int": "", "float": "", "text": "a"}}, "items", fields, data); len(diags) > 0 {
+		t.Fatal(diags)
+	}
+	if text := data.Get("items.0.text"); text != "a" {
+		t.Errorf("text of the data source: %q", text)
+	}
+}
+
+// An import has no value for the attribute that picks the item, and reads it. Later the one of the configuration stays.
+func TestImportReadsSkippedName(t *testing.T) {
+	for name, item := range map[string]MikrotikItem{
+		"routeros_ip_hotspot_service_port":                  {".id": "*1", "name": "ftp", "disabled": "false"},
+		"routeros_interface_ethernet_switch_port":           {".id": "*1", "name": "ether2"},
+		"routeros_interface_ethernet_switch_port_isolation": {".id": "*1", "name": "ether2"},
+	} {
+		s := Provider().ResourcesMap[name].Schema
+		for before, want := range map[string]string{"": item["name"], "of-the-configuration": "of-the-configuration"} {
+			d := Provider().ResourcesMap[name].Data(&terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1", "name": before}})
+			if diags := MikrotikResourceDataToTerraform(item, s, d); diags.HasError() || d.Get("name") != want {
+				t.Errorf("%s: name %q after %q, want %q: %v", name, d.Get("name"), before, want, diags)
+			}
+		}
 	}
 }
 

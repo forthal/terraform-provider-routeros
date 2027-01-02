@@ -102,6 +102,11 @@ func isEmpty(propName string, schemaProp *schema.Schema, d *schema.ResourceData,
 	}
 }
 
+// noNumber is true for a number that RouterOS shows without a value: it is not set. A 0 would be one.
+func noNumber(attribute *schema.Schema, value string) bool {
+	return value == "" && (attribute.Type == schema.TypeInt || attribute.Type == schema.TypeFloat)
+}
+
 // loadTransformSet Converting the metadata of the 'MetaTransformSet' field into a map for forward and reverse
 // transformation. This map should be applied before the logical processing of fields at the beginning of
 // serialization/deserialization.
@@ -636,6 +641,13 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 			continue
 		}
 
+		if noNumber(s[terraformSnakeName], mikrotikValue) {
+			if err = d.Set(terraformSnakeName, nil); err != nil {
+				diags = append(diags, diag.FromErr(err)...)
+			}
+			continue
+		}
+
 		switch s[terraformSnakeName].Type {
 		case schema.TypeString:
 			err = d.Set(terraformSnakeName, mikrotikValue)
@@ -724,6 +736,10 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 							Detail: fmt.Sprintf("[MikrotikResourceDataToTerraform] the datasource Schema sub-field was lost during development: ▷ '%s.%s' ◁",
 								terraformSnakeName, subFieldSnakeName),
 						})
+						continue
+					}
+
+					if noNumber(s[terraformSnakeName].Elem.(*schema.Resource).Schema[subFieldSnakeName], mikrotikValue) {
 						continue
 					}
 
@@ -938,6 +954,10 @@ func MikrotikResourceDataToTerraformDatasource(items *[]MikrotikItem, resourceDa
 						terraformSnakeName, maskValue(path, mikrotikKebabName, mikrotikValue)),
 				})
 				// Catch all fields.
+				continue
+			}
+
+			if noNumber(s[terraformSnakeName], mikrotikValue) {
 				continue
 			}
 

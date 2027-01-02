@@ -50,10 +50,7 @@ func ResourceInterfaceEthernetSwitchHost() *schema.Resource {
 			Type:        schema.TypeList,
 			Required:    true,
 			Description: "Name of the interface, static MAC address can be mapped to more that one port, including switch CPU port.",
-			Elem: &schema.Schema{
-				Type:             schema.TypeString,
-				DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			},
+			Elem:        ListElem(),
 		},
 		"redirect_to_cpu": {
 			Type:     schema.TypeBool,

@@ -77,19 +77,14 @@ func ResourceInterfaceEthernetSwitchRule() *schema.Resource {
 			Optional: true,
 			Description: "Selects multiple mirroring target ports, only available on 88E6393X switch chip. " +
 				"Matched packets in the ACL rule will be copied and sent to selected ports.",
-			Elem: &schema.Schema{
-				Type:             schema.TypeString,
-				DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			}},
+			Elem: ListElem(),
+		},
 		"new_dst_ports": {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "Changes the destination port as specified, multiple ports allowed, including a switch CPU port. An empty " +
 				"setting will drop the packet. When the parameter is not used, the packet will be accepted.",
-			Elem: &schema.Schema{
-				Type:             schema.TypeString,
-				DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			},
+			Elem: ListElem(),
 		},
 		"new_vlan_id": {
 			Type:     schema.TypeInt,
@@ -111,10 +106,7 @@ func ResourceInterfaceEthernetSwitchRule() *schema.Resource {
 			Type:        schema.TypeList,
 			Required:    true,
 			Description: "Name of the interface on which the rule will apply on the received traffic, multiple ports are allowed.",
-			Elem: &schema.Schema{
-				Type:             schema.TypeString,
-				DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			},
+			Elem:        ListElem(),
 		},
 		"protocol": {
 			Type:        schema.TypeString,

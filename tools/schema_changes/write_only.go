@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -24,25 +25,28 @@ const writeOnlyFile = "routeros/provider_write_only_table.go"
 // first one has proved the way, and then this list goes.
 var writeOnlyFirst = []string{"routeros_ppp_secret"}
 
-// writeOnlySecrets returns the secrets of the resources by name. A secret that a twin cannot
-// stand in for yet is an error: see writeOnlyProblem.
-func writeOnlySecrets(resources map[string]*schema.Resource, only []string) (map[string][]string, error) {
-	secrets := map[string][]string{}
+// writeOnlySecrets returns the secrets with a twin by resource, and a line for each of the others with the reason. In
+// one of writeOnlyFirst a secret that a twin cannot stand in for yet is an error: see writeOnlyProblem.
+func writeOnlySecrets(resources map[string]*schema.Resource, only []string) (secrets map[string][]string, without []string, err error) {
+	secrets = map[string][]string{}
 	var errs []error
 	for _, resource := range slices.Sorted(maps.Keys(resources)) {
-		if !slices.Contains(only, resource) {
-			continue
-		}
-		s := resources[resource].Schema
-		for _, name := range slices.Sorted(maps.Keys(s)) {
-			if a := s[name]; !a.Sensitive || !a.Optional && !a.Required { // RouterOS makes the others.
-				continue
+		s, first := resources[resource].Schema, slices.Contains(only, resource)
+		for _, name := range sentSecrets(s, "") {
+			why := "it is inside a block, where the SDK has no write-only attributes"
+			if s[name] != nil {
+				why = writeOnlyProblem(s, name)
 			}
-			if why := writeOnlyProblem(s, name); why != "" {
+			switch {
+			case first && why != "":
 				errs = append(errs, fmt.Errorf("%s.%s can have no write-only twin: %s", resource, name, why))
-				continue
+			case first:
+				secrets[resource] = append(secrets[resource], name)
+			case why == "":
+				without = append(without, fmt.Sprintf("%s.%s: not yet, writeOnlyFirst does not have the resource", resource, name))
+			default:
+				without = append(without, fmt.Sprintf("%s.%s: %s", resource, name, why))
 			}
-			secrets[resource] = append(secrets[resource], name)
 		}
 	}
 	for _, resource := range only {
@@ -50,7 +54,22 @@ func writeOnlySecrets(resources map[string]*schema.Resource, only []string) (map
 			errs = append(errs, fmt.Errorf("%s has no secret, and writeOnlyFirst has it", resource))
 		}
 	}
-	return secrets, errors.Join(errs...)
+	return secrets, without, errors.Join(errs...)
+}
+
+// sentSecrets returns the secrets that the provider sends, sorted, and those in blocks as import.passphrase. RouterOS
+// makes the others.
+func sentSecrets(s map[string]*schema.Schema, in string) (names []string) {
+	for _, name := range slices.Sorted(maps.Keys(s)) {
+		a := s[name]
+		if block, ok := a.Elem.(*schema.Resource); ok && (a.Optional || a.Required) {
+			names = append(names, sentSecrets(block.Schema, in+name+".")...)
+		}
+		if a.Sensitive && (a.Optional || a.Required) {
+			names = append(names, in+name)
+		}
+	}
+	return names
 }
 
 // writeOnlyProblem says why a secret needs more than the provider does for a twin today, or "".
@@ -65,6 +84,8 @@ func writeOnlyProblem(s map[string]*schema.Schema, name string) string {
 		return "RouterOS or the provider can make the value"
 	case s[name+"_wo"] != nil || s[name+"_wo_version"] != nil:
 		return "the resource has an attribute of that name"
+	case slices.ContainsFunc(slices.Collect(maps.Values(s)), func(other *schema.Schema) bool { return slices.Contains(other.RequiredWith, name) }):
+		return "another attribute needs it, and the SDK has no rule for one of two"
 	case routeros.StaysWhenRemoved(s, name):
 		return "the router keeps it when the line is removed, and a refresh would read it into the state"
 	}
@@ -91,7 +112,7 @@ func writeOnlySource(secrets map[string][]string) ([]byte, error) {
 }
 
 func writeOnlyCmd() error {
-	secrets, err := writeOnlySecrets(routeros.Provider().ResourcesMap, writeOnlyFirst)
+	secrets, without, err := writeOnlySecrets(routeros.Provider().ResourcesMap, writeOnlyFirst)
 	if err != nil {
 		return err
 	}
@@ -99,5 +120,6 @@ func writeOnlyCmd() error {
 	if err != nil {
 		return err
 	}
+	fmt.Printf("%d secrets that the provider sends have no write-only twin:\n%s\n", len(without), strings.Join(without, "\n"))
 	return os.WriteFile(writeOnlyFile, src, 0o644)
 }

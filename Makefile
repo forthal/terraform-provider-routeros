@@ -185,7 +185,7 @@ routeros-news:
 generate:
 	go run ./tools/schema_changes -generate all
 	go run ./tools/schema_changes -keywords >/dev/null
-	go run ./tools/schema_changes -write-only
+	go run ./tools/schema_changes -write-only >/dev/null
 	go run ./tools/schema_changes -list-tests
 
 own-part:

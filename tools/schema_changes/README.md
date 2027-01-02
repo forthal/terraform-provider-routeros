@@ -95,12 +95,19 @@ decided about. What asks for no change is below the tasks, each with its reason.
   of an ESI): a dump of the series does, and then the report calls the type not certain.
 - **What the probes measured** stands next to each argument. Without a verdict the task starts with a
   measurement.
+- **Changed values** are compared in the published schemas, and where those say nothing (a quarter of the
+  arguments of the provider) in the syntax dumps of the two series. What no source has for both is counted at
+  the top, with the names in `values.not_compared` of the JSON, and the report then says that it
+  is not complete: that holds for about 110 of 4600 arguments. So does a change since the newest dump.
+- **The first release** of a new argument is looked up in the releases between the two: what came
+  with 7.25.2 does not get 7.25.
 - **A release without its schema**: the report says at the top that it is not complete,
   and what stood in. With a version or a channel, the other release is the
   newest one before it that has a schema or a dump.
-- **What a person decides** (public names and types, secrets, fields that can lock somebody out)
-  stands in lines that start with "Needs a yes", with a proposal. A name that
-  sounds like a secret is proposed as one.
+- **What a person decides** (public names and types, secrets, fields that can lock somebody out, and what protects
+  the router: ADR-0003, decision 8) stands in lines that start with "Needs a yes", with a proposal. A name that
+  sounds like a secret is proposed as one. For a field that is gone the question is whether the router lets in
+  more without it: then the plan refuses it on that release, and nothing leaves it out without a word.
 - **Names, words and definitions of RouterOS are data.** They stand between backticks, without
   control characters and cut to a length, and a name that does not look like one is
   listed apart and never part of a command.

@@ -18,6 +18,31 @@ type release struct {
 	menus          map[string]menuInfo
 	commands       bool // menus has the commands and the read-only fields
 	dumps          map[string]syntaxDump
+	trees          []Schema // the schema of each architecture, once onlyOn has asked
+}
+
+// onlyOn returns the architecture that alone has an argument, or "".
+func (r *release) onlyOn(menu, arg string) (string, error) {
+	if r.dumped {
+		return "", nil
+	}
+	for i := len(r.trees); i < len(inspectTrees); i++ {
+		s, err := loadTree(r.from, i)
+		if err != nil {
+			return "", err
+		}
+		r.trees = append(r.trees, s)
+	}
+	var has []string
+	for i, tree := range r.trees {
+		if len(commandsOf(tree, menu, arg)) > 0 {
+			has = append(has, inspectTrees[i].Arch)
+		}
+	}
+	if len(has) != 1 {
+		return "", nil
+	}
+	return has[0], nil
 }
 
 // loadRelease loads the published schema of a release, or what stands in for it.
@@ -197,24 +222,63 @@ func typeText(t rosType, a argSyntax) string {
 	return text
 }
 
-// typeChange compares the type of an argument on two releases, in the same source.
-// comparable is false where one of them says nothing, or less than the other: a
+// typePair is an argument on two releases, as one kind of source has it.
+type typePair struct {
+	was, is             rosType
+	wasSyntax, isSyntax argSyntax
+	wasFrom, isFrom     string // the source of each, in words
+	isDump              string // the version of the dump of the new one, if it is from a dump
+}
+
+func newTypePair(arg string, was, is argSyntax, wasFrom, isFrom string) typePair {
+	return typePair{classify(arg, was), classify(arg, is), was, is, wasFrom, isFrom, ""}
+}
+
+// comparable is false where one of the two says nothing, or less than the other: a
 // completion that the console did not give in time is no change of RouterOS.
-func typeChange(oldRos, newRos *release, menu, arg string) (was, is rosType, changed, comparable bool) {
-	published := !oldRos.dumped && !newRos.dumped
-	was = classify(arg, oldRos.syntaxFrom(published, menu, arg))
-	is = classify(arg, newRos.syntaxFrom(published, menu, arg))
-	if was.Unknown && is.Unknown {
-		return was, is, false, true
+func (p typePair) comparable() bool {
+	return !p.was.Unknown && !p.is.Unknown && p.was.Open == p.is.Open
+}
+
+// typeChange compares the type of an argument on two releases, each time in the same kind of
+// source: the published schemas, and where they cannot tell, the syntax dumps of the two
+// series. One dump for both says nothing about a change. comparable is false when no source can tell.
+func typeChange(oldRos, newRos *release, menu, arg string) (p typePair, changed, comparable bool) {
+	if !oldRos.dumped && !newRos.dumped {
+		p = newTypePair(arg, publishedSyntax(oldRos.schema, menu, arg), publishedSyntax(newRos.schema, menu, arg), oldRos.source(), newRos.source())
 	}
-	if was.Unknown || is.Unknown || was.Open != is.Open {
-		return was, is, false, false
+	if oldRos.dumped || newRos.dumped || !p.comparable() {
+		was, wasFrom := oldRos.newestDump(menu, arg)
+		is, isFrom := newRos.newestDump(menu, arg)
+		if wasFrom == "" || isFrom == "" || wasFrom == isFrom {
+			return p, false, false
+		}
+		p = newTypePair(arg, was, is, "the syntax dump of RouterOS "+wasFrom, "the syntax dump of RouterOS "+isFrom)
+		p.isDump = isFrom
+		if !p.comparable() {
+			return p, false, false
+		}
 	}
 	// The items and the hardware of the router that the schema was read from are no words.
-	if was.Names && is.Names {
-		was.Words, is.Words = nil, nil
+	if p.was.Names && p.is.Names {
+		p.was.Words, p.is.Words = nil, nil
 	}
-	return was, is, describeAll(was) != describeAll(is), true
+	return p, describeAll(p.was) != describeAll(p.is), true
+}
+
+// newestDump returns what the newest dump of the series has about an argument, not of a later
+// release, and the version of the dump, or "". The dumps of real routers are left out: no two are of
+// the same hardware, and their words are about that.
+func (r *release) newestDump(menu, arg string) (argSyntax, string) {
+	for _, v := range slices.Backward(sortedVersions(r.dumps)) {
+		if minorOf(v) != minorOf(r.from) || versionAfter(strings.TrimSuffix(v, "-arm64"), r.from) || hardwareRelease(v) {
+			continue
+		}
+		if a, ok := r.dumps[v].get(menu, arg); ok && !classify(arg, a).Unknown {
+			return a, v
+		}
+	}
+	return argSyntax{}, ""
 }
 
 // describeAll is describe with every word.

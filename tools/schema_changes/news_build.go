@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"path"
@@ -9,6 +10,8 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/terraform-routeros/terraform-provider-routeros/tools/internal/restraml"
 )
 
 // newsBuilder makes the tasks of a report.
@@ -19,6 +22,9 @@ type newsBuilder struct {
 	notOurs  map[string]string
 	measured probeFacts
 	tasks    map[string]*newsTask // by kind and menu
+	added    map[string][]string  // the new arguments, by menu
+	between  map[string]Schema    // of the releases between the two, as since needs them
+	err      error
 }
 
 // buildNews compares two releases and the provider. It runs in the root of the
@@ -28,8 +34,8 @@ func buildNews(oldRos, newRos *release, only string) (*newsReport, error) {
 	if only != "" && (!reMenu.MatchString(menu) || arg != "" && !reArgument.MatchString(arg)) {
 		return nil, fmt.Errorf("-f: want \"/menu\" or \"/menu argument\", not %q", only)
 	}
-	b := &newsBuilder{was: oldRos, is: newRos, tasks: map[string]*newsTask{}, newsReport: &newsReport{
-		Format: newsFormat, Only: only, Complete: true, Tasks: []newsTask{}, Notes: []newsNote{}, Recipes: map[string]string{},
+	b := &newsBuilder{was: oldRos, is: newRos, tasks: map[string]*newsTask{}, between: map[string]Schema{}, newsReport: &newsReport{
+		Format: newsFormat, Only: only, Rules: newsRules, Values: newsValues{NotCompared: []string{}}, Complete: true, Tasks: []newsTask{}, Notes: []newsNote{}, Recipes: map[string]string{},
 	}}
 	var err error
 	if b.ours, err = loadOurs(".", oldRos, newRos); err != nil {
@@ -43,13 +49,17 @@ func buildNews(oldRos, newRos *release, only string) (*newsReport, error) {
 	}
 	b.Old, b.New = describeRelease(oldRos), describeRelease(newRos)
 	gone, added := b.compareNames()
-	changed := b.compareTypes()
+	b.added = added
+	changed := b.compareTypes(menu, arg)
 	for _, menu := range uniqueSorted(slices.Concat(slices.Collect(maps.Keys(gone)), slices.Collect(maps.Keys(added)),
 		slices.Collect(maps.Keys(changed)), slices.Collect(maps.Keys(b.was.menus)), slices.Collect(maps.Keys(b.is.menus)))) {
 		b.menu(menu, gone[menu], added[menu], changed[menu])
 	}
+	if b.err != nil {
+		return nil, b.err
+	}
 	b.stateOnly()
-	b.completeness(len(changed) > 0)
+	b.completeness()
 	b.finish(menu, arg)
 	if only != "" && len(b.Tasks) == 0 && len(b.Notes) == 0 {
 		b.Remarks = append(b.Remarks, "Nothing in this comparison is about "+code(only)+".")
@@ -59,7 +69,7 @@ func buildNews(oldRos, newRos *release, only string) (*newsReport, error) {
 
 func describeRelease(r *release) newsRelease {
 	out := newsRelease{Asked: r.asked, Version: r.version, Kind: kindOfRelease(r.version), Source: r.source()}
-	out.Types = "the same schema: definitions, and the words that the console completes"
+	out.Types = "the same schema: definitions, and the words that the console completes; where it has neither, the syntax dumps of the series"
 	if r.dumped {
 		out.Types = "the same dump"
 	} else if r.dumps[r.from] != nil {
@@ -93,27 +103,34 @@ func (b *newsBuilder) compareNames() (gone, added map[string][]string) {
 	return gone, added
 }
 
-// compareTypes returns the arguments whose values are others, by menu.
-func (b *newsBuilder) compareTypes() map[string][]string {
+// compareTypes returns the arguments whose values are others, by menu of the provider, and counts those
+// that no source can compare. The menu and the argument are those that the report is limited to, or "".
+func (b *newsBuilder) compareTypes(onlyMenu, onlyArg string) map[string][]string {
 	out := map[string][]string{}
-	var unclear []string
 	for _, menu := range slices.Sorted(maps.Keys(b.is.menus)) {
+		if len(b.ours[menu]) == 0 || onlyMenu != "" && menu != onlyMenu {
+			continue // nothing is sent there
+		}
 		args, _ := b.is.schema.args(menu)
 		for _, arg := range slices.Sorted(maps.Keys(args)) {
-			if commandArgs[arg] || !reMenu.MatchString(menu) || !reArgument.MatchString(arg) || len(commandsOf(b.was.schema, menu, arg)) == 0 {
+			if commandArgs[arg] || !reMenu.MatchString(menu) || !reArgument.MatchString(arg) || len(commandsOf(b.was.schema, menu, arg)) == 0 ||
+				onlyArg != "" && arg != onlyArg {
 				continue
 			}
-			_, _, changed, comparable := typeChange(b.was, b.is, menu, arg)
+			b.Values.Of++
+			p, changed, comparable := typeChange(b.was, b.is, menu, arg)
 			if !comparable {
-				unclear = append(unclear, menu+" "+arg)
-			} else if changed {
+				b.Values.NotCompared = append(b.Values.NotCompared, menu+" "+arg)
+				continue
+			}
+			if changed {
 				out[menu] = append(out[menu], arg)
 			}
+			if p.isDump != "" && strings.TrimSuffix(p.isDump, "-arm64") != b.is.version {
+				b.Values.FromOlderDump++
+				b.Values.OlderDump = strings.TrimSuffix(p.isDump, "-arm64")
+			}
 		}
-	}
-	if len(unclear) > 0 {
-		b.Remarks = append(b.Remarks, fmt.Sprintf("The values of %d arguments could not be compared, as one of the schemas says nothing, "+
-			"or less than the other one, about them: %s.", len(unclear), codes(unclear)))
 	}
 	return out
 }
@@ -151,11 +168,20 @@ func (b *newsBuilder) menu(menu string, gone, added, changed []string) {
 	}
 	if commands != "" {
 		lost := slices.ContainsFunc(before.Commands, func(c string) bool { return !info.has(c) })
+		makes := slices.ContainsFunc([]string{"add", "remove"}, func(c string) bool { return info.has(c) && !before.has(c) })
+		if makes && !slices.ContainsFunc(ours, func(r ourResource) bool { return r.own == nil || r.own.Adopted.By != "" }) {
+			b.note(noteHave, menu, commands, "the generator made "+codes(resourceNames(ours))+" for a release that adds items")
+		} else if makes {
+			t := b.task(newsCommand, menu)
+			t.Decisions = append(t.Decisions, newsDecision{"Should " + codes(resourceNames(ours)) + " add and remove items now? " + upperFirst(commands) + ".",
+				"No, until somebody has tried on a router what `add` makes and what `remove` takes away: until then the resource does what it did.",
+				"It changes what a create and a destroy do in configurations that exist, which is a breaking change."})
+		}
 		if lost {
 			t := b.task(newsGone, menu)
 			t.Decisions = append(t.Decisions, newsDecision{"The menu lost a command: " + commands + ". What does the resource do now?",
 				"Look at how the resource uses the command.", "The provider adds, changes and removes items with these commands."})
-		} else {
+		} else if !makes {
 			b.note(noteNoEffect, menu, commands, "the resource does not need the new command; look at `unset` and `move` when you work on the menu")
 		}
 	}
@@ -251,11 +277,12 @@ func (b *newsBuilder) menuWithoutResource(menu string, wasThere bool, gone, adde
 
 // gone is an argument of a menu of ours that the new release does not have.
 func (b *newsBuilder) gone(menu, arg string) {
-	var effects []string
+	var effects, sent []string
 	for _, r := range b.ours[menu] {
 		for _, name := range slices.Sorted(maps.Keys(r.sent)) {
 			switch {
 			case r.sent[name] == arg:
+				sent = append(sent, name)
 				effects = append(effects, fmt.Sprintf("`%s` of `%s` still sends it, and this release does not have it.", name, r.Name))
 			case r.before[name] == arg:
 				b.note(noteHave, menu, "argument "+code(arg)+" is gone", fmt.Sprintf("the provider sends `%s` of `%s` as %s on this release",
@@ -271,20 +298,47 @@ func (b *newsBuilder) gone(menu, arg string) {
 	if len(effects) == 0 {
 		why := b.ours[menu].has(arg)
 		if why == "" {
+			why = b.ours[menu].leftOut(arg)
+		}
+		if why == "" {
 			why = "the provider does not send it"
 		}
 		b.note(noteNoEffect, menu, "argument "+code(arg)+" is gone", why)
 		return
 	}
 	_, was := b.was.typeOf(menu, arg)
+	since, unsure := b.since(menu, arg, false)
+	if unsure != "" {
+		effects = append(effects, unsure)
+	}
 	t := b.task(newsGone, menu)
-	t.Arguments = append(t.Arguments, newsArg{Name: arg, Commands: commandsOf(b.was.schema, menu, arg),
+	t.Nearby = b.nearby(menu)
+	t.Arguments = append(t.Arguments, newsArg{Name: arg, GoneSince: since, OnlyOn: b.onlyOn(b.was, menu, arg), Gone: true, SentAs: uniqueSorted(sent), Commands: commandsOf(b.was.schema, menu, arg),
 		Type: newsType{Text: "gone", Source: b.is.source(), Certain: !b.is.dumped}, Was: &was, Effects: effects})
+}
+
+func (b *newsBuilder) onlyOn(r *release, menu, arg string) string {
+	arch, err := r.onlyOn(menu, arg)
+	b.err = errors.Join(b.err, err)
+	return arch
+}
+
+// nearby lists what is new in a menu, in those below it and in the one above it.
+func (b *newsBuilder) nearby(menu string) (out []string) {
+	for _, m := range slices.Sorted(maps.Keys(b.added)) {
+		if m == menu || strings.HasPrefix(m, menu+"/") || m == path.Dir(menu) {
+			for _, arg := range b.added[m] {
+				out = append(out, m+" "+arg)
+			}
+		}
+	}
+	return out
 }
 
 // changed is an argument of ours that takes other values.
 func (b *newsBuilder) changed(menu, arg string) {
-	was, is, _, _ := typeChange(b.was, b.is, menu, arg)
+	p, _, _ := typeChange(b.was, b.is, menu, arg)
+	was, is := p.was, p.is
 	var lost, fresh []string
 	for _, w := range was.Words {
 		if !slices.Contains(is.Words, w) {
@@ -297,31 +351,29 @@ func (b *newsBuilder) changed(menu, arg string) {
 		}
 	}
 	what := "other values of " + code(arg) + ": " + b.difference(was, is, fresh, lost)
-	var effects []string
+	var effects, sent []string
 	for _, r := range b.ours[menu] {
 		for _, name := range slices.Sorted(maps.Keys(r.sent)) {
 			if r.sent[name] == arg {
+				sent = append(sent, name)
 				effects = append(effects, effectsOf(r, name, was, is, fresh, lost)...)
 			}
 		}
 	}
 	if len(effects) == 0 {
 		why := b.ours[menu].has(arg)
-		if why == "" {
-			why = "the provider does not have it"
-		} else {
+		if why != "" {
 			why += "; no check of it is wrong now"
+		} else if why = b.ours[menu].leftOut(arg); why == "" {
+			why = "the provider does not have it"
 		}
 		b.note(noteNoEffect, menu, what, why)
 		return
 	}
-	published := !b.was.dumped && !b.is.dumped
-	typeIn := func(r *release, t rosType) newsType {
-		return newNewsType(t, r.syntaxFrom(published, menu, arg), r.source(), !t.Open && !t.Part)
-	}
-	before := typeIn(b.was, was)
+	before := newNewsType(was, p.wasSyntax, p.wasFrom, !was.Open && !was.Part)
 	t := b.task(newsGone, menu)
-	t.Arguments = append(t.Arguments, newsArg{Name: arg, Commands: commandsOf(b.is.schema, menu, arg), Type: typeIn(b.is, is), Was: &before,
+	t.Arguments = append(t.Arguments, newsArg{Name: arg, SentAs: uniqueSorted(sent), Commands: commandsOf(b.is.schema, menu, arg), Was: &before,
+		Type:    newNewsType(is, p.isSyntax, p.isFrom, !is.Open && !is.Part),
 		Effects: append([]string{"RouterOS has " + b.difference(was, is, fresh, lost) + "."}, effects...)})
 }
 
@@ -404,10 +456,14 @@ func (b *newsBuilder) argument(menu, arg string, ours ourResources) newsArg {
 	t, text := b.is.typeOf(menu, arg)
 	a := newsArg{Name: arg, Commands: commandsOf(b.is.schema, menu, arg), Type: text,
 		Unset: slices.Contains(b.is.menus[menu].Unset, arg), Attribute: snake(arg), GoType: goTypeOf(t, text.Certain)}
+	a.OnlyOn = b.onlyOn(b.is, menu, arg)
 	a.Probe, a.Measured = b.measured.of(menu, arg, t)
 	if len(ours) > 0 {
 		a.Attribute = ours[0].attributeFor(arg)
-		a.MinVersion = b.since()
+		var unsure string
+		if a.MinVersion, unsure = b.since(menu, arg, true); unsure != "" {
+			a.Effects = append(a.Effects, unsure)
+		}
 		for _, below := range slices.Sorted(maps.Keys(b.is.menus)) {
 			if why := notOurs(b.notOurs, below); why != "" && strings.HasPrefix(below, menu+"/") && len(commandsOf(b.is.schema, below, arg)) > 0 {
 				a.Effects = append(a.Effects, "The menu "+code(below)+" has it, too, and is left out. "+why+".")
@@ -417,12 +473,43 @@ func (b *newsBuilder) argument(menu, arg string, ours ourResources) newsArg {
 	return a
 }
 
-// since is the first release that has what is new: 7.26 also for a release candidate of it.
-func (b *newsBuilder) since() string {
-	if minorOf(b.was.version) != minorOf(b.is.version) || rePreRelease.MatchString(b.is.version) {
-		return minorOf(b.is.version)
+// since is the first release that has a new argument, or without has the first that lacks one that is gone, and what
+// makes that unsure. It is 7.26 also for a release candidate of it. The releases between the two are asked, so that what came with 7.25.2 does not get 7.25.
+func (b *newsBuilder) since(menu, arg string, has bool) (version, unsure string) {
+	series := minorOf(b.is.version)
+	if rePreRelease.MatchString(b.is.version) || b.is.version == series {
+		return series, ""
 	}
-	return b.is.version
+	var unknown []string
+	for _, v := range slices.Backward(restraml.Before(b.is.version)) {
+		if minorOf(v) != series || !versionAfter(v, b.was.version) {
+			continue
+		}
+		s, ok := b.between[v]
+		if !ok {
+			var err error
+			if s, err = load(v); err != nil && !errors.Is(err, errNotPublished) {
+				b.err = errors.Join(b.err, err)
+			}
+			b.between[v] = s // nil where it is not published
+		}
+		if s == nil {
+			unknown = append(unknown, v)
+			continue
+		}
+		if (len(commandsOf(s, menu, arg)) > 0) == has {
+			version = v
+			break
+		}
+		unknown = nil // it changed later than in this one
+	}
+	if version == "" {
+		version = b.is.version
+	}
+	if len(unknown) > 0 {
+		unsure = map[bool]string{true: "It came with RouterOS ", false: "It went with RouterOS "}[has] + version + " or before that: " + codes(unknown) + " has no published schema. The release notes of MikroTik may say it."
+	}
+	return version, unsure
 }
 
 // goTypeOf proposes the type of an attribute by the rules of AGENTS.md.
@@ -455,7 +542,7 @@ func goTypeOf(t rosType, certain bool) string {
 func (b *newsBuilder) task(kind, menu string) *newsTask {
 	id := kind + " " + menu
 	if b.tasks[id] == nil {
-		t := &newsTask{ID: id, Kind: kind, Menu: menu}
+		t := &newsTask{ID: id, Kind: kind, Menu: menu, Decisions: []newsDecision{}}
 		info := b.is.menus[menu]
 		t.Commands = info.Commands
 		if len(info.Commands) > 0 {
@@ -515,7 +602,7 @@ func (b *newsBuilder) stateOnly() {
 }
 
 // completeness says what could not be compared.
-func (b *newsBuilder) completeness(typesChanged bool) {
+func (b *newsBuilder) completeness() {
 	miss := func(format string, a ...any) {
 		b.Complete = false
 		b.Missing = append(b.Missing, fmt.Sprintf(format, a...))
@@ -531,11 +618,16 @@ func (b *newsBuilder) completeness(typesChanged bool) {
 			miss("The commands and the read-only fields of RouterOS %s are not known.", r.version)
 		}
 	}
-	if b.was.dumped != b.is.dumped && !typesChanged {
-		miss("The values of the arguments were compared with the syntax dumps only, and RouterOS %s and %s may not both have one.", b.was.version, b.is.version)
-	}
 	if b.was.from == b.is.from {
 		miss("Both releases are compared with the schema of RouterOS %s, so no task below means nothing at all.", b.is.from)
+	}
+	if n := len(b.Values.NotCompared); n > 0 {
+		miss("The values of %d of the %d arguments that both releases have in menus of the provider could not be compared, as no source has them for "+
+			"both: %s. A change of their values is not in this report.", n, b.Values.Of, codes(b.Values.NotCompared))
+	}
+	if b.Values.OlderDump != "" {
+		miss("The values of %d arguments were compared with the syntax dump of RouterOS %s, as the published schema does not have them: a change "+
+			"between that release and %s is not in this report.", b.Values.FromOlderDump, b.Values.OlderDump, b.is.version)
 	}
 }
 
@@ -577,8 +669,9 @@ func docsOf(resource string) string {
 }
 
 // reWiderSecret is wider than reSecretName: for a guess, one question too many costs less
-// than a secret in a plan.
-var reWiderSecret = regexp.MustCompile(`pass|secret|key|token|cred|pem|psk|otp|private|cookie|auth-data|community|hash`)
+// than a secret in a plan. A header of HTTP often has a token, and a loid or a registration-id is what a
+// device says to get into the network of a provider.
+var reWiderSecret = regexp.MustCompile(`pass|secret|key|token|cred|pem|psk|otp|private|cookie|auth-data|community|hash|header|loid|registration-id`)
 
 func soundsSecret(name string) bool {
 	return reSecretName.MatchString(snake(name)) || reWiderSecret.MatchString(name)
@@ -630,10 +723,14 @@ func (b *newsBuilder) decisions(t *newsTask) {
 			"Yes, as `" + t.Resources[0].Name + "`.", "Otherwise it gets a line with the reason in `" + notOursFile + "`. The name is public: it cannot change before a major release."})
 	case newsGone:
 		t.Decisions = append(t.Decisions, newsDecision{"What happens to configurations that use it?",
-			"They keep working on every supported release; an attribute goes only after one release as deprecated.",
+			"They keep working on every supported release that takes it; an attribute goes only after one release as deprecated.",
 			"A change of a name or a type that users have to follow is a breaking change, which waits for a major release."})
 	}
 	if t.Kind == newsGone {
+		b.goneProtection(t)
+		return
+	}
+	if t.Kind == newsCommand {
 		return
 	}
 	if secrets := slices.DeleteFunc(slices.Clone(t.ReadOnly), func(f string) bool { return !soundsSecret(f) }); len(secrets) > 0 {
@@ -647,6 +744,7 @@ func (b *newsBuilder) decisions(t *newsTask) {
 		}
 		t.Decisions = append(t.Decisions, newsDecision{"Are the names and types right?", "The names " + codes(names) + ", with the types above.",
 			"They are public: neither can change before a major release."})
+		b.newProtection(t)
 	}
 	var maybe []string
 	for _, a := range t.Arguments {
@@ -665,3 +763,12 @@ func (b *newsBuilder) decisions(t *newsTask) {
 			"Only the names say so: they are like those of arguments that do."})
 	}
 }
+
+func resourceNames(ours ourResources) (names []string) {
+	for _, r := range ours {
+		names = append(names, r.Name)
+	}
+	return names
+}
+
+func upperFirst(s string) string { return strings.ToUpper(s[:1]) + s[1:] }

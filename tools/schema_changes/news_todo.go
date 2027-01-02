@@ -23,11 +23,12 @@ const (
 	recipeByHand    = "argument-by-hand"
 	recipeReadOnly  = "read-only"
 	recipeGone      = "gone-or-changed"
+	recipeCommand   = "new-command"
 	recipeFinish    = "finish"
 )
 
 // recipeOrder is the order in the report.
-var recipeOrder = []string{recipeMeasure, recipeMenu, recipeGenerated, recipeByHand, recipeReadOnly, recipeGone, recipeFinish}
+var recipeOrder = []string{recipeMeasure, recipeMenu, recipeGenerated, recipeByHand, recipeReadOnly, recipeGone, recipeCommand, recipeFinish}
 
 // testValuesDir has the test values of the resources by hand.
 const testValuesDir = "tools/schema_changes/test_values"
@@ -42,10 +43,14 @@ func (b *newsBuilder) whatToDo(t *newsTask) {
 	if t.Title == "" {
 		t.Title = map[string]string{
 			newsGone:     "Changed or gone in " + code(t.Menu) + ", and the provider sends it: " + codes(argNames(t.Arguments)),
+			newsCommand:  "New commands in " + code(t.Menu),
 			newsArgument: "New in " + code(t.Menu) + ": " + codes(argNames(t.Arguments)),
 			newsReadOnly: "New read-only fields in " + code(t.Menu) + ": " + codes(t.ReadOnly),
 			newsMenu:     "New menu " + code(t.Menu),
 		}[t.Kind]
+	}
+	if t.Kind == newsGone && len(t.Arguments) == 0 && strings.HasPrefix(t.Title, "Changed") {
+		t.Title = code(t.Menu) + " lost a command that the provider uses"
 	}
 	b.decisions(t)
 
@@ -94,6 +99,7 @@ func (b *newsBuilder) whatToDo(t *newsTask) {
 			if r.OwnPart != "" {
 				if t.Kind == newsArgument {
 					recipe(recipeGenerated)
+					file(protectiveFile + ": when a removed line lets in more than before")
 				}
 				file(r.OwnPart)
 				run("go run ./tools/schema_changes -generate %s", r.Name)
@@ -109,7 +115,7 @@ func (b *newsBuilder) whatToDo(t *newsTask) {
 				file(test)
 			}
 			if t.Kind == newsArgument {
-				file("routeros/mikrotik_min_version.go")
+				file("routeros/mikrotik_min_version.go", protectiveFile+": when a removed line lets in more than before")
 				if noUnset {
 					file("routeros/mikrotik_clearing_rules.go", "routeros/mikrotik_clear_fields_menus_test.go")
 				}
@@ -140,8 +146,28 @@ func (b *newsBuilder) whatToDo(t *newsTask) {
 				file(r.File)
 			}
 		}
-		file("routeros/mikrotik_resource_drift.yaml", "routeros/mikrotik_compatibility.go")
-		done("A configuration from before works on every supported release, and on RouterOS %s.", b.New.Version)
+		file("routeros/mikrotik_resource_drift.yaml: for another name", "routeros/mikrotik_compatibility.go: for another form, and for what is not sent",
+			"routeros/provider_removed_lines_test.go: TestRemovedLineAfterDowngrade is a model for the test")
+		if slices.ContainsFunc(t.Arguments, func(a newsArg) bool { return a.Gone }) {
+			file("routeros/mikrotik_min_version.go: the model for a plan that refuses a field")
+		}
+		for _, ch := range []string{"long-term", "stable"} {
+			run("make routeros-news RELEASE=%s:%s ONLY='%s'", ch, b.New.Version, t.Menu)
+		}
+		done("A configuration from before works as before on every supported release that takes it.")
+		done("On RouterOS %s the plan refuses a configuration with a field that protects and is gone, and says what to do. With any other one the apply works, "+
+			"and the plan after it is empty.", b.New.Version)
+	case newsCommand:
+		measure()
+		recipe(recipeCommand)
+		for _, r := range t.Resources {
+			if r.OwnPart != "" {
+				file(r.OwnPart)
+			} else {
+				file(r.File)
+			}
+		}
+		done("A configuration from before plans nothing on RouterOS %s, and a destroy takes away no more than before, unless a person decided otherwise.", b.New.Version)
 	}
 	if secret {
 		file("routeros/provider_hidden_secrets_acc_test.go: secretItems or secretsNotRead", "routeros/log_mask.go",

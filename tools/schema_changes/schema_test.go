@@ -377,25 +377,6 @@ func TestDumpSchema(t *testing.T) {
 	}
 }
 
-func TestEarlier(t *testing.T) {
-	for v, want := range map[string]string{
-		"7.26rc2":   "7.26rc1 7.26beta10 7.26beta9",
-		"7.26beta3": "7.26beta2 7.26beta1",
-		"7.26":      "7.26rc10 7.26rc9",
-		"7.26.2":    "7.26.1 7.26 7.26rc10",
-		"7.26beta1": "",
-		"nonsense":  "",
-	} {
-		got := strings.Join(earlier(v), " ")
-		if !strings.HasPrefix(got, want) || want == "" && got != "" {
-			t.Errorf("%s: %s, want %s", v, got, want)
-		}
-	}
-	if n := len(earlier("7.26")); n != 2*maxPreRelease {
-		t.Errorf("%d versions for a final release", n)
-	}
-}
-
 // Without the newest release, an entry of known.txt that matches nothing may
 // still be needed there. What no version has stays a problem.
 func TestReportIncomplete(t *testing.T) {

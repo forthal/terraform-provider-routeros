@@ -53,3 +53,13 @@ func (m probeFacts) of(menu, arg string, t rosType) (text string, all bool) {
 	}
 	return list + ", " + clearing, all
 }
+
+// neverCleared tells whether the newest verdict is that nothing clears an argument: then a removed line changes nothing.
+func (m probeFacts) neverCleared(menu, arg string) bool {
+	for _, v := range slices.Backward(sortVersions(slices.Collect(maps.Keys(m.cleared)))) {
+		if b, ok := m.cleared[v][menu+" "+arg]; ok && b.Obs != clearUnknown {
+			return b.Obs == clearNever
+		}
+	}
+	return false
+}

@@ -19,10 +19,14 @@ The Go file is written by hand. (`make own-part RESOURCE=<resource>` can move th
      goes into `assumedWays` instead, with where it comes from. The same holds: nothing may hide the removal.
    - **Nothing clears it, or the router always shows a value of its own**: `AlwaysPresentNotUserProvided`, or `NotUserProvidedOr(compare)`, so that a configuration
      without the line plans nothing. The description says that the router keeps the value.
-5. **A secret** is `Sensitive`, in `secretItems` (or `secretsNotRead`, with the reason), and its name in `log_mask.go`.
-6. **Test.** Steps that set the attribute, change it, write it in another form that means the same (no change in the plan), and take it out. Put them into a test that
+5. **What it protects** (`adr/0003`, decision 8). Does the router let in, let through or accept more once the line is gone? A person says so ("For a person"), and then the
+   attribute goes into `protectiveAttributes` in `routeros/provider_protective_attributes.go`, or into `protectiveFalses` when its `false` is what protects. In a menu of
+   `noMatchers` each new attribute counts as a matcher, so there only one that is none needs an entry. It protects nothing: say why in the pull request, and in `harmlessHere`
+   or `neverProtects` where a test asks. **No test finds a missing entry here**: one only knows the names that protect in another menu.
+6. **A secret** is `Sensitive`, in `secretItems` (or `secretsNotRead`, with the reason), and its name in `log_mask.go`.
+7. **Test.** Steps that set the attribute, change it, write it in another form that means the same (no change in the plan), and take it out. Put them into a test that
    the command of the task runs. They run only on releases that have it: copy how another attribute with a first release does it (`testCheckMinVersion`, `SkipFunc`).
    Without a router the same steps run against `testFakeRouter`, with the release in `version`: also check there that an older release refuses the attribute in the plan.
-7. **Test values.** Does the task name a file in `test_values/data/`? Add a line for the argument with two values, and run the `-convert` command. `TestConvert` fails without it.
-8. **No verdict of a probe?** Then `make schema-check` stops with "not-probed". Measure it (recipe "measure"). Only if you cannot: a line in `known_types.txt` with `todo:` and
+8. **Test values.** Does the task name a file in `test_values/data/`? Add a line for the argument with two values, and run the `-convert` command. `TestConvert` fails without it.
+9. **No verdict of a probe?** Then `make schema-check` stops with "not-probed". Measure it (recipe "measure"). Only if you cannot: a line in `known_types.txt` with `todo:` and
    the reason, and one in `tools/schema_changes/README.md`, "Attributes without a verdict". Say in the pull request that the format was never tried on a router.

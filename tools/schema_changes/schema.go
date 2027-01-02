@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -102,28 +101,10 @@ func cacheDir() string {
 // arm64 trees, downloading each once. Only what is a schema is kept.
 func load(version string) (Schema, error) {
 	var merged Schema
-	for i, tree := range inspectTrees {
-		path := filepath.Join(cacheDir(), fmt.Sprintf("%s.%d.json", version, i))
-		var s Schema
-		b, err := os.ReadFile(path)
-		if err == nil {
-			err = json.Unmarshal(b, &s)
-		}
-		if err != nil { // not there, or cut off
-			s = nil
-			b, err = download(fmt.Sprintf(tree.URL, version))
-			if errors.Is(err, errNotPublished) {
-				return nil, notPublishedError{version, tree.Arch}
-			}
-			if err == nil {
-				err = json.Unmarshal(b, &s)
-			}
-			if err != nil {
-				return nil, fmt.Errorf("%s schema of RouterOS %s: %w", tree.Arch, version, err)
-			}
-			if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
-				_ = os.WriteFile(path, b, 0o644)
-			}
+	for i := range inspectTrees {
+		s, err := loadTree(version, i)
+		if err != nil {
+			return nil, err
 		}
 		if merged == nil {
 			merged = s
@@ -134,42 +115,33 @@ func load(version string) (Schema, error) {
 	return merged, nil
 }
 
-// maxPreRelease is the highest beta and rc number to ask for when the last one
-// of a series is not known (7.26, whose last rc may be rc4). No series of
-// 7.20 to 7.26 had more than 8.
-const maxPreRelease = 10
-
-var reVersionParts = regexp.MustCompile(`^(7\.\d+)(?:\.(\d+)|(rc|beta)(\d+))?$`)
-
-// earlier lists the versions of the same series that can be before version,
-// newest first: of 7.26rc4 rc3 to rc1, then the betas; of 7.26.1 first 7.26.
-// Whether there was such a release only the server knows.
-func earlier(version string) []string {
-	m := reVersionParts.FindStringSubmatch(version)
-	if m == nil {
-		return nil
+// loadTree returns the tree of one architecture, number i of inspectTrees.
+func loadTree(version string, i int) (Schema, error) {
+	tree := inspectTrees[i]
+	path := filepath.Join(cacheDir(), fmt.Sprintf("%s.%d.json", version, i))
+	var s Schema
+	b, err := os.ReadFile(path)
+	if err == nil {
+		err = json.Unmarshal(b, &s)
 	}
-	series, patch, kind := m[1], m[2], m[3]
-	var out []string
-	down := func(prefix string, from int) {
-		for n := from; n > 0; n-- {
-			out = append(out, prefix+strconv.Itoa(n))
-		}
+	if err == nil {
+		return s, nil
 	}
-	number := func(s string) int { n, _ := strconv.Atoi(s); return n }
-	rc, beta := maxPreRelease, maxPreRelease
-	switch {
-	case patch != "":
-		down(series+".", number(patch)-1)
-		out = append(out, series)
-	case kind == "rc":
-		rc = number(m[4]) - 1
-	case kind == "beta":
-		rc, beta = 0, number(m[4])-1
+	s = nil // not there, or cut off
+	b, err = download(fmt.Sprintf(tree.URL, version))
+	if errors.Is(err, errNotPublished) {
+		return nil, notPublishedError{version, tree.Arch}
 	}
-	down(series+"rc", rc)
-	down(series+"beta", beta)
-	return out
+	if err == nil {
+		err = json.Unmarshal(b, &s)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%s schema of RouterOS %s: %w", tree.Arch, version, err)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
+		_ = os.WriteFile(path, b, 0o644)
+	}
+	return s, nil
 }
 
 // loadOrStandIn returns the schema of version. When it is not published,
@@ -190,7 +162,7 @@ func loadOrStandIn(version, dumpDir string) (Schema, string, error) {
 		log.Printf("%v: its syntax dump stands in for it", err)
 		return dump, version, nil
 	}
-	for _, v := range earlier(version) {
+	for _, v := range restraml.Earlier(version) {
 		s, e := load(v)
 		if errors.Is(e, errNotPublished) {
 			continue

@@ -36,6 +36,8 @@ resource "routeros_interface_l2tp_ether" "site_c" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `allow_fast_path` (Boolean) Whether to allow FastPath processing. RouterOS refuses it together with `use_ipsec`. Removing the line changes nothing on the router.
 - `circuit_id` (String) Identifier of the remote end (virtual circuit ID). RouterOS asks for one together with `local_address`, and for incoming connections (`connect_to` left out or `0.0.0.0`). Removing the line changes nothing on the router.
 - `comment` (String)
@@ -44,6 +46,8 @@ resource "routeros_interface_l2tp_ether" "site_c" {
 - `digest_hash` (String) Hash of the control messages: `md5`, `sha1` or `none`. Outgoing connections only. Removing the line changes nothing on the router.
 - `disabled` (Boolean) Whether the interface is disabled. RouterOS adds a new interface disabled when it is left out. Removing the line `disabled = false` turns it off, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
 - `ipsec_secret` (String, Sensitive) Pre-shared key of `use_ipsec`. Outgoing connections only. RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the attribute out does not change it on the router. Removing the line changes nothing on the router.
+- `ipsec_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `ipsec_secret` for a secret that Terraform keeps neither in the state nor in a plan. Needs `ipsec_secret_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `ipsec_secret_wo_version` (Number) A number of your choice, from 1 on. Another number sends `ipsec_secret_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `l2tp_proto_version` (String) Encapsulation: `l2tpv3-ip` or `l2tpv3-udp`. Removing the line changes nothing on the router.
 - `local_address` (String) IPv4 or IPv6 address of the router to send the tunnel packets from. Only with `unmanaged_mode`. Removing the line changes nothing on the router.
 - `local_session_id` (Number) Session ID on this router. Only with `unmanaged_mode`. Removing the line changes nothing on the router.
@@ -51,9 +55,13 @@ resource "routeros_interface_l2tp_ether" "site_c" {
 - `mac_address` (String) MAC address of the interface. RouterOS picks one when it is left out. Removing the line changes nothing on the router.
 - `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. Removing the line changes nothing on the router.
 - `peer_cookie` (String, Sensitive) Cookie of the received packets. 8 or 16 hexadecimal digits, or an empty string for no cookie. Only with `unmanaged_mode`. Removing the line changes nothing on the router.
+- `peer_cookie_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `peer_cookie` for a secret that Terraform keeps neither in the state nor in a plan. Needs `peer_cookie_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `peer_cookie_wo_version` (Number) A number of your choice, from 1 on. Another number sends `peer_cookie_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `remote_session_id` (Number) Session ID on the remote end. Only with `unmanaged_mode`. Removing the line changes nothing on the router.
 - `remote_tunnel_id` (Number) Tunnel ID on the remote end. Only with `unmanaged_mode`. Removing the line changes nothing on the router.
 - `send_cookie` (String, Sensitive) Cookie of the sent packets. 8 or 16 hexadecimal digits, or an empty string for no cookie. Only with `unmanaged_mode`. Removing the line changes nothing on the router.
+- `send_cookie_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `send_cookie` for a secret that Terraform keeps neither in the state nor in a plan. Needs `send_cookie_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `send_cookie_wo_version` (Number) A number of your choice, from 1 on. Another number sends `send_cookie_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `unmanaged_mode` (Boolean) Whether the tunnel has static IDs and cookies on both ends, without the control protocol. Removing the line changes nothing on the router.
 - `use_ipsec` (Boolean) Whether to protect the tunnel with IPsec. RouterOS refuses it together with `allow_fast_path`. Outgoing connections only. Removing the line changes nothing on the router.
 - `use_l2_specific_sublayer` (Boolean) Whether the packets carry the default L2-specific sublayer of L2TPv3. Removing the line changes nothing on the router.

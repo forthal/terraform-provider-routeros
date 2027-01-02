@@ -39,10 +39,14 @@ resource "routeros_routing_ospf_interface" "vlink" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `address` (String) Address of the OSPF interface: an IP address, an interface, or both (`fe80::1%ether1`). An empty string removes the value. Removing the line changes nothing on the router.
 - `auth` (String) Authentication of the OSPF messages: `simple`, `md5`, `sha1`, `sha256`, `sha384` or `sha512`. An empty string removes the value. Removing the line changes nothing on the router.
 - `auth_id` (Number) ID of the key, used with MD5 and SHA authentication. Removing the line changes nothing on the router.
 - `auth_key` (String, Sensitive) Key of the authentication, the same on all routers of the network segment. RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the attribute out does not change the key on the router. An empty string removes the value. Removing the line changes nothing on the router.
+- `auth_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `auth_key` for a secret that Terraform keeps neither in the state nor in a plan. Needs `auth_key_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `auth_key_wo_version` (Number) A number of your choice, from 1 on. Another number sends `auth_key_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `comment` (String)
 - `cost` (Number) Cost of the interface as a link state metric. Removing the line changes nothing on the router.
 - `dead_interval` (String) Time without HELLO messages after which a neighbor is declared dead. Removing the line changes nothing on the router.

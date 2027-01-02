@@ -41,6 +41,13 @@ const (
 	// the new secret, maybe the old one: the next plan shows a change from it, and sends again.
 	writeOnlyUnsure = 0
 
+	// writeOnlyLeftKey has the names of the secrets that a twin has sent, and that stayed on the router when its lines were
+	// removed. Nothing else tells then that a secret is not to be read into the state. One is there until the configuration
+	// has the secret or its twin again, or the item is a new one. In a plan it has those of after the change.
+	writeOnlyLeftKey = "write_only_left"
+	// writeOnlyLeftBeforeKey is only in a plan: writeOnlyLeftKey of before the change, which an apply does not get.
+	writeOnlyLeftBeforeKey = "write_only_left_before"
+
 	// shimKey is where the SDK has the values from before a StateFunc in the private data of a plan.
 	shimKey = "_new_extra_shim"
 )
@@ -51,6 +58,12 @@ var itemChosenBy = map[string]string{"/interface/lte": KeyName}
 
 // cardPins are the secrets that lock a SIM card when they are wrong three times.
 var cardPins = []string{"pin", "sim_pin"}
+
+// twinChecks are more checks of the twins of a menu, with what they say on the page.
+var twinChecks = map[string]struct {
+	check func(any, string) ([]string, []error)
+	page  string
+}{wireguardPeersPath: {twinIsKey, "A key only: `auto` and `none` are for the attribute without `_wo`."}}
 
 // writeOnlyResource are the secrets of a resource that have a twin.
 type writeOnlyResource struct {
@@ -81,7 +94,11 @@ func withWriteOnly(p *schema.Provider, table map[string][]string) (*schema.Provi
 			if r.Schema[name].Required {
 				required = append(required, name)
 			}
-			with.Schema[name], with.Schema[name+writeOnlySuffix], with.Schema[name+writeOnlyVersionSuffix] = writeOnlyTwin(name, *with.Schema[name])
+			secret, twin, version := writeOnlyTwin(name, *with.Schema[name])
+			if more, ok := twinChecks[GetMetadata(r.Schema).Path]; ok {
+				twin.ValidateFunc, twin.Description = validation.All(more.check, twin.ValidateFunc), withSentence(twin.Description, more.page)
+			}
+			with.Schema[name], with.Schema[name+writeOnlySuffix], with.Schema[name+writeOnlyVersionSuffix] = secret, twin, version
 			for other, attr := range with.Schema {
 				if r.Schema[other] != nil && other != name {
 					with.Schema[other] = orTwin(attr, name)
@@ -195,14 +212,15 @@ func withoutWriteOnly(s map[string]*schema.Schema) map[string]*schema.Schema {
 type writeOnlyValues struct {
 	prior, config, planned map[string]cty.Value
 	sent, removed          []string          // the secrets that this change sends, also as the secret itself, and those whose twin has gone
+	left                   []string          // the secrets of writeOnlyLeftKey that the configuration still does not have
 	twins                  []string          // the secrets that come from their twin after this change
 	values                 map[string]string // the twins of the configuration, for hide and leaks
 }
 
 // values returns what to put into the state before the change, the configuration, and the plan
 // or what Terraform proposes for it. Terraform has checked the configuration before, also in an
-// apply with all values known: a twin has a version, and none is empty.
-func (w writeOnlyResource) values(prior, config cty.Value) (out writeOnlyValues) {
+// apply with all values known: a twin has a version, and none is empty. left has the secrets of writeOnlyLeftKey.
+func (w writeOnlyResource) values(prior, config cty.Value, left []string) (out writeOnlyValues) {
 	out.prior, out.config, out.planned = map[string]cty.Value{}, map[string]cty.Value{}, map[string]cty.Value{}
 	out.values = map[string]string{}
 	placeholder := cty.StringVal(writeOnlyPlaceholder)
@@ -214,7 +232,8 @@ func (w writeOnlyResource) values(prior, config cty.Value) (out writeOnlyValues)
 				out.values[name] = value.AsString()
 			}
 		}
-		managed := w.managed(prior, name)
+		isLeft := !w.managed(prior, name) && slices.Contains(left, name)
+		managed := isLeft || w.managed(prior, name)
 		if managed {
 			out.prior[name] = placeholder
 		}
@@ -238,7 +257,11 @@ func (w writeOnlyResource) values(prior, config cty.Value) (out writeOnlyValues)
 			out.sent = append(out.sent, name)
 			value = cty.UnknownVal(cty.String)
 		case managed:
-			out.removed = append(out.removed, name)
+			if isLeft {
+				out.left = append(out.left, name)
+			} else {
+				out.removed = append(out.removed, name)
+			}
 			continue
 		default:
 			continue
@@ -257,6 +280,48 @@ func (w writeOnlyResource) otherItem(prior, config cty.Value) bool {
 // the secret. It can have both, with ignore_changes for the version and the secret itself after that.
 func (w writeOnlyResource) managed(state cty.Value, name string) bool {
 	return !state.IsNull() && !state.GetAttr(name+writeOnlyVersionSuffix).IsNull() && state.GetAttr(name).IsNull()
+}
+
+// left returns the secrets of writeOnlyLeftKey or writeOnlyLeftBeforeKey. A new item has none: with a replacement, the private data of its
+// plan is that of the old one.
+func (w writeOnlyResource) left(private []byte, key string, state cty.Value) []string {
+	if state.IsNull() {
+		return nil
+	}
+	names, _ := namesIn(private, key)
+	return slices.DeleteFunc(names, func(name string) bool { return !slices.Contains(w.secrets, name) })
+}
+
+// withLeft returns the private data with these secrets, sorted. before is for a plan.
+func withLeft(private []byte, left, before []string) ([]byte, error) {
+	m, err := privateData(private)
+	if err != nil {
+		return private, err
+	}
+	for key, names := range map[string][]string{writeOnlyLeftKey: left, writeOnlyLeftBeforeKey: before} {
+		_, had := m[key]
+		if delete(m, key); len(names) > 0 {
+			m[key] = slices.Compact(slices.Sorted(slices.Values(names)))
+		} else if !had {
+			continue
+		}
+		if private, err = json.Marshal(m); err != nil {
+			return private, err
+		}
+	}
+	return private, nil
+}
+
+// stays returns the secrets without a line that a plan leaves on the router, of a twin that goes now or has gone before. The
+// plan does not know one that the change maybe drops, such as the private key of a WireGuard peer with another public key:
+// it counts as one that is still there, as an apply cannot always tell.
+func (v writeOnlyValues) stays(planned cty.Value) (names []string) {
+	for _, name := range slices.Concat(v.removed, v.left) {
+		if now := planned.GetAttr(name); !now.IsKnown() || now.RawEquals(cty.StringVal(writeOnlyPlaceholder)) {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 // unsure tells whether the last apply with the twin has failed.
@@ -377,7 +442,7 @@ func inPrivate(private []byte, secret string, config cty.Value) bool {
 	if err != nil {
 		return strings.Contains(string(private), secret)
 	}
-	for _, key := range []string{recordKey, firstApplyKey, hiddenKey, switchesKey, normalisedKey, unreadKey, "schema_version"} {
+	for _, key := range []string{recordKey, firstApplyKey, hiddenKey, switchesKey, normalisedKey, unreadKey, writeOnlyLeftKey, writeOnlyLeftBeforeKey, "schema_version"} {
 		delete(m, key)
 	}
 	shim, _ := m[shimKey].(map[string]any)
@@ -455,9 +520,9 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 	if err != nil {
 		return nil, err
 	}
-	known, twins := map[string]cty.Value{}, []string{}
+	known, twins, left := map[string]cty.Value{}, []string{}, w.left(req.Private, writeOnlyLeftKey, before)
 	for _, name := range w.secrets {
-		if w.managed(before, name) {
+		if w.managed(before, name) || slices.Contains(left, name) {
 			known[name] = cty.StringVal(writeOnlyPlaceholder)
 			twins = append(twins, name)
 		}
@@ -491,7 +556,8 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	if diags := w.ignoredVersion(config); len(diags) > 0 {
 		return &tfprotov5.PlanResourceChangeResponse{PlannedState: req.PriorState, PlannedPrivate: req.PriorPrivate, Diagnostics: diags}, nil
 	}
-	v := w.values(prior, config)
+	before := w.left(req.PriorPrivate, writeOnlyLeftKey, prior)
+	v := w.values(prior, config, before)
 	changed := *req
 	if changed.PriorState, changed.Config, changed.ProposedNewState, err = w.encode3(v, prior, config, proposed); err != nil {
 		return nil, err
@@ -508,6 +574,10 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	if err != nil || planned.IsNull() {
 		return resp, err
 	}
+	stays := v.stays(planned)
+	if resp.PlannedPrivate, err = withLeft(resp.PlannedPrivate, stays, before); err != nil {
+		return resp, err
+	}
 	planned = withValues(planned, w.taken(planned, config, v.twins))
 	if leaks := w.leaks(v, config, planned, resp.PlannedPrivate); len(leaks) > 0 {
 		for _, name := range leaks {
@@ -517,8 +587,11 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	}
 	resp.PlannedState, err = w.encode(planned, nil)
 	for _, name := range v.removed {
-		// The loss of an encryption has a warning of its own.
-		if !hasError(resp.Diagnostics) && len(resp.RequiresReplace) == 0 && encryptions[s.resources[req.TypeName].path()].by != name {
+		switch {
+		case hasError(resp.Diagnostics) || len(resp.RequiresReplace) > 0:
+		case slices.Contains(stays, name):
+			resp.Diagnostics = append(resp.Diagnostics, writeOnlyStays(req.TypeName, name, planned.GetAttr(name).IsKnown()))
+		case encryptions[s.resources[req.TypeName].path()].by != name: // The loss of an encryption has a warning of its own.
 			resp.Diagnostics = append(resp.Diagnostics, writeOnlyRemoved(req.TypeName, name))
 		}
 		for _, d := range resp.Diagnostics { // The configuration had other lines than clearing.explain knows.
@@ -541,6 +614,21 @@ func writeOnlyRemoved(resource, name string) *tfprotov5.Diagnostic {
 		Summary:  name + " of " + resource + " is cleared on the router",
 		Detail: fmt.Sprintf("The configuration has neither %[1]s_wo nor %[1]s any more, and the plan shows only %[1]s_wo_version. The apply takes the "+
 			"secret off the router: what it protects is then open, or does not work.\n\nTo keep it, put %[1]s_wo and %[1]s_wo_version back.", name),
+		Attribute: tftypes.NewAttributePath().WithAttributeName(name + writeOnlyVersionSuffix),
+	}
+}
+
+// writeOnlyStays is the warning for a secret that the router keeps without its lines. It is not sure where something else in the change can drop it.
+func writeOnlyStays(resource, name string, sure bool) *tfprotov5.Diagnostic {
+	what, why := " stays on the router", "That does not take the secret off the router"
+	if !sure {
+		what, why = " can go with this change", "That alone does not take the secret off the router, but another change of this plan can, as the page of the resource says"
+	}
+	return &tfprotov5.Diagnostic{
+		Severity: tfprotov5.DiagnosticSeverityWarning,
+		Summary:  name + " of " + resource + what,
+		Detail: fmt.Sprintf("The configuration has neither %[1]s_wo nor %[1]s any more. %[2]s. Terraform does not read it into the state.\n\n"+
+			"For another one, or for none where the page of the resource has a value for that, write %[1]s.", name, why),
 		Attribute: tftypes.NewAttributePath().WithAttributeName(name + writeOnlyVersionSuffix),
 	}
 }
@@ -582,8 +670,16 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 	if diags := w.ignoredTwin(prior, config, planned); len(diags) > 0 {
 		ctx = context.WithValue(ctx, ignoredTwinKey{}, diags)
 	}
+	before, stays := w.left(req.PlannedPrivate, writeOnlyLeftBeforeKey, prior), w.left(req.PlannedPrivate, writeOnlyLeftKey, prior)
 	shown := w.shown(config, planned)
-	v := w.values(prior, shown)
+	v := w.values(prior, shown, before)
+	for _, name := range slices.Concat(v.removed, v.left) {
+		if now := planned.GetAttr(name); slices.Contains(stays, name) && now.IsKnown() {
+			v.planned[name] = cty.StringVal(writeOnlyPlaceholder)
+		} else {
+			v.planned[name] = now
+		}
+	}
 	for _, name := range w.secrets { // The rest stays as it is written: the next layer knows what to do with it.
 		config = withValues(config, map[string]cty.Value{name + writeOnlySuffix: shown.GetAttr(name + writeOnlySuffix),
 			name + writeOnlyVersionSuffix: shown.GetAttr(name + writeOnlyVersionSuffix)})
@@ -604,7 +700,19 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 	if err != nil || now.IsNull() {
 		return resp, err
 	}
-	return resp, s.withoutSecrets(req.TypeName, resp, v, config, now)
+	if err := s.withoutSecrets(req.TypeName, resp, v, config, withValues(now, nullTexts(stays))); err != nil {
+		return resp, err
+	}
+	resp.Private, err = withLeft(resp.Private, stays, nil) // After a change that failed, the state has writeOnlyUnsure for the others.
+	return resp, err
+}
+
+func nullTexts(names []string) map[string]cty.Value {
+	nulls := map[string]cty.Value{}
+	for _, name := range names {
+		nulls[name] = cty.NullVal(cty.String)
+	}
+	return nulls
 }
 
 // withoutSecrets takes the secrets out of the answer to an apply, whose state is now.
@@ -695,13 +803,9 @@ func (s *leftOutServer) describeWriteOnly(resource string, block *tfprotov5.Sche
 		if says == "" {
 			says = "Removing both lines clears `" + name + "` on the router, and the plan warns."
 		}
+		if strings.Contains(says, "changes nothing on the router") {
+			says = "Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it."
+		}
 		attr.Description = withSentence(attr.Description, says)
 	}
-}
-
-// StaysWhenRemoved tells whether the router keeps the value of an attribute whose line was
-// removed, and the plan shows nothing. It is for the tools.
-func StaysWhenRemoved(s map[string]*schema.Schema, name string) bool {
-	_, reset := resetsOf(s)[name]
-	return !reset && slices.Contains(hiddenWhenLeftOut(s), name)
 }

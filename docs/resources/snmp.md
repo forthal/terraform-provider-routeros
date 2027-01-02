@@ -19,12 +19,16 @@ resource "routeros_snmp" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `contact` (String) Contact information.
 - `enabled` (Boolean) Used to disable/enable SNMP service
 - `engine_id_suffix` (String) Unique identifier for an SNMPv3 engine by configuring the suffix of the engine ID.
 - `location` (String) Location information.
 - `src_address` (String) Force the router to always use the same IP source address for all of the SNMP messages.
 - `trap_community` (String, Sensitive) Which communities configured in community menu to use when sending out the trap. This name must be present in the community list. Removing the line changes nothing on the router.
+- `trap_community_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `trap_community` for a secret that Terraform keeps neither in the state nor in a plan. Needs `trap_community_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `trap_community_wo_version` (Number) A number of your choice, from 1 on. Another number sends `trap_community_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `trap_generators` (Set of String) What action will generate traps:
   * interfaces - interface changes;
   * start-trap - snmp server starting on the router.

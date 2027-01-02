@@ -19,6 +19,8 @@ resource "routeros_ip_ipsec_peer" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `address` (String) If the remote peer's address matches this prefix, then the peer configuration is used in authentication and establishment of Phase 1. If several peer's addresses match several configuration entries, the most specific one (i.e. the one with the largest netmask) will be used.
 - `comment` (String)
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns. One that RouterOS made itself stays as it is: `dynamic` says so.
@@ -27,6 +29,8 @@ resource "routeros_ip_ipsec_peer" "test" {
 - `passive` (Boolean) When a passive mode is enabled will wait for a remote peer to initiate an IKE connection. The enabled passive mode also indicates that the peer is xauth responder, and disabled passive mode - xauth initiator. When a passive mode is a disabled peer will try to establish not only phase1 but also phase2 automatically, if policies are configured or created during the phase1. Removing the line changes nothing on the router.
 - `port` (Number) Communication port used (when a router is an initiator) to connect to remote peer in cases if remote peer uses the non-default port. Removing the line changes nothing on the router.
 - `ppk_secret` (String, Sensitive) RouterOS `ppk-secret` setting of the peer. Removing the line changes nothing on the router.
+- `ppk_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `ppk_secret` for a secret that Terraform keeps neither in the state nor in a plan. Needs `ppk_secret_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `ppk_secret_wo_version` (Number) A number of your choice, from 1 on. Another number sends `ppk_secret_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `profile` (String) Name of the profile template that will be used during IKE negotiation. Removing the line changes nothing on the router.
 - `send_initial_contact` (Boolean) Specifies whether to send `initial contact` IKE packet or wait for remote side, this packet should trigger the removal of old peer SAs for current source address. Usually, in road warrior setups clients are initiators and this parameter should be set to no. Initial contact is not sent if modecfg or xauth is enabled for ikev1. Removing the line changes nothing on the router.
 

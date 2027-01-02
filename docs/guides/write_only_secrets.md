@@ -85,11 +85,33 @@ With an `import` block a saved plan (`terraform plan -out`) has it, too: delete 
 
 To keep it out of the state from the beginning, import with a login without the policy `sensitive`: RouterOS then does not tell the secret.
 
+## Keys of WireGuard
+
+```terraform
+resource "routeros_interface_wireguard" "vpn" {
+  name                   = "vpn"
+  private_key_wo         = var.private_key
+  private_key_wo_version = 1
+}
+
+output "public_key" {
+  value = routeros_interface_wireguard.vpn.public_key
+}
+```
+
+`public_key` is in the state, as before, and with another version the plan shows it as not known: what refers to it changes in the same apply.
+
+- **A key that RouterOS makes** is in the state: for an interface without a key, and for a peer with `private_key = "auto"`. To have none there, make the key outside Terraform. `private_key_wo` and `preshared_key_wo` of a peer do not take `auto` and `none`.
+- **A peer with both `private_key_wo` and `public_key`:** change both keys and the version together. RouterOS drops the private key of a peer when it gets another public key alone, so the plan is an error with the same version. Or leave `public_key` out: RouterOS calculates it.
+- From `private_key_wo` to `private_key = "auto"`, apply `private_key = "none"` first. `auto` keeps a key that is there, and Terraform does not know the one of `private_key_wo`.
+
 ## Remove a secret
 
 Remove both lines. That does the same as removing the line of `password` ([Removing a line](removing_a_line.md)): for `routeros_ppp_secret` the apply clears the password. The plan shows only the number with `-> null`, so a warning says what goes.
 
-Where the provider does not clear the secret, the plan is an error, as it is without a pair: a `routeros_system_user` keeps its password, as anybody could log in without one.
+**Some secrets stay on the router** without their lines, such as `private_key` of `routeros_interface_wireguard`. The page of the resource says so at the version (`private_key_wo_version`), and the plan warns. The provider remembers that the secret came from `private_key_wo`, and does not read it into the state. To take it off the router, write the attribute itself, where its page has a value for none: `private_key = "none"` for a `routeros_interface_wireguard_peer`. Two things make the provider forget, and the state then gets the secret: a new import, and an apply with a release before 3.1.
+
+Where the provider cannot clear the secret and its removal would not be safe, the plan is an error, as it is without a pair: a `routeros_system_user` keeps its password, as anybody could log in without one.
 
 If the **first** apply with `password_wo` failed, the state has the number `0`, and nobody knows whether the router has the secret. The plan then refuses the removal for such a user, too, also if it never had a password. Either apply again with the two lines, or take the resource out of the state (`terraform state rm`) and import it again without them. That changes nothing on the router.
 
@@ -111,23 +133,8 @@ These are in the state, as before, so protect it.
 | `routeros_capsman_interface` | `security` |
 | `routeros_container` | `env` |
 | `routeros_file` | `contents` |
-| `routeros_interface_ipipv6` | `ipsec_secret` |
-| `routeros_interface_l2tp_ether` | `ipsec_secret`, `peer_cookie`, `send_cookie` |
-| `routeros_interface_l2tp_server` | `ipsec_secret` |
-| `routeros_interface_lte_apn` | `password` |
-| `routeros_interface_macsec` | `cak` |
-| `routeros_interface_w60g` | `password` |
-| `routeros_interface_wireguard` | `private_key` |
-| `routeros_interface_wireguard_peer` | `preshared_key`, `private_key` |
-| `routeros_interface_wireless` | `nv2_sync_secret` |
-| `routeros_interface_wireless_security_profiles` | `supplicant_identity` |
-| `routeros_ip_hotspot_user` | `otp_secret` |
 | `routeros_ip_ipsec_key_psk` | `key` |
-| `routeros_ip_ipsec_peer` | `ppk_secret` |
-| `routeros_routing_ospf_interface` | `auth_key` |
-| `routeros_snmp` | `trap_community` |
 | `routeros_system_certificate` | `import.cert_file_content`, `import.key_file_content`, `import.passphrase`, `sign_via_scep.challenge_password` |
-| `routeros_system_keymat_provider` | `hkdf_secret` |
 | `routeros_system_user_sshkeys` | `key` |
 | `routeros_tool_romon` | `secrets` |
 | `routeros_tool_romon_port` | `secrets` |
@@ -135,9 +142,6 @@ These are in the state, as before, so protect it.
 | `routeros_user_manager_user_group` | `attributes` |
 | `routeros_wifi` | `security` |
 | `routeros_wifi_configuration` | `security` |
-| `routeros_wireguard` | `private_key` |
-| `routeros_wireguard_peer` | `preshared_key`, `private_key` |
-| `routeros_zerotier` | `identity` |
 
 ## After an update of the provider
 

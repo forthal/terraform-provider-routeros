@@ -46,7 +46,7 @@ func TestWriteOnlyTable(t *testing.T) {
 	for _, names := range secrets {
 		with += len(names)
 	}
-	if with != 81 || len(without) != 40 { // ADR-0005 has the numbers.
+	if with != 103 || len(without) != 18 { // ADR-0005 has the numbers.
 		t.Errorf("%d secrets have a twin, and %d have none", with, len(without))
 	}
 	want, err := writeOnlySource(secrets)
@@ -72,19 +72,18 @@ func TestWriteOnlySecrets(t *testing.T) {
 	}
 	secrets, without := writeOnlySecrets(resource(map[string]*schema.Schema{
 		"b": secret(plain), "a": secret(func(s *schema.Schema) { s.Required, s.Optional = true, false }),
+		"kept": secret(func(s *schema.Schema) { s.DiffSuppressFunc = routeros.AlwaysPresentNotUserProvided }), "made": secret(func(s *schema.Schema) { s.Computed = true }),
 		"read": secret(func(s *schema.Schema) { s.Computed, s.Optional = true, false }), "name": {Type: schema.TypeString, Optional: true},
 	}))
-	if len(secrets) != 2 || !slices.Equal(secrets["it"], []string{"a", "b"}) || !slices.Equal(secrets["other"], []string{"key"}) || len(without) != 0 {
+	if len(secrets) != 2 || !slices.Equal(secrets["it"], []string{"a", "b", "kept", "made"}) || !slices.Equal(secrets["other"], []string{"key"}) || len(without) != 0 {
 		t.Errorf("got %v and %v", secrets, without)
 	}
 	for want, s := range map[string]map[string]*schema.Schema{
 		"no text":                    {"a": secret(func(s *schema.Schema) { s.Type = schema.TypeMap })},
 		"needs a new item":           {"a": secret(func(s *schema.Schema) { s.ForceNew = true })},
-		"can make the value":         {"a": secret(func(s *schema.Schema) { s.Computed = true })},
 		"attribute of that name":     {"a": secret(plain), "a_wo": {Type: schema.TypeString, Optional: true}},
 		"inside a block":             {"a": {Type: schema.TypeList, Optional: true, Elem: &schema.Resource{Schema: map[string]*schema.Schema{"b": secret(plain)}}}},
 		"another attribute needs it": {"a": secret(plain), "b": {Type: schema.TypeString, Optional: true, RequiredWith: []string{"a"}}},
-		"into the state":             {"a": secret(func(s *schema.Schema) { s.DiffSuppressFunc = routeros.AlwaysPresentNotUserProvided })},
 	} {
 		secrets, without := writeOnlySecrets(resource(maps.Clone(s)))
 		if len(without) != 1 || !strings.HasPrefix(without[0][0], "it.") || !strings.Contains(without[0][1], want) || slices.Contains(secrets["it"], "a") {

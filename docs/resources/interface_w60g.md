@@ -21,6 +21,8 @@ resource "routeros_interface_w60g" "test" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `arp` (String) Address Resolution Protocol mode:
   * disabled - the interface will not use ARP
   * enabled - the interface will use ARP
@@ -40,6 +42,8 @@ resource "routeros_interface_w60g" "test" {
 - `mode` (String) Operation mode. Removing the line changes nothing on the router.
 - `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation. Removing the line changes nothing on the router.
 - `password` (String, Sensitive) Password used for AES encryption. Removing the line changes nothing on the router.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `password` for a secret that Terraform keeps neither in the state nor in a plan. Needs `password_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `password_wo_version` (Number) A number of your choice, from 1 on. Another number sends `password_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `put_stations_in_bridge` (String) Put newly created station device interfaces in this bridge. Removing the line changes nothing on the router.
 - `region` (String) Parameter to limit frequency use. Removing the line changes nothing on the router.
 - `scan_list` (Set of String) Scan list to limit connectivity over frequencies in station mode. Removing the line changes nothing on the router.

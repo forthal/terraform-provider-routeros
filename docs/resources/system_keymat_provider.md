@@ -41,9 +41,13 @@ resource "routeros_system_keymat_provider" "qkd" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `disabled` (Boolean) Removing the line `disabled = true` turns it on, and the plan warns.
 - `hkdf_hash` (String) Hash of the HKDF key derivation: `sha256` or `sha512`. Removing the line changes nothing on the router.
 - `hkdf_secret` (String, Sensitive) Secret the HKDF keys are derived from: 64 hexadecimal digits (32 bytes) or more. RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the attribute out does not change the secret on the router. It can only be replaced by another one, not removed. Removing the line changes nothing on the router.
+- `hkdf_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `hkdf_secret` for a secret that Terraform keeps neither in the state nor in a plan. Needs `hkdf_secret_wo_version`, and Terraform 1.11 or OpenTofu 1.11, or newer. See [Secrets outside the state](../guides/write_only_secrets.md).
+- `hkdf_secret_wo_version` (Number) A number of your choice, from 1 on. Another number sends `hkdf_secret_wo` to the router again: change it together with the secret. Removing both lines changes nothing on the router: it keeps the secret, the plan warns, and the state does not get it.
 - `key_size` (Number) Size of the generated keys in bits, a multiple of 8. Removing the line changes nothing on the router.
 - `qkd_address` (String) Address of the KME (key management entity) device. Removing the line changes nothing on the router.
 - `qkd_cache_size` (Number) Number of unused keys to keep in the cache. Removing the line changes nothing on the router.

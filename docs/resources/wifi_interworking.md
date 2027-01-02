@@ -18,8 +18,6 @@ resource "routeros_wifi_interworking" "interworking1" {
 
 ### Optional
 
-- `3gpp_info` (List of String) Cellular network advertisement information - country and network codes.
-- `3gpp_info_raw` (String) Cellular network advertisement information - country and network codes.
 - `authentication_types` (List of String) A list of authentication types that is only effective when `asra` is set to yes.
 - `comment` (String)
 - `connection_capabilities` (List of String) A list to provide information about the allowed IP protocols and ports.
@@ -38,6 +36,8 @@ resource "routeros_wifi_interworking" "interworking1" {
 - `realms` (List of String) A list of colon-separated realm names and EAP methods.
 - `realms_raw` (List of String) A list of 'NAI Realm Tuple' excluding 'NAI Realm Data Field Length' field.
 - `roaming_ois` (List of String) A list of Organization Identifiers (OI).
+- `three_gpp_info` (List of String) The networks of mobile operators that the access point can reach, each as its country and network code, such as `260/01`. In RouterOS the field is `3gpp-info`.
+- `three_gpp_info_raw` (String) The same as `three_gpp_info` as hexadecimal digits. In RouterOS the field is `3gpp-info-raw`.
 - `uesa` (Boolean) An option to enable Unauthenticated Emergency Service Accessibility.
 - `venue` (String) Information about the venue in which the Access Point is located.
 - `venue_names` (List of String) A list of colon-separated venue names and language codes.

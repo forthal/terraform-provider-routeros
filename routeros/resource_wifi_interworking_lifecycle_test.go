@@ -27,6 +27,8 @@ var lifecycleWifiInterworking = lifecycle{
 		"realms":                   {[]string{"lifecycle"}, []string{"lifecycle-changed"}},
 		"realms_raw":               {[]string{"00045465737401020D00"}, []string{"00045465737501020D00"}},
 		"roaming_ois":              {[]string{"lifecycle"}, []string{"lifecycle-changed"}},
+		"three_gpp_info":           {[]string{"260/01"}, []string{"260/02"}},
+		"three_gpp_info_raw":       {"0102030400", "0102030401"},
 		"uesa":                     {false, true},
 		"venue":                    {"assembly-amphitheater", "assembly-amusement-park"},
 		"venue_names":              {[]string{"lifecycle"}, []string{"lifecycle-changed"}},
@@ -41,10 +43,4 @@ var lifecycleWifiInterworking = lifecycle{
 	},
 }
 
-func TestAccWifiInterworkingTest_basic(t *testing.T) {
-	testLifecycle(t, lifecycleWifiInterworking, lifecycleOwn{
-		untested: why{
-			"HCL takes no name that starts with a digit, so no configuration can have it.": {"3gpp_info", "3gpp_info_raw"},
-		},
-	})
-}
+func TestAccWifiInterworkingTest_basic(t *testing.T) { testLifecycle(t, lifecycleWifiInterworking) }

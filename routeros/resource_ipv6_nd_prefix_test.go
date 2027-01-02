@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -29,6 +30,10 @@ func TestAccIpv6NdPrefixTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testIpv6NdPrefix, "prefix", "fd55::/64"),
 							resource.TestCheckResourceAttr(testIpv6NdPrefix, "preferred_lifetime", "1w"),
 						),
+					},
+					{
+						Config: strings.Replace(testAccIpv6NdPrefixConfig(), "interface ", "six_to_four_interface = \"ether2\"\n  interface ", 1),
+						Check:  testCheckRouterItemAttr(testIpv6NdPrefix, "/ipv6/nd/prefix", "6to4-interface", "ether2"),
 					},
 				},
 			})

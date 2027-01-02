@@ -1021,8 +1021,6 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/wifi/interworking": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 		fields: `
-		3gpp-info=260/01
-		3gpp-info-raw=0102030400
 		authentication-types=dns-redirection
 		connection-capabilities=1
 		domain-names=t012a
@@ -1039,6 +1037,8 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		realms=t012a
 		realms-raw=00045465737401020d00
 		roaming-ois=t012a
+		3gpp-info=260/01
+		3gpp-info-raw=0102030400
 		uesa=yes
 		venue=assembly-amphitheater
 		venue-names=t012a

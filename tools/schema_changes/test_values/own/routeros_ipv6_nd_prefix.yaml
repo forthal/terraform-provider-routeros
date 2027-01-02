@@ -26,6 +26,5 @@ test:
     on_link: [true, false]
     preferred_lifetime: [1d, 2d]
     prefix: ['2001:db8:1::/64', '2001:db8:2::/64']
+    six_to_four_interface: [ether2, ether3]
     valid_lifetime: [5d, 6d]
-  untested:
-    6to4_interface: HCL takes no name that starts with a digit, so no configuration can have it.

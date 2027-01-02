@@ -2,10 +2,13 @@ resource: routeros_wifi_interworking
 menu: /interface/wifi/interworking
 docs: https://manual.mikrotik.com/docs/cli-reference/interface/wifi/interworking/
 existing: true
+rename:
+  three_gpp_info: 3gpp-info
+  three_gpp_info_raw: 3gpp-info-raw
 replaced: {}
 secrets: {}
 removal:
-  unset: [3gpp_info_raw]
+  unset: [three_gpp_info_raw]
 example: |
   resource "routeros_wifi_interworking" "interworking1" {
     name     = "interworking1"
@@ -73,6 +76,12 @@ test:
     roaming_ois:
       - [lifecycle]
       - [lifecycle-changed]
+    three_gpp_info:
+      - [260/01]
+      - [260/02]
+    three_gpp_info_raw:
+      - '0102030400'
+      - '0102030401'
     uesa:
       - false
       - true
@@ -106,16 +115,7 @@ test:
     wan_uplink_load:
       - 1
       - 2
-  untested:
-    3gpp_info: HCL takes no name that starts with a digit, so no configuration can have it.
-    3gpp_info_raw: HCL takes no name that starts with a digit, so no configuration can have it.
 attributes:
-  3gpp_info:
-    description: Cellular network advertisement information - country and network codes.
-    order: matters
-    habits: [unchecked]
-  3gpp_info_raw:
-    description: Cellular network advertisement information - country and network codes.
   authentication_types:
     description: A list of authentication types that is only effective when `asra` is set to yes.
     order: matters
@@ -174,6 +174,12 @@ attributes:
     description: A list of Organization Identifiers (OI).
     order: matters
     habits: [unchecked]
+  three_gpp_info:
+    description: The networks of mobile operators that the access point can reach, each as its country and network code, such as `260/01`. In RouterOS the field is `3gpp-info`.
+    order: matters
+    habits: [unchecked]
+  three_gpp_info_raw:
+    description: The same as `three_gpp_info` as hexadecimal digits. In RouterOS the field is `3gpp-info-raw`.
   uesa:
     description: An option to enable Unauthenticated Emergency Service Accessibility.
   venue:

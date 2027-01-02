@@ -55,6 +55,22 @@ resource "routeros_app" "test" {
 	}
 }
 
+// An app that was added without disabled is off: a removed disabled = false turns one off (provider_items_on.go).
+func TestAccAppContainerNewIsOff(t *testing.T) {
+	testRequireDeviceMode(t, "container")
+	testRequireCHR(t, "it adds an app, and a release that turns it on would load its image")
+	testWithClients(t, func(t *testing.T, c Client) {
+		testAdd(t, c, "/app", MikrotikItem{"yaml": testAppYAML, "network": "internal", "use-https": "no"})
+		app, err := testReadItem("/app", []string{"name=t068"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if app[KeyDisabled] != "true" {
+			t.Errorf("a new app has disabled = %q, want true", app[KeyDisabled])
+		}
+	})
+}
+
 // What clears the arguments of an app, for make check-container: TestAccClearFields runs on
 // routers that take no app.
 func TestAccAppContainerClearFields(t *testing.T) {

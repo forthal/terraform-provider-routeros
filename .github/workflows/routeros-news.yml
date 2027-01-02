@@ -1,0 +1,91 @@
+# Writes what a new RouterOS release changes for the provider, as tasks for a
+# person or an LLM (go run ./tools/schema_changes -news, TESTING.md, "The report
+# about a new release"). The report is the summary of the run and an artifact,
+# as Markdown and as JSON.
+#
+# The release watch calls it when a release is new and tikoci/restraml has
+# published its schema. By hand, for any two releases:
+#
+#   gh workflow run routeros-news.yml -f new=7.26rc4 -f old=7.25.3
+#
+# It can only read. It opens no issue and no pull request, and calls no model:
+# what becomes of the report is for a person.
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
+name: RouterOS news
+
+on:
+  workflow_call:
+    inputs:
+      new:
+        type: string
+        required: true
+      channel:
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      new:
+        description: The new release or a channel (7.26rc4, testing)
+        type: string
+        required: true
+      old:
+        description: The release to compare with; empty for the one before it
+        type: string
+        default: ''
+  # Checks a change to the report, on two releases that are known.
+  pull_request:
+    branches:
+      - 'main'
+      - 'devel'
+    paths:
+      - '.github/workflows/routeros-news.yml'
+      - 'tools/schema_changes/news/**'
+      - 'tools/schema_changes/news*.go'
+      - 'tools/schema_changes/schema.go'
+      - 'tools/internal/restraml/**'
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: go run ./tools/schema_changes -news
+        shell: bash # with pipefail, for tee
+        run: |
+          mkdir news
+          go run ./tools/schema_changes -news "${OLD:+$OLD:}$NEW" -news-channel "$CHANNEL" -news-out news 2>&1 | tee news/log.txt
+          # A summary holds 1 MiB.
+          for file in news/*.md; do
+            head -c 1000000 "$file" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$(wc -c < "$file")" -gt 1000000 ]; then
+              printf '\n\n**The rest is in the artifact of this run.**\n' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+        env:
+          NEW: ${{ github.event_name == 'pull_request' && '7.26rc4' || inputs.new }}
+          OLD: ${{ github.event_name == 'pull_request' && '7.25.3' || inputs.old }}
+          CHANNEL: ${{ inputs.channel }}
+
+      # Also after a failure, with the log: the watch takes the artifact for done, so
+      # that a report that fails does so once and not every hour. After a fix, start it
+      # by hand.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ github.event_name == 'pull_request' && 'news-check' || format('routeros-news-{0}', inputs.new) }}
+          path: news/
+          if-no-files-found: error

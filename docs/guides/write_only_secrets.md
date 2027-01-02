@@ -45,6 +45,12 @@ If the apply fails, nobody knows which secret the router has: it can have taken 
 
 An error of RouterOS can repeat the value it refuses. The provider puts `(sensitive)` in its place, but **not for a secret of up to three characters**: it would be part of too many words.
 
+### With `ignore_changes`
+
+With `password_wo_version` in `ignore_changes` a new number sends nothing, and the plan does not show it. That also holds after an apply that failed, when the state has the number `0`. And the first number cannot be ignored: a plan that adds `password_wo` to an item that exists, or that an `import` block brings in, is an error then. Take `password_wo_version` out of `ignore_changes` for that apply.
+
+`password_wo` itself needs no `ignore_changes`, as no plan compares it.
+
 ## What the plan does not see
 
 **A secret that somebody has changed on the router** shows no change. The provider does not compare it, and keeps what the router reports out of the state. To set yours again, change the number.
@@ -83,4 +89,4 @@ An empty `password_wo` is an error: most often something is missing where the se
 
 ## After an update of the provider
 
-Terraform saves in the state which attributes are secret, and only a refresh brings that up to date. So the first plan with `-refresh=false` after the update can show an update in place without a change. Plan once without the option, and it is gone. If you apply it, the router gets the same values again.
+Terraform saves in the state which attributes are secret, and only a refresh brings that up to date. So the first plan with `-refresh=false` after the update can show an update in place without a change. Plan once without the option, and it is gone. An apply of it does not change the router either.

@@ -262,6 +262,8 @@ Where the types can come from:
    state. Not with other changes, and not when only the secret is another one. With
    `ignore_changes` for the version, Terraform gives the version of the state to the plan and the one of the
    configuration to the apply. The apply takes that of the plan, and so does only what was shown.
+   Where the state has no version yet, the plan has a twin without one. That is an error, and it says to take the
+   version out of `ignore_changes` for the first apply: nothing in the state would tell later that the secret is managed.
 
    **After a change that failed** nobody knows whether the router took the secret: the answer can be lost.
    The state then has the version 0, which no configuration can have, and no secret. So
@@ -298,9 +300,15 @@ Where the types can come from:
    missing: a check such as "no fast path with IPsec" would pass in the plan and fail in the apply, and
    a change of something else would send an empty one. So the resource gets a fixed text in its place,
    in the state, the configuration and the plan. It is never sent (the serializer leaves it out, and both clients
-   drop a field with it) and is in no plan, state or message. A configuration that has it is refused.
+   drop a field with it) and is in no plan, state or message. A configuration that has it is refused, for the
+   twin, for the secret itself and for the secrets without a twin.
    `TestWriteOnlySecretsOfAllResources` goes through every resource with such a secret, those
    with functions of their own included, and looks into each request and each byte of the answers.
+
+   **A last check.** Whatever the configuration, the layer looks at its own answer to a plan and an apply before Terraform
+   gets it: a twin in the attribute of the secret, or in the private data, is an error in place of the answer, without the
+   secret. After an apply the state is saved all the same, with the version 0, as it has the ID of the item.
+   Other attributes are not looked at: a name can have the same text as a short password.
 
    **Where else a secret can be.**
    - In the private data of a plan, where the SDK has the value before a `StateFunc` (the key of WireGuard): it is
@@ -313,9 +321,15 @@ Where the types can come from:
      two keys of a WireGuard peer): the twin is added. For `RequiredWith` the SDK has no "one of two", so the
      generator refuses such a secret. There is none today.
 
-   **For the next step.** A secret that is also `Computed` stays on the router when both lines go, and a
-   refresh would then read it into the state. The generator refuses a twin for it until that is solved. It prints
-   each secret without a twin, with the reason.
+   **For the next step.**
+   - A secret that is also `Computed` stays on the router when both lines go, and a refresh would then read it into the
+     state. The generator refuses a twin for it until that is solved. It prints each secret without a twin, with the reason.
+   - A secret whose removal the plan refuses, such as `password` of `routeros_system_user`: when the first apply with a twin
+     fails at another attribute, the state has the version 0, and removing the lines is refused, though the router has no
+     password. Either the removal has to pass where the item had no secret before, or the error has to say the way out.
+   - `private_key` of a WireGuard peer: with the same version of its twin and another `public_key` the provider sends only
+     `public-key`, and RouterOS then clears the private key (`resource_interface_wireguard_peer.go`). The test of all resources
+     does not see that, as its router clears nothing by itself.
 
    **Not done:**
    - *A hash of the secret in the state, to see a change of it.* Whoever has the state could

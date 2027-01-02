@@ -231,6 +231,10 @@ Not built. What each one needs from the format, and what stands in its way:
   compare attributes with the dumps have to know them. A secret that `add` requires
   can no longer be `Required`, as the twin can stand in for it: one more reason to
   decide this before many secrets are generated, though the change is compatible.
+  *Amended 2027-01-02:* built for the first resource, in another way. The generator writes
+  only the table of the secrets, for the resources by hand as well. The provider makes the
+  twins from it, between Terraform and the resources, so no schema that is compared with
+  the dumps has them (ADR-0005, decision 8).
 - **New fields of the Wi-Fi resources.** This is the one that the format does not
   serve. These resources are by hand, with fields of other menus flattened into them
   and as blocks, and the generator writes whole files or none. Either they move first,

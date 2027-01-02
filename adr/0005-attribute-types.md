@@ -230,6 +230,72 @@ Where the types can come from:
    `AlwaysPresentNotUserProvided` for configurations from before 7.20),
    fails to plan after the change.
 
+8. *Amended 2027-01-02 (proposed):* **Each secret that the provider sends has a
+   write-only twin** (T-064; the owner: a must, for 3.1.0). The secret itself stays as it
+   is, so no configuration and no state changes.
+
+   **The secrets today.** The provider sends 121 `Sensitive` attributes, 6 of them in the
+   second names of five resources (such as `routeros_gre`). 13 more are only read.
+
+   | Kind | Number | Twin |
+   |---|---|---|
+   | a text, `Optional` | 74 | as below |
+   | a text, `Required` | 7 | as below; the secret becomes `Optional`, with exactly one of the two |
+   | a text that the router keeps when its line is removed (`AlwaysPresentNotUserProvided`, and nobody has measured what a new item has) | 14 | the private data has to say that the router still has it, so that no refresh reads it into the state |
+   | a text that is also `Computed` (keys of WireGuard, `ppk_secret`, `trap_community`) | 8 | the plan has to have what follows from it, such as `public_key`, as not known |
+   | a text whose change needs a new item (`ForceNew`) | 4 | the version needs one, too; `key` of `routeros_system_user_sshkeys` gets none: it is a public key |
+   | a list or a set | 6 | a text as RouterOS takes it, `a,b`: the SDK has no write-only list |
+   | the map `security` of WiFi and CAPsMAN | 4 | one for each secret in it, such as `security_passphrase_wo` |
+   | in a block of `routeros_system_certificate` | 4 | next to the block, such as `import_key_file_content_wo`: the SDK has none in a set. `import.cert_file_content` gets none: a key belongs into the other one |
+
+   36 of the 121 have a `DiffSuppressFunc` of their own. None matters for a twin, as
+   nothing is compared. Each check of a value (`ValidateFunc`) is there for the twin, too.
+
+   **Names.** `password_wo` and `password_wo_version`, as in the providers of HashiCorp. The
+   version is a whole number from 1 on, saved in the state. Each of the two needs the other
+   one: without a version nothing would tell later that the secret is managed.
+
+   **When it is sent.** When the item is new, and when the version is another one than in the
+   state. Not with other changes, and not when only the secret is another one. A change that
+   failed leaves the version as it was, so the next plan shows it again.
+
+   **Drift.** Nobody sees that the router has another secret, and the documentation says so.
+   The provider never saves what the router reports while the state has a version.
+
+   **Import.** The state has the secret that the login may read, as before: the provider does
+   not know the configuration then. The first apply with the twin takes it out.
+
+   **From the secret to its twin.** The plan shows `password -> null` and the version. The apply
+   sends the twin and does not clear anything in between. Older states keep the secret, which
+   the documentation says.
+
+   **Removed lines** do what the removal of the secret does (ADR-0003, decision 8): it is
+   cleared, it stays, or the plan refuses it, as for `password` of `routeros_system_user`.
+   The plan shows only the number, so clearing gives a warning. One line alone is an error. An
+   empty twin is an error, too: a missing value from a vault would otherwise clear the secret.
+
+   **Older Terraform.** Up to 1.10, and OpenTofu up to 1.10, a configuration with a twin is an
+   error when it is checked, so the value is not saved by mistake. All else works as before.
+
+   **Where it is.** One layer between Terraform and the resources (`provider_write_only.go`).
+   It gives the resource the value of the twin as that of the secret, and takes it out of
+   each plan, state and message. So resources by hand need no change, and the value is
+   checked, sent, logged and refused like the secret itself. The generator writes the table of the secrets from the schemas
+   (`provider_write_only_table.go`, `make generate`), so a new secret gets its twin with the next one. `Provider()` has no twins:
+   the checks against the dumps compare only what RouterOS has.
+   A resource with its own function for a change has to leave out a secret that is null in the
+   configuration, also one that is `Required`: otherwise a change of something else would send
+   an empty one. The common code does, and the next step checks each of the others.
+
+   **Not done:**
+   - *A hash of the secret in the state, to see a change of it.* Whoever has the state could
+     try passwords against it, and most are short enough for that.
+   - *The twin in place of the secret*, as in another fork: that breaks configurations.
+   - *A warning for everybody who uses `password`* (`PreferWriteOnlyAttribute` of the SDK):
+     it would be in each plan, for each item.
+   - *Keys that the provider makes* (`routeros_wireguard_keys`) stay in the state. That
+     needs an ephemeral resource, which the SDK does not have, only the framework.
+
 ## Options considered
 
 ### A. The manual as the source

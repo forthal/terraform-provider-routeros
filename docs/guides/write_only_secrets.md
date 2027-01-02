@@ -49,7 +49,9 @@ An error of RouterOS can repeat the value it refuses. The provider puts `(sensit
 
 With `password_wo_version` in `ignore_changes` a new number sends nothing, and the plan does not show it. That also holds after an apply that failed, when the state has the number `0`. And the first number cannot be ignored: a plan that adds `password_wo` to an item that exists, or that an `import` block brings in, is an error then. Take `password_wo_version` out of `ignore_changes` for that apply.
 
-`password_wo` itself needs no `ignore_changes`, as no plan compares it.
+`password_wo` itself needs no `ignore_changes`, as no plan compares it. **With both in `ignore_changes`, `password_wo` is never sent to an item that exists**, and no plan says so.
+
+If you replace `password` at the same time, the plan shows `password` with `-> null` and **no new number**. That means: the old secret goes, and nothing takes its place. The apply stops with an error before it sends anything. Take both out of `ignore_changes`.
 
 ## What the plan does not see
 
@@ -65,7 +67,7 @@ password_wo         = var.ppp_password
 password_wo_version = 1
 ```
 
-The plan shows `password` with `-> null` and the new number. It does not clear the secret: the apply sends the one of `password_wo`, and nothing else changes on the router. From then on the state has no secret.
+The plan shows `password` with `-> null` **and the new number**. With the number the secret is not cleared: the apply sends the one of `password_wo`, and nothing else changes on the router. Without it, see [With `ignore_changes`](#with-ignore_changes). From then on the state has no secret.
 
 What the provider itself makes of a secret, and has in another attribute, is empty from then on, too.
 

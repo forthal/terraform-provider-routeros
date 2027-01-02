@@ -429,8 +429,11 @@ func TestWriteOnlySecretIgnoredInEachState(t *testing.T) {
 						onRouter, now, err = had, before, ""
 					case noVersion && before < 0 && slices.Contains(ignore, password):
 						onRouter, now = had, before
-					case noVersion && before < 0: // The configuration of this plan has no secret at all.
-						onRouter, now, inState = "", before, "" // The plan shows that the old one goes.
+					case noVersion && before < 0: // The configuration of this plan has no secret at all, and the old one would go.
+						if (had != "") != strings.Contains(err, "password_wo would not be sent") {
+							t.Errorf("the apply says %q", err)
+						}
+						onRouter, now, err = had, before, ""
 					case noVersion:
 						onRouter, now = had, before
 					default:

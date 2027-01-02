@@ -293,6 +293,31 @@ func (w writeOnlyResource) ignoredVersion(config cty.Value) (diags []*tfprotov5.
 	return diags
 }
 
+// ignoredTwinKey is the key of the errors of ignoredTwin in the context of a change, for refuseHidden.
+type ignoredTwinKey struct{}
+
+// ignoredTwin refuses to clear the secret that the state has, where the configuration has a twin. With ignore_changes
+// for the twin and its version, the plan had neither and looked like the removal of the secret. Only an apply sees the twin.
+func (w writeOnlyResource) ignoredTwin(prior, config, planned cty.Value) (diags diag.Diagnostics) {
+	for _, name := range w.secrets {
+		if prior.IsNull() || config.GetAttr(name+writeOnlySuffix).IsNull() || !planned.GetAttr(name+writeOnlyVersionSuffix).IsNull() {
+			continue
+		}
+		if had := prior.GetAttr(name); had.IsNull() || had.RawEquals(cty.StringVal("")) || !planned.GetAttr(name).IsNull() {
+			continue
+		}
+		diags = append(diags, diag.Diagnostic{
+			Severity: diag.Error,
+			Summary:  fmt.Sprintf("%[1]s would be cleared on the router, and %[1]s_wo would not be sent", name),
+			Detail: fmt.Sprintf("ignore_changes has %[1]s_wo and %[1]s_wo_version, so the plan had neither of them: it removes %[1]s, and nothing takes "+
+				"its place. Nothing was sent. Take %[1]s_wo and %[1]s_wo_version out of ignore_changes, and apply again. To clear the secret, "+
+				"remove both lines from the configuration.", name),
+			AttributePath: cty.GetAttrPath(name + writeOnlySuffix),
+		})
+	}
+	return diags
+}
+
 // leaks returns the secrets that an answer still has after all: in the attribute of the secret or its twin, or in the
 // private data. Another attribute can have the same text in the configuration, such as a name.
 func (w writeOnlyResource) leaks(v writeOnlyValues, config, object cty.Value, private []byte) (names []string) {
@@ -493,6 +518,9 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 	prior, config, planned, err := w.decode3(req.PriorState, req.Config, req.PlannedState)
 	if err != nil {
 		return nil, err
+	}
+	if diags := w.ignoredTwin(prior, config, planned); len(diags) > 0 {
+		ctx = context.WithValue(ctx, ignoredTwinKey{}, diags)
 	}
 	// With ignore_changes for a version, Terraform has the one of the state in the configuration of a
 	// plan, and what somebody wrote in that of an apply. Only the first one was shown.

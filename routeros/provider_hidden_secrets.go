@@ -159,9 +159,13 @@ func undoFailed(update crudFunc) crudFunc {
 }
 
 // refuseHidden stops a create or an update before it sends the asterisks for a
-// secret, where the plan did not know the value yet (hiddenSecretError).
+// secret, where the plan did not know the value yet (hiddenSecretError). So it does
+// for ignoredTwin: a change that fails here leaves the state and its record as any other one.
 func refuseHidden(s map[string]*schema.Schema, change crudFunc) crudFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		if diags, ok := ctx.Value(ignoredTwinKey{}).(diag.Diagnostics); ok {
+			return diags
+		}
 		if err := hiddenSecretError(s, d); err != nil {
 			return diag.FromErr(err)
 		}

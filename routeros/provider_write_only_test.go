@@ -527,6 +527,54 @@ func TestWriteOnlySecretVersionIgnoredFirst(t *testing.T) {
 	r.nowhere()
 }
 
+// With ignore_changes for both, a plan has neither the twin nor its version, and looks like the removal of the old secret. The
+// apply sees the twin, and refuses before it sends anything.
+func TestWriteOnlySecretBothIgnored(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	const test, menu, one, old = "routeros_ppp_secret.test", "/ppp/secret", "First-Secret-1", "in-the-state"
+	r := newWriteOnlyRun(t, writeOnlyTable, one)
+	config := func(ignored, lines string) string {
+		return ephemeralSecret + "resource \"routeros_ppp_secret\" \"test\" {\n  name = \"a\"\n  " + lines + "\n  lifecycle { ignore_changes = [" + ignored + "] }\n}\n"
+	}
+	const twin, both, block = "password_wo = var.secret\n  password_wo_version = 1", "password_wo, password_wo_version", "import {\n  to = " + test + "\n  id = \"*7\"\n}\n"
+	was := map[string]any{"password": old, "comment": "b", "password_wo_version": nil}
+	r.secret(one).apply(config("", "comment = \"b\"\n  password = \""+old+"\"")).does("create " + test)
+	r.f.broken = func(method, path string, _ MikrotikItem) bool {
+		if method != http.MethodGet {
+			t.Errorf("sent %s %s", method, path)
+		}
+		return false
+	}
+	for range 2 { // The plan shows the same again: the record of the lines stays, too.
+		r.plan(config(both, twin)).does("update "+test).changes(test, planned{"password": {old, nil}, "comment": {"b", nil}})
+		r.applyFails(config(both, twin)).errors().refuses(test, "password_wo would not be sent", "Take password_wo and password_wo_version out of ignore_changes")
+		r.state(test, was)
+	}
+	r.f.broken = nil
+	r.onRouter(menu, "password", old)
+	r.onRouter(menu, "comment", "b")
+	r.apply(config("", twin)).does("update " + test).quiet()
+	r.onRouter(menu, "password", one)
+	r.onRouter(menu, "comment", "")
+	r.plan(config(both, twin)).does().quiet()
+	r.apply(ephemeralSecret)
+
+	// An item that an import block brings in, and one without a secret, which loses nothing.
+	r.f.menus[menu] = []MikrotikItem{{".id": "*7", "name": "a", "password": old}}
+	r.applyFails(block+config(both, twin)).errors().refuses(test, "password_wo would not be sent")
+	r.onRouter(menu, "password", old)
+	r.apply(config("", twin))
+	r.onRouter(menu, "password", one)
+	r.apply(ephemeralSecret)
+	r.apply(config("", "")).does("create " + test)
+	r.apply(config(both, twin+"\n  comment = \"b\"")).does("update " + test).quiet()
+	r.onRouter(menu, "password", "")
+	r.onRouter(menu, "comment", "b")
+	r.nowhere()
+}
+
 // The router took the secret, and its answer was lost. The next plan sends whatever it has then, also the old version.
 func TestWriteOnlySecretAnswerLost(t *testing.T) {
 	if !testInFakeProcess(t) {

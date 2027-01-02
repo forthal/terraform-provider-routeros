@@ -264,6 +264,8 @@ Where the types can come from:
    configuration to the apply. The apply takes that of the plan, and so does only what was shown.
    Where the state has no version yet, the plan has a twin without one. That is an error, and it says to take the
    version out of `ignore_changes` for the first apply: nothing in the state would tell later that the secret is managed.
+   With the twin and its version both ignored, a plan has neither. Where the secret itself goes from the configuration,
+   that looks like its removal, and only the apply sees the twin. It refuses then, before it sends anything.
 
    **After a change that failed** nobody knows whether the router took the secret: the answer can be lost.
    The state then has the version 0, which no configuration can have, and no secret. So

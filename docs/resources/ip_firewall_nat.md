@@ -31,7 +31,7 @@ resource "routeros_ip_firewall_nat" "rule" {
 - `connection_type` (String) Matches packets from related connections based on information from their connection tracking helpers.
 - `content` (String) Match packets that contain specified text.
 - `disabled` (Boolean) Removing the line changes nothing on the router.
-- `dscp` (String) Matches DSCP IP header field.
+- `dscp` (String) Matches DSCP IP header field. A number from 0 to 63; with `!` in front, all others.
 - `dst_address` (String) Matches packets which destination is equal to specified IP or falls into specified IP range.
 - `dst_address_list` (String) Matches destination address of a packet against user-defined address list.
 - `dst_address_type` (Set of String) Matches destination address type. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
@@ -44,7 +44,7 @@ resource "routeros_ip_firewall_nat" "rule" {
 - `in_bridge_port_list` (String) Set of interfaces defined in interface list. Works the same as in-bridge-port.
 - `in_interface` (String) Interface the packet has entered the router.
 - `in_interface_list` (String) Set of interfaces defined in interface list. Works the same as in-interface.
-- `ingress_priority` (String) Matches the priority of an ingress packet. Priority may be derived from VLAN, WMM, DSCP, or MPLS EXP bit.
+- `ingress_priority` (String) Matches the priority of an ingress packet. Priority may be derived from VLAN, WMM, DSCP, or MPLS EXP bit. A number from 0 to 63; with `!` in front, all others.
 - `ipsec_policy` (String) Matches the policy used by IPsec. Value is written in the following format: direction, policy.
 - `ipv4_options` (String) Matches IPv4 header options.
 - `jump_target` (String) Name of the target chain to jump to. Applicable only if action=jump.
@@ -66,7 +66,7 @@ resource "routeros_ip_firewall_nat" "rule" {
 
   Removing the line deletes the object and creates it again without the attribute.
 - `port` (Set of String) Matches if any (source or destination) port matches the specified list of ports or port ranges. Applicable only if protocol is TCP or UDP. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
-- `priority` (String) Matches the packet's priority after a new priority has been set. Priority may be derived from VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.
+- `priority` (String) Matches the packet's priority after a new priority has been set. Priority may be derived from VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action. A number from 0 to 63; with `!` in front, all others.
 - `protocol` (String) Matches particular IP protocol specified by protocol name or number.
 - `psd` (String) Attempts to detect TCP and UDP scans. Parameters are in the following format WeightThreshold, DelayThreshold, LowPortWeight, HighPortWeight.
 - `random` (String) Matches packets randomly with a given probability.

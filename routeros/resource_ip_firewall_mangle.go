@@ -117,10 +117,12 @@ func ResourceIPFirewallMangle() *schema.Resource {
 		},
 		KeyDisabled: PropDisabledRw,
 		"dscp": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "Matches DSCP IP header field.",
-			ValidateFunc: firewallRuleIntBetween(0, 63),
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Matches DSCP IP header field." +
+				" A number from 0 to 63; with `!` in front, all others.",
+			ValidateFunc:     bridgeFilterNumber(63).Validate,
+			DiffSuppressFunc: bridgeFilterNumber(63).Equal,
 		},
 		"dst_address": {
 			Type:             schema.TypeString,
@@ -191,8 +193,10 @@ func ResourceIPFirewallMangle() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Matches the priority of an ingress packet. Priority may be derived from VLAN, WMM, DSCP, " +
-				"or MPLS EXP bit.",
-			ValidateFunc: firewallRuleIntBetween(0, 63),
+				"or MPLS EXP bit." +
+				" A number from 0 to 63; with `!` in front, all others.",
+			ValidateFunc:     bridgeFilterNumber(63).Validate,
+			DiffSuppressFunc: bridgeFilterNumber(63).Equal,
 		},
 		"invalid": {
 			Type:     schema.TypeBool,

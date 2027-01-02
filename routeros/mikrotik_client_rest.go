@@ -70,6 +70,7 @@ func (c *RestClient) GetTransport() TransportType {
 func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
 	var data io.Reader
 
+	item = withoutPlaceholder(item)
 	if item != nil {
 		b, err := restRequestBody(item)
 		if err != nil {

@@ -71,6 +71,7 @@ func (c *ApiClient) GetTransport() TransportType {
 
 func (c *ApiClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
 
+	item = withoutPlaceholder(item)
 	// https://help.mikrotik.com/docs/display/ROS/API
 	// /interface/vlan/print + '?.id=*39' + '?type=vlan'
 	cmd := url.GetApiCmd()

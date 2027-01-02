@@ -238,11 +238,11 @@ func refusedSecret(attribute string) error {
 // refreshed it since (-refresh=false). The value is the asterisks with
 // ignore_changes, or with another change of the resource. Without the attribute
 // in the configuration it is empty, and would clear a secret nobody has seen.
-// config is the one of the resource.
+// config is the one of the resource. So is a secret that only its write-only twin had.
 func leaveHidden(d *schema.ResourceData, attr *schema.Schema, attribute string, v interface{}, config cty.Value) bool {
 	if !attr.Sensitive {
 		return false
 	}
 	old, _ := d.GetChange(attribute)
-	return isHidden(v) || isHidden(old) && (config.IsNull() || config.GetAttr(attribute).IsNull())
+	return isHidden(v) || v == writeOnlyPlaceholder || isHidden(old) && (config.IsNull() || config.GetAttr(attribute).IsNull())
 }

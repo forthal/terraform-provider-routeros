@@ -27,7 +27,7 @@ resource "routeros_snmp_community" "mything" {
 
 ### Optional
 
-- `addresses` (Set of String) Set of IP (v4 or v6) addresses or CIDR networks from which connections to SNMP server are allowed. Removing the line changes nothing on the router.
+- `addresses` (Set of String) Set of IP (v4 or v6) addresses or CIDR networks from which connections to SNMP server are allowed. **Without this line a new community answers everybody**, as RouterOS gives it `::/0`. It does the same with an empty list, so the provider refuses `[]`: write the addresses, or `["::/0"]` for everybody. Removing the line changes nothing on the router.
 - `authentication_password` (String, Sensitive) Password used to authenticate the connection to the server (SNMPv3).
 - `authentication_protocol` (String) The protocol used for authentication (SNMPv3). `SHA256`, `SHA384` and `SHA512` need RouterOS 7.25 or newer. Removing the line sets it back to `MD5`.
 - `comment` (String)

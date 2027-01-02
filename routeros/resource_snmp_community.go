@@ -1,6 +1,10 @@
 package routeros
 
 import (
+	"context"
+
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -23,6 +27,25 @@ import (
   }
 */
 
+// refuseEmptyAddresses refuses addresses = [], which RouterOS turns into ::/0. Terraform asks in the plan, and for a list that
+// it did not know then once more in the apply, before the resource sends anything.
+func refuseEmptyAddresses(_ context.Context, req schema.ValidateResourceConfigFuncRequest, resp *schema.ValidateResourceConfigFuncResponse) {
+	if req.RawConfig.IsNull() || !req.RawConfig.IsKnown() {
+		return
+	}
+	addresses := req.RawConfig.GetAttr("addresses")
+	if addresses.IsNull() || !addresses.IsWhollyKnown() || addresses.LengthInt() > 0 {
+		return
+	}
+	resp.Diagnostics = append(resp.Diagnostics, diag.Diagnostic{
+		Severity:      diag.Error,
+		AttributePath: cty.GetAttrPath("addresses"),
+		Summary:       "addresses is empty, and RouterOS would let everybody use the community",
+		Detail: "RouterOS turns an empty list into ::/0, which is every address. Write the addresses or networks that may ask, " +
+			"such as [\"192.0.2.10\", \"2001:db8::/64\"]. If everybody may, write [\"::/0\"].",
+	})
+}
+
 // https://help.mikrotik.com/docs/display/ROS/SNMP#SNMP-CommunityProperties
 func ResourceSNMPCommunity() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
@@ -30,9 +53,11 @@ func ResourceSNMPCommunity() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"addresses": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Set of IP (v4 or v6) addresses or CIDR networks from which connections to SNMP server are allowed.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Set of IP (v4 or v6) addresses or CIDR networks from which connections to SNMP server are allowed. " +
+				"**Without this line a new community answers everybody**, as RouterOS gives it `::/0`. It does the same with " +
+				"an empty list, so the provider refuses `[]`: write the addresses, or `[\"::/0\"]` for everybody.",
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
 				ValidateFunc: validation.Any(
@@ -116,6 +141,8 @@ func ResourceSNMPCommunity() *schema.Resource {
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},
+
+		ValidateRawResourceConfigFuncs: []schema.ValidateRawResourceConfigFunc{refuseEmptyAddresses},
 
 		Schema:        resSchema,
 		SchemaVersion: 1,

@@ -35,10 +35,19 @@ every version.
 
 **Terraform.** The provider speaks plugin protocol 5
 (terraform-plugin-sdk/v2), which every Terraform since 0.12 and OpenTofu
-understands. Tests run only on the newest Terraform 1.x, the `terraform` on
+understands. The tests run on the newest Terraform 1.x, the `terraform` on
 `PATH`. To test another binary, set `TF_ACC_TERRAFORM_PATH` for the acceptance
-tests and `TERRAFORM` for `make smoke` and `make examples`. Older Terraform
-versions should work, but nobody checks them.
+tests and `TERRAFORM` for `make smoke` and `make examples`. CI also runs the
+tests without a router on the newest OpenTofu, and on Terraform and OpenTofu
+1.10, the last ones without write-only attributes (`terraform_versions.yml`).
+Versions before 1.10 should work, but nobody checks them.
+
+The unit tests run the `terraform` on `PATH`. For OpenTofu, put a link with that
+name to `tofu` there, and set `TF_ACC_PROVIDER_HOST=registry.opentofu.org`,
+because OpenTofu looks for a short source address in its own registry. For a
+version before 1.11, set `ROS_TEST_OLDER_TERRAFORM=1`: the tests of write-only
+attributes are skipped, and `TestOlderTerraform` checks that `password_wo` is an
+error and that a configuration without it works.
 
 **Go.** The version in `go.mod`.
 
@@ -643,6 +652,12 @@ These workflows test the code and docs of pull requests to `main` and
   router use (`tools/testenv`, `tools/schema_changes`,
   `tools/internal`). A change to `tools/ci` alone does not start it, and
   it skips the tool unit tests (`make check-static TOOL_TESTS=0`).
+- `.github/workflows/terraform_versions.yml` ("OpenTofu and older Terraform")
+  runs `make examples` and the unit tests of the provider with the newest
+  OpenTofu, with OpenTofu 1.10 and with Terraform 1.10, one job each, when a pull
+  request changes the provider, the examples, `tools/testenv`, `go.mod` or
+  `go.sum`. Certificates and Safe Mode are left out: they take long, and do not
+  depend on Terraform.
 - A new push to a pull request cancels the older acceptance run. Runs on
   `main` wait in line instead, so a manual run and one started by the
   release watch never cancel each other.

@@ -57,8 +57,9 @@ follows the behaviour of the current long-term release and newer.
 `make testenv-versions` shows the version behind each channel.
 
 Terraform: the provider uses plugin protocol 5 (terraform-plugin-sdk/v2), so
-any Terraform since 0.12 and OpenTofu can load it; tests run on the newest
-Terraform 1.x only. See [TESTING.md](TESTING.md). This fork is not in the
+any Terraform since 0.12 and OpenTofu can load it. The tests run on the newest
+Terraform 1.x, and those that need no router also on the newest OpenTofu and on
+version 1.10 of both. See [TESTING.md](TESTING.md). This fork is not in the
 OpenTofu Registry, so with OpenTofu write the whole address:
 `source = "registry.terraform.io/forthal/routeros"`.
 

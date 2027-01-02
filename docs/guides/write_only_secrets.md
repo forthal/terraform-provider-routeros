@@ -12,7 +12,7 @@ The page of each resource lists its pairs: most secrets have one, such as `passw
 
 Where a resource needs its secret, such as `password` of `routeros_ip_socks_users`, it needs exactly one of the two: `password` or `password_wo`.
 
-Write-only attributes need Terraform 1.11 or OpenTofu 1.11, or newer. With an older one a configuration with `password_wo` is an error, and everything else works as before.
+Write-only attributes need Terraform 1.11 or OpenTofu 1.11, or newer. With an older one a configuration with `password_wo` is an error, and everything else works as before. The error says `Write-only attributes are only supported in Terraform 1.11 and later`, also in OpenTofu. With an ephemeral variable, as in the example below, it is another one, which names no version: OpenTofu 1.10 does not expect the argument `ephemeral`, and Terraform 1.10 takes no ephemeral value in a resource.
 
 ## Example
 

@@ -1,0 +1,94 @@
+# The tests that need no router, with OpenTofu in place of Terraform, and with the
+# last versions that have no write-only attributes: 1.10 of both. There
+# `password_wo` has to be an error that says why, and everything else has to work
+# as before. All other workflows use the newest Terraform. See TESTING.md, "CI".
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
+name: OpenTofu and older Terraform
+
+on:
+  pull_request:
+    branches:
+      - 'main'
+      - 'devel'
+    paths:
+      - 'main.go'
+      - 'go.mod'
+      - 'go.sum'
+      - 'routeros/**'
+      - 'examples/**'
+      - 'tools/testenv/**'
+      - '.github/workflows/terraform_versions.yml'
+      - '!**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.program }} ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    # More than -timeout below, so that go test can say which test hangs.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - program: OpenTofu
+            version: latest
+          - program: OpenTofu
+            version: ~1.10.0
+            older: '1'
+          - program: Terraform
+            version: ~1.10.0
+            older: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        if: matrix.program == 'Terraform'
+        with:
+          terraform_version: ${{ matrix.version }}
+          terraform_wrapper: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        if: matrix.program == 'OpenTofu'
+        with:
+          tofu_version: ${{ matrix.version }}
+          tofu_wrapper: false
+
+      # The tests look for terraform. OpenTofu reads a short source address, such
+      # as that of the tests, as one of its own registry.
+      - name: OpenTofu as terraform
+        if: matrix.program == 'OpenTofu'
+        run: |
+          mkdir "$RUNNER_TEMP/opentofu"
+          ln -s "$(command -v tofu)" "$RUNNER_TEMP/opentofu/terraform"
+          echo "$RUNNER_TEMP/opentofu" >> "$GITHUB_PATH"
+          echo "TF_ACC_PROVIDER_HOST=registry.opentofu.org" >> "$GITHUB_ENV"
+
+      - name: terraform version
+        run: terraform version
+
+      - name: make examples
+        run: make examples
+
+      # All but the slowest groups, which are about certificates and Safe Mode and
+      # not about Terraform: one job for each program, as more would keep the
+      # acceptance tests waiting for a runner.
+      - name: go test ./routeros
+        if: ${{ !cancelled() }}
+        run: go test ./routeros -skip '^Test(Certificate|SafeMode)' -timeout=25m
+        env:
+          ROS_TEST_OLDER_TERRAFORM: ${{ matrix.older }}

@@ -76,7 +76,8 @@ func ResourceIpv6NdPrefix() *schema.Resource {
 				"name to produce a valid 6to4 prefix. The first 16 bits of this prefix will be replaced by 2002 and the " +
 				"next 32 bits of this prefix will be replaced by the IPv4 address assigned to the interface name at configuration " +
 				"time. The remaining 80 bits of the prefix (including the SLA ID) will be advertised as specified in " +
-				"the configuration file. In RouterOS the field is `6to4-interface`.",
+				"the configuration file. RouterOS takes it only with a `prefix` whose first 48 bits are zero, such as " +
+				"`0:0:0:1::/64`. In RouterOS the field is `6to4-interface`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"valid_lifetime": {

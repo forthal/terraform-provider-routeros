@@ -32,8 +32,10 @@ func TestAccIpv6NdPrefixTest_basic(t *testing.T) {
 						),
 					},
 					{
-						Config: strings.Replace(testAccIpv6NdPrefixConfig(), "interface ", "six_to_four_interface = \"ether2\"\n  interface ", 1),
-						Check:  testCheckRouterItemAttr(testIpv6NdPrefix, "/ipv6/nd/prefix", "6to4-interface", "ether2"),
+						// RouterOS takes it only with a prefix whose first 48 bits are zero.
+						Config: strings.NewReplacer("fd55::/64", "0:0:0:1::/64", "interface ", "six_to_four_interface = \"ether2\"\n  interface ").
+							Replace(testAccIpv6NdPrefixConfig()),
+						Check: testCheckRouterItemAttr(testIpv6NdPrefix, "/ipv6/nd/prefix", "6to4-interface", "ether2"),
 					},
 				},
 			})

@@ -790,12 +790,20 @@ release".
 - tikoci/restraml publishes the schema of a release hours or days later. Until both
   trees (x86 and arm64) are there the watch writes that the report waits, and the
   next hour looks again. The acceptance tests do not wait for it.
-- A release that never gets a schema has no report of its own. The one of the
-  next release compares with the newest release before it that has one, so its
-  changes are in there.
-- An artifact of a run on `main` means that the release has had its report, also
-  once the artifact has expired. A report that fails leaves one too, with the
-  log: start it again by hand after a fix.
+- The watch compares a release with the newest one before it that has a report,
+  and not with the newest one that has a schema: so the changes of a release whose
+  schema came after the next release, or never, are in the next report. With no
+  report before it, and by hand without `old`, it is the newest one before it that
+  there is data for.
+- An artifact `routeros-news-<version>` of a run on `main` means that the release has its
+  report, also once the artifact has expired.
+- A report that fails, or runs into its time limit, leaves
+  `routeros-news-failed-<version>` with the log. The run of the watch is red, once,
+  which is how the maintainer hears of it; the acceptance tests have a job of their
+  own and start all the same. The watch does not start that report again, and no later one builds on
+  it: after a fix start it by hand, with the `old` that the summary of the watch named.
+  Only when a run breaks before the report starts (the checkout, the download of Go) is there no
+  artifact, and the next hour tries again.
 - By hand: `gh workflow run routeros-news.yml -R forthal/terraform-provider-routeros -f new=7.26rc4 -f old=7.25.3`.
 - The workflow can only read. It opens no issue and no pull request, and calls no
   LLM. What becomes of the report is for a person.

@@ -74,11 +74,15 @@ func jobName(arch, channels, version, part string) string {
 	return strings.TrimSpace(fmt.Sprintf("%s %s (%s) %s", arch, channels, version, part))
 }
 
-// retryingClient retries connection errors and 5xx answers.
+// retryingClient retries connection errors and 5xx answers. A server may ask to wait
+// longer (Retry-After), but not for more than 6*retryWait.
 func retryingClient(retries int) *http.Client {
 	c := retryablehttp.NewClient()
 	c.RetryMax = retries
 	c.RetryWaitMin, c.RetryWaitMax = retryWait, 6*retryWait
+	c.Backoff = func(least, most time.Duration, n int, resp *http.Response) time.Duration {
+		return min(retryablehttp.DefaultBackoff(least, most, n, resp), most)
+	}
 	c.HTTPClient.Timeout = 20 * time.Second
 	c.Logger = nil
 	return c.StandardClient()
@@ -124,7 +128,8 @@ func report(a *githubactions.Action, out io.Writer, md string) error {
 // the tests. The week in the key adds a run every week. Any error (MikroTik
 // or GitHub unreachable after retries) fails the command, and nothing starts.
 //
-// The output news has the releases whose report is due (news.go), for another job.
+// The output news has the releases whose report is due (news.go), for another job. They come after the
+// outputs for the tests, and have a time limit: nothing about a report may keep the tests from starting.
 func cmdWatch(ctx context.Context, out io.Writer) error {
 	a := githubactions.New()
 	mikrotik := retryingClient(5)
@@ -172,6 +177,10 @@ func cmdWatch(ctx context.Context, out io.Writer) error {
 		msg = "Not tested yet. Would start the acceptance tests on main, but " + why + "."
 	}
 	logf("%s: %s", key, msg)
+	if a.Getenv("GITHUB_OUTPUT") != "" {
+		a.SetOutput("dispatch", strconv.FormatBool(dispatch))
+		a.SetOutput("key", key)
+	}
 
 	due, lines, warnings := newsReleases(ctx, gh, owner, repo, versions)
 	for _, w := range warnings {
@@ -189,8 +198,6 @@ func cmdWatch(ctx context.Context, out io.Writer) error {
 		return err
 	}
 	if a.Getenv("GITHUB_OUTPUT") != "" {
-		a.SetOutput("dispatch", strconv.FormatBool(dispatch))
-		a.SetOutput("key", key)
 		a.SetOutput("news", newsMatrix(due))
 	}
 	return nil

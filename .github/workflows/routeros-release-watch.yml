@@ -20,7 +20,9 @@
 # The job "news" writes the report about a release (routeros-news.yml), once, as soon
 # as tikoci/restraml has published its schema, which takes hours or days: until then
 # each run of the watch looks again. The artifact routeros-news-<version> of a run on
-# main says that a release has its report. The tests do not wait for it.
+# main says that a release has its report, and the next one compares with that release.
+# The tests do not wait for it. A report that fails makes this run red, once, and leaves
+# routeros-news-failed-<version>.
 #
 # Actions are pinned to a commit, as in release.yml; the comment names the tag.
 name: RouterOS release watch
@@ -120,4 +122,5 @@ jobs:
     uses: ./.github/workflows/routeros-news.yml
     with:
       new: ${{ matrix.release.version }}
+      old: ${{ matrix.release.old }}
       channel: ${{ matrix.release.channels }}

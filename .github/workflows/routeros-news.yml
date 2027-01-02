@@ -20,6 +20,9 @@ on:
       new:
         type: string
         required: true
+      old:
+        type: string
+        default: ''
       channel:
         type: string
         default: ''
@@ -42,7 +45,12 @@ on:
       - '.github/workflows/routeros-news.yml'
       - 'tools/schema_changes/news/**'
       - 'tools/schema_changes/news*.go'
+      # What the report is made with besides.
+      - 'tools/schema_changes/main.go'
+      - 'tools/schema_changes/menus.go'
       - 'tools/schema_changes/schema.go'
+      - 'tools/schema_changes/syntax.go'
+      - 'tools/schema_changes/types.go'
       - 'tools/internal/restraml/**'
 
 permissions:
@@ -64,6 +72,9 @@ jobs:
           cache: false
 
       - name: go run ./tools/schema_changes -news
+        id: report
+        # Shorter than the job, so that a run that hangs leaves its artifact, too.
+        timeout-minutes: 12
         shell: bash # with pipefail, for tee
         run: |
           mkdir news
@@ -80,12 +91,12 @@ jobs:
           OLD: ${{ github.event_name == 'pull_request' && '7.25.3' || inputs.old }}
           CHANNEL: ${{ inputs.channel }}
 
-      # Also after a failure, with the log: the watch takes the artifact for done, so
-      # that a report that fails does so once and not every hour. After a fix, start it
-      # by hand.
+      # Also after a failure, with the log and under another name: the watch does not start
+      # the report again, so that it fails once and not every hour, and no later report
+      # builds on it. After a fix, start it by hand.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: ${{ github.event_name == 'pull_request' && 'news-check' || format('routeros-news-{0}', inputs.new) }}
+          name: ${{ github.event_name == 'pull_request' && 'news-check' || format('routeros-news-{0}{1}', steps.report.outcome != 'success' && 'failed-' || '', inputs.new) }}
           path: news/
           if-no-files-found: error
